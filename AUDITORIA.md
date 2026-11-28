@@ -52,12 +52,8 @@ Prioridad: **Alta** = el usuario recibe algo incorrecto o muy limitado. **Media*
 - `buildDroneTrackForBars` toma todas las notas del tipo (con extensiones una octava arriba) sin recortar a 4 notas.
 - Verificado por tests en `scales.test.ts` y `scale-generator.test.ts` (42 escalas × 12/17 raíces).
 
-**T2. Un 17,5 % de las posiciones 3NPS no son 3NPS (Alta)**
-`scale-fingering.ts`, `generateNpsFingering`. El sistema tiene tope en el traste 15. Cuando la forma no entra, el código usa en silencio una **caja en la cejuela**.
-
-- Afecta a 280 de 1596 combinaciones de escalas de 7 notas × 12 tónicas × 7 posiciones.
-- Ejemplo: La jónico 3NPS posición 4 debería empezar en el traste 10 de la 6.ª cuerda, y muestra una caja en los trastes 0–4.
-- **Propuesta:** subir el tope a 22/24 y, si la forma no entra, bajarla una octava, nunca cambiar de sistema. Agregar un test: «todas las posiciones 3NPS tienen 3 notas por cuerda». Ver también P1.
+**T2. Un 17,5 % de las posiciones 3NPS no son 3NPS (Alta) — [RESUELTO en Spec 015, etapa 1/3]**
+`scale-fingering.ts` (`listNpsPositions`): usa el tope real de trastes del instrumento (`20 / 21 / 22 / 24`), descarta las formas que no entran en lugar de sustituirlas por cajas en la cejuela y no ofrece 3NPS en arpegios ni cromática. Verificado en `scale-fingering.test.ts` (42 escalas × 12 tónicas × 7 instrumentos).
 
 **T3. El diccionario sugiere primero formas raras con cuerdas al aire (Media)**
 `voicings.ts`: ordena por «posición abierta primero» y, dentro de cada posición, por puntaje. Así, acordes que se tocan con cejilla aparecen primero con formas poco idiomáticas:
@@ -98,22 +94,13 @@ Prioridad: **Alta** = el usuario recibe algo incorrecto o muy limitado. **Media*
 
 ## 2. Diapasón, posiciones y armonización
 
-### P1. Las posiciones se limitan a la primera parte del mástil (Alta)
+### P1. Las posiciones se limitan a la primera parte del mástil (Alta) — [RESUELTO en Spec 015, etapa 1/3]
 
-Esto confirma tu observación. Medido en guitarra de 6 cuerdas:
+`tunings.ts` (`defaultFretCount`: 22 guitarra, 20 bajo de 4, 24 bajos de 5/6; configurable `20/21/22/24`), `scale-fingering.ts` (`listScalePositions`, `migrateLegacyPosition`) y `ScaleGym.tsx`:
 
-- **Cajas (CAGED):**
-  - Las 5 posiciones cubren solo una octava del mástil, siempre entre los trastes 0 y 15. La repetición una octava arriba (12–24) nunca se ofrece. Ejemplo: Mi menor pentatónica tiene 0-3, 2-5, 4-8, 7-10 y 9-12, y falta la caja de los trastes 12–15, que es la más usada.
-  - **Las posiciones no van en orden por el mástil:** en La pentatónica la posición 1 está en el traste 5, pero la 4 está en 0-3 y la 5 en 2-5, cuando deberían estar en 12-15 y 14-17. Pasa porque «se dan vuelta» al llegar al traste 15.
-- **3NPS:** el mismo problema, más T2 (algunas posiciones caen en cajas en la cejuela).
-- **2 Octavas:** hay posiciones repetidas. En Mi, la 2 y la 3 dan lo mismo; en Sol, la 1 y la 2. Solo hay cuatro puntos de partida posibles (6.ª o 5.ª cuerda, abajo o una octava arriba) para 5 posiciones.
-
-**Propuesta:**
-
-1. **Recorrer todo el mástil:** las posiciones avanzan en orden desde la cejuela hasta el traste 22 o 24 (según el instrumento), incluida la repetición una octava arriba. En una guitarra de 22 trastes eso da unas 9 o 10 posiciones de caja y unas 10 de 3NPS.
-2. **Nombrar cada posición por su zona:** «Posición 3 · trastes 7–10 (forma de Re)», con el nombre CAGED de la forma en escalas mayores y menores.
-3. **2 Octavas:** ofrecer solo los puntos de partida reales (desde la 6.ª o la 5.ª cuerda, en cada octava), sin posiciones repetidas.
-4. Tests: posiciones en orden de traste, sin repetidas y sin cambio de sistema.
+- **Cajas (CAGED), 3NPS y 2 Octavas:** recorren todo el mástil ordenadas desde la cejuela y sin duplicados, incluyendo la octava alta cuando entra completa (p. ej. Mi menor pentatónica `12–15`, La jónico 3NPS con traste 10).
+- **Nombres CAGED:** el selector muestra `Posición N · trastes a–b · forma de X` en guitarra de 6 cuerdas estándar o estándar transportada, y `Posición N · trastes a–b` en el resto.
+- **Preservación y migración:** los 16 ejercicios de fábrica conservan exactamente sus notas (`factory-examples.test.ts`) y la posición guardada sin `neckFrets` se migra a la posición correspondiente. Verificado en `scale-fingering.test.ts` sobre 42 escalas × 12 tónicas × 7 instrumentos.
 
 ### P2. Diapasón completo al elegir una escala (Alta, pedido)
 

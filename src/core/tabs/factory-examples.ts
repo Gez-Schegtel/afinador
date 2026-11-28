@@ -4,14 +4,16 @@
  * en definiciones declarativas) generados al vuelo sobre `ScoreDocument` (Spec 010 §2.1).
  */
 
-import { findScale } from '../music/scales';
-import { parsePitchName } from '../music/spelling';
-import { findTuning } from '../music/tunings';
+import { findScale, type ScaleDefinition } from '../music/scales';
+import { parsePitchName, type PitchName, type SpelledNote } from '../music/spelling';
+import { defaultFretCount, findTuning } from '../music/tunings';
 import { type ScoreDocument, type ScoreNote } from './model';
 import {
   buildFretboardScaleMap,
   computeScaleFingering,
+  listScalePositions,
   listSweepForms,
+  type FingeringSystem,
   type FrettedScaleNote,
 } from './scale-fingering';
 import {
@@ -112,6 +114,32 @@ function buildChromaticWarmup(): ScoreDocument {
   });
 }
 
+interface PositionSelector {
+  readonly minFret?: number;
+  readonly startString?: number;
+  readonly startFret?: number;
+}
+
+function selectPositionIndex(
+  tuning: readonly SpelledNote[],
+  root: PitchName,
+  scale: ScaleDefinition,
+  system: FingeringSystem,
+  maxFret: number,
+  match?: PositionSelector
+): number {
+  if (!match) return 1;
+  const positions = listScalePositions({ tuning, root, scale, system, maxFret });
+  const found = positions.find((p) => {
+    const first = p.notes[0];
+    if (match.minFret !== undefined && p.minFret !== match.minFret) return false;
+    if (match.startString !== undefined && first?.stringIndex !== match.startString) return false;
+    if (match.startFret !== undefined && first?.fret !== match.startFret) return false;
+    return true;
+  });
+  return found?.index ?? 1;
+}
+
 function buildScalePreset(spec: {
   id: string;
   title: string;
@@ -121,7 +149,7 @@ function buildScalePreset(spec: {
   root: string;
   bpm: number;
   system: ScaleExerciseOptions['system'];
-  position?: number;
+  positionMatch?: PositionSelector;
   sweepStrings?: 3 | 4 | 5;
   pattern: ScaleExerciseOptions['pattern'];
   rhythm: ScaleExerciseOptions['rhythm'];
@@ -133,6 +161,9 @@ function buildScalePreset(spec: {
 }): ScoreDocument {
   const tuning = findTuning(spec.tuningId ?? 'guitar6-standard')!;
   const scale = findScale(spec.scaleId)!;
+  const root = parsePitchName(spec.root);
+  const maxFret = defaultFretCount(tuning.instrument);
+  const position = selectPositionIndex(tuning.notes, root, scale, spec.system, maxFret, spec.positionMatch);
   return generateScaleExercise({
     id: spec.id,
     title: spec.title,
@@ -140,10 +171,11 @@ function buildScalePreset(spec: {
     bpm: spec.bpm,
     tuning: tuning.notes,
     instrumentFamily: tuning.instrument.startsWith('bass') ? 'bass' : 'guitar',
-    root: parsePitchName(spec.root),
+    root,
     scale,
     system: spec.system,
-    position: spec.position ?? 1,
+    position,
+    maxFret,
     sweepStrings: spec.sweepStrings,
     pattern: spec.pattern,
     rhythm: spec.rhythm,
@@ -161,19 +193,22 @@ function buildScalePreset(spec: {
  */
 function buildIiViProgression(): ScoreDocument {
   const gtr = findTuning('guitar6-standard')!;
+  const maxFret = defaultFretCount(gtr.instrument);
   const chords = [
-    { root: parsePitchName('D'), scale: findScale('arp-m7')!, name: 'Dm7' },
-    { root: parsePitchName('G'), scale: findScale('arp-7')!, name: 'G7' },
-    { root: parsePitchName('C'), scale: findScale('arp-maj7')!, name: 'Cmaj7' },
+    { root: parsePitchName('D'), scale: findScale('arp-m7')!, name: 'Dm7', match: { startString: 1, startFret: 5 } },
+    { root: parsePitchName('G'), scale: findScale('arp-7')!, name: 'G7', match: { startString: 0, startFret: 3 } },
+    { root: parsePitchName('C'), scale: findScale('arp-maj7')!, name: 'Cmaj7', match: { startString: 1, startFret: 3 } },
   ];
   const sequence: FrettedScaleNote[] = [];
   for (const chord of chords) {
+    const position = selectPositionIndex(gtr.notes, chord.root, chord.scale, 'two-octaves', maxFret, chord.match);
     const f = computeScaleFingering({
       tuning: gtr.notes,
       root: chord.root,
       scale: chord.scale,
       system: 'two-octaves',
-      position: 2,
+      position,
+      maxFret,
     });
     sequence.push(f[0]!, f[1]!, f[2]!, f[3]!, f[4]!, f[3]!, f[2]!, f[1]!);
   }
@@ -275,7 +310,7 @@ export function getFactoryExamples(): readonly ScoreDocument[] {
       root: 'A',
       bpm: 100,
       system: 'caged',
-      position: 1,
+      positionMatch: { minFret: 5 },
       pattern: 'asc-desc',
       rhythm: 'eighth',
       articulation: 'alternate',
@@ -293,7 +328,7 @@ export function getFactoryExamples(): readonly ScoreDocument[] {
         root: 'E',
         bpm: 95,
         system: 'caged',
-        position: 1,
+        positionMatch: { minFret: 0 },
         pattern: 'asc-desc',
         rhythm: 'eighth',
         articulation: 'legato',
@@ -311,7 +346,7 @@ export function getFactoryExamples(): readonly ScoreDocument[] {
       root: 'C',
       bpm: 110,
       system: '3nps',
-      position: 1,
+      positionMatch: { startString: 0, startFret: 8 },
       pattern: 'asc-desc',
       rhythm: 'eighth',
       articulation: 'alternate',
@@ -328,7 +363,7 @@ export function getFactoryExamples(): readonly ScoreDocument[] {
       root: 'D',
       bpm: 105,
       system: 'caged',
-      position: 1,
+      positionMatch: { minFret: 9 },
       pattern: 'groups-3',
       rhythm: 'triplet-eighth',
       articulation: 'legato',
@@ -345,7 +380,7 @@ export function getFactoryExamples(): readonly ScoreDocument[] {
       root: 'E',
       bpm: 110,
       system: 'caged',
-      position: 1,
+      positionMatch: { minFret: 0 },
       pattern: 'thirds',
       rhythm: 'eighth',
       articulation: 'palm-mute',
@@ -362,7 +397,7 @@ export function getFactoryExamples(): readonly ScoreDocument[] {
       root: 'F',
       bpm: 100,
       system: 'two-octaves',
-      position: 1,
+      positionMatch: { startString: 0, startFret: 1 },
       pattern: 'asc-desc',
       rhythm: 'eighth',
       articulation: 'legato',
@@ -379,7 +414,7 @@ export function getFactoryExamples(): readonly ScoreDocument[] {
       root: 'G',
       bpm: 115,
       system: '3nps',
-      position: 1,
+      positionMatch: { startString: 0, startFret: 3 },
       pattern: 'groups-4',
       rhythm: 'sixteenth',
       articulation: 'alternate',
@@ -396,7 +431,7 @@ export function getFactoryExamples(): readonly ScoreDocument[] {
       root: 'A',
       bpm: 120,
       system: '3nps',
-      position: 1,
+      positionMatch: { startString: 0, startFret: 5 },
       pattern: 'asc-desc',
       rhythm: 'triplet-eighth',
       articulation: 'legato',
@@ -413,7 +448,7 @@ export function getFactoryExamples(): readonly ScoreDocument[] {
       root: 'B',
       bpm: 95,
       system: 'caged',
-      position: 1,
+      positionMatch: { minFret: 7 },
       pattern: 'asc-desc',
       rhythm: 'eighth',
       articulation: 'alternate',
@@ -430,7 +465,7 @@ export function getFactoryExamples(): readonly ScoreDocument[] {
       root: 'A',
       bpm: 125,
       system: '3nps',
-      position: 1,
+      positionMatch: { startString: 0, startFret: 5 },
       pattern: 'pedal-tone',
       rhythm: 'sixteenth',
       articulation: 'alternate',
@@ -447,7 +482,7 @@ export function getFactoryExamples(): readonly ScoreDocument[] {
       root: 'E',
       bpm: 115,
       system: 'caged',
-      position: 1,
+      positionMatch: { minFret: 0 },
       pattern: 'asc-desc',
       rhythm: 'sixteenth',
       articulation: 'palm-mute',
@@ -464,7 +499,7 @@ export function getFactoryExamples(): readonly ScoreDocument[] {
       root: 'C',
       bpm: 110,
       system: 'two-octaves',
-      position: 2,
+      positionMatch: { startString: 1, startFret: 3 },
       pattern: 'thirds',
       rhythm: 'eighth',
       articulation: 'alternate',
@@ -484,7 +519,7 @@ export function getFactoryExamples(): readonly ScoreDocument[] {
       root: 'E',
       bpm: 100,
       system: 'two-octaves',
-      position: 1,
+      positionMatch: { startString: 0, startFret: 0 },
       pattern: 'asc-desc',
       rhythm: 'eighth',
       articulation: 'alternate',

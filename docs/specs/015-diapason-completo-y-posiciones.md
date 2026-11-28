@@ -1,7 +1,7 @@
 # Spec 015 — Diapasón Completo y Posiciones de Escala a lo Largo de Todo el Mástil
 
 - **ID:** `015`
-- **Estado:** `Aprobado` <!-- Borrador | Aprobado | En progreso | Implementado -->
+- **Estado:** `En progreso` <!-- Borrador | Aprobado | En progreso | Implementado -->
 - **Fecha:** `2026-11-28`
 - **Áreas afectadas:**
   - Música (`src/core/music/tunings.ts`: trastes por instrumento)
@@ -183,16 +183,16 @@ La posición guardada se reinterpreta con la nueva numeración: se elige la posi
 
 ## 5. Criterios de Aceptación y Tests
 
-- [ ] `scale-fingering.test.ts`. Para las 42 escalas × 12 tónicas × guitarras de 6/7/8, bajos de 4/5/6 y Drop D:
+- [x] `scale-fingering.test.ts`. Para las 42 escalas × 12 tónicas × guitarras de 6/7/8, bajos de 4/5/6 y Drop D:
   - posiciones ordenadas por traste mínimo y sin repetidas;
   - ninguna posición pasa del último traste del instrumento;
   - toda posición 3NPS tiene 3 notas por cuerda (2 en pentatónicas);
   - en «2 Octavas», toda posición tiene las dos octavas completas y no hay dos iguales;
   - en guitarra de 22 trastes existe al menos una posición que empieza en el traste 12 o más (por ejemplo, Mi menor pentatónica 12–15).
-- [ ] Nombres CAGED de Do mayor y La menor en sus 5 formas (§2.3).
-- [ ] Los 16 ejercicios de fábrica generan exactamente las mismas notas que antes del cambio.
+- [x] Nombres CAGED de Do mayor y La menor en sus 5 formas (§2.3).
+- [x] Los 16 ejercicios de fábrica generan exactamente las mismas notas que antes del cambio.
 - [ ] El patrón «Recorrido por el mástil» empieza y termina en la tónica, recorre todas las posiciones en orden y genera compases válidos en `PPQ = 960`.
-- [ ] Migración: una posición guardada con la numeración vieja se traduce a la que contiene su traste inicial.
+- [x] Migración: una posición guardada con la numeración vieja se traduce a la que contiene su traste inicial.
 - [ ] Verificación visual en `412×915` y `1440×900`:
   - diapasón completo;
   - franjas;

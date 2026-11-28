@@ -12,6 +12,7 @@ import {
   findScale,
   spellScale,
   type ScaleCategory,
+  type ScaleDefinition,
 } from '../../core/music/scales';
 import {
   defaultSharpPitchName,
@@ -20,21 +21,25 @@ import {
   pitchClassOf,
   spelledToMidi,
   totalAccidentals,
+  type PitchName,
 } from '../../core/music/spelling';
 import {
+  NECK_FRET_OPTIONS,
+  defaultFretCount,
   findTuning,
+  isNeckFretCount,
   resolveTuningSelection,
   stringLabel,
   type InstrumentId,
+  type NeckFretCount,
 } from '../../core/music/tunings';
 import { type ScoreDocument } from '../../core/tabs/model';
 import {
   buildFretboardScaleMap,
-  computeScaleFingering,
   FINGERING_SYSTEM_LABELS,
-  fingeringPositionCount,
   isFingeringSystemAvailable,
-  listSweepForms,
+  listScalePositions,
+  migrateLegacyPosition,
   type FingeringSystem,
 } from '../../core/tabs/scale-fingering';
 import {
@@ -58,6 +63,7 @@ interface ScaleGymState {
   rootPc: number;
   instrument: InstrumentId;
   tuningId: string;
+  neckFrets: NeckFretCount;
   system: FingeringSystem;
   position: number;
   stringIndex: number;
@@ -69,6 +75,8 @@ interface ScaleGymState {
   modalDrone: boolean;
   fromRoot: boolean;
   bpm: number;
+  labelMode: 'degree' | 'note' | 'interval';
+  verticalNeck: boolean;
 }
 
 const DEFAULT_GYM_STATE: ScaleGymState = {
@@ -77,6 +85,7 @@ const DEFAULT_GYM_STATE: ScaleGymState = {
   rootPc: 9, // A
   instrument: 'guitar6',
   tuningId: 'guitar6-standard',
+  neckFrets: 22,
   system: 'caged',
   position: 1,
   stringIndex: 0,
@@ -88,7 +97,37 @@ const DEFAULT_GYM_STATE: ScaleGymState = {
   modalDrone: true,
   fromRoot: true,
   bpm: 100,
+  labelMode: 'degree',
+  verticalNeck: false,
 };
+
+const ROOTS_BY_PC = Array.from({ length: 12 }, (_, pc) => {
+  const candidates = DICTIONARY_ROOTS.filter((r) => pitchClassOf(r) === pc);
+  return {
+    pc,
+    label: candidates.map(formatPitchName).join(' / '),
+    candidates,
+    preferred: candidates[0] ?? defaultSharpPitchName(pc),
+  };
+});
+
+/**
+ * Entre los nombres enarmónicos de la tónica (A♯ / B♭), elige el que escribe la escala con
+ * menos alteraciones: Si♭ mayor (2 ♭) y no La♯ mayor; Do♯ menor y no Re♭ menor.
+ */
+function preferredRootForScale(rootPc: number, scale: ScaleDefinition): PitchName {
+  const { candidates, preferred } = ROOTS_BY_PC[mod12(rootPc)]!;
+  let best = preferred;
+  let bestCost = Infinity;
+  for (const c of candidates) {
+    const cost = totalAccidentals(spellScale(c, scale));
+    if (cost < bestCost) {
+      best = c;
+      bestCost = cost;
+    }
+  }
+  return best;
+}
 
 function loadInitialGymState(): ScaleGymState {
   try {
@@ -97,6 +136,37 @@ function loadInitialGymState(): ScaleGymState {
     const parsed = JSON.parse(raw) as Partial<ScaleGymState>;
     const resolved = resolveTuningSelection(parsed.instrument, parsed.tuningId);
     const scale = findScale(parsed.scaleId) ?? findScale(DEFAULT_GYM_STATE.scaleId)!;
+    const rootPc = typeof parsed.rootPc === 'number' ? mod12(parsed.rootPc) : DEFAULT_GYM_STATE.rootPc;
+    const system: FingeringSystem =
+      parsed.system &&
+      ['3nps', 'caged', 'two-octaves', 'single-string', 'sweep'].includes(parsed.system) &&
+      isFingeringSystemAvailable(parsed.system, scale)
+        ? parsed.system
+        : DEFAULT_GYM_STATE.system;
+    const neckFrets = isNeckFretCount(parsed.neckFrets)
+      ? parsed.neckFrets
+      : defaultFretCount(resolved.instrument);
+    const sweepStrings =
+      parsed.sweepStrings === 3 || parsed.sweepStrings === 4 || parsed.sweepStrings === 5
+        ? parsed.sweepStrings
+        : DEFAULT_GYM_STATE.sweepStrings;
+    const needsMigration = parsed.neckFrets === undefined && typeof parsed.position === 'number';
+    const position = needsMigration
+      ? migrateLegacyPosition(
+          {
+            tuning: resolved.tuning.notes,
+            root: preferredRootForScale(rootPc, scale),
+            scale,
+            system,
+            sweepStrings,
+            maxFret: neckFrets,
+          },
+          parsed.position!
+        )
+      : typeof parsed.position === 'number' && Number.isFinite(parsed.position)
+        ? Math.max(1, Math.trunc(parsed.position))
+        : DEFAULT_GYM_STATE.position;
+
     return {
       ...DEFAULT_GYM_STATE,
       ...parsed,
@@ -104,7 +174,14 @@ function loadInitialGymState(): ScaleGymState {
       category: scale.category,
       instrument: resolved.instrument,
       tuningId: resolved.tuning.id,
-      rootPc: typeof parsed.rootPc === 'number' ? mod12(parsed.rootPc) : DEFAULT_GYM_STATE.rootPc,
+      neckFrets,
+      rootPc,
+      system,
+      sweepStrings,
+      position,
+      labelMode:
+        parsed.labelMode === 'note' || parsed.labelMode === 'interval' ? parsed.labelMode : 'degree',
+      verticalNeck: parsed.verticalNeck === true,
       bpm:
         typeof parsed.bpm === 'number' && Number.isFinite(parsed.bpm)
           ? Math.max(40, Math.min(240, Math.round(parsed.bpm)))
@@ -120,16 +197,6 @@ interface ScaleGymProps {
   onSaveDocument: (doc: ScoreDocument) => Promise<void>;
   onEditDocument?: (doc: ScoreDocument) => void;
 }
-
-const ROOTS_BY_PC = Array.from({ length: 12 }, (_, pc) => {
-  const candidates = DICTIONARY_ROOTS.filter((r) => pitchClassOf(r) === pc);
-  return {
-    pc,
-    label: candidates.map(formatPitchName).join(' / '),
-    candidates,
-    preferred: candidates[0] ?? defaultSharpPitchName(pc),
-  };
-});
 
 export function ScaleGym({ onPracticeDocument, onSaveDocument, onEditDocument }: ScaleGymProps) {
   const [state, setState] = useState<ScaleGymState>(loadInitialGymState);
@@ -148,23 +215,14 @@ export function ScaleGym({ onPracticeDocument, onSaveDocument, onEditDocument }:
   const scaleDef = findScale(state.scaleId) ?? SCALES_CATALOG[0]!;
   // Entre los nombres enarmónicos de la tónica (A♯ / B♭), el que escribe la escala con menos
   // alteraciones: Si♭ mayor (2 ♭) y no La♯ mayor (con dobles sostenidos); Do♯ menor y no Re♭ menor.
-  const rootPitch = useMemo(() => {
-    const { candidates, preferred } = ROOTS_BY_PC[state.rootPc]!;
-    let best = preferred;
-    let bestCost = Infinity;
-    for (const c of candidates) {
-      const cost = totalAccidentals(spellScale(c, scaleDef));
-      if (cost < bestCost) {
-        best = c;
-        bestCost = cost;
-      }
-    }
-    return best;
-  }, [state.rootPc, scaleDef]);
+  const rootPitch = useMemo(
+    () => preferredRootForScale(state.rootPc, scaleDef),
+    [state.rootPc, scaleDef]
+  );
   const spelledNotes = useMemo(() => spellScale(rootPitch, scaleDef), [rootPitch, scaleDef]);
 
   // Opciones que dependen de la escala y la afinación: sistema disponible, cuerdas del sweep y
-  // cantidad real de posiciones (se recorta la guardada si ya no existe).
+  // posiciones reales a lo largo de todo el mástil (se recorta la guardada si ya no existe).
   const system: FingeringSystem = isFingeringSystemAvailable(state.system, scaleDef)
     ? state.system
     : 'caged';
@@ -172,34 +230,27 @@ export function ScaleGym({ onPracticeDocument, onSaveDocument, onEditDocument }:
   const sweepStrings = sweepStringOptions.includes(state.sweepStrings)
     ? state.sweepStrings
     : sweepStringOptions[sweepStringOptions.length - 1]!;
-  const sweepForms = useMemo(
+  const positions = useMemo(
     () =>
-      system === 'sweep'
-        ? listSweepForms({ tuning: tuningDef.notes, root: rootPitch, scale: scaleDef, sweepStrings })
-        : [],
-    [system, tuningDef, rootPitch, scaleDef, sweepStrings]
+      listScalePositions({
+        tuning: tuningDef.notes,
+        root: rootPitch,
+        scale: scaleDef,
+        system,
+        stringIndex: state.stringIndex,
+        sweepStrings,
+        maxFret: state.neckFrets,
+      }),
+    [tuningDef, rootPitch, scaleDef, system, state.stringIndex, sweepStrings, state.neckFrets]
   );
-  const positionCount =
-    system === 'sweep'
-      ? Math.max(1, sweepForms.length)
-      : fingeringPositionCount(system, scaleDef);
-  const position = Math.max(1, Math.min(positionCount, state.position));
+  const position = Math.max(1, Math.min(Math.max(1, positions.length), state.position));
   const sweepChordLabels = scaleDef.chordDegreeIndices
     .map((i) => scaleDef.degreeLabels[i])
     .join('-');
 
   const activeSequence = useMemo(
-    () =>
-      computeScaleFingering({
-        tuning: tuningDef.notes,
-        root: rootPitch,
-        scale: scaleDef,
-        system,
-        position,
-        stringIndex: state.stringIndex,
-        sweepStrings,
-      }),
-    [tuningDef, rootPitch, scaleDef, system, position, state.stringIndex, sweepStrings]
+    () => positions[position - 1]?.notes ?? [],
+    [positions, position]
   );
 
   // El diagrama se estira si la digitación pasa del traste 15 (sweep, 2 octavas, una cuerda).
@@ -233,6 +284,7 @@ export function ScaleGym({ onPracticeDocument, onSaveDocument, onEditDocument }:
       scale: scaleDef,
       system,
       position,
+      maxFret: state.neckFrets,
       stringIndex: state.stringIndex,
       sweepStrings,
       pattern: state.pattern,
@@ -340,7 +392,13 @@ export function ScaleGym({ onPracticeDocument, onSaveDocument, onEditDocument }:
           instrumentId={state.instrument}
           tuningId={state.tuningId}
           onChange={(instrument, tuningId) =>
-            setState((prev) => ({ ...prev, instrument, tuningId, stringIndex: 0 }))
+            setState((prev) => ({
+              ...prev,
+              instrument,
+              tuningId,
+              stringIndex: 0,
+              neckFrets: instrument !== prev.instrument ? defaultFretCount(instrument) : prev.neckFrets,
+            }))
           }
         />
 
@@ -364,47 +422,62 @@ export function ScaleGym({ onPracticeDocument, onSaveDocument, onEditDocument }:
             </select>
           </label>
 
-          {system === 'single-string' ? (
-            <label className="gym-field">
-              <span>Cuerda</span>
-              <select
-                className="target-select"
-                value={state.stringIndex}
-                onChange={(e) =>
-                  setState((prev) => ({ ...prev, stringIndex: Number(e.target.value) }))
-                }
-              >
-                {tuningDef.notes.map((_, idx) => (
-                  <option key={idx} value={idx}>
-                    {stringLabel(tuningDef, idx)} cuerda
-                  </option>
-                ))}
-              </select>
-            </label>
-          ) : (
-            <label className="gym-field">
-              <span>Posición</span>
-              <select
-                className="target-select"
-                value={position}
-                onChange={(e) =>
-                  setState((prev) => ({ ...prev, position: Number(e.target.value) }))
-                }
-              >
-                {Array.from({ length: positionCount }, (_, i) => i + 1).map((pos) => {
-                  const form = sweepForms[pos - 1];
-                  return (
-                    <option key={pos} value={pos}>
-                      {form
-                        ? `Posición ${pos} · traste ${Math.min(...form.map((n) => n.fret))} (desde ${form[0]!.degreeLabel})`
-                        : `Posición ${pos}`}
-                    </option>
-                  );
-                })}
-              </select>
-            </label>
-          )}
+          <label className="gym-field">
+            <span>Trastes</span>
+            <select
+              className="target-select"
+              value={state.neckFrets}
+              onChange={(e) =>
+                setState((prev) => ({
+                  ...prev,
+                  neckFrets: Number(e.target.value) as NeckFretCount,
+                }))
+              }
+            >
+              {NECK_FRET_OPTIONS.map((n) => (
+                <option key={n} value={n}>
+                  {n} trastes
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
+
+        {system === 'single-string' ? (
+          <label className="gym-field">
+            <span>Cuerda</span>
+            <select
+              className="target-select"
+              value={state.stringIndex}
+              onChange={(e) =>
+                setState((prev) => ({ ...prev, stringIndex: Number(e.target.value) }))
+              }
+            >
+              {tuningDef.notes.map((_, idx) => (
+                <option key={idx} value={idx}>
+                  {stringLabel(tuningDef, idx)} cuerda
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : (
+          <label className="gym-field">
+            <span>Posición</span>
+            <select
+              className="target-select"
+              value={position}
+              onChange={(e) =>
+                setState((prev) => ({ ...prev, position: Number(e.target.value) }))
+              }
+            >
+              {positions.map((pos) => (
+                <option key={pos.index} value={pos.index}>
+                  {pos.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
 
         {system === 'sweep' && (
           <div className="gym-row-2">

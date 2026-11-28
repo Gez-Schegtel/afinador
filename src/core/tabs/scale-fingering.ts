@@ -38,13 +38,24 @@ export interface FingeringRequest {
   readonly root: PitchName;
   readonly scale: ScaleDefinition;
   readonly system: FingeringSystem;
-  /** Posición elegida (1..7 según sistema). */
+  /** Posición elegida (1..N según sistema y cantidad de trastes). */
   readonly position?: number;
   /** Índice de cuerda (0 = más grave) para `single-string`. */
   readonly stringIndex?: number;
   /** Cantidad de cuerdas agudas a barrer en `sweep` (3, 4 o 5). */
   readonly sweepStrings?: 3 | 4 | 5;
   readonly maxFret?: number;
+}
+
+export interface ScalePosition {
+  /** Número de posición 1-based en orden desde la cejuela. */
+  readonly index: number;
+  readonly minFret: number;
+  readonly maxFret: number;
+  /** Nombre CAGED de la forma (p. ej. `Do`, `Mim`), solo donde aplica (Spec 015 §2.3). */
+  readonly shapeName?: string;
+  readonly label: string;
+  readonly notes: readonly FrettedScaleNote[];
 }
 
 interface ScaleDegreeInfo {
@@ -136,30 +147,71 @@ function findWindowFretsForString(
   return hits;
 }
 
-function generateBoxFingering(
+const STANDARD_GUITAR6_DIFFS: readonly number[] = [5, 5, 5, 4, 5];
+
+function isStandardGuitar6Tuning(tuning: readonly SpelledNote[]): boolean {
+  if (tuning.length !== 6) return false;
+  const midis = tuning.map(spelledToMidi);
+  return STANDARD_GUITAR6_DIFFS.every((diff, i) => midis[i + 1]! - midis[i]! === diff);
+}
+
+function cagedQuality(scale: ScaleDefinition): 'major' | 'minor' | null {
+  if (scale.id === 'chromatic') return null;
+  if (scale.degreeLabels.includes('3')) return 'major';
+  if (scale.degreeLabels.includes('♭3')) return 'minor';
+  return null;
+}
+
+const CAGED_ANCHORS: ReadonlyArray<{
+  readonly offset: number;
+  readonly major: string;
+  readonly minor: string;
+}> = [
+  { offset: -1, major: 'Mi', minor: 'Mim' },
+  { offset: 2, major: 'Re', minor: 'Rem' },
+  { offset: 4, major: 'Do', minor: 'Dom' },
+  { offset: 7, major: 'La', minor: 'Lam' },
+  { offset: 9, major: 'Sol', minor: 'Solm' },
+];
+
+function defaultMaxFretForTuning(tuning: readonly SpelledNote[]): number {
+  if (tuning.length === 4) return 20;
+  if (tuning.length === 5) return 24;
+  if (tuning.length === 6 && spelledToMidi(tuning[0]!) <= 28) return 24;
+  return 22;
+}
+
+function noteSignature(notes: readonly FrettedScaleNote[]): string {
+  return notes.map((n) => `${n.stringIndex}:${n.fret}`).join(',');
+}
+
+function positionBounds(notes: readonly FrettedScaleNote[]): { minFret: number; maxFret: number } {
+  if (notes.length === 0) return { minFret: 0, maxFret: 0 };
+  let minFret = Infinity;
+  let maxFret = -Infinity;
+  for (const n of notes) {
+    if (n.fret < minFret) minFret = n.fret;
+    if (n.fret > maxFret) maxFret = n.fret;
+  }
+  return { minFret, maxFret };
+}
+
+function formatPositionLabel(
+  index: number,
+  minFret: number,
+  maxFret: number,
+  shapeName?: string
+): string {
+  const base = `Posición ${index} · trastes ${minFret}–${maxFret}`;
+  return shapeName ? `${base} · forma de ${shapeName}` : base;
+}
+
+function buildBoxAt(
   tuning: readonly SpelledNote[],
-  root: PitchName,
-  scale: ScaleDefinition,
-  position: number,
-  maxFret: number
+  windowStart: number,
+  maxFret: number,
+  lookup: Map<number, ScaleDegreeInfo>
 ): FrettedScaleNote[] {
-  const lookup = buildPcLookup(root, scale);
-  const rootPc = pitchClassOf(root);
-  const lowOpen = spelledToMidi(tuning[0]!);
-
-  // Encontrar trastes de partida naturales basados en la tónica sobre la cuerda más grave.
-  const firstRootFret = mod12(rootPc - mod12(lowOpen));
-  const clampedPos = Math.max(1, Math.min(5, position));
-  const anchors = [
-    Math.max(0, firstRootFret - 1),
-    firstRootFret + 2,
-    firstRootFret + 4,
-    firstRootFret + 7,
-    firstRootFret + 9,
-  ];
-  let windowStart = anchors[clampedPos - 1] ?? firstRootFret;
-  if (windowStart > maxFret - 4) windowStart = Math.max(0, windowStart - 12);
-
   const windowEnd = Math.min(maxFret, windowStart + 4);
   const preferOpen = windowStart === 0;
   const result: FrettedScaleNote[] = [];
@@ -196,159 +248,257 @@ function generateBoxFingering(
   return result;
 }
 
-/**
- * Notas por cuerda fijas: 3 en escalas de 6 a 8 notas (3NPS) y 2 en pentatónicas (2NPS, las 5
- * cajas clásicas). Los arpegios y la cromática usan cajas. Si la forma abre más de 6 trastes
- * (afinaciones abiertas, Drop), también se usa la caja de la posición.
- */
-function generateNpsFingering(
+function listBoxPositions(
   tuning: readonly SpelledNote[],
   root: PitchName,
   scale: ScaleDefinition,
-  position: number,
   maxFret: number
-): FrettedScaleNote[] {
-  const n = scale.intervals.length;
-  if (n < 5 || n > 8) {
-    return generateBoxFingering(tuning, root, scale, position, maxFret);
+): ScalePosition[] {
+  const lookup = buildPcLookup(root, scale);
+  const rootPc = pitchClassOf(root);
+  const lowOpen = spelledToMidi(tuning[0]!);
+  const firstRootFret = mod12(rootPc - mod12(lowOpen));
+  const quality = isStandardGuitar6Tuning(tuning) ? cagedQuality(scale) : null;
+
+  const seen = new Set<string>();
+  const raw: Array<{
+    start: number;
+    minFret: number;
+    maxFret: number;
+    shapeName?: string;
+    notes: FrettedScaleNote[];
+  }> = [];
+
+  for (const anchor of CAGED_ANCHORS) {
+    const starts: number[] = [];
+    if (anchor.offset === -1 && firstRootFret === 0) {
+      starts.push(0);
+      for (let s = 11; s <= maxFret; s += 12) starts.push(s);
+    } else {
+      const first = mod12(firstRootFret + anchor.offset);
+      for (let s = first; s <= maxFret; s += 12) starts.push(s);
+    }
+
+    for (const start of starts) {
+      const notes = buildBoxAt(tuning, start, start + 5, lookup);
+      if (notes.length === 0) continue;
+      const bounds = positionBounds(notes);
+      if (bounds.maxFret > maxFret) continue;
+      const sig = noteSignature(notes);
+      if (seen.has(sig)) continue;
+      seen.add(sig);
+      raw.push({
+        start,
+        minFret: bounds.minFret,
+        maxFret: bounds.maxFret,
+        ...(quality ? { shapeName: anchor[quality] } : {}),
+        notes,
+      });
+    }
   }
+
+  raw.sort((a, b) => a.minFret - b.minFret || a.maxFret - b.maxFret || a.start - b.start);
+  return raw.map((p, i) => ({
+    index: i + 1,
+    minFret: p.minFret,
+    maxFret: p.maxFret,
+    ...(p.shapeName ? { shapeName: p.shapeName } : {}),
+    label: formatPositionLabel(i + 1, p.minFret, p.maxFret, p.shapeName),
+    notes: p.notes,
+  }));
+}
+
+/**
+ * Notas por cuerda fijas a lo largo de todo el mástil: 3 en escalas de 6 a 8 notas (3NPS) y 2 en
+ * pentatónicas (2NPS). Si una forma no entra o excede la apertura ergonómica, se descarta (nunca
+ * se reemplaza en silencio por una caja, Spec 015 §2.2).
+ */
+function listNpsPositions(
+  tuning: readonly SpelledNote[],
+  root: PitchName,
+  scale: ScaleDefinition,
+  maxFret: number
+): ScalePosition[] {
+  if (!isFingeringSystemAvailable('3nps', scale)) return [];
+  const n = scale.intervals.length;
   const perString = n >= 6 ? 3 : 2;
   const sortedIntervals = [...scale.intervals].map(mod12).sort((a, b) => a - b);
   const lookup = buildPcLookup(root, scale);
   const rootPc = pitchClassOf(root);
-  const startDegIdx = (((position - 1) % n) + n) % n;
-  const startInterval = sortedIntervals[startDegIdx]!;
-  const targetStartPc = mod12(rootPc + startInterval);
-
   const open0 = spelledToMidi(tuning[0]!);
-  let startFret = mod12(targetStartPc - mod12(open0));
-  if (startFret === 0 && startInterval > 0) startFret = 12;
 
-  interface Attempt {
-    readonly notes: FrettedScaleNote[];
-    readonly maxSpan: number;
-    readonly totalSpan: number;
-  }
-  const failed: Attempt = { notes: [], maxSpan: 99, totalSpan: 99 };
-  const attempt = (initialMidi: number): Attempt => {
-    const notes: FrettedScaleNote[] = [];
-    let degIdx = startDegIdx;
-    let prevMidi = initialMidi - 1;
-    let maxSpan = 0;
+  const seen = new Set<string>();
+  const raw: Array<{
+    minFret: number;
+    maxFret: number;
+    notes: FrettedScaleNote[];
+  }> = [];
 
-    for (let stringIndex = 0; stringIndex < tuning.length; stringIndex++) {
-      const openMidi = spelledToMidi(tuning[stringIndex]!);
-      const stringNotes: FrettedScaleNote[] = [];
-      for (let count = 0; count < perString; count++) {
-        const pc = mod12(rootPc + sortedIntervals[degIdx % n]!);
-        const info = lookup.get(pc)!;
-        let midi = prevMidi + 1;
-        while (mod12(midi) !== pc) midi++;
-        const fret = midi - openMidi;
-        if (fret < 0 || fret > maxFret) return failed;
-        stringNotes.push(makeNote(stringIndex, fret, midi, info));
-        prevMidi = midi;
-        degIdx++;
+  for (let startDegIdx = 0; startDegIdx < n; startDegIdx++) {
+    const targetStartPc = mod12(rootPc + sortedIntervals[startDegIdx]!);
+    const baseFret = mod12(targetStartPc - mod12(open0));
+
+    for (let shift = 0; baseFret + shift <= maxFret; shift += 12) {
+      const notes: FrettedScaleNote[] = [];
+      let degIdx = startDegIdx;
+      let prevMidi = open0 + baseFret + shift - 1;
+      let ok = true;
+      let maxSpan = 0;
+
+      for (let stringIndex = 0; stringIndex < tuning.length; stringIndex++) {
+        const openMidi = spelledToMidi(tuning[stringIndex]!);
+        const stringNotes: FrettedScaleNote[] = [];
+        for (let count = 0; count < perString; count++) {
+          const pc = mod12(rootPc + sortedIntervals[degIdx % n]!);
+          const info = lookup.get(pc)!;
+          let midi = prevMidi + 1;
+          while (mod12(midi) !== pc) midi++;
+          const fret = midi - openMidi;
+          if (fret < 0 || fret > maxFret) {
+            ok = false;
+            break;
+          }
+          stringNotes.push(makeNote(stringIndex, fret, midi, info));
+          prevMidi = midi;
+          degIdx++;
+        }
+        if (!ok) break;
+        const span = stringNotes[perString - 1]!.fret - stringNotes[0]!.fret;
+        if (span > maxSpan) maxSpan = span;
+        notes.push(...stringNotes);
       }
-      const span = stringNotes[perString - 1]!.fret - stringNotes[0]!.fret;
-      if (span > maxSpan) maxSpan = span;
-      notes.push(...stringNotes);
-    }
-    const fretted = notes.filter((x) => x.fret > 0).map((x) => x.fret);
-    const totalSpan = fretted.length > 0 ? Math.max(...fretted) - Math.min(...fretted) : 0;
-    return { notes, maxSpan, totalSpan };
-  };
 
-  const better = (a: Attempt, b: Attempt) =>
-    a.maxSpan < b.maxSpan || (a.maxSpan === b.maxSpan && a.totalSpan < b.totalSpan);
-  let best = attempt(open0 + startFret);
-  if (best.notes.length === 0 || best.maxSpan > 5 || best.totalSpan > 6) {
-    const octaveUp = attempt(open0 + startFret + 12);
-    if (octaveUp.notes.length > 0 && (best.notes.length === 0 || better(octaveUp, best))) {
-      best = octaveUp;
+      if (!ok || maxSpan > 6) continue;
+      const sig = noteSignature(notes);
+      if (seen.has(sig)) continue;
+      seen.add(sig);
+      const bounds = positionBounds(notes);
+      raw.push({ minFret: bounds.minFret, maxFret: bounds.maxFret, notes });
     }
   }
-  if (best.notes.length > 0 && best.maxSpan <= 6 && best.totalSpan <= 6) {
-    return best.notes;
-  }
-  return generateBoxFingering(tuning, root, scale, position, maxFret);
+
+  raw.sort((a, b) => a.minFret - b.minFret || a.maxFret - b.maxFret || a.notes[0]!.fret - b.notes[0]!.fret);
+  return raw.map((p, i) => ({
+    index: i + 1,
+    minFret: p.minFret,
+    maxFret: p.maxFret,
+    label: formatPositionLabel(i + 1, p.minFret, p.maxFret),
+    notes: p.notes,
+  }));
 }
 
 /**
- * Dos octavas completas desde la tónica (en la 6.ª o la 5.ª cuerda, la más cercana a la zona de
- * la posición) más la tónica final. Solo se aceptan recorridos que entren completos en el
- * mástil; la cuerda al aire solo es barata con la mano en los primeros trastes, y saltear una
- * cuerda o abrir más de 4 trastes en la misma cuerda se penaliza.
+ * Dos octavas completas desde la tónica (en la 6.ª o la 5.ª cuerda, en cada octava donde entren
+ * completas hasta `maxFret`), ordenadas por traste y sin repetidas (Spec 015 §2.2).
  */
-function generateTwoOctavesFingering(
+function listTwoOctavesPositions(
   tuning: readonly SpelledNote[],
   root: PitchName,
   scale: ScaleDefinition,
-  position: number,
   maxFret: number
-): FrettedScaleNote[] {
+): ScalePosition[] {
   const lookup = buildPcLookup(root, scale);
   const rootPc = pitchClassOf(root);
-  const preferredCenterFret = Math.min(12, Math.max(1, (position - 1) * 3 + 2));
   const sortedIntervals = [...scale.intervals].map(mod12).sort((a, b) => a - b);
   const expected = sortedIntervals.length * 2 + 1;
 
+  const openMidis = tuning.map(spelledToMidi);
   const walk = (startString: number, startFret: number) => {
-    const startMidi = spelledToMidi(tuning[startString]!) + startFret;
+    const startMidi = openMidis[startString]! + startFret;
     const targetMidis: number[] = [];
     for (let oct = 0; oct < 2; oct++) {
       for (const st of sortedIntervals) targetMidis.push(startMidi + oct * 12 + st);
     }
     targetMidis.push(startMidi + 24);
 
+    // Alcanzabilidad hacia atrás sin saltear cuerdas para no encerrar el recorrido en el tope del mástil.
+    const lastIdx = targetMidis.length - 1;
+    const canFinish: boolean[][] = Array.from({ length: targetMidis.length }, () =>
+      Array<boolean>(tuning.length).fill(false)
+    );
+    for (let s = 0; s < tuning.length; s++) {
+      const f = targetMidis[lastIdx]! - openMidis[s]!;
+      canFinish[lastIdx]![s] = f >= 0 && f <= maxFret;
+    }
+    for (let i = lastIdx - 1; i >= 0; i--) {
+      for (let s = 0; s < tuning.length; s++) {
+        const f = targetMidis[i]! - openMidis[s]!;
+        if (f < 0 || f > maxFret) continue;
+        const maxNext = Math.min(tuning.length - 1, s + 1);
+        for (let ns = s; ns <= maxNext; ns++) {
+          if (canFinish[i + 1]![ns]) {
+            canFinish[i]![s] = true;
+            break;
+          }
+        }
+      }
+    }
+
     const notes: FrettedScaleNote[] = [];
     let minString = startString;
     let prevFret = startFret;
     let handCenter = Math.max(2, startFret);
-    let total = 0;
-    for (const targetMidi of targetMidis) {
+    for (let idx = 0; idx < targetMidis.length; idx++) {
+      const targetMidi = targetMidis[idx]!;
       let chosen: { stringIndex: number; fret: number; cost: number } | null = null;
       for (let sIdx = minString; sIdx < tuning.length; sIdx++) {
-        const fret = targetMidi - spelledToMidi(tuning[sIdx]!);
+        const fret = targetMidi - openMidis[sIdx]!;
         if (fret < 0 || fret > maxFret) continue;
         const stretch = fret === 0 ? (handCenter <= 4 ? 0.5 : handCenter) : Math.abs(fret - handCenter);
         const jump = sIdx - minString;
-        const skipPenalty = jump > 1 ? 4 * (jump - 1) : 0;
+        const skipPenalty = jump > 1 ? 1000 * (jump - 1) : 0;
         const sameStringShift =
           notes.length > 0 && sIdx === minString && Math.abs(fret - prevFret) > 4 ? 3 : 0;
-        const cost = stretch + jump * 0.4 + skipPenalty + sameStringShift;
+        const deadEndPenalty = canFinish[idx]![sIdx] ? 0 : 1000;
+        const cost = stretch + jump * 0.4 + skipPenalty + sameStringShift + deadEndPenalty;
         if (!chosen || cost < chosen.cost) chosen = { stringIndex: sIdx, fret, cost };
       }
       if (!chosen) break;
       notes.push(makeNote(chosen.stringIndex, chosen.fret, targetMidi, lookup.get(mod12(targetMidi))!));
-      total += chosen.cost;
       minString = chosen.stringIndex;
       prevFret = chosen.fret;
       if (chosen.fret > 0) handCenter = 0.7 * handCenter + 0.3 * chosen.fret;
     }
-    return { notes, cost: total, startFret };
+    return notes;
   };
 
   const candidateStrings = tuning.length >= 2 ? [0, 1] : [0];
-  let best: ReturnType<typeof walk> | null = null;
-  let longest: ReturnType<typeof walk> | null = null;
+  const seen = new Set<string>();
+  const raw: Array<{
+    minFret: number;
+    maxFret: number;
+    notes: FrettedScaleNote[];
+  }> = [];
+
   for (const sIdx of candidateStrings) {
     const openMidi = spelledToMidi(tuning[sIdx]!);
-    for (const shift of [0, 12]) {
-      const f = mod12(rootPc - mod12(openMidi)) + shift;
-      if (f > maxFret) continue;
-      const plan = walk(sIdx, f);
-      if (!longest || plan.notes.length > longest.notes.length) longest = plan;
-      if (plan.notes.length < expected) continue;
-      const dist = Math.abs(f - preferredCenterFret);
-      const bestDist = best ? Math.abs(best.startFret - preferredCenterFret) : Infinity;
-      if (!best || dist < bestDist || (dist === bestDist && plan.cost < best.cost)) best = plan;
+    const baseFret = mod12(rootPc - mod12(openMidi));
+    for (let f = baseFret; f <= maxFret; f += 12) {
+      const notes = walk(sIdx, f);
+      if (notes.length < expected) continue;
+      const sig = noteSignature(notes);
+      if (seen.has(sig)) continue;
+      seen.add(sig);
+      const bounds = positionBounds(notes);
+      raw.push({ minFret: bounds.minFret, maxFret: bounds.maxFret, notes });
     }
   }
 
-  if (best) return best.notes;
-  if (longest && longest.notes.length > 0) return longest.notes;
-  return generateBoxFingering(tuning, root, scale, position, maxFret);
+  raw.sort(
+    (a, b) =>
+      a.minFret - b.minFret ||
+      a.maxFret - b.maxFret ||
+      a.notes[0]!.fret - b.notes[0]!.fret ||
+      a.notes[0]!.stringIndex - b.notes[0]!.stringIndex
+  );
+
+  return raw.map((p, i) => ({
+    index: i + 1,
+    minFret: p.minFret,
+    maxFret: p.maxFret,
+    label: formatPositionLabel(i + 1, p.minFret, p.maxFret),
+    notes: p.notes,
+  }));
 }
 
 function generateSingleStringFingering(
@@ -490,37 +640,91 @@ export function listSweepForms(req: SweepFormRequest): FrettedScaleNote[][] {
   return [...pool].sort((a, b) => lowest(a) - lowest(b) || a[0]!.midi - b[0]!.midi);
 }
 
-/** Forma de *sweep* de la posición pedida (1 = la más grave del mástil). */
-function generateSweepFingering(
-  tuning: readonly SpelledNote[],
-  root: PitchName,
-  scale: ScaleDefinition,
-  position: number,
-  sweepStrings: 3 | 4 | 5,
-  maxFret: number
-): FrettedScaleNote[] {
-  const forms = listSweepForms({ tuning, root, scale, sweepStrings, maxFret });
-  if (forms.length === 0) return generateBoxFingering(tuning, root, scale, position, maxFret);
-  return forms[Math.max(0, Math.min(forms.length - 1, position - 1))]!;
+/**
+ * Todas las posiciones disponibles del sistema elegido a lo largo del mástil, ordenadas desde la
+ * cejuela y sin duplicados (Spec 015 §2.2–§2.3).
+ */
+export function listScalePositions(req: Omit<FingeringRequest, 'position'>): ScalePosition[] {
+  if (req.tuning.length === 0) return [];
+  const maxFret = req.maxFret ?? defaultMaxFretForTuning(req.tuning);
+
+  switch (req.system) {
+    case '3nps':
+      return listNpsPositions(req.tuning, req.root, req.scale, maxFret);
+    case 'two-octaves':
+      return listTwoOctavesPositions(req.tuning, req.root, req.scale, maxFret);
+    case 'single-string': {
+      const notes = generateSingleStringFingering(
+        req.tuning,
+        req.root,
+        req.scale,
+        req.stringIndex ?? 0,
+        maxFret
+      );
+      if (notes.length === 0) return [];
+      const bounds = positionBounds(notes);
+      return [
+        {
+          index: 1,
+          minFret: bounds.minFret,
+          maxFret: bounds.maxFret,
+          label: formatPositionLabel(1, bounds.minFret, bounds.maxFret),
+          notes,
+        },
+      ];
+    }
+    case 'sweep': {
+      const sweepStrings = req.sweepStrings ?? (req.tuning.length >= 5 ? 5 : 3);
+      const forms = listSweepForms({
+        tuning: req.tuning,
+        root: req.root,
+        scale: req.scale,
+        sweepStrings,
+        maxFret,
+      });
+      return forms.map((notes, i) => {
+        const bounds = positionBounds(notes);
+        return {
+          index: i + 1,
+          minFret: bounds.minFret,
+          maxFret: bounds.maxFret,
+          label: `Posición ${i + 1} · traste ${bounds.minFret} (desde ${notes[0]!.degreeLabel})`,
+          notes,
+        };
+      });
+    }
+    case 'caged':
+    default:
+      return listBoxPositions(req.tuning, req.root, req.scale, maxFret);
+  }
 }
 
 /**
- * Cantidad de posiciones que ofrece cada sistema para la escala: 5 cajas; en 3NPS una por grado
- * (7 en los modos, 8 en las octatónicas, 5 en pentatónicas con 2NPS) y en sweep, las formas reales
- * del arpegio sobre el mástil.
+ * Cantidad de posiciones que ofrece cada sistema para la escala. Con `context` calcula las
+ * posiciones reales sobre el mástil elegido; sin `context`, devuelve la referencia base.
  */
 export function fingeringPositionCount(
   system: FingeringSystem,
   scale: ScaleDefinition,
-  context?: { tuning: readonly SpelledNote[]; root: PitchName; sweepStrings?: 3 | 4 | 5 }
+  context?: {
+    tuning: readonly SpelledNote[];
+    root: PitchName;
+    sweepStrings?: 3 | 4 | 5;
+    maxFret?: number;
+  }
 ): number {
+  if (context) {
+    const count = listScalePositions({ ...context, scale, system }).length;
+    if (system === '3nps' && !isFingeringSystemAvailable('3nps', scale)) return 0;
+    return Math.max(1, count);
+  }
   switch (system) {
     case '3nps': {
       const n = scale.intervals.length;
       return n >= 5 && n <= 8 ? n : 5;
     }
     case 'sweep':
-      return context ? Math.max(1, listSweepForms({ ...context, scale }).length) : 4;
+      return 4;
     case 'single-string':
       return 1;
     default:
@@ -528,47 +732,75 @@ export function fingeringPositionCount(
   }
 }
 
-/** Sistemas que tienen sentido para la escala (3NPS no se ofrece con la cromática). */
+/** Sistemas que tienen sentido para la escala (3NPS solo en escalas de 5 a 8 notas, no arpegios). */
 export function isFingeringSystemAvailable(system: FingeringSystem, scale: ScaleDefinition): boolean {
-  return !(system === '3nps' && scale.intervals.length > 8);
+  if (system === '3nps') {
+    return !scale.isArpeggio && scale.intervals.length >= 5 && scale.intervals.length <= 8;
+  }
+  return true;
 }
 
 /** Calcula la secuencia ascendente determinística de notas digitadas sobre el mástil. */
 export function computeScaleFingering(req: FingeringRequest): FrettedScaleNote[] {
-  // Las formas de sweep, las 2 octavas y la cuerda única suben por encima del traste 15.
-  const maxFret =
-    req.maxFret ??
-    (req.system === 'single-string' || req.system === 'sweep' || req.system === 'two-octaves'
-      ? 22
-      : 15);
-  const position = req.position ?? 1;
+  const positions = listScalePositions(req);
+  if (positions.length === 0) return [];
+  const idx = Math.max(0, Math.min(positions.length - 1, (req.position ?? 1) - 1));
+  return [...positions[idx]!.notes];
+}
 
-  if (req.tuning.length === 0) return [];
-
-  switch (req.system) {
-    case '3nps':
-      return generateNpsFingering(req.tuning, req.root, req.scale, position, maxFret);
-    case 'two-octaves':
-      return generateTwoOctavesFingering(req.tuning, req.root, req.scale, position, maxFret);
-    case 'single-string':
-      return generateSingleStringFingering(
-        req.tuning,
-        req.root,
-        req.scale,
-        req.stringIndex ?? 0,
-        maxFret
-      );
-    case 'sweep':
-      return generateSweepFingering(
-        req.tuning,
-        req.root,
-        req.scale,
-        position,
-        req.sweepStrings ?? (req.tuning.length >= 5 ? 5 : 3),
-        maxFret
-      );
-    case 'caged':
-    default:
-      return generateBoxFingering(req.tuning, req.root, req.scale, position, maxFret);
+/**
+ * Migra una posición guardada con la numeración anterior (1..5 cajas fijas / 1..N grados) a la
+ * nueva posición ordenada por traste que contiene su traste inicial (Spec 015 §2.6).
+ */
+export function migrateLegacyPosition(
+  req: Omit<FingeringRequest, 'position'>,
+  legacyPosition: number
+): number {
+  const positions = listScalePositions(req);
+  if (positions.length === 0 || !Number.isFinite(legacyPosition) || legacyPosition < 1) return 1;
+  if (req.system === 'sweep' || req.system === 'single-string') {
+    return Math.max(1, Math.min(positions.length, Math.trunc(legacyPosition)));
   }
+
+  let legacyStart: number | null = null;
+  if (req.system === 'caged' && legacyPosition <= 5 && req.tuning.length > 0) {
+    const rootPc = pitchClassOf(req.root);
+    const lowOpen = spelledToMidi(req.tuning[0]!);
+    const firstRootFret = mod12(rootPc - mod12(lowOpen));
+    const clamped = Math.max(1, Math.min(5, Math.trunc(legacyPosition)));
+    const anchors = [
+      Math.max(0, firstRootFret - 1),
+      firstRootFret + 2,
+      firstRootFret + 4,
+      firstRootFret + 7,
+      firstRootFret + 9,
+    ];
+    let windowStart = anchors[clamped - 1] ?? firstRootFret;
+    if (windowStart > 11) windowStart = Math.max(0, windowStart - 12);
+    const boxNotes = buildBoxAt(req.tuning, windowStart, 15, buildPcLookup(req.root, req.scale));
+    legacyStart = boxNotes.length > 0 ? positionBounds(boxNotes).minFret : windowStart;
+  } else if (req.system === '3nps' && isFingeringSystemAvailable('3nps', req.scale) && req.tuning.length > 0) {
+    const n = req.scale.intervals.length;
+    if (legacyPosition <= n) {
+      const sortedIntervals = [...req.scale.intervals].map(mod12).sort((a, b) => a - b);
+      const startDegIdx = ((Math.trunc(legacyPosition) - 1) % n + n) % n;
+      const startInterval = sortedIntervals[startDegIdx]!;
+      const targetStartPc = mod12(pitchClassOf(req.root) + startInterval);
+      const open0 = spelledToMidi(req.tuning[0]!);
+      let startFret = mod12(targetStartPc - mod12(open0));
+      if (startFret === 0 && startInterval > 0) startFret = 12;
+      legacyStart = startFret;
+    }
+  } else if (req.system === 'two-octaves' && legacyPosition <= 5) {
+    legacyStart = Math.min(12, Math.max(1, (Math.trunc(legacyPosition) - 1) * 3 + 2));
+  }
+
+  if (legacyStart === null) return 1;
+
+  const candidates = positions.filter((p) => legacyStart >= p.minFret && legacyStart <= p.maxFret);
+  if (candidates.length === 0) return 1;
+  candidates.sort(
+    (a, b) => Math.abs(a.minFret - legacyStart!) - Math.abs(b.minFret - legacyStart!) || a.index - b.index
+  );
+  return candidates[0]!.index;
 }

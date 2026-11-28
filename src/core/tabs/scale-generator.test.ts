@@ -4,7 +4,7 @@ import { findScale, SCALES_CATALOG } from '../music/scales';
 import { mod12, parsePitchName, pitchClassOf } from '../music/spelling';
 import { findTuning } from '../music/tunings';
 import { documentToAlphaTabScore } from './alphatab-bridge';
-import { computeScaleFingering } from './scale-fingering';
+import { computeScaleFingering, isFingeringSystemAvailable } from './scale-fingering';
 import type { ScoreDocument, ScoreNote } from './model';
 import { getFactoryExamples } from './factory-examples';
 import { validateScoreDocument } from './model';
@@ -102,14 +102,14 @@ describe('Generador procedimental de escalas y 16 ejemplos de fábrica (Spec 010
   const leadNotes = (doc: ScoreDocument): ScoreNote[] =>
     doc.tracks[0]!.bars.flatMap((b) => b.voices[0]!.beats.flatMap((bt) => bt.notes));
 
-  it('empieza y termina en la tónica aunque la posición tenga notas más graves (Sol mayor, caja 1)', () => {
+  it('empieza y termina en la tónica aunque la posición tenga notas más graves (Sol mayor, caja 2–6)', () => {
     const tuning = findTuning('guitar6-standard')!.notes;
     const base = {
       tuning,
       root: parsePitchName('G'),
       scale: findScale('ionian')!,
       system: 'caged' as const,
-      position: 1,
+      position: 2,
       rhythm: 'eighth' as const,
       articulation: 'alternate' as const,
     };
@@ -255,6 +255,7 @@ describe('Generador procedimental de escalas y 16 ejemplos de fábrica (Spec 010
     for (const scale of SCALES_CATALOG) {
       if (scale.id === 'chromatic') continue;
       for (const system of ['caged', '3nps', 'two-octaves'] as const) {
+        if (!isFingeringSystemAvailable(system, scale)) continue;
         for (const pattern of ['pedal-tone', 'string-skipping'] as const) {
           const notes = leadNotes(
             generateScaleExercise({
@@ -279,13 +280,13 @@ describe('Generador procedimental de escalas y 16 ejemplos de fábrica (Spec 010
         }
       }
     }
-    // String skipping: 6.ª, 4.ª, 5.ª, 3.ª… (saltando una cuerda) y de vuelta.
+    // String skipping: 6.ª, 4.ª, 5.ª, 3.ª… (saltando una cuerda) y de vuelta (caja 5–8 = pos 3).
     const box = computeScaleFingering({
       tuning: gtr(),
       root: parsePitchName('A'),
       scale: findScale('pentatonic-minor')!,
       system: 'caged',
-      position: 1,
+      position: 3,
     });
     const strings = applyMelodicPattern(box, 'string-skipping', true).map((n) => n.stringIndex);
     const order = strings.filter((s, i) => i === 0 || s !== strings[i - 1]);

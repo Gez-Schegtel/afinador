@@ -108,6 +108,7 @@ export interface ScaleExerciseOptions {
   readonly scale: ScaleDefinition;
   readonly system: FingeringSystem;
   readonly position?: number;
+  readonly maxFret?: number;
   readonly stringIndex?: number;
   readonly sweepStrings?: 3 | 4 | 5;
   readonly pattern: MelodicPatternId;
@@ -628,6 +629,7 @@ export function generateScaleExercise(options: ScaleExerciseOptions): ScoreDocum
       scale: options.scale,
       system: options.system,
       position: options.position,
+      maxFret: options.maxFret,
       stringIndex: options.stringIndex,
       sweepStrings: options.sweepStrings,
     });

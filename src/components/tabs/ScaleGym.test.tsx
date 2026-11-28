@@ -51,24 +51,29 @@ function choose(select: HTMLSelectElement, value: string) {
   });
 }
 
-describe('Gimnasio de Escalas (Spec 010)', () => {
-  it('ofrece tantas posiciones como existen para la escala y el sistema', () => {
-    renderGym({ scaleId: 'dorian', system: '3nps' });
-    expect(optionTexts(field('Posición'))).toHaveLength(7);
+describe('Gimnasio de Escalas (Specs 010 y 015)', () => {
+  it('ofrece las posiciones reales por todo el mástil con rango y nombre CAGED cuando aplica', () => {
+    renderGym({ scaleId: 'dorian', rootPc: 2, system: '3nps', neckFrets: 22 });
+    const opts3nps = optionTexts(field('Posición'));
+    expect(opts3nps).toHaveLength(11);
+    expect(opts3nps[0]).toBe('Posición 1 · trastes 0–5');
+    expect(opts3nps[0]).not.toContain('forma de');
 
     choose(field('Digitación'), 'caged');
-    expect(optionTexts(field('Posición'))).toHaveLength(5);
+    const optsCaged = optionTexts(field('Posición'));
+    expect(optsCaged).toHaveLength(9);
+    expect(optsCaged[0]).toMatch(/^Posición 1 · trastes 0–3 · forma de Rem$/);
   });
 
   it('con la cromática no ofrece 3NPS y usa cajas aunque estuviera guardado', () => {
-    renderGym({ scaleId: 'chromatic', system: '3nps' });
+    renderGym({ scaleId: 'chromatic', system: '3nps', neckFrets: 22 });
     const systems = field('Digitación');
     expect([...systems.options].map((o) => o.value)).not.toContain('3nps');
     expect(systems.value).toBe('caged');
   });
 
   it('en sweep muestra las inversiones con su traste, la cantidad de cuerdas y desactiva «desde la tónica»', () => {
-    renderGym({ scaleId: 'arp-min', rootPc: 9, system: 'sweep', position: 3 });
+    renderGym({ scaleId: 'arp-min', rootPc: 9, system: 'sweep', position: 3, neckFrets: 22 });
     expect(optionTexts(field('Posición'))).toEqual([
       'Posición 1 · traste 3 (desde ♭3)',
       'Posición 2 · traste 7 (desde 5)',
@@ -83,7 +88,7 @@ describe('Gimnasio de Escalas (Spec 010)', () => {
   });
 
   it('«Practicar ahora» genera la partitura con la posición y la armadura elegidas', () => {
-    const onPractice = renderGym({ scaleId: 'ionian', rootPc: 10, system: 'caged', position: 2 });
+    const onPractice = renderGym({ scaleId: 'ionian', rootPc: 10, system: 'caged', position: 2, neckFrets: 22 });
     const button = [...container.querySelectorAll('button')].find(
       (b) => b.textContent === 'Practicar ahora'
     )!;
@@ -94,5 +99,39 @@ describe('Gimnasio de Escalas (Spec 010)', () => {
     // «A♯ / B♭» mayor se escribe como Si♭ mayor (2 bemoles), no como La♯ mayor.
     expect(doc.title).toBe('Jónico (Mayor) en B♭');
     expect(doc.masterBars[0]!.keySignature.fifths).toBe(-2);
+  });
+
+  it('el selector Trastes respeta el valor por defecto de cada instrumento y amplía las posiciones (Spec 015 §2.1)', () => {
+    renderGym({ scaleId: 'pentatonic-minor', rootPc: 4, system: 'caged' });
+    const fretsSel = field('Trastes');
+    expect([...fretsSel.options].map((o) => o.value)).toEqual(['20', '21', '22', '24']);
+    expect(fretsSel.value).toBe('22');
+    const count22 = optionTexts(field('Posición')).length;
+
+    choose(fretsSel, '24');
+    expect(optionTexts(field('Posición')).length).toBeGreaterThan(count22);
+
+    choose(fretsSel, '20');
+    expect(optionTexts(field('Posición')).length).toBeLessThan(count22);
+
+    const instSel = container.querySelector('select[aria-label="Instrumento"]') as HTMLSelectElement;
+    choose(instSel, 'bass4');
+    expect(field('Trastes').value).toBe('20');
+
+    choose(instSel, 'bass5');
+    expect(field('Trastes').value).toBe('24');
+
+    choose(instSel, 'bass6');
+    expect(field('Trastes').value).toBe('24');
+
+    choose(instSel, 'guitar7');
+    expect(field('Trastes').value).toBe('22');
+  });
+
+  it('migra una posición guardada vieja sin neckFrets a la posición que contiene su traste inicial (Spec 015 §2.6)', () => {
+    renderGym({ scaleId: 'pentatonic-minor', rootPc: 9, system: 'caged', position: 1 });
+    const posSelect = field('Posición');
+    expect(posSelect.value).toBe('3');
+    expect(posSelect.selectedOptions[0]?.text).toBe('Posición 3 · trastes 5–8 · forma de Mim');
   });
 });

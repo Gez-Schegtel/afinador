@@ -4,10 +4,13 @@ import { TARGET_NOTE_MAX_MIDI, TARGET_NOTE_MIN_MIDI } from './notes';
 import { pitchClassOf, spelledToMidi } from './spelling';
 import {
   INSTRUMENTS,
+  NECK_FRET_OPTIONS,
   TUNINGS,
   changesFromStandard,
+  defaultFretCount,
   findTuning,
   getInstrument,
+  isNeckFretCount,
   raisesTension,
   resolveTuningSelection,
   spellingForMidi,
@@ -185,5 +188,21 @@ describe('Catálogo de afinaciones (Spec 002)', () => {
       instrument: 'guitar6',
       tuning: standardTuningFor('guitar6'),
     });
+  });
+
+  it('define la cantidad de trastes por defecto por instrumento y las opciones válidas (Spec 015 §2.1)', () => {
+    expect(NECK_FRET_OPTIONS).toEqual([20, 21, 22, 24]);
+    expect(defaultFretCount('guitar6')).toBe(22);
+    expect(defaultFretCount('guitar7')).toBe(22);
+    expect(defaultFretCount('guitar8')).toBe(22);
+    expect(defaultFretCount('bass4')).toBe(20);
+    expect(defaultFretCount('bass5')).toBe(24);
+    expect(defaultFretCount('bass6')).toBe(24);
+    expect(isNeckFretCount(20)).toBe(true);
+    expect(isNeckFretCount(21)).toBe(true);
+    expect(isNeckFretCount(22)).toBe(true);
+    expect(isNeckFretCount(24)).toBe(true);
+    expect(isNeckFretCount(15)).toBe(false);
+    expect(isNeckFretCount(23)).toBe(false);
   });
 });

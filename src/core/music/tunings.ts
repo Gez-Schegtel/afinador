@@ -42,6 +42,23 @@ export const INSTRUMENTS: readonly InstrumentDefinition[] = [
 
 export const DEFAULT_INSTRUMENT_ID: InstrumentId = 'guitar6';
 
+export const NECK_FRET_OPTIONS = [20, 21, 22, 24] as const;
+export type NeckFretCount = (typeof NECK_FRET_OPTIONS)[number];
+
+/** Trastes por defecto del instrumento (Spec 015 §2.1): 22 en guitarra, 20 bajo 4, 24 bajos 5/6. */
+export function defaultFretCount(instrument: InstrumentId): NeckFretCount {
+  if (instrument === 'bass4') return 20;
+  if (instrument === 'bass5' || instrument === 'bass6') return 24;
+  return 22;
+}
+
+export function isNeckFretCount(value: unknown): value is NeckFretCount {
+  return (
+    typeof value === 'number' &&
+    (NECK_FRET_OPTIONS as readonly number[]).includes(value)
+  );
+}
+
 export type TuningGroup = 'standard' | 'drop' | 'open' | 'other';
 
 export const TUNING_GROUP_ORDER: readonly TuningGroup[] = [
