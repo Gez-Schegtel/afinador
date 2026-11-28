@@ -5,7 +5,9 @@
  * en memoria inyectable para pruebas determinísticas en Vitest.
  */
 
-import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
+import { strFromU8, strToU8, zipSync } from 'fflate';
+import { unzipWithLimits } from '../core/tabs/safe-zip';
+import { sha256Hex } from '../core/tabs/sha256';
 import { formatPitchName, type SpelledNote } from '../core/music/spelling';
 import { parseScoreBytes } from '../core/tabs/alphatab-bridge';
 import type { BeatSyncMap } from '../core/tabs/beat-sync';
@@ -314,15 +316,8 @@ export async function computeSha256Hex(bytes: Uint8Array): Promise<string> {
       .map((b) => b.toString(16).padStart(2, '0'))
       .join('');
   }
-  let h1 = 0x811c9dc5;
-  let h2 = 0x01000193;
-  for (let i = 0; i < bytes.length; i++) {
-    h1 ^= bytes[i]!;
-    h1 = Math.imul(h1, 0x01000193) >>> 0;
-    h2 ^= bytes[i]! ^ (i & 0xff);
-    h2 = Math.imul(h2, 0x85ebca6b) >>> 0;
-  }
-  return `${h1.toString(16).padStart(8, '0')}${h2.toString(16).padStart(8, '0')}`;
+  // Sin contexto seguro (HTTP en la red local) se usa la misma función en JS puro.
+  return sha256Hex(bytes);
 }
 
 export function indexEntryFromDocument(
@@ -400,6 +395,51 @@ export interface ScoreRevisionRecord {
   readonly label: string;
   readonly createdAt: string;
   readonly document: ScoreDocument;
+}
+
+/** Topes de descarga de catálogos remotos (Spec 011): evitan agotar la memoria. */
+export const MAX_CATALOG_JSON_BYTES = 5 * 1024 * 1024;
+export const MAX_REMOTE_SCORE_BYTES = 32 * 1024 * 1024;
+export const MAX_REMOTE_CHORDPRO_BYTES = 1024 * 1024;
+
+/**
+ * Lee el cuerpo de una respuesta cortando apenas supera `maxBytes` (rechaza de entrada si el
+ * servidor declara un `Content-Length` mayor).
+ */
+export async function readResponseWithLimit(
+  res: Response,
+  maxBytes: number,
+  what: string
+): Promise<Uint8Array> {
+  const tooBig = () =>
+    new Error(`${what} pesa más de ${Math.round(maxBytes / 1024 / 1024)} MB; no se descarga.`);
+  const declared = Number(res.headers.get('content-length'));
+  if (Number.isFinite(declared) && declared > maxBytes) throw tooBig();
+  if (!res.body) {
+    const all = new Uint8Array(await res.arrayBuffer());
+    if (all.byteLength > maxBytes) throw tooBig();
+    return all;
+  }
+  const reader = res.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > maxBytes) {
+      await reader.cancel();
+      throw tooBig();
+    }
+    chunks.push(value);
+  }
+  const out = new Uint8Array(total);
+  let offset = 0;
+  for (const c of chunks) {
+    out.set(c, offset);
+    offset += c.byteLength;
+  }
+  return out;
 }
 
 export class TabsLibraryService {
@@ -611,7 +651,7 @@ export class TabsLibraryService {
     for (const file of files) {
       if (file.name.toLowerCase().endsWith('.zip')) {
         try {
-          const unzipped = unzipSync(file.bytes);
+          const unzipped = unzipWithLimits(file.bytes);
           for (const [entryName, entryBytes] of Object.entries(unzipped)) {
             if (
               entryName.endsWith('/') ||
@@ -743,7 +783,7 @@ export class TabsLibraryService {
   }
 
   public async importSetlistZip(zipBytes: Uint8Array): Promise<SetlistRecord> {
-    const files = unzipSync(zipBytes);
+    const files = unzipWithLimits(zipBytes);
     const manifestBytes = files['setlist.json'];
     if (!manifestBytes) {
       throw new Error('El paquete de ensayo no contiene setlist.json');
@@ -829,7 +869,7 @@ export class TabsLibraryService {
   }
 
   public async importFullBackupZip(zipBytes: Uint8Array): Promise<{ restoredCount: number }> {
-    const files = unzipSync(zipBytes);
+    const files = unzipWithLimits(zipBytes);
     const manifestBytes = files['manifest.json'];
     if (!manifestBytes) throw new Error('Backup inválido: falta manifest.json');
     const manifest = JSON.parse(strFromU8(manifestBytes)) as FullBackupManifest;
@@ -915,9 +955,10 @@ export class TabsLibraryService {
     if (!response.ok) {
       throw new Error(`El servidor respondió HTTP ${response.status} al leer catalog.json.`);
     }
+    const body = await readResponseWithLimit(response, MAX_CATALOG_JSON_BYTES, 'El catálogo');
     let json: unknown;
     try {
-      json = await response.json();
+      json = JSON.parse(strFromU8(body));
     } catch {
       throw new Error('La respuesta remota no es un JSON válido.');
     }
@@ -1012,7 +1053,7 @@ export class TabsLibraryService {
     if (!res.ok) {
       throw new Error(`No se pudo descargar "${song.title}" (HTTP ${res.status}).`);
     }
-    const bytes = new Uint8Array(await res.arrayBuffer());
+    const bytes = await readResponseWithLimit(res, MAX_REMOTE_SCORE_BYTES, `«${song.title}»`);
     const parsed = parseScoreBytes(bytes, `${song.id}.${song.scoreFormat}`, {
       kind: 'catalog',
       sourceId: src.id,
@@ -1031,7 +1072,11 @@ export class TabsLibraryService {
     if (song.chordsUrl && isValidHttpsUrl(song.chordsUrl)) {
       try {
         const cr = await fetch(song.chordsUrl);
-        if (cr.ok) chordProText = await cr.text();
+        if (cr.ok) {
+          chordProText = strFromU8(
+            await readResponseWithLimit(cr, MAX_REMOTE_CHORDPRO_BYTES, 'El cifrado')
+          );
+        }
       } catch {
         // Ignorar fallo opcional de acordes
       }

@@ -40,7 +40,7 @@
 
 - **`src/navigation/routes.ts` (puro) + `useHashRoute()`:** parseo y serialización de rutas, con tests.
 - **`src/sections/TunerSection.tsx`:** el contenido actual de `App.tsx` pasa a esta sección sin cambios funcionales. `App.tsx` queda como «cáscara»: encabezado, navegación, ranuras del encabezado (portales de React) y el atajo global.
-- **Acordes y Metrónomo** se cargan con `React.lazy()`, para que el arranque del afinador no crezca. El *precache* de la PWA ya incluye todos los `.js`, así que siguen disponibles sin conexión.
+- **Acordes y Metrónomo** se cargan con `React.lazy()`, para que el arranque del afinador no crezca. El *precache* de la PWA los incluye, así que siguen disponibles sin conexión. Tablaturas es la excepción: se guarda al abrirla por primera vez ([Spec 008](./008-motor-tablaturas-y-modelo-canonico.md)).
 - **`TunerEngine` robusto:**
   - `start()` y `stop()` con estado explícito (`idle → starting → running → stopping`) y un contador de generación que se compara después de cada `await`.
   - Un segundo `start()` mientras arranca reutiliza la misma promesa.

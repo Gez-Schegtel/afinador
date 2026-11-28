@@ -6,7 +6,7 @@
  */
 
 import * as alphaTab from '@coderline/alphatab/core';
-import AlphaTabWebWorker from './alphatab-render.worker.ts?worker';
+import alphaTabWorkerUrl from './alphatab-render.worker.ts?worker&url';
 import alphaTabWorkletUrl from './alphatab-audio.worklet.ts?worker&url';
 
 export type ScoreTheme = 'endurend-dark' | 'warm-paper' | 'light';
@@ -22,10 +22,51 @@ let environmentReady = false;
 export function ensureAlphaTabEnvironment(): void {
   if (environmentReady) return;
   alphaTab.Environment.initializeMain(
-    () => new AlphaTabWebWorker(),
+    // En desarrollo Vite sirve el worker como módulo ES; en el build es IIFE (`worker.format`).
+    () => new Worker(alphaTabWorkerUrl, { type: import.meta.env.DEV ? 'module' : 'classic' }),
     (context) => context.audioWorklet.addModule(alphaTabWorkletUrl)
   );
   environmentReady = true;
+}
+
+/**
+ * Tablaturas no entra en el precache de la PWA (alphaTab, su worker y su *worklet* pesan ~4 MB y
+ * el SoundFont 1,35 MB): el *service worker* los guarda la primera vez que se piden. Al abrir la
+ * sección se piden todos de una vez, así la sección queda disponible sin conexión aunque todavía
+ * no se haya abierto ninguna partitura. Solo pide archivos del propio sitio.
+ */
+export async function warmTabsOfflineCache(): Promise<void> {
+  if (import.meta.env.DEV || typeof navigator === 'undefined' || !('serviceWorker' in navigator)) {
+    return;
+  }
+  const sw = navigator.serviceWorker;
+  // En el APK no hay service worker (los archivos ya son locales).
+  if (!(await sw.getRegistration())) return;
+  await sw.ready;
+  if (!sw.controller) {
+    // Primera visita: el service worker recién instalado toma el control enseguida (clientsClaim).
+    await new Promise<void>((resolve) => {
+      const timer = setTimeout(resolve, 10_000);
+      sw.addEventListener(
+        'controllerchange',
+        () => {
+          clearTimeout(timer);
+          resolve();
+        },
+        { once: true }
+      );
+    });
+    if (!sw.controller) return;
+  }
+  const prefix = basePrefix();
+  const urls = [
+    import.meta.url, // el propio fragmento de Tablaturas
+    alphaTabWorkerUrl,
+    alphaTabWorkletUrl,
+    `${prefix}alphatab/soundfont/sonivox.sf2`,
+    `${prefix}alphatab/font/Bravura.woff2`,
+  ];
+  await Promise.allSettled(urls.map((u) => fetch(u)));
 }
 
 function basePrefix(): string {

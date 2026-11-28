@@ -52,6 +52,8 @@ function hasInterval(scale: ScaleDefinition, semitones: number): boolean {
  * la escala (mayor si tiene 3.ª mayor, menor si tiene 3.ª menor) y luego por menos alteraciones.
  */
 export function keySignatureForScale(root: PitchName, scale: ScaleDefinition): ScaleKeySignature {
+  // La cromática no tiene tonalidad: se escribe sin armadura.
+  if (scale.intervals.length >= 12) return { fifths: 0, mode: 'major' };
   const spelled = spellScale(root, scale);
   const isMinor = hasInterval(scale, 3) && !hasInterval(scale, 4);
   const spelledRoot = spelled[0] ?? root;

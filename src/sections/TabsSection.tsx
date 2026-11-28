@@ -5,6 +5,7 @@
  */
 
 import { useCallback, useEffect, useState } from 'react';
+import { warmTabsOfflineCache } from '../audio/alphatab-runtime';
 import { CatalogsManager } from '../components/tabs/CatalogsManager';
 import { PracticePlayer } from '../components/tabs/PracticePlayer';
 import { ScaleGym } from '../components/tabs/ScaleGym';
@@ -104,6 +105,11 @@ export function TabsSection({ subRoute }: TabsSectionProps) {
   useEffect(() => {
     void refreshLibrary();
   }, [refreshLibrary]);
+
+  // Deja alphaTab, el SoundFont y la fuente guardados para usar Tablaturas sin conexión.
+  useEffect(() => {
+    void warmTabsOfflineCache();
+  }, []);
 
   useEffect(() => {
     try {

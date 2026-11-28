@@ -51,6 +51,8 @@
 
 - **`src/core/tabs/catalog-manifest.ts` (puro):** validador sin dependencias externas para `CatalogManifestV1`. Sanitiza texto libre y aplica lista blanca de URLs: únicamente `https://` o rutas relativas seguras resueltas dentro de `baseUrl` (rechaza traversal `..` fuera de la raíz, `http://`, `javascript:`, `data:` o etiquetas HTML).
 - **`src/core/tabs/catalog-export.ts`:** construye el `catalog.json` + archivos y empaqueta en `.zip` con `fflate`.
+- **Topes de tamaño (memoria):** las descargas se leen por partes y se cortan al superar `5 MB` (`catalog.json`), `32 MB` (partitura) o `1 MB` (ChordPro), o antes si el servidor declara un `Content-Length` mayor (`readResponseWithLimit` en `src/storage/tabs-db.ts`). Todo `.zip` (catálogo, biblioteca, setlist, backup o `.mxl`) pasa por `unzipWithLimits` (`src/core/tabs/safe-zip.ts`): se rechaza antes de extraer si declara más de `256 MB` descomprimidos o más de `5000` archivos. `fflate` reserva la salida según ese tamaño declarado y nunca escribe más allá, así que una «bomba ZIP» no agota la memoria.
+- **Regla de red (`GEMINI.md` §4.1):** es la única función que pide archivos a otros servidores, y solo cuando el usuario toca «Conectar», «Actualizar» o «Descargar».
 - **`src/core/tabs/library-filters.ts` (puro):** motor de búsqueda difusa + filtrado por instrumento, fuente y criterios secundarios, y cálculo de `defaultTrackIndex` según el filtro activo.
 - **DSP:** sin cambios.
 
@@ -67,6 +69,7 @@
 
 - [x] `catalog-manifest.test.ts`: aceptación de manifiestos válidos `1.0`; rechazo claro de esquemas inválidos, versiones desconocidas, HTML/scripts en metadatos y URLs inseguras (`javascript:`, `http:`, traversal `../..`).
 - [x] `catalog-export.test.ts`: generación de catálogo propio en `.zip` y re-importación local exitosa mediante el mismo validador de manifiestos.
+- [x] `safe-zip.test.ts` y `remote-limits.test.ts`: una bomba ZIP de 4 MB (comprimida a pocos KB) se rechaza con tope de 1 MB o de 1 archivo; las respuestas que superan el tope, declarado o no, se cortan.
 - [x] `library-filters.test.ts`: filtro persistente de instrumento oculta temas sin esa pista y resuelve automáticamente el índice de pista correcto al abrir (p. ej. en el *Groove Dórico de Bajo* y ejemplos multipista de Spec 010).
 - [x] Verificación visual móvil (`412×915`) y escritorio (`1440×900`).
 - [x] Actualización de `README.md`, `ROADMAP.md` y cambio de estado de este spec a `Implementado`.

@@ -6,7 +6,8 @@
  */
 
 import * as alphaTab from '@coderline/alphatab/core';
-import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
+import { strFromU8, strToU8, zipSync } from 'fflate';
+import { unzipWithLimits } from './safe-zip';
 import { formatPitchName } from '../music/spelling';
 import { documentToAlphaTabScore } from './alphatab-bridge';
 import {
@@ -156,7 +157,7 @@ function findZipEntryNormalized(
 }
 
 export function parseCatalogPackageZip(zipBytes: Uint8Array): ParsedCatalogPackage {
-  const files = unzipSync(zipBytes);
+  const files = unzipWithLimits(zipBytes);
   const catalogEntryKey = Object.keys(files).find(
     (k) => k === 'catalog.json' || k.endsWith('/catalog.json')
   );

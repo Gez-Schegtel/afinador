@@ -125,8 +125,26 @@ export default defineConfig(({ mode }) => {
           ],
         },
         workbox: {
-          maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
           globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest,woff,woff2,otf,sf2,sf3}'],
+          // Tablaturas (alphaTab ×3, SoundFont y Bravura, ~5,5 MB) no se precachea: se guarda al
+          // abrir la sección por primera vez (`warmTabsOfflineCache`). Así la primera visita al
+          // afinador no descarga lo que quizá nunca se use.
+          globIgnores: ['**/alphatab/**', '**/assets/TabsSection-*.js', '**/assets/alphatab-*.js'],
+          runtimeCaching: [
+            {
+              urlPattern: ({ url, sameOrigin }) =>
+                sameOrigin &&
+                (url.pathname.includes('/alphatab/') ||
+                  /\/assets\/(TabsSection|alphatab-)[^/]*\.js$/.test(url.pathname)),
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'endurend-tabs',
+                // Los .js llevan hash: las versiones viejas se descartan solas.
+                expiration: { maxEntries: 16 },
+                cacheableResponse: { statuses: [200] },
+              },
+            },
+          ],
         },
       }),
     ],

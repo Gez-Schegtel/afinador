@@ -27,7 +27,7 @@
 
 ### 2.2 Ergonomía de Escritura y Reglas Rítmicas
 
-1. **Capa ligera de Cursor (*Caret*) `< 16 ms`:** el *Caret* `(track, bar, voice, beat, string)` y el número tecleado se pintan en una capa inmediata sin esperar al re-maquetado del Web Worker de `alphaTab`, evitando pérdida de foco de teclado o cortes del motor de audio.
+1. **Capa ligera de Cursor (*Caret*):** el *Caret* `(track, bar, voice, beat, string)` y el número tecleado se pintan en una capa propia en el mismo cuadro, sin esperar al re-maquetado del Web Worker de `alphaTab` (objetivo de diseño: no hay medición automática de la latencia), evitando pérdida de foco de teclado o cortes del motor de audio.
 2. **Buffer numérico de 2 dígitos (`400 ms`, `src/core/tabs/fret-input-buffer.ts`):** pulsar `1` y luego `5` dentro de `400 ms` escribe traste `15`; esperar o mover el cursor (`→`/`←`/`↑`/`↓`) confirma `1`. Valida rango contra los trastes configurados (`0–24`, ampliable a `30`).
 3. **Duración persistente (*Sticky Duration*) y navegación fluida:**
    - Las notas nuevas heredan la duración activa hasta ajustarla con `+`/`-`, puntillo (`.`), doble puntillo, silencio (`R`), ligadura (*tie*, `L`) o grupos irregulares (`3`, `5`, `6`, `7`).

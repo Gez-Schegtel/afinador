@@ -20,7 +20,7 @@
 
 ### 2.1 Flujo y dos puntos de acceso
 
-1. **Ejemplos Curados de Fábrica (16 ítems en la Biblioteca):** disponibles desde el primer segundo, generados al vuelo desde definiciones declarativas (`< 5 KB` en el *bundle*, cero archivos binarios estáticos) y etiquetados como `Fábrica / Práctica`:
+1. **Ejemplos Curados de Fábrica (16 ítems en la Biblioteca):** disponibles desde el primer segundo, generados al vuelo desde definiciones declarativas (`factory-examples.ts`: `8,2 KB` minificado y `2,7 KB` con gzip, medido con `esbuild`; cero archivos binarios estáticos) y etiquetados como `Fábrica / Práctica`:
    1. Calentamiento Cromático `1-2-3-4` (un dedo por traste: trastes 1–4 de la 6.ª a la 1.ª cuerda y vuelta 4–1; Púa alterna + Batería, `4/4 · 90 BPM`)
    2. Pentatónica Menor de La (Caja 1 + Backing Rock, `4/4 · 100 BPM`)
    3. Escala de Blues de Mi Menor (Con Bends y Slides, `4/4 · 95 BPM`)
@@ -109,5 +109,5 @@
 
 ## 6. Decisiones Tomadas
 
-1. **Generación en memoria en lugar de binarios estáticos:** mantiene el tamaño del *bundle* mínimo (`< 5 KB`) y garantiza los 16 ejemplos disponibles *offline* desde el segundo cero.
+1. **Generación en memoria en lugar de binarios estáticos:** mantiene el tamaño del *bundle* mínimo (`8,2 KB` minificado, `2,7 KB` con gzip) y garantiza los 16 ejemplos disponibles *offline* desde el segundo cero.
 2. **Reutilización total de `spelling.ts`, `intervals.ts` y `tunings.ts`:** asegura coherencia teórica absoluta entre Afinador, Diccionario de Acordes y Gimnasio de Escalas en cualquier afinación.

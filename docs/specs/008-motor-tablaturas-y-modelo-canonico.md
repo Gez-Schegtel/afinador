@@ -69,7 +69,7 @@ Hoy existen dos fuentes de audio en la app (*Afinador* y *Metrónomo*) con exclu
 - **Puente bidireccional (`src/core/tabs/alphatab-bridge.ts`):** convierte `ScoreDocument ↔ AlphaTab Score` preservando metadatos, afinaciones con ortografía de `spelling.ts`, `Voz 1/2`, técnicas y `PPQ = 960`. Incluye diagnóstico explícito si un archivo `.tg` heredado usa una versión binaria no admitida.
 - **PWA y Capacitor (`vite.config.ts`, `GEMINI.md` §3.3 & §5):**
   - Todos los trabajadores (*Web Workers*), fuente SMuFL y SoundFont se sirven desde rutas relativas a `base` (`/` o `/afinador/`).
-  - Ajuste de `workbox.maximumFileSizeToCacheInBytes` en `vite.config.ts` para que el precache *offline* incluya el SoundFont (`~4–5 MB`), los glifos SMuFL y el *chunk* diferido de Tablaturas.
+  - El *chunk* diferido de Tablaturas, el *worker* y el *worklet* de `alphaTab`, el SoundFont (`1,35 MB`) y los glifos SMuFL quedan **fuera del precache** (`globIgnores`): suman unos `5,5 MB` y no tiene sentido descargarlos en la primera visita al afinador. Una regla `CacheFirst` (`endurend-tabs`) los guarda la primera vez que se piden, y al abrir la sección `warmTabsOfflineCache()` (`src/audio/alphatab-runtime.ts`) los pide todos para que Tablaturas quede disponible sin conexión aunque todavía no se haya abierto ninguna partitura. El precache baja de `6145 KiB` a `540 KiB`.
 - **DSP del afinador (`src/core/dsp/`):** intacto, cero cambios ni asignaciones nuevas.
 
 ---

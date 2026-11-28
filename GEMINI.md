@@ -39,6 +39,8 @@ Estas reglas rigen todo trabajo de desarrollo, refactoring, documentación y aut
 ## 4. Software Libre (`GPL-3.0-or-later`) y Compatibilidad F-Droid
 
 1. **100% libre y offline:** cero telemetría, analíticas, anuncios o peticiones a servidores externos. Todo el audio se procesa localmente en el dispositivo.
+   - **Única excepción, siempre a pedido del usuario:** los *Catálogos Externos* ([Spec 011](./docs/specs/011-catalogos-externos-json.md)) descargan por `https://` el `catalog.json` y las partituras de la URL que el usuario escribe, solo cuando toca el botón correspondiente: sin sincronización automática, sin enviar datos propios y con tope de tamaño. Todo lo demás (incluido el resto de Tablaturas) funciona sin red, y un catálogo también se puede importar como `.zip` local.
+   - Ninguna otra función puede hacer pedidos a otros servidores. Pedir archivos del propio sitio (p. ej. para guardarlos en la caché *offline*) no cuenta como pedido externo.
 2. **Capa nativa `android/` limpia:** prohibido reintroducir el plugin propietario `com.google.gms:google-services` o dependencias cerradas en `android/build.gradle`; mantené `dependenciesInfo { includeInApk = false; includeInBundle = false }` en `android/app/build.gradle`.
 3. **Higiene del repositorio:** nunca subas binarios compilados (`.apk`, `.aab`), llaves privadas (`.jks`, `.keystore`), `local.properties` ni capturas temporales al repositorio.
 

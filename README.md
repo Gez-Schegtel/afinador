@@ -123,7 +123,9 @@ npm run android:usb
 npm run build
 ```
 
-Para instalarla **sin conexión** en Android: abrí la app en Chrome (`localhost:5173` por USB o tu URL HTTPS), tocá el menú `⋮` → **«Instalar aplicación» / «Agregar a la pantalla principal»**. El *Service Worker* guardará todo el motor DSP localmente.
+Para instalarla **sin conexión** en Android: abrí la app en Chrome (`localhost:5173` por USB o tu URL HTTPS), tocá el menú `⋮` → **«Instalar aplicación» / «Agregar a la pantalla principal»**. El *Service Worker* guarda el afinador, los acordes y el metrónomo en la primera visita (unos `540 KiB`). La sección Tablaturas (motor `alphaTab`, SoundFont y fuente de partituras, unos `5,5 MB`) se guarda la primera vez que la abrís con conexión; desde ahí también funciona sin red.
+
+**Red:** la app no hace pedidos a otros servidores, salvo cuando vos conectás un **Catálogo Externo** por `https://` y tocás «Conectar» o «Descargar» ([Spec 011](./docs/specs/011-catalogos-externos-json.md)). Esas descargas tienen tope (`5 MB` el `catalog.json`, `32 MB` cada partitura) y los `.zip` se rechazan si descomprimidos superan `256 MB`. Por eso el APK conserva el permiso `INTERNET`.
 
 ---
 
@@ -133,7 +135,7 @@ Para instalarla **sin conexión** en Android: abrí la app en Chrome (`localhost
 El repositorio incluye el flujo [`.github/workflows/deploy-pages.yml`](./.github/workflows/deploy-pages.yml):
 1. En GitHub, abrí **Settings → Pages** y en **Build and deployment → Source** seleccioná **GitHub Actions**.
 2. Cada `push` a `main` ejecuta la suite completa de tests de precisión, compila la PWA ajustando automáticamente `VITE_BASE_PATH=/afinador/` y la publica con **HTTPS** en **[https://gez-schegtel.github.io/afinador/](https://gez-schegtel.github.io/afinador/)**.
-3. Desde Android, abrí esa URL en Chrome/Firefox/Brave y seleccioná **«Instalar aplicación»** para tenerla con ícono propio y uso **100% sin conexión**.
+3. Desde Android, abrí esa URL en Chrome/Firefox/Brave y seleccioná **«Instalar aplicación»** para tenerla con ícono propio y uso **100% sin conexión** (Tablaturas, después de abrirla una vez con conexión).
 
 ### B. Compilación Automática del `.apk` Libre en CI/CD (GitHub Actions + F-Droid)
 El proyecto incluye la capa nativa `android/` (libre del plugin propietario `google-services` y sin bloques cifrados `dependenciesInfo`, cumpliendo los requisitos de **F-Droid**) junto con el pipeline [`.github/workflows/build-apk.yml`](./.github/workflows/build-apk.yml):

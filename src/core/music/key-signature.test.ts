@@ -36,5 +36,7 @@ describe('Armaduras para partituras generadas (Spec 010)', () => {
     expect(ks('C', 'arp-maj')).toEqual({ fifths: 0, mode: 'major' });
     // Do menor melódica: 6 de 7 notas sin alteraciones en Do mayor (solo el Mi♭).
     expect(ks('C', 'melodic-minor').fifths).toBe(0);
+    // La cromática no tiene tonalidad.
+    expect(ks('E', 'chromatic')).toEqual({ fifths: 0, mode: 'major' });
   });
 });

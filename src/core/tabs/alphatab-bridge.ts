@@ -6,7 +6,8 @@
  */
 
 import * as alphaTab from '@coderline/alphatab/core';
-import { strFromU8, unzipSync } from 'fflate';
+import { strFromU8 } from 'fflate';
+import { unzipWithLimits } from './safe-zip';
 import {
   mod12,
   parseSpelledNote,
@@ -1200,7 +1201,7 @@ export function documentToAlphaTabScore(doc: ScoreDocument): alphaTab.model.Scor
 }
 
 function extractMusicXmlFromMxl(bytes: Uint8Array): Uint8Array {
-  const archive = unzipSync(bytes);
+  const archive = unzipWithLimits(bytes);
   const containerBytes = archive['META-INF/container.xml'];
   if (containerBytes) {
     const containerXml = strFromU8(containerBytes);
