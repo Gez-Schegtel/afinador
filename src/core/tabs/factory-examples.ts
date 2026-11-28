@@ -9,7 +9,13 @@ import { parsePitchName } from '../music/spelling';
 import { findTuning } from '../music/tunings';
 import { type ScoreDocument, type ScoreNote } from './model';
 import {
-  appendBarProgressionExercise,
+  buildFretboardScaleMap,
+  computeScaleFingering,
+  type FrettedScaleNote,
+} from './scale-fingering';
+import {
+  applyMelodicPattern,
+  buildDroneTrackForBars,
   generateScaleExercise,
   type ScaleExerciseOptions,
 } from './scale-generator';
@@ -19,58 +25,83 @@ export interface FactoryPresetMeta {
   readonly summary: string;
 }
 
+/**
+ * Recursos expresivos de blues en la subida de la caja abierta de Mi:
+ * - bend de tono completo en la 4.ª (La, 3.ª cuerda traste 2) hasta la 5.ª (Si), con retorno;
+ * - slide de la nota *blue* (♭5, Si♭ en la 5.ª cuerda traste 1) a la 5.ª (traste 2), misma cuerda.
+ */
 function decorateBluesExpressive(doc: ScoreDocument): ScoreDocument {
   const tr = doc.tracks[0];
-  if (!tr || !tr.bars[0]) return doc;
-  const updatedBars = tr.bars.map((bar, bi) => {
-    if (bi !== 0) return bar;
-    return {
-      ...bar,
-      voices: bar.voices.map((v, vi) => {
-        if (vi !== 0) return v;
-        return {
-          ...v,
-          beats: v.beats.map((bt, idx) => {
-            if (idx === 3 && bt.notes[0]) {
-              const n: ScoreNote = {
-                ...bt.notes[0],
-                bendPoints: [
-                  { offset: 0, value: 0 },
-                  { offset: 50, value: 4 },
-                  { offset: 100, value: 0 },
-                ],
-              };
-              return { ...bt, notes: [n, ...bt.notes.slice(1)] };
-            }
-            if (idx === 5 && bt.notes[0]) {
-              const n: ScoreNote = { ...bt.notes[0], slideOut: 'legato' };
-              return { ...bt, notes: [n, ...bt.notes.slice(1)] };
-            }
-            return bt;
-          }),
-        };
-      }),
-    };
-  });
+  if (!tr) return doc;
+  let bendDone = false;
+  let slideDone = false;
+  const updatedBars = tr.bars.map((bar) => ({
+    ...bar,
+    voices: bar.voices.map((v, vi) => {
+      if (vi !== 0) return v;
+      return {
+        ...v,
+        beats: v.beats.map((bt) => {
+          const n = bt.notes[0];
+          if (!n) return bt;
+          if (!bendDone && n.stringIndex === 3 && n.fret === 2) {
+            bendDone = true;
+            const bent: ScoreNote = {
+              ...n,
+              hammerOrPull: false,
+              bendPoints: [
+                { offset: 0, value: 0 },
+                { offset: 50, value: 4 },
+                { offset: 100, value: 0 },
+              ],
+            };
+            return { ...bt, notes: [bent, ...bt.notes.slice(1)] };
+          }
+          if (!slideDone && n.stringIndex === 1 && n.fret === 1) {
+            slideDone = true;
+            const slid: ScoreNote = { ...n, hammerOrPull: false, slideOut: 'legato' };
+            return { ...bt, notes: [slid, ...bt.notes.slice(1)] };
+          }
+          return bt;
+        }),
+      };
+    }),
+  }));
   return {
     ...doc,
     tracks: [{ ...tr, bars: updatedBars }, ...doc.tracks.slice(1)],
   };
 }
 
+/**
+ * Clásico «1-2-3-4» (un dedo por traste): trastes 1-2-3-4 en cada cuerda de la 6.ª a la 1.ª y
+ * vuelta 4-3-2-1 de la 1.ª a la 6.ª. 48 corcheas = 6 compases exactos, en bucle sin cortes.
+ */
 function buildChromaticWarmup(): ScoreDocument {
   const gtr = findTuning('guitar6-standard')!;
   const chrom = findScale('chromatic')!;
-  const doc = generateScaleExercise({
+  const root = parsePitchName('E');
+  const map = buildFretboardScaleMap(gtr.notes, root, chrom, 4);
+  const at = (stringIndex: number, fret: number): FrettedScaleNote =>
+    map.find((n) => n.stringIndex === stringIndex && n.fret === fret)!;
+  const sequence: FrettedScaleNote[] = [];
+  for (let s = 0; s < gtr.notes.length; s++) {
+    for (let fret = 1; fret <= 4; fret++) sequence.push(at(s, fret));
+  }
+  for (let s = gtr.notes.length - 1; s >= 0; s--) {
+    for (let fret = 4; fret >= 1; fret--) sequence.push(at(s, fret));
+  }
+  return generateScaleExercise({
     id: 'factory-01-chromatic',
     title: 'Calentamiento Cromático 1-2-3-4',
-    subtitle: 'Púa alterna + Batería Rock',
+    subtitle: 'Un dedo por traste · Púa alterna + Batería Rock',
     bpm: 90,
     tuning: gtr.notes,
-    root: parsePitchName('E'),
+    root,
     scale: chrom,
     system: 'single-string',
-    stringIndex: 0,
+    sequence,
+    closeOnRoot: false,
     pattern: 'asc-desc',
     rhythm: 'eighth',
     articulation: 'alternate',
@@ -78,12 +109,6 @@ function buildChromaticWarmup(): ScoreDocument {
     difficulty: 'beginner',
     tags: ['fábrica', 'calentamiento', 'púa alterna'],
   });
-  // Acotar a 4 primeros trastes asc/desc para estudio 1-2-3-4 limpio
-  return {
-    ...doc,
-    masterBars: doc.masterBars.slice(0, 2),
-    tracks: doc.tracks.map((tr) => ({ ...tr, bars: tr.bars.slice(0, 2) })),
-  };
 }
 
 function buildScalePreset(spec: {
@@ -129,70 +154,113 @@ function buildScalePreset(spec: {
   });
 }
 
+/**
+ * II–V–I en Do mayor con arpegios de cuatríada 1-3-5-7-8-7-5-3 (una corchea por nota), cada uno
+ * desde su fundamental y en la misma zona del mástil (trastes 2–7), y resolución en Do.
+ */
 function buildIiViProgression(): ScoreDocument {
   const gtr = findTuning('guitar6-standard')!;
-  const dm7 = generateScaleExercise({
-    id: 'prog-dm7',
-    title: 'Dm7',
-    bpm: 100,
-    tuning: gtr.notes,
-    root: parsePitchName('D'),
-    scale: findScale('arp-m7')!,
-    system: 'caged',
-    position: 2,
-    pattern: 'asc',
-    rhythm: 'eighth',
-    articulation: 'alternate',
-    drumStyle: 'shuffle',
-    modalDrone: true,
-  });
-  const g7 = generateScaleExercise({
-    id: 'prog-g7',
-    title: 'G7',
-    bpm: 100,
-    tuning: gtr.notes,
-    root: parsePitchName('G'),
-    scale: findScale('arp-7')!,
-    system: 'caged',
-    position: 2,
-    pattern: 'asc',
-    rhythm: 'eighth',
-    articulation: 'alternate',
-    drumStyle: 'shuffle',
-    modalDrone: true,
-  });
-  const cmaj7 = generateScaleExercise({
-    id: 'prog-cmaj7',
-    title: 'Cmaj7',
+  const chords = [
+    { root: parsePitchName('D'), scale: findScale('arp-m7')!, name: 'Dm7' },
+    { root: parsePitchName('G'), scale: findScale('arp-7')!, name: 'G7' },
+    { root: parsePitchName('C'), scale: findScale('arp-maj7')!, name: 'Cmaj7' },
+  ];
+  const sequence: FrettedScaleNote[] = [];
+  for (const chord of chords) {
+    const f = computeScaleFingering({
+      tuning: gtr.notes,
+      root: chord.root,
+      scale: chord.scale,
+      system: 'two-octaves',
+      position: 2,
+    });
+    sequence.push(f[0]!, f[1]!, f[2]!, f[3]!, f[4]!, f[3]!, f[2]!, f[1]!);
+  }
+  const lastChordRoot = sequence[16]!;
+  sequence.push(lastChordRoot); // resolución: se alarga como redonda en el compás 4
+
+  const cMajor = findScale('ionian')!;
+  const doc = generateScaleExercise({
+    id: 'factory-15-ii-v-i',
+    title: 'Progresión II–V–I (Dm7 → G7 → Cmaj7)',
+    subtitle: 'Arpegios de cuatríada 1-3-5-7 · Swing / Shuffle',
     bpm: 100,
     tuning: gtr.notes,
     root: parsePitchName('C'),
-    scale: findScale('arp-maj7')!,
-    system: 'caged',
-    position: 2,
+    scale: cMajor,
+    system: 'two-octaves',
+    sequence,
     pattern: 'asc',
     rhythm: 'eighth',
     articulation: 'alternate',
     drumStyle: 'shuffle',
-    modalDrone: true,
-  });
-
-  const combined = appendBarProgressionExercise(
-    [
-      { ...dm7, masterBars: dm7.masterBars.slice(0, 1), tracks: dm7.tracks.map((t) => ({ ...t, bars: t.bars.slice(0, 1) })) },
-      { ...g7, masterBars: g7.masterBars.slice(0, 1), tracks: g7.tracks.map((t) => ({ ...t, bars: t.bars.slice(0, 1) })) },
-      { ...cmaj7, masterBars: cmaj7.masterBars.slice(0, 1), tracks: cmaj7.tracks.map((t) => ({ ...t, bars: t.bars.slice(0, 1) })) },
-    ],
-    'Progresión II–V–I (Dm7 → G7 → Cmaj7)',
-    'factory-15-ii-v-i'
-  );
-  return {
-    ...combined,
-    subtitle: 'Arpegios de cuatríada · Swing / Shuffle',
+    modalDrone: false,
     difficulty: 'intermediate',
     tags: ['fábrica', 'arpegios', 'ii-v-i', 'jazz'],
     origin: { kind: 'factory', sourceId: 'ii-v-i', sourceName: 'Fábrica' },
+  });
+
+  const barChords = doc.masterBars.map((_, i) => chords[Math.min(i, chords.length - 1)]!);
+  return {
+    ...doc,
+    masterBars: doc.masterBars.map((mb, i) => ({
+      ...mb,
+      section: { text: barChords[i]!.name },
+    })),
+    tracks: [...doc.tracks, buildDroneTrackForBars(barChords)],
+    // Contexto tonal: Do mayor (todas las notas de la progresión son diatónicas).
+    scaleContext: { ...doc.scaleContext!, rootMidi: lastChordRoot.midi },
   };
+}
+
+/**
+ * Sweep de tríadas de La menor y La mayor en el traste 12: un ciclo cerrado de 5 cuerdas por
+ * compás y luego dos ciclos de 3 cuerdas por compás (tresillos de corchea), y cierre en La.
+ */
+function buildSweepTriads(): ScoreDocument {
+  const gtr = findTuning('guitar6-standard')!;
+  const root = parsePitchName('A');
+  const minor = findScale('arp-min')!;
+  const major = findScale('arp-maj')!;
+  const cycle = (scale: typeof minor, sweepStrings: 3 | 5) =>
+    applyMelodicPattern(
+      computeScaleFingering({
+        tuning: gtr.notes,
+        root,
+        scale,
+        system: 'sweep',
+        position: 4,
+        sweepStrings,
+      }),
+      'sweep'
+    );
+  const majorTop = cycle(major, 3);
+  const sequence: FrettedScaleNote[] = [
+    ...cycle(minor, 5),
+    ...cycle(major, 5),
+    ...cycle(minor, 3),
+    ...cycle(minor, 3),
+    ...majorTop,
+    ...majorTop,
+    majorTop[0]!, // cierre en La (3.ª cuerda, traste 14)
+  ];
+  return generateScaleExercise({
+    id: 'factory-14-sweep-triads',
+    title: 'Arpegios de Tríada Mayor y Menor (Sweep Picking)',
+    subtitle: 'La menor / La mayor · 5 y 3 cuerdas (traste 12)',
+    bpm: 100,
+    tuning: gtr.notes,
+    root,
+    scale: minor,
+    system: 'sweep',
+    sequence,
+    pattern: 'sweep',
+    rhythm: 'triplet-eighth',
+    articulation: 'legato',
+    drumStyle: 'hihat',
+    difficulty: 'advanced',
+    tags: ['fábrica', 'arpegios', 'sweep picking'],
+  });
 }
 
 let cachedExamples: readonly ScoreDocument[] | null = null;
@@ -349,7 +417,7 @@ export function getFactoryExamples(): readonly ScoreDocument[] {
       root: 'B',
       bpm: 95,
       system: 'caged',
-      position: 2,
+      position: 1,
       pattern: 'asc-desc',
       rhythm: 'eighth',
       articulation: 'alternate',
@@ -409,24 +477,7 @@ export function getFactoryExamples(): readonly ScoreDocument[] {
       difficulty: 'advanced',
       tags: ['menor melódica', 'jazz'],
     }),
-    buildScalePreset({
-      id: 'factory-14-sweep-triads',
-      title: 'Arpegios de Tríada Menor (Sweep Picking)',
-      subtitle: 'Ciclo cerrado en 5 cuerdas',
-      scaleId: 'arp-min',
-      root: 'A',
-      bpm: 100,
-      system: 'sweep',
-      sweepStrings: 5,
-      position: 1,
-      pattern: 'sweep',
-      rhythm: 'triplet-eighth',
-      articulation: 'legato',
-      drumStyle: 'hihat',
-      modalDrone: false,
-      difficulty: 'advanced',
-      tags: ['arpegios', 'sweep picking'],
-    }),
+    buildSweepTriads(),
     buildIiViProgression(),
     buildScalePreset({
       id: 'factory-16-bass-dorian',

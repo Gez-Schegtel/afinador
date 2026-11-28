@@ -21,7 +21,7 @@
 ### 2.1 Flujo y dos puntos de acceso
 
 1. **Ejemplos Curados de Fábrica (16 ítems en la Biblioteca):** disponibles desde el primer segundo, generados al vuelo desde definiciones declarativas (`< 5 KB` en el *bundle*, cero archivos binarios estáticos) y etiquetados como `Fábrica / Práctica`:
-   1. Calentamiento Cromático `1-2-3-4` (Púa alterna + Batería, `4/4 · 90 BPM`)
+   1. Calentamiento Cromático `1-2-3-4` (un dedo por traste: trastes 1–4 de la 6.ª a la 1.ª cuerda y vuelta 4–1; Púa alterna + Batería, `4/4 · 90 BPM`)
    2. Pentatónica Menor de La (Caja 1 + Backing Rock, `4/4 · 100 BPM`)
    3. Escala de Blues de Mi Menor (Con Bends y Slides, `4/4 · 95 BPM`)
    4. Modo Jónico — Do Mayor (3 Notas por Cuerda, `4/4 · 110 BPM`)
@@ -34,8 +34,8 @@
    11. Menor Armónica en La (Secuencia neoclásica *Pedal Tone*, `4/4 · 125 BPM`)
    12. Frigio Dominante en Mi (Estudio Flamenco / Metal, `4/4 · 115 BPM`)
    13. Menor Melódica en Do (Estudio Jazz Corcheas, `4/4 · 110 BPM`)
-   14. Arpegios de Tríadas Mayor/Menor (*Sweep Picking* 3 y 5 cuerdas, `4/4 · 100 BPM`)
-   15. Progresión de Arpegios Cuatríadas II–V–I (`Dm7 → G7 → Cmaj7`, `4/4 · 100 BPM`)
+   14. Arpegios de Tríadas Mayor/Menor (*Sweep Picking* 3 y 5 cuerdas en el traste 12, `4/4 · 100 BPM`)
+   15. Progresión de Arpegios Cuatríadas II–V–I (`Dm7 → G7 → Cmaj7`, `1-3-5-7-8-7-5-3` desde cada fundamental en la misma zona del mástil y resolución en Do, `4/4 · 100 BPM`)
    16. **Groove Dórico y Arpegios en Bajo de 4 Cuerdas** (`4/4 · 100 BPM`) — permite probar el filtro *Bajo* desde el día uno.
 2. **Sección «Gimnasio de Escalas y Arpegios» (`#/tablaturas/escalas`):**
    - Selectores de **Categoría**, **Escala/Arpegio**, **Tonalidad**, **Instrumento/Afinación** (`Spec 002`), **Sistema de Digitación**, **Posición**, **Patrón melódico**, **Figura rítmica**, **Articulación**, **Tempo (BPM)** y **Acompañamiento opcional**.
@@ -44,7 +44,7 @@
 
 - **Comportamiento en celular (`< 900px`):** vista vertical con diagrama previo compacto arriba y selectores debajo.
 - **Comportamiento en escritorio (`>= 900px`):** consola de configuración a la izquierda y vista previa interactiva del diapasón + ficha teórica a la derecha.
-- **Persistencia / Estado:** `localStorage` (`endurend_scale_gym`) guarda última escala/arpegio, tonalidad, instrumento/afinación, sistema, figura y tempo. Por defecto: Guitarra 6 · Estándar, La menor pentatónica, Caja Posición 1, `100 BPM`.
+- **Persistencia / Estado:** `localStorage` (`endurend_scale_gym`) guarda última escala/arpegio, tonalidad, instrumento/afinación, sistema, figura, tempo y la opción de empezar en la tónica. Por defecto: Guitarra 6 · Estándar, La menor pentatónica, Caja Posición 1, `100 BPM`.
 
 ### 2.2 Base teórica exacta y algoritmos determinísticos (Cero IA)
 
@@ -64,15 +64,16 @@
    - *Nota ortográfica:* reutiliza `intervals.ts` / `spelling.ts`; en escalas simétricas/blues de 6 u 8 notas donde se repita una letra genérica (p. ej. `♭3` y `3` en Blues Mayor o `♭5` y `5` en Blues Menor), los grados se etiquetan explícitamente sin exceder doble alteración.
 2. **Sistemas de Digitación sobre cualquier `tuningMidis: number[]` (`4–8` cuerdas):**
    - **3 Notas por Cuerda (3NPS):** para escalas de 7 notas, asigna exactamente 3 notas consecutivas por cuerda desde `Posición 1–7`, cuidando una apertura ergonómica (`≤ 5` trastes; en trastes graves propone/desplaza a una octava superior o posición equivalente si la extensión supera el límite).
-   - **Cajas / Posición Fija (`CAGED` / `4–5` trastes):** ventana `[minFret, minFret + 4]` con tolerancia de extensión de `1` traste en límites, cubriendo `Posición 1–5`.
+   - **Cajas / Posición Fija (`CAGED` / `4–5` trastes):** ventana `[minFret, minFret + 4]` con tolerancia de extensión de `1` traste en límites, cubriendo `Posición 1–5`. En posición abierta, una nota pisada que la cuerda siguiente da al aire se toca al aire (p. ej. el Si de la 3.ª cuerda pasa a la 2.ª al aire), como en las cajas abiertas habituales.
    - **2 Octavas desde Tónica:** localiza la tónica más grave disponible en las dos cuerdas más graves dentro de la posición y recorre 2 octavas minimizando saltos de trastes.
    - **Horizontal en Una Sola Cuerda:** trastes `0–22` sobre la cuerda elegida.
-   - ***Sweep Picking* (Arpegios de 3, 4 y 5 cuerdas):** 1 nota por cuerda en cuerdas internas y 2 notas con ligado (*hammer-on/pull-off*) en extremos, anotando dirección de púa.
+   - ***Sweep Picking* (Arpegios de 3, 4 y 5 cuerdas):** notas **consecutivas** del arpegio (sin saltear ninguna), 1 por cuerda en cuerdas internas y 2 con ligado (*hammer-on/pull-off*) en la cuerda aguda y, en las formas de 5 cuerdas, también en la grave (p. ej. La menor: `12–15 · 14 · 14 · 13 · 12–17`). Si una nota no entra en la cuerda siguiente sin abrir más de 5 trastes, se toca en la misma cuerda (cuatríadas). Llega hasta el traste `22`.
 3. **Patrones Melódicos, Rítmica Exacta y Acompañamiento:**
-   - **Patrones:** Ascendente+Descendente, Solo Ascendente, Solo Descendente, Por Terceras diatónicas, Grupos de 3 (`(0,1,2), (1,2,3)…`), Grupos de 4 (`(0,1,2,3)…`), *Pedal Tone* (contra tónica o 5ª), *String Skipping* y *Sweep Picking*.
-   - **Figuras rítmicas y cierre exacto (`PPQ = 960`):** negras (`1/4`), corcheas (`1/8`), tresillos de corchea (`1/8` en tuplet `3`) y semicorcheas (`1/16`). Si el patrón termina antes de completar el último compás, cierra el compás automáticamente con nota final larga en tónica o silencios exactos para bucle infinito sin cortes rítmicos.
+   - **Patrones:** Ascendente+Descendente, Solo Ascendente, Solo Descendente, Por Terceras diatónicas, Grupos de 3 (`(0,1,2), (1,2,3)…`), Grupos de 4 (`(0,1,2,3)…`), *Pedal Tone* (contra la tónica de la octava en curso, para no saltar de la 6.ª a la 1.ª cuerda), *String Skipping* y *Sweep Picking*.
+   - **Figuras rítmicas y cierre exacto (`PPQ = 960`):** negras (`1/4`), corcheas (`1/8`), tresillos de corchea (`1/8` en tuplet `3`) y semicorcheas (`1/16`). Si el patrón termina antes de completar el último compás, cierra el compás automáticamente con nota final larga en tónica o silencios exactos para bucle infinito sin cortes rítmicos. Si la secuencia ya termina en la tónica, esa misma nota se alarga (no se repite); si no, se cierra en la tónica más cercana en altura.
+   - **Empezar y terminar en la tónica (opción, activada por defecto):** aunque la posición elegida tenga notas más graves que la tónica, el ejercicio arranca en ella. *Ascendente y descendente* recorre igual la posición completa (tónica → nota más aguda → nota más grave → tónica); el resto de los patrones trabaja de tónica a tónica. Desactivada, la posición se recorre desde su nota más grave.
    - **Articulación automática:** Púa alterna, Legato (*H/P* entre notas de la misma cuerda) o *Palm Mute*.
-   - **Acompañamiento determinístico opcional (1 clic):** pista de Batería (`Rock 4/4`, `Balada / 8th`, `Tresillo / Shuffle`, `Clic de Hi-Hat`) y pista de **Acorde Pedal (*Modal Drone*) + Bajo** adaptada al modo (ej. `Dm7`/6ª para Dórico, `Fmaj7♯11` para Lidio, `G7` para Mixolidio, `E7♭9` para Frigio Dominante, `Bm7♭5` para Locrio), con mezcla independiente y metadatos `scaleContext`.
+   - **Acompañamiento determinístico opcional (1 clic):** pista de Batería (`Rock 4/4`, `Balada / 8th`, `Tresillo / Shuffle`, `Clic de Hi-Hat`) y pista de **Acorde Pedal (*Modal Drone*) + Bajo** adaptada al modo, con la 7.ª del acorde y las tensiones características (ej. `Dm7` para Dórico, `Fmaj7♯11` para Lidio, `G7` para Mixolidio, `E7♭9` para Frigio Dominante, `Bm7♭5` para Locrio), con mezcla independiente y metadatos `scaleContext`.
 
 ---
 

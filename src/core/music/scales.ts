@@ -51,6 +51,8 @@ export interface ScaleDefinition {
   readonly chordDegreeIndices: readonly number[];
   /** Calidad del acorde del catálogo `chords.ts` para el acompañamiento/drone modal. */
   readonly droneQualityId: string;
+  /** Tensiones características que se suman al acorde pedal (p. ej. ♯11 en Lidio, ♭9 en Frigio Dominante). */
+  readonly droneTensions: readonly string[];
   readonly isArpeggio: boolean;
   readonly description: string;
 }
@@ -64,7 +66,8 @@ function scaleDef(
   characteristic: readonly string[],
   chordDegreeIndices: readonly number[],
   droneQualityId: string,
-  description: string
+  description: string,
+  droneTensions: readonly string[] = []
 ): ScaleDefinition {
   const degreeLabels = formula.split(' ').map((tok) => intervalLabel(interval(tok)));
   return {
@@ -76,6 +79,7 @@ function scaleDef(
     characteristicDegrees: characteristic.map((tok) => intervalLabel(interval(tok))),
     chordDegreeIndices,
     droneQualityId,
+    droneTensions,
     isArpeggio: category === 'arpeggio-triad' || category === 'arpeggio-tetrad',
     description,
   };
@@ -125,7 +129,8 @@ export const SCALES_CATALOG: readonly ScaleDefinition[] = [
     ['#4'],
     [0, 2, 4, 6],
     'maj7',
-    'Mayor brillante con 4ª aumentada'
+    'Mayor brillante con 4ª aumentada',
+    ['#4'] // pedal Fmaj7♯11
   ),
   scaleDef(
     'mixolydian',
@@ -182,7 +187,8 @@ export const SCALES_CATALOG: readonly ScaleDefinition[] = [
     ['b2', '3'],
     [0, 2, 4, 6],
     '7',
-    'Flamenco, metal, dominante V7♭9'
+    'Flamenco, metal, dominante V7♭9',
+    ['b2'] // pedal E7♭9
   ),
   scaleDef(
     'lydian-sharp2',

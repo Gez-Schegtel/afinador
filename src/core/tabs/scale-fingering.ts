@@ -167,17 +167,24 @@ function generateBoxFingering(
 
   tuning.forEach((openNote, stringIndex) => {
     const openMidi = spelledToMidi(openNote);
+    const nextString = tuning[stringIndex + 1];
+    const nextOpenMidi = nextString ? spelledToMidi(nextString) : Infinity;
+    // En posición abierta, una nota pisada que ya suena al aire en la cuerda siguiente se toca
+    // al aire (p. ej. el Si del 4.º traste de la 3.ª cuerda pasa a la 2.ª al aire): así lo
+    // digitan las cajas abiertas habituales y se evita el estiramiento al 4.º traste.
+    const keep = (h: { fret: number; midi: number }) =>
+      h.midi > minAllowedMidi && !(preferOpen && h.fret > 0 && h.midi >= nextOpenMidi);
     let hits = findWindowFretsForString(openMidi, lookup, windowStart, windowEnd, preferOpen)
-      .filter((h) => h.midi > minAllowedMidi);
+      .filter(keep);
 
     // Tolerancia de extensión de 1 traste si una cuerda queda vacía
     if (hits.length === 0 && windowEnd + 1 <= maxFret) {
       hits = findWindowFretsForString(openMidi, lookup, windowStart, windowEnd + 1, preferOpen)
-        .filter((h) => h.midi > minAllowedMidi);
+        .filter(keep);
     }
     if (hits.length === 0 && windowStart > 0) {
       hits = findWindowFretsForString(openMidi, lookup, windowStart - 1, windowEnd, preferOpen)
-        .filter((h) => h.midi > minAllowedMidi);
+        .filter(keep);
     }
 
     for (const h of hits) {
@@ -355,6 +362,12 @@ function generateSingleStringFingering(
   return out;
 }
 
+/**
+ * Forma de *sweep*: notas **consecutivas** del arpegio (sin saltear ninguna), una por cuerda en
+ * las cuerdas internas y dos (ligadas) en la cuerda aguda y, con 5 cuerdas, también en la grave
+ * (p. ej. La menor: 12–15 en la 5.ª … 12–17 en la 1.ª). Si una nota no entra en la cuerda
+ * siguiente sin abrir más de 5 trastes, se toca en la misma cuerda (cuatríadas como maj7).
+ */
 function generateSweepFingering(
   tuning: readonly SpelledNote[],
   root: PitchName,
@@ -367,60 +380,71 @@ function generateSweepFingering(
   const rootPc = pitchClassOf(root);
   const count = Math.min(sweepStrings, tuning.length);
   const startString = tuning.length - count;
+  const topString = tuning.length - 1;
   const startOpen = spelledToMidi(tuning[startString]!);
+  const openOf = (sIdx: number) => spelledToMidi(tuning[sIdx]!);
+  const quota = (sIdx: number) =>
+    sIdx === topString || (sIdx === startString && count >= 5) ? 2 : 1;
+  const nextChordTone = (midi: number) => {
+    let m = midi + 1;
+    while (!lookup.has(mod12(m))) m++;
+    return m;
+  };
 
   const clampedPos = Math.max(1, Math.min(4, position));
+  const desiredAnchor = (clampedPos - 1) * 3 + 2;
   let bestForm: FrettedScaleNote[] = [];
   let bestAnchorDist = Infinity;
-  const desiredAnchor = (clampedPos - 1) * 3 + 2;
 
   for (const shift of [0, 12]) {
     const rootFret = mod12(rootPc - mod12(startOpen)) + shift;
-    if (rootFret < 0 || rootFret > maxFret) continue;
-    const rootMidi = startOpen + rootFret;
+    if (rootFret > maxFret) continue;
+
     const form: FrettedScaleNote[] = [];
-    let prevMidi = rootMidi - 1;
-    let minFretUsed = Infinity;
-    let maxFretUsed = -Infinity;
+    let minFret = Infinity;
+    let maxUsed = -Infinity;
+    const fits = (fret: number) => {
+      if (fret < 0 || fret > maxFret) return false;
+      if (fret === 0) return true;
+      return Math.max(maxUsed, fret) - Math.min(minFret, fret) <= 5;
+    };
+    const place = (sIdx: number, fret: number, midi: number) => {
+      form.push(makeNote(sIdx, fret, midi, lookup.get(mod12(midi))!));
+      if (fret > 0) {
+        minFret = Math.min(minFret, fret);
+        maxUsed = Math.max(maxUsed, fret);
+      }
+    };
+
+    let sIdx = startString;
+    let onString = 1;
+    let midi = startOpen + rootFret;
+    place(sIdx, rootFret, midi);
     let valid = true;
 
-    for (let sIdx = startString; sIdx < tuning.length; sIdx++) {
-      const openMidi = spelledToMidi(tuning[sIdx]!);
-      const isTopString = sIdx === tuning.length - 1;
-      const needed = isTopString ? 2 : 1;
-      const startFrom = Math.max(prevMidi + 1, openMidi);
-      let foundOnString = 0;
-
-      for (let fret = Math.max(0, startFrom - openMidi); fret <= maxFret && foundOnString < needed; fret++) {
-        const midi = openMidi + fret;
-        if (midi <= prevMidi) continue;
-        const info = lookup.get(mod12(midi));
-        if (!info) continue;
-        const candidateMin = fret > 0 ? Math.min(minFretUsed, fret) : minFretUsed;
-        const candidateMax = fret > 0 ? Math.max(maxFretUsed, fret) : maxFretUsed;
-        if (
-          Number.isFinite(candidateMin) &&
-          Number.isFinite(candidateMax) &&
-          candidateMax - candidateMin > 5
-        ) {
-          continue;
-        }
-        form.push(makeNote(sIdx, fret, midi, info));
-        prevMidi = midi;
-        if (fret > 0) {
-          minFretUsed = candidateMin;
-          maxFretUsed = candidateMax;
-        }
-        foundOnString++;
+    while (!(sIdx === topString && onString >= quota(sIdx))) {
+      midi = nextChordTone(midi);
+      const here = midi - openOf(sIdx);
+      const next = sIdx < topString ? midi - openOf(sIdx + 1) : -1;
+      const wantsNext = onString >= quota(sIdx);
+      if (sIdx < topString && (wantsNext || !fits(here)) && fits(next)) {
+        sIdx++;
+        onString = 1;
+        place(sIdx, next, midi);
+      } else if (fits(here)) {
+        onString++;
+        place(sIdx, here, midi);
+      } else {
+        valid = false;
+        break;
       }
-
-      if (foundOnString < 1) {
+      if (form.length > 12) {
         valid = false;
         break;
       }
     }
 
-    if (valid && form.length >= count) {
+    if (valid) {
       const dist = Math.abs(rootFret - desiredAnchor);
       if (dist < bestAnchorDist) {
         bestAnchorDist = dist;
@@ -436,7 +460,9 @@ function generateSweepFingering(
 
 /** Calcula la secuencia ascendente determinística de notas digitadas sobre el mástil. */
 export function computeScaleFingering(req: FingeringRequest): FrettedScaleNote[] {
-  const maxFret = req.maxFret ?? (req.system === 'single-string' ? 22 : 15);
+  // Las formas de sweep y la cuerda única suben por encima del traste 15 (p. ej. 12–17).
+  const maxFret =
+    req.maxFret ?? (req.system === 'single-string' || req.system === 'sweep' ? 22 : 15);
   const position = req.position ?? 1;
 
   if (req.tuning.length === 0) return [];

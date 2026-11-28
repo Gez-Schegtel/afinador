@@ -5,6 +5,7 @@
  */
 
 import { findQuality, spellChord } from '../music/chords';
+import { interval, transpose } from '../music/intervals';
 import { type ScaleDefinition } from '../music/scales';
 import {
   mod12,
@@ -106,6 +107,15 @@ export interface ScaleExerciseOptions {
   readonly stringIndex?: number;
   readonly sweepStrings?: 3 | 4 | 5;
   readonly pattern: MelodicPatternId;
+  /**
+   * Empieza (y termina) el ejercicio en la tónica aunque la posición elegida tenga notas más
+   * graves que ella. Por defecto `true`. Con `false` se recorre la posición desde su nota más grave.
+   */
+  readonly fromRoot?: boolean;
+  /** Secuencia ya digitada (omite digitación y patrón): estudios de fábrica hechos a medida. */
+  readonly sequence?: readonly FrettedScaleNote[];
+  /** Cierra con una nota larga en la tónica (por defecto `true`). */
+  readonly closeOnRoot?: boolean;
   readonly rhythm: ScaleRhythmFigure;
   readonly articulation: ScaleArticulation;
   readonly drumStyle?: DrumBackingStyle;
@@ -141,13 +151,43 @@ function makeNote(
   };
 }
 
-/** Aplica el patrón melódico determinístico sobre la lista ordenada de notas digitadas. */
+/**
+ * Aplica el patrón melódico determinístico sobre la lista ordenada (ascendente) de notas digitadas.
+ *
+ * Con `fromRoot`, el ejercicio arranca en la tónica más grave de la posición:
+ * - `asc-desc` recorre igual la posición completa (tónica → nota más aguda → nota más grave →
+ *   tónica), como se estudian las posiciones y cajas;
+ * - el resto de los patrones trabaja de tónica a tónica.
+ */
 export function applyMelodicPattern(
   notes: readonly FrettedScaleNote[],
-  pattern: MelodicPatternId
+  pattern: MelodicPatternId,
+  fromRoot: boolean = false
 ): FrettedScaleNote[] {
+  if (notes.length === 0) return [];
+
+  const firstRoot = fromRoot ? notes.findIndex((n) => n.role === 'root') : -1;
+  if (firstRoot > 0 && pattern === 'asc-desc') {
+    const k = notes.length;
+    return [
+      ...notes.slice(firstRoot),
+      ...notes.slice(0, k - 1).reverse(),
+      ...notes.slice(1, firstRoot + 1),
+    ];
+  }
+  if (firstRoot >= 0) {
+    let lastRoot = -1;
+    for (let i = notes.length - 1; i >= 0; i--) {
+      if (notes[i]!.role === 'root') {
+        lastRoot = i;
+        break;
+      }
+    }
+    // Con una sola tónica en la posición se sube desde ella hasta la nota más aguda.
+    notes = notes.slice(firstRoot, lastRoot > firstRoot ? lastRoot + 1 : undefined);
+  }
+
   const k = notes.length;
-  if (k === 0) return [];
   if (k === 1) return [...notes];
 
   switch (pattern) {
@@ -189,17 +229,29 @@ export function applyMelodicPattern(
       for (let i = 0; i + 3 < k; i++) {
         out.push(notes[i]!, notes[i + 1]!, notes[i + 2]!, notes[i + 3]!);
       }
+      for (let i = k - 1; i >= 3; i--) {
+        out.push(notes[i]!, notes[i - 1]!, notes[i - 2]!, notes[i - 3]!);
+      }
       return out;
     }
     case 'pedal-tone': {
-      const pedal = notes[0]!;
+      // Pedal en la tónica de la octava en curso (la más cercana por debajo): la mano no salta
+      // de la 6.ª a la 1.ª cuerda, como en las secuencias neoclásicas de pedal.
+      let pedal = notes.find((n) => n.role === 'root') ?? notes[0]!;
+      const pedals: FrettedScaleNote[] = notes.map((n) => {
+        if (n.role === 'root') pedal = n;
+        return pedal;
+      });
       const out: FrettedScaleNote[] = [];
       for (let i = 1; i < k; i++) {
-        out.push(pedal, notes[i]!);
+        if (notes[i] === pedals[i]) continue;
+        out.push(pedals[i]!, notes[i]!);
       }
       for (let i = k - 2; i >= 1; i--) {
-        out.push(pedal, notes[i]!);
+        if (notes[i] === pedals[i]) continue;
+        out.push(pedals[i]!, notes[i]!);
       }
+      out.push(notes[0]!);
       return out;
     }
     case 'string-skipping': {
@@ -215,6 +267,25 @@ export function applyMelodicPattern(
       return out;
     }
   }
+}
+
+/**
+ * Tónica de cierre: la última nota si ya es tónica; si no, la tónica digitada más cercana en
+ * altura a la última nota (nunca un salto a la tónica del otro extremo del mástil).
+ */
+function closingRootFor(
+  sequence: readonly FrettedScaleNote[],
+  fretted: readonly FrettedScaleNote[]
+): FrettedScaleNote | undefined {
+  const last = sequence[sequence.length - 1];
+  if (!last) return undefined;
+  if (last.role === 'root') return last;
+  let best: FrettedScaleNote | undefined;
+  for (const n of [...sequence, ...fretted]) {
+    if (n.role !== 'root') continue;
+    if (!best || Math.abs(n.midi - last.midi) < Math.abs(best.midi - last.midi)) best = n;
+  }
+  return best;
 }
 
 function rhythmSpec(fig: ScaleRhythmFigure): {
@@ -410,15 +481,29 @@ function buildDroneTrack(
   root: PitchName,
   scale: ScaleDefinition
 ): ScoreTrack {
-  const rootPc = pitchClassOf(root);
-  const quality = findQuality(scale.droneQualityId) ?? findQuality('maj')!;
-  const chordPitches = spellChord(root, quality);
-  const bassMidi = 36 + rootPc; // C2..B2
-  const padNotesMidi = chordPitches.map((p, idx) => 48 + pitchClassOf(p) + (idx > 0 && pitchClassOf(p) < rootPc ? 12 : 0));
-  const allMidis = [bassMidi, ...padNotesMidi.slice(0, 3)];
+  return buildDroneTrackForBars(Array.from({ length: barCount }, () => ({ root, scale })));
+}
 
+/** Pista de acompañamiento con un acorde por compás (p. ej. una progresión II–V–I). */
+export function buildDroneTrackForBars(
+  chords: readonly { readonly root: PitchName; readonly scale: ScaleDefinition }[]
+): ScoreTrack {
   const bars: ScoreBar[] = [];
-  for (let b = 0; b < barCount; b++) {
+  for (let b = 0; b < chords.length; b++) {
+    const { root, scale } = chords[b]!;
+    const rootPc = pitchClassOf(root);
+    const quality = findQuality(scale.droneQualityId) ?? findQuality('maj')!;
+    const chordPitches = spellChord(root, quality);
+    const bassMidi = 36 + rootPc; // C2..B2
+    const padNotesMidi = chordPitches.map(
+      (p, idx) => 48 + pitchClassOf(p) + (idx > 0 && pitchClassOf(p) < rootPc ? 12 : 0)
+    );
+    // Bajo + hasta 4 notas del acorde (con la 7.ª: Dm7, G7, Fmaj7, Bm7♭5…) y, arriba, las
+    // tensiones características del modo (♯11 en Lidio → Fmaj7♯11; ♭9 en Frigio Dominante → E7♭9).
+    const tensionMidis = scale.droneTensions.map(
+      (tok) => 60 + rootPc + mod12(pitchClassOf(transpose(root, interval(tok))) - rootPc)
+    );
+    const allMidis = [bassMidi, ...padNotesMidi.slice(0, 4), ...tensionMidis];
     const barId = `drone-b-${b + 1}`;
     const beatId = `${barId}-bt1`;
     bars.push({
@@ -479,23 +564,34 @@ export function generateScaleExercise(options: ScaleExerciseOptions): ScoreDocum
     options.instrumentFamily ??
     (options.tuning.length > 0 && spelledToMidi(options.tuning[0]!) <= 31 ? 'bass' : 'guitar');
 
-  const fretted = computeScaleFingering({
-    tuning: options.tuning,
-    root: options.root,
-    scale: options.scale,
-    system: options.system,
-    position: options.position,
-    stringIndex: options.stringIndex,
-    sweepStrings: options.sweepStrings,
-  });
+  const fretted =
+    options.sequence ??
+    computeScaleFingering({
+      tuning: options.tuning,
+      root: options.root,
+      scale: options.scale,
+      system: options.system,
+      position: options.position,
+      stringIndex: options.stringIndex,
+      sweepStrings: options.sweepStrings,
+    });
 
-  let sequence = applyMelodicPattern(fretted, options.pattern);
+  const sequence = options.sequence
+    ? [...options.sequence]
+    : applyMelodicPattern(fretted, options.pattern, options.fromRoot ?? true);
   const rootAnchor = sequence.find((n) => n.role === 'root') ?? sequence[0];
+  const isTriplet = options.rhythm === 'triplet-eighth';
 
-  // Para tresillos, garantizar múltiplos completos de 3 notas antes de cerrar compás
-  if (options.rhythm === 'triplet-eighth' && sequence.length > 0) {
-    while (sequence.length % 3 !== 0 && rootAnchor) {
-      sequence.push(rootAnchor);
+  // Cierre: nota larga en la tónica. Si la secuencia ya termina en la tónica, esa misma nota se
+  // alarga (no se repite). En tresillos solo se puede alargar si deja grupos completos de 3.
+  let closingNote =
+    options.closeOnRoot === false ? undefined : closingRootFor(sequence, fretted);
+  const endsOnRoot = closingNote !== undefined && closingNote === sequence[sequence.length - 1];
+  if (endsOnRoot && sequence.length > 1) {
+    if (!isTriplet || (sequence.length - 1) % 3 === 0) {
+      sequence.pop();
+    } else {
+      closingNote = undefined;
     }
   }
 
@@ -504,7 +600,8 @@ export function generateScaleExercise(options: ScaleExerciseOptions): ScoreDocum
   const bars: ScoreBar[] = [];
   let seqIdx = 0;
 
-  while (seqIdx < sequence.length || bars.length === 0) {
+  let closingPending = closingNote !== undefined;
+  while (seqIdx < sequence.length || bars.length === 0 || closingPending) {
     const barNumber = bars.length + 1;
     const barPrefix = `t1-b-${barNumber}`;
     const beats: ScoreBeat[] = [];
@@ -548,17 +645,32 @@ export function generateScaleExercise(options: ScaleExerciseOptions): ScoreDocum
       seqIdx++;
     }
 
+    // Completa el último grupo de tresillo con silencios del mismo valor.
+    if (isTriplet && seqIdx >= sequence.length) {
+      while (used % (rSpec.ticks * 3) !== 0) {
+        beats.push({
+          id: `${barPrefix}-bt${beats.length + 1}`,
+          duration: rSpec.duration,
+          dots: rSpec.dots,
+          ...(rSpec.tuplet ? { tuplet: rSpec.tuplet } : {}),
+          isRest: true,
+          notes: [],
+        });
+        used += rSpec.ticks;
+      }
+    }
+
     if (seqIdx >= sequence.length && used < barTicks) {
-      const closingNote = used < barTicks && rootAnchor ? rootAnchor : undefined;
       beats.push(
         ...fillTrailingRestBeats(
           barTicks - used,
           barPrefix,
           beats.length + 1,
-          closingNote,
+          closingPending ? closingNote : undefined,
           options.articulation === 'palm-mute'
         )
       );
+      closingPending = false;
     }
 
     bars.push({
@@ -635,35 +747,6 @@ export function generateScaleExercise(options: ScaleExerciseOptions): ScoreDocum
       degreeLabels: options.scale.degreeLabels,
       characteristicDegrees: options.scale.characteristicDegrees,
     },
-  };
-}
-
-/** Construye 1 compás de progreso específico de arpegio (para estudio II–V–I). */
-export function appendBarProgressionExercise(docs: readonly ScoreDocument[], title: string, id: string): ScoreDocument {
-  const first = docs[0];
-  if (!first) throw new Error('Se requiere al menos un documento');
-  const mergedMasterBars = docs.flatMap((d) =>
-    d.masterBars.map((mb, idx) => ({
-      ...mb,
-      id: `prog-mb-${Math.random().toString(36).slice(2, 7)}-${idx}`,
-      tempoChanges: idx === 0 && d === first ? mb.tempoChanges : [],
-    }))
-  );
-  const trackCount = first.tracks.length;
-  const mergedTracks: ScoreTrack[] = [];
-  for (let ti = 0; ti < trackCount; ti++) {
-    const template = first.tracks[ti]!;
-    mergedTracks.push({
-      ...template,
-      bars: docs.flatMap((d) => d.tracks[ti]?.bars ?? []),
-    });
-  }
-  return {
-    ...first,
-    id,
-    title,
-    masterBars: mergedMasterBars.map((mb, idx) => ({ ...mb, id: `mb-${idx + 1}` })),
-    tracks: mergedTracks,
   };
 }
 

@@ -72,6 +72,7 @@ export function LiveFretboard({
       characteristicDegrees: scaleContext.characteristicDegrees,
       chordDegreeIndices: [0, 2, 4],
       droneQualityId: 'maj',
+      droneTensions: [],
       isArpeggio: false,
     };
   }, [scaleContext]);

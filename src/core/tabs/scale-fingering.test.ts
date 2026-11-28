@@ -86,4 +86,55 @@ describe('Algoritmos determinísticos de digitación de escalas y arpegios (Spec
     expect(sweep.length).toBeGreaterThanOrEqual(5);
     expect(sweep[0]?.role).toBe('root');
   });
+
+  it('en posición abierta toca al aire lo que la cuerda siguiente ya da al aire (Mi frigio)', () => {
+    const guitar = findTuning('guitar6-standard')!;
+    const notes = computeScaleFingering({
+      tuning: guitar.notes,
+      root: parsePitchName('E'),
+      scale: findScale('phrygian')!,
+      system: 'caged',
+      position: 1,
+    });
+    const frets = (s: number) => notes.filter((n) => n.stringIndex === s).map((n) => n.fret);
+    expect(frets(3)).toEqual([0, 2]); // 3.ª cuerda: Sol, La (el Si pasa a la 2.ª al aire)
+    expect(frets(4)).toEqual([0, 1, 3]); // 2.ª cuerda: Si, Do, Re
+  });
+
+  it('el sweep recorre notas consecutivas del arpegio sin saltear ninguna', () => {
+    const guitar = findTuning('guitar6-standard')!;
+    const aMinor = computeScaleFingering({
+      tuning: guitar.notes,
+      root: parsePitchName('A'),
+      scale: findScale('arp-min')!,
+      system: 'sweep',
+      position: 4,
+      sweepStrings: 5,
+    });
+    // Forma clásica: 12–15 en la 5.ª, 14, 14, 13 y 12–17 en la 1.ª.
+    expect(aMinor.map((n) => `${n.stringIndex}:${n.fret}`)).toEqual([
+      '1:12', '1:15', '2:14', '3:14', '4:13', '5:12', '5:17',
+    ]);
+
+    for (const [root, id] of [['G', 'arp-maj7'], ['C', 'arp-maj'], ['A', 'arp-m7']] as const) {
+      const scale = findScale(id)!;
+      for (const sweepStrings of [3, 4, 5] as const) {
+        const notes = computeScaleFingering({
+          tuning: guitar.notes,
+          root: parsePitchName(root),
+          scale,
+          system: 'sweep',
+          position: 1,
+          sweepStrings,
+        });
+        const rootPc = pitchClassOf(parsePitchName(root));
+        const tones = new Set(scale.intervals.map((i) => mod12(rootPc + i)));
+        for (let i = 1; i < notes.length; i++) {
+          for (let m = notes[i - 1]!.midi + 1; m < notes[i]!.midi; m++) {
+            expect(tones.has(mod12(m)), `${root} ${id} ${sweepStrings}: saltea ${m}`).toBe(false);
+          }
+        }
+      }
+    }
+  });
 });

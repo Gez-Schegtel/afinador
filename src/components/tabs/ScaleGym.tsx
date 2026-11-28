@@ -63,6 +63,7 @@ interface ScaleGymState {
   articulation: ScaleArticulation;
   drumStyle: DrumBackingStyle;
   modalDrone: boolean;
+  fromRoot: boolean;
   bpm: number;
 }
 
@@ -81,6 +82,7 @@ const DEFAULT_GYM_STATE: ScaleGymState = {
   articulation: 'alternate',
   drumStyle: 'rock',
   modalDrone: true,
+  fromRoot: true,
   bpm: 100,
 };
 
@@ -190,6 +192,7 @@ export function ScaleGym({ onPracticeDocument, onSaveDocument, onEditDocument }:
       articulation: state.articulation,
       drumStyle: state.drumStyle,
       modalDrone: state.modalDrone,
+      fromRoot: state.fromRoot,
       origin: { kind: 'studio', sourceName: 'Gimnasio de Escalas' },
     });
 
@@ -433,6 +436,15 @@ export function ScaleGym({ onPracticeDocument, onSaveDocument, onEditDocument }:
               onChange={(e) => setState((prev) => ({ ...prev, modalDrone: e.target.checked }))}
             />
             <span>Acorde pedal / bajo modal</span>
+          </label>
+
+          <label className="toggle-row">
+            <input
+              type="checkbox"
+              checked={state.fromRoot}
+              onChange={(e) => setState((prev) => ({ ...prev, fromRoot: e.target.checked }))}
+            />
+            <span>Empezar y terminar en la tónica</span>
           </label>
         </div>
 
