@@ -93,3 +93,39 @@ export function transpose(root: PitchName, iv: Interval): PitchName {
   }
   return { letter, accidental: acc as Accidental };
 }
+
+const PERFECT_DEGREES = new Set([1, 4, 5, 8, 11, 12]);
+
+const PERFECT_QUALITY_NAMES: Readonly<Record<number, string>> = {
+  [-2]: 'dd',
+  [-1]: 'd',
+  0: 'J',
+  1: 'A',
+  2: 'AA',
+};
+
+const IMPERFECT_QUALITY_NAMES: Readonly<Record<number, string>> = {
+  [-2]: 'd',
+  [-1]: 'm',
+  0: 'M',
+  1: 'A',
+  2: 'AA',
+};
+
+/**
+ * Nombre corto del intervalo en español: `'T'`, `'2m'`, `'3m'`, `'4J'`, `'4A'`, `'5d'`, `'5J'`,
+ * `'7d'`, `'7m'`, `'7M'`, `'9M'`… (Spec 015 §2.4).
+ */
+export function intervalShortName(iv: Interval): string {
+  const base = MAJOR_SCALE_SEMITONES[iv.degree] ?? 0;
+  const diff = iv.semitones - base;
+  if (iv.degree === 1 && diff === 0) return 'T';
+  const table = PERFECT_DEGREES.has(iv.degree) ? PERFECT_QUALITY_NAMES : IMPERFECT_QUALITY_NAMES;
+  const quality = table[diff];
+  return quality !== undefined ? `${iv.degree}${quality}` : intervalLabel(iv);
+}
+
+/** Convierte una etiqueta de grado (p. ej. `'♭3'`, `'♯4'`, `'1'`) a nombre corto de intervalo (`'3m'`, `'4A'`, `'T'`). */
+export function degreeLabelToIntervalShort(label: string): string {
+  return intervalShortName(interval(label));
+}

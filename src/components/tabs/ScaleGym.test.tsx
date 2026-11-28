@@ -134,4 +134,64 @@ describe('Gimnasio de Escalas (Specs 010 y 015)', () => {
     expect(posSelect.value).toBe('3');
     expect(posSelect.selectedOptions[0]?.text).toBe('Posición 3 · trastes 5–8 · forma de Mim');
   });
+
+  it('permite elegir posición tocando franjas, botones ◀ ▶ y flechas del teclado, y persiste etiquetas, vertical y zurdo (Spec 015 §2.4)', () => {
+    localStorage.setItem(
+      'endurend_practice_prefs',
+      JSON.stringify({ zoomPct: 125, leftHanded: false })
+    );
+    renderGym({ scaleId: 'pentatonic-minor', rootPc: 9, system: 'caged', position: 1, neckFrets: 22 });
+
+    // Clic en franja 4 actualiza el selector Posición
+    const band4 = container.querySelector('[data-position-band="4"]');
+    expect(band4).not.toBeNull();
+    act(() => {
+      band4!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+    expect(field('Posición').value).toBe('4');
+
+    // Botones anterior / siguiente y flechas de teclado
+    const prevBtn = [...container.querySelectorAll('button')].find((b) =>
+      b.textContent?.includes('Posición anterior')
+    )!;
+    act(() => prevBtn.click());
+    expect(field('Posición').value).toBe('3');
+
+    const viewport = container.querySelector('.neck-viewport') as HTMLDivElement;
+    act(() => {
+      viewport.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    });
+    expect(field('Posición').value).toBe('4');
+
+    // Cambio de etiquetas a Intervalo y toggles de Mástil vertical y Zurdo
+    const intervalBtn = [...container.querySelectorAll('button')].find(
+      (b) => b.textContent === 'Intervalo'
+    )!;
+    const vertBtn = [...container.querySelectorAll('button')].find(
+      (b) => b.textContent === 'Mástil vertical'
+    )!;
+    const leftBtn = [...container.querySelectorAll('button')].find(
+      (b) => b.textContent === 'Zurdo'
+    )!;
+    act(() => {
+      intervalBtn.click();
+      vertBtn.click();
+      leftBtn.click();
+    });
+
+    const noteTexts = [...container.querySelectorAll('[data-note-label]')].map((el) => el.textContent);
+    expect(noteTexts).toContain('T');
+    expect(noteTexts).toContain('3m');
+
+    const savedGym = JSON.parse(localStorage.getItem('endurend_scale_gym') ?? '{}') as Record<string, unknown>;
+    expect(savedGym.labelMode).toBe('interval');
+    expect(savedGym.verticalNeck).toBe(true);
+
+    const savedPractice = JSON.parse(localStorage.getItem('endurend_practice_prefs') ?? '{}') as Record<
+      string,
+      unknown
+    >;
+    expect(savedPractice.leftHanded).toBe(true);
+    expect(savedPractice.zoomPct).toBe(125);
+  });
 });

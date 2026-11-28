@@ -1727,6 +1727,10 @@ select {
   gap: 10px;
 }
 
+.gym-preview {
+  min-width: 0;
+}
+
 .gym-row-2 {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1792,11 +1796,85 @@ select {
   color: var(--bg-outer);
 }
 
+.scale-neck-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.neck-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.neck-label-switch,
+.neck-view-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.neck-viewport {
+  width: 100%;
+  overflow-x: auto;
+  border-radius: 10px;
+  outline-offset: 2px;
+}
+
+.neck-viewport:focus-visible {
+  outline: 2px solid var(--select);
+}
+
+.neck-viewport.is-vertical {
+  max-height: 460px;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
 .scale-fretboard-svg {
   display: block;
-  min-width: 560px;
-  max-width: 100%;
+  width: 100%;
+  min-width: 780px;
   height: auto;
+}
+
+.scale-fretboard-svg.is-vertical {
+  min-width: 0;
+  margin: 0 auto;
+}
+
+.neck-sticky-strings {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--bg-panel);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.neck-position-band {
+  cursor: pointer;
+}
+
+.neck-position-band:hover rect:first-child {
+  stroke: var(--select);
+}
+
+.neck-nav-bar {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: 8px;
+}
+
+.neck-nav-summary {
+  grid-column: 1 / -1;
+  text-align: center;
 }
 
 .dropzone-card {
@@ -2310,6 +2388,27 @@ select {
     grid-template-columns: 380px minmax(0, 1fr);
     align-items: start;
     gap: 16px;
+  }
+
+  .neck-nav-bar {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .neck-nav-prev {
+    order: 0;
+  }
+
+  .neck-nav-summary {
+    order: 1;
+    flex: 1 1 auto;
+  }
+
+  .neck-nav-next {
+    order: 2;
   }
 
   .editor-workspace {

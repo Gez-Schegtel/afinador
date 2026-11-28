@@ -3,7 +3,7 @@
 - **ID:** `010`
 - **Estado:** `Implementado` <!-- Borrador | Aprobado | En progreso | Implementado -->
 - **Fecha:** `2026-11-27`
-- **Áreas afectadas:** Música (nuevo `src/core/music/scales.ts`), Núcleo Tablaturas (nuevos `src/core/tabs/scale-generator.ts`, `factory-examples.ts`), UI Móvil/PC (`src/components/tabs/ScaleGym.tsx`), Biblioteca ([Spec 009](./009-reproductor-practica-y-biblioteca-byot.md))
+- **Áreas afectadas:** Música (nuevo `src/core/music/scales.ts`), Núcleo Tablaturas (nuevos `src/core/tabs/scale-generator.ts`, `factory-examples.ts`), UI Móvil/PC (`src/components/tabs/ScaleGym.tsx`, `src/components/tabs/ScaleNeckMap.tsx`), Biblioteca ([Spec 009](./009-reproductor-practica-y-biblioteca-byot.md))
 - **Depende de:** [Spec 002](./002-afinaciones.md) (`spelling.ts`, `tunings.ts`), [Spec 003](./003-acordes.md) (`intervals.ts`, `chords.ts`) y [Spec 008](./008-motor-tablaturas-y-modelo-canonico.md) (`ScoreDocument`, `PPQ = 960`)
 - **Origen:** traduce íntegro el anexo técnico del generador de escalas y **§2.2 / Fase 2** del informe de producto inicial (ambos retirados el 28/11/2026; su contenido vive en este spec).
 
@@ -39,7 +39,7 @@
    16. **Modo Dórico en Mi para Bajo de 4 Cuerdas (2 Octavas)** (`4/4 · 100 BPM`) — permite probar el filtro *Bajo* desde el día uno.
 2. **Sección «Gimnasio de Escalas y Arpegios» (`#/tablaturas/escalas`):**
    - Selectores de **Categoría**, **Escala/Arpegio**, **Tonalidad**, **Instrumento/Afinación** (`Spec 002`), **Sistema de Digitación**, **Posición** (solo las que existen para esa escala y sistema), **Cuerdas del sweep** (3, 4 o 5), **Patrón melódico**, **Figura rítmica**, **Articulación**, **Tempo (BPM)** y **Acompañamiento opcional**.
-   - Vista previa instantánea del diapasón coloreado por grados y fórmula escrita (`1 2 ♭3 4 5 6 ♭7`) más notas ortográficas reales derivadas vía `intervals.ts` y `spelling.ts`.
+   - Vista previa interactiva del diapasón completo (`ScaleNeckMap.tsx`, trastes `0` al tope del instrumento `20/21/22/24` según `Spec 015`): notas coloreadas por función, franjas de posición tocables, conmutador de etiquetas (**Grado** `1, ♭3…` / **Nota** con ortografía de escala / **Intervalo** `T, 3m…`), marcas simples/dobles con números de traste siempre visibles, modo para zurdos compartido con [Spec 012](./012-herramientas-practica-integradas.md), botones `◀ Posición anterior` / `Posición siguiente ▶`, flechas `← / →` en escritorio y opción de **Mástil vertical**. Ficha con fórmula escrita (`1 2 ♭3 4 5 6 ♭7`) y notas reales vía `intervals.ts` y `spelling.ts`.
    - Acciones directas: **«Practicar ahora»** (abre un `ScoreDocument` en memoria directo en Modo Práctica con bucle automático opcional), **«Guardar en Mi Biblioteca»** (persiste en `IndexedDB` para Setlists) y **«Abrir en Editor»** (copia editable en Modo Edición).
 
 - **Comportamiento en celular (`< 900px`):** vista vertical con diagrama previo compacto arriba y selectores debajo.
@@ -85,7 +85,7 @@
 
 - **`src/core/music/scales.ts` (puro):** catálogo completo, grados característicos y cálculo ortográfico usando `intervals.ts` y `spelling.ts`.
 - **`src/core/tabs/scale-generator.ts` y `factory-examples.ts` (puros):** generador de digitaciones, secuencias, cierre matemático de compás en `PPQ = 960` y generación de los 16 ejemplos de fábrica.
-- **UI:** `src/components/tabs/ScaleGym.tsx`, enlazado desde `#/tablaturas/escalas` y con los 16 ejemplos precargados automáticamente al inicializar la Biblioteca ([Spec 009](./009-reproductor-practica-y-biblioteca-byot.md)).
+- **UI:** `src/components/tabs/ScaleGym.tsx` y `src/components/tabs/ScaleNeckMap.tsx`, enlazado desde `#/tablaturas/escalas` y con los 16 ejemplos precargados automáticamente al inicializar la Biblioteca ([Spec 009](./009-reproductor-practica-y-biblioteca-byot.md)).
 
 ---
 

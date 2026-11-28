@@ -102,16 +102,14 @@ Prioridad: **Alta** = el usuario recibe algo incorrecto o muy limitado. **Media*
 - **Nombres CAGED:** el selector muestra `Posición N · trastes a–b · forma de X` en guitarra de 6 cuerdas estándar o estándar transportada, y `Posición N · trastes a–b` en el resto.
 - **Preservación y migración:** los 16 ejercicios de fábrica conservan exactamente sus notas (`factory-examples.test.ts`) y la posición guardada sin `neckFrets` se migra a la posición correspondiente. Verificado en `scale-fingering.test.ts` sobre 42 escalas × 12 tónicas × 7 instrumentos.
 
-### P2. Diapasón completo al elegir una escala (Alta, pedido)
+### P2. Diapasón completo al elegir una escala (Alta, pedido) — [Etapa 2/3 completada en Spec 015; pendiente modo recorrido (etapa 3/3)]
 
-Hoy el diagrama del gimnasio muestra los trastes 0–15 (se estira solo si la posición pasa de ahí). Las notas fuera de la posición elegida aparecen opacas, pero no se ve cómo se conectan las posiciones. Propuesta:
+Implementado en [`ScaleNeckMap.tsx`](./src/components/tabs/ScaleNeckMap.tsx), [`fretboard-geometry.ts`](./src/components/tabs/fretboard-geometry.ts), [`intervals.ts`](./src/core/music/intervals.ts) y [`ScaleGym.tsx`](./src/components/tabs/ScaleGym.tsx):
 
-- **Vista «Diapasón completo»** (trastes 0–22/24 según el instrumento) con todas las notas de la escala coloreadas por grado: tónica, notas del acorde y notas características, como hoy.
-- **Posiciones visibles sobre el diapasón:** cada posición se marca como una franja con su número, y al tocar una franja se elige esa posición. Así se ve dónde termina una y empieza la siguiente, y qué notas comparten, que es la clave para moverse por todo el mástil.
-- **Modos de etiqueta:** grado (1, ♭3…), nombre de nota (Do, Mi♭…) o intervalo. Hoy solo hay grados.
-- **Modo «recorrido»:** resalta la secuencia de posiciones 1→2→3… o una «escala diagonal» que cruza el mástil (por ejemplo 3NPS de la cejuela al traste 15). Se puede practicar como ejercicio generado.
-- **Celular:** el mástil completo no entra a lo ancho. Se puede ofrecer desplazamiento horizontal centrado en la posición (ya existe) o un mástil vertical.
-- **Reutilizar código:** `LiveFretboard.tsx` ya dibuja trastes 0–24 con grados y modo para zurdos.
+- **Vista «Diapasón completo»:** muestra siempre del traste `0` al tope del instrumento (`20 / 21 / 22 / 24`), con todas las notas de la escala coloreadas por función y la posición elegida opaca.
+- **Franjas de posición tocables:** cada posición se dibuja como franja contorneada en carriles numerados sin solapamiento (la activa rellena), tocable/clicable para seleccionar la posición directamente, más botones `◀ Posición anterior` / `Posición siguiente ▶` y navegación por teclado `← / →`.
+- **Modos de etiqueta y vistas:** conmutador **Grado / Nota / Intervalo**, marcas simples (`3, 5, 7, 9, 15, 17, 19, 21`) y dobles (`12, 24`) con números siempre visibles, **Mástil vertical** opcional (cejuela arriba y cabecera fija de cuerdas) y modo para **Zurdos** compartido con [Spec 012](./docs/specs/012-herramientas-practica-integradas.md).
+- **Pendiente para Spec 015, etapa 3/3:** patrón «Recorrido por el mástil» y opción «Escala diagonal (3NPS)» (`scale-generator.ts`, §2.5).
 
 ### P3. Acorde de cada grado de la escala (Media, pedido)
 

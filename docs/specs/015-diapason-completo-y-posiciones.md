@@ -193,7 +193,7 @@ La posición guardada se reinterpreta con la nueva numeración: se elige la posi
 - [x] Los 16 ejercicios de fábrica generan exactamente las mismas notas que antes del cambio.
 - [ ] El patrón «Recorrido por el mástil» empieza y termina en la tónica, recorre todas las posiciones en orden y genera compases válidos en `PPQ = 960`.
 - [x] Migración: una posición guardada con la numeración vieja se traduce a la que contiene su traste inicial.
-- [ ] Verificación visual en `412×915` y `1440×900`:
+- [x] Verificación visual en `412×915` y `1440×900`:
   - diapasón completo;
   - franjas;
   - conmutador de etiquetas;

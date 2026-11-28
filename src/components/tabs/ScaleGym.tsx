@@ -1,5 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import {
+  loadPracticePreferences,
+  savePracticePreferences,
+} from '../../audio/tab-audio-engine';
 import {
   DICTIONARY_ROOTS,
   chordPitchClasses,
@@ -54,6 +58,7 @@ import {
   type ScaleRhythmFigure,
 } from '../../core/tabs/scale-generator';
 import { TuningPicker } from '../TuningPicker';
+import { ScaleNeckMap, type NeckLabelMode } from './ScaleNeckMap';
 
 const STORAGE_SCALE_GYM_KEY = 'endurend_scale_gym';
 
@@ -200,8 +205,8 @@ interface ScaleGymProps {
 
 export function ScaleGym({ onPracticeDocument, onSaveDocument, onEditDocument }: ScaleGymProps) {
   const [state, setState] = useState<ScaleGymState>(loadInitialGymState);
+  const [leftHanded, setLeftHanded] = useState<boolean>(() => loadPracticePreferences().leftHanded);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
-  const diagramRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     try {
@@ -253,24 +258,24 @@ export function ScaleGym({ onPracticeDocument, onSaveDocument, onEditDocument }:
     [positions, position]
   );
 
-  // El diagrama se estira si la digitación pasa del traste 15 (sweep, 2 octavas, una cuerda).
-  const maxFret = Math.max(15, ...activeSequence.map((n) => n.fret));
+  // El diagrama muestra siempre el mástil entero desde el traste 0 hasta el último configurado.
+  const maxFret = Math.max(state.neckFrets, ...activeSequence.map((n) => n.fret));
 
   const fullMap = useMemo(
     () => buildFretboardScaleMap(tuningDef.notes, rootPitch, scaleDef, maxFret),
     [tuningDef, rootPitch, scaleDef, maxFret]
   );
 
-  const activeKeySet = useMemo(() => {
-    const s = new Set<string>();
-    activeSequence.forEach((n) => s.add(`${n.stringIndex}:${n.fret}`));
-    return s;
-  }, [activeSequence]);
-
   const chordPcs = useMemo(() => {
     const q = findQuality(scaleDef.droneQualityId);
     return q ? new Set(chordPitchClasses(rootPitch, q)) : new Set<number>();
   }, [scaleDef, rootPitch]);
+
+  const handleToggleLeftHanded = (next: boolean) => {
+    setLeftHanded(next);
+    const currentPrefs = loadPracticePreferences();
+    savePracticePreferences({ ...currentPrefs, leftHanded: next });
+  };
 
   const buildCurrentDoc = () =>
     generateScaleExercise({
@@ -301,29 +306,6 @@ export function ScaleGym({ onPracticeDocument, onSaveDocument, onEditDocument }:
     await onSaveDocument(doc);
     setStatusMsg(`«${doc.title}» guardado en Mi Biblioteca.`);
   };
-
-  // Geometría SVG horizontal compacta del diapasón (cuerdas 0..N-1 abajo -> arriba, trastes 0..15 izq -> der)
-  const strCount = tuningDef.notes.length;
-  const fretW = 34;
-  const strH = 22;
-  const padL = 36;
-  const padT = 18;
-  const width = padL + (maxFret + 1) * fretW + 12;
-  const height = padT + (strCount - 1) * strH + 34;
-  const markers = new Set([3, 5, 7, 9, 12, 15, 17, 19, 21, 24]);
-
-  // En pantallas angostas el diagrama se desplaza: se centra en la digitación elegida.
-  const activeFrets = activeSequence.map((n) => n.fret);
-  const minActive = activeFrets.length > 0 ? Math.min(...activeFrets) : 0;
-  const maxActive = activeFrets.length > 0 ? Math.max(...activeFrets) : 0;
-  useEffect(() => {
-    const el = diagramRef.current;
-    const svg = el?.querySelector('svg');
-    if (!el || !svg || el.scrollWidth <= el.clientWidth) return;
-    const scale = svg.getBoundingClientRect().width / width;
-    const center = (padL + ((minActive + maxActive) / 2 + 0.5) * fretW) * scale;
-    el.scrollLeft = Math.max(0, center - el.clientWidth / 2);
-  }, [minActive, maxActive, width]);
 
   return (
     <div className="gym-layout">
@@ -680,120 +662,27 @@ export function ScaleGym({ onPracticeDocument, onSaveDocument, onEditDocument }:
           <span className="legend-pill is-scale">Posición elegida (opaco = mástil)</span>
         </div>
 
-        <div className="score-viewport" ref={diagramRef}>
-          <svg
-            viewBox={`0 0 ${width} ${height}`}
-            className="scale-fretboard-svg"
-            role="img"
-            aria-label={`Mapa de ${scaleDef.name} en ${formatPitchName(rootPitch)}`}
-          >
-            {/* Cejuela y trastes */}
-            <line
-              x1={padL + fretW}
-              y1={padT}
-              x2={padL + fretW}
-              y2={padT + (strCount - 1) * strH}
-              stroke="var(--text-primary)"
-              strokeWidth="3.5"
-            />
-            {Array.from({ length: maxFret + 1 }, (_, fret) => {
-              const x = padL + (fret + 1) * fretW;
-              return (
-                <g key={fret}>
-                  {fret > 0 && (
-                    <line
-                      x1={x}
-                      y1={padT}
-                      x2={x}
-                      y2={padT + (strCount - 1) * strH}
-                      stroke="var(--border-chassis)"
-                      strokeWidth="1"
-                    />
-                  )}
-                  {markers.has(fret) && (
-                    <text
-                      x={padL + fret * fretW + fretW * 0.5}
-                      y={height - 6}
-                      textAnchor="middle"
-                      fontSize="10"
-                      fontWeight="800"
-                      fill="var(--text-muted)"
-                    >
-                      {fret}
-                    </text>
-                  )}
-                </g>
-              );
-            })}
-
-            {/* Cuerdas (de aguda arriba a grave abajo) */}
-            {tuningDef.notes.map((note, stringIndex) => {
-              const visualRow = strCount - 1 - stringIndex;
-              const y = padT + visualRow * strH;
-              return (
-                <g key={stringIndex}>
-                  <text
-                    x={padL - 8}
-                    y={y + 4}
-                    textAnchor="end"
-                    fontSize="11"
-                    fontWeight="800"
-                    fill="var(--text-secondary)"
-                  >
-                    {formatPitchName(note)}
-                  </text>
-                  <line
-                    x1={padL + fretW}
-                    y1={y}
-                    x2={width - 12}
-                    y2={y}
-                    stroke="var(--text-muted)"
-                    strokeWidth={1 + (strCount - visualRow) * 0.14}
-                  />
-                </g>
-              );
-            })}
-
-            {/* Puntos coloreados por rol y resaltados para la digitación elegida */}
-            {fullMap.map((n) => {
-              const inPos = activeKeySet.has(`${n.stringIndex}:${n.fret}`);
-              const visualRow = strCount - 1 - n.stringIndex;
-              const cy = padT + visualRow * strH;
-              const cx = padL + n.fret * fretW + fretW * 0.5;
-              const isChordTone = chordPcs.has(mod12(n.midi));
-              const fill =
-                n.role === 'root'
-                  ? 'var(--led-amber)'
-                  : n.role === 'characteristic'
-                    ? 'var(--led-green)'
-                    : isChordTone || n.role === 'chord'
-                      ? 'var(--select)'
-                      : 'var(--bg-elevated)';
-              return (
-                <g key={`${n.stringIndex}-${n.fret}`} opacity={inPos ? 1 : 0.28}>
-                  <circle
-                    cx={cx}
-                    cy={cy}
-                    r={inPos ? 8.5 : 6.5}
-                    fill={fill}
-                    stroke={inPos ? 'var(--bg-screen)' : 'var(--border-chassis)'}
-                    strokeWidth="1.2"
-                  />
-                  <text
-                    x={cx}
-                    y={cy + 3}
-                    textAnchor="middle"
-                    fontSize={inPos ? '8.5' : '7.5'}
-                    fontWeight="900"
-                    fill={n.role === 'scale' && !isChordTone ? 'var(--text-primary)' : 'var(--bg-outer)'}
-                  >
-                    {n.degreeLabel}
-                  </text>
-                </g>
-              );
-            })}
-          </svg>
-        </div>
+        <ScaleNeckMap
+          tuning={tuningDef.notes}
+          maxFret={maxFret}
+          fullMap={fullMap}
+          positions={positions}
+          activePosition={position}
+          chordPcs={chordPcs}
+          scaleName={scaleDef.name}
+          rootLabel={formatPitchName(rootPitch)}
+          labelMode={state.labelMode}
+          leftHanded={leftHanded}
+          verticalNeck={state.verticalNeck}
+          onSelectPosition={(nextPos) => setState((prev) => ({ ...prev, position: nextPos }))}
+          onChangeLabelMode={(labelMode: NeckLabelMode) =>
+            setState((prev) => ({ ...prev, labelMode }))
+          }
+          onToggleLeftHanded={handleToggleLeftHanded}
+          onToggleVerticalNeck={(verticalNeck) =>
+            setState((prev) => ({ ...prev, verticalNeck }))
+          }
+        />
 
         <p className="tuning-changes">
           Notas digitadas en la secuencia: {activeSequence.length} · Afinación:{' '}

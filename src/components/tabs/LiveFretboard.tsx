@@ -16,6 +16,11 @@ import {
 } from '../../core/music/spelling';
 import type { ScaleContext } from '../../core/tabs/model';
 import { buildFretboardScaleMap } from '../../core/tabs/scale-fingering';
+import {
+  FRET_MARKERS,
+  horizontalFretCenterX,
+  horizontalFretWireX,
+} from './fretboard-geometry';
 
 export interface ActiveFretNote {
   readonly stringIndex: number;
@@ -106,16 +111,11 @@ export function LiveFretboard({
   const padT = 18;
   const width = padX * 2 + (maxFret + 1) * fretW;
   const height = padT + (nStrings - 1) * strH + 34;
-  const markers = new Set([3, 5, 7, 9, 12, 15, 17, 19, 21, 24]);
 
-  const fretCenterX = (fret: number) => {
-    const visualFret = leftHanded ? maxFret - fret : fret;
-    return padX + visualFret * fretW + fretW * 0.5;
-  };
-  const fretWireX = (wireIdx: number) => {
-    const visualIdx = leftHanded ? maxFret + 1 - wireIdx : wireIdx;
-    return padX + visualIdx * fretW;
-  };
+  const fretCenterX = (fret: number) =>
+    horizontalFretCenterX(fret, maxFret, fretW, padX, leftHanded);
+  const fretWireX = (wireIdx: number) =>
+    horizontalFretWireX(wireIdx, maxFret, fretW, padX, leftHanded);
 
   return (
     <div className="live-instrument-box">
@@ -171,7 +171,7 @@ export function LiveFretboard({
                   }
                   strokeWidth={isCapo ? 4 : fret === 0 ? 3.2 : 1}
                 />
-                {markers.has(fret) && (
+                {FRET_MARKERS.has(fret) && (
                   <text
                     x={fretCenterX(fret)}
                     y={height - 6}

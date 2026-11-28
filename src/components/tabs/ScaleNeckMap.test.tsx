@@ -1,0 +1,237 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// @vitest-environment happy-dom
+import { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { chordPitchClasses, findQuality } from '../../core/music/chords';
+import { findScale } from '../../core/music/scales';
+import { parsePitchName } from '../../core/music/spelling';
+import { findTuning } from '../../core/music/tunings';
+import {
+  buildFretboardScaleMap,
+  listScalePositions,
+} from '../../core/tabs/scale-fingering';
+import { ScaleNeckMap, type NeckLabelMode } from './ScaleNeckMap';
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+let container: HTMLDivElement;
+let root: Root;
+
+beforeEach(() => {
+  container = document.createElement('div');
+  document.body.appendChild(container);
+  root = createRoot(container);
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+  container.remove();
+});
+
+function buildFixture(opts?: {
+  tuningId?: string;
+  scaleId?: string;
+  root?: string;
+  maxFret?: number;
+  activePosition?: number;
+  labelMode?: NeckLabelMode;
+  leftHanded?: boolean;
+  verticalNeck?: boolean;
+}) {
+  const tuningDef = findTuning(opts?.tuningId ?? 'guitar6-standard')!;
+  const scaleDef = findScale(opts?.scaleId ?? 'pentatonic-minor')!;
+  const rootPitch = parsePitchName(opts?.root ?? 'A');
+  const maxFret = opts?.maxFret ?? 22;
+  const positions = listScalePositions({
+    tuning: tuningDef.notes,
+    root: rootPitch,
+    scale: scaleDef,
+    system: 'caged',
+    maxFret,
+  });
+  const fullMap = buildFretboardScaleMap(tuningDef.notes, rootPitch, scaleDef, maxFret);
+  const q = findQuality(scaleDef.droneQualityId);
+  const chordPcs = q ? new Set(chordPitchClasses(rootPitch, q)) : new Set<number>();
+
+  const onSelectPosition = vi.fn<(position: number) => void>();
+  const onChangeLabelMode = vi.fn<(mode: NeckLabelMode) => void>();
+  const onToggleLeftHanded = vi.fn<(leftHanded: boolean) => void>();
+  const onToggleVerticalNeck = vi.fn<(vertical: boolean) => void>();
+
+  act(() => {
+    root.render(
+      <ScaleNeckMap
+        tuning={tuningDef.notes}
+        maxFret={maxFret}
+        fullMap={fullMap}
+        positions={positions}
+        activePosition={opts?.activePosition ?? 1}
+        chordPcs={chordPcs}
+        scaleName={scaleDef.name}
+        rootLabel={opts?.root ?? 'A'}
+        labelMode={opts?.labelMode ?? 'degree'}
+        leftHanded={opts?.leftHanded ?? false}
+        verticalNeck={opts?.verticalNeck ?? false}
+        onSelectPosition={onSelectPosition}
+        onChangeLabelMode={onChangeLabelMode}
+        onToggleLeftHanded={onToggleLeftHanded}
+        onToggleVerticalNeck={onToggleVerticalNeck}
+      />
+    );
+  });
+
+  return {
+    positions,
+    onSelectPosition,
+    onChangeLabelMode,
+    onToggleLeftHanded,
+    onToggleVerticalNeck,
+  };
+}
+
+describe('ScaleNeckMap (Spec 015 §2.4)', () => {
+  it('dibuja el mástil completo 0..maxFret con todas las marcas de trastes y puntos dobles', () => {
+    buildFixture({ maxFret: 24 });
+    const fretNums = [...container.querySelectorAll('[data-fret-number]')].map((el) =>
+      el.getAttribute('data-fret-number')
+    );
+    expect(fretNums).toEqual(Array.from({ length: 25 }, (_, i) => String(i)));
+
+    for (const fret of [3, 5, 7, 9, 15, 17, 19, 21]) {
+      const dots = container.querySelectorAll(`[data-fret-inlay="${fret}"]`);
+      expect(dots).toHaveLength(1);
+    }
+    for (const fret of [12, 24]) {
+      const dots = container.querySelectorAll(`[data-fret-inlay="${fret}"]`);
+      expect(dots).toHaveLength(2);
+    }
+  });
+
+  it('tocar una franja de posición llama a onSelectPosition con esa posición', () => {
+    const { positions, onSelectPosition } = buildFixture({ activePosition: 1 });
+    const bands = [...container.querySelectorAll('[data-position-band]')];
+    expect(bands).toHaveLength(positions.length);
+    const band1 = container.querySelector('[data-position-band="1"]')!;
+    const band3 = container.querySelector('[data-position-band="3"]')!;
+    expect(band1.getAttribute('aria-pressed')).toBe('true');
+    expect(band3.getAttribute('aria-pressed')).toBe('false');
+
+    act(() => {
+      band3.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+    expect(onSelectPosition).toHaveBeenCalledWith(3);
+  });
+
+  it('el conmutador cambia entre Grado, Nota (con ortografía de escala) e Intervalo', () => {
+    const { onChangeLabelMode } = buildFixture({ labelMode: 'degree' });
+    const degreeTexts = [...container.querySelectorAll('[data-note-label]')].map(
+      (el) => el.textContent
+    );
+    expect(degreeTexts).toContain('1');
+    expect(degreeTexts).toContain('♭3');
+    expect(degreeTexts).toContain('♭7');
+
+    const noteBtn = [...container.querySelectorAll('button')].find((b) => b.textContent === 'Nota')!;
+    const intervalBtn = [...container.querySelectorAll('button')].find(
+      (b) => b.textContent === 'Intervalo'
+    )!;
+    act(() => noteBtn.click());
+    expect(onChangeLabelMode).toHaveBeenCalledWith('note');
+    act(() => intervalBtn.click());
+    expect(onChangeLabelMode).toHaveBeenCalledWith('interval');
+
+    // Vista en modo Nota (La menor pentatónica)
+    buildFixture({ labelMode: 'note' });
+    const noteTextsA = [...container.querySelectorAll('[data-note-label]')].map((el) => el.textContent);
+    expect(noteTextsA).toContain('La');
+    expect(noteTextsA).toContain('Do');
+    expect(noteTextsA).toContain('Mi');
+
+    // Ortografía de escala: Si♭ mayor debe mostrar Si♭ y Mi♭, nunca La♯ o Re♯
+    buildFixture({ scaleId: 'ionian', root: 'Bb', labelMode: 'note' });
+    const noteTextsBb = [...container.querySelectorAll('[data-note-label]')].map(
+      (el) => el.textContent
+    );
+    expect(noteTextsBb).toContain('Si♭');
+    expect(noteTextsBb).toContain('Mi♭');
+    expect(noteTextsBb).not.toContain('La♯');
+    expect(noteTextsBb).not.toContain('Re♯');
+
+    // Vista en modo Intervalo (La menor pentatónica)
+    buildFixture({ labelMode: 'interval' });
+    const intervalTexts = [...container.querySelectorAll('[data-note-label]')].map(
+      (el) => el.textContent
+    );
+    expect(intervalTexts).toContain('T');
+    expect(intervalTexts).toContain('3m');
+    expect(intervalTexts).toContain('4J');
+    expect(intervalTexts).toContain('5J');
+    expect(intervalTexts).toContain('7m');
+  });
+
+  it('botones ◀ ▶ y flechas del teclado ← / → navegan entre posiciones', () => {
+    const { onSelectPosition } = buildFixture({ activePosition: 1 });
+    const prevBtn = [...container.querySelectorAll('button')].find((b) =>
+      b.textContent?.includes('Posición anterior')
+    )!;
+    const nextBtn = [...container.querySelectorAll('button')].find((b) =>
+      b.textContent?.includes('Posición siguiente')
+    )!;
+    expect(prevBtn.disabled).toBe(true);
+    expect(nextBtn.disabled).toBe(false);
+
+    act(() => nextBtn.click());
+    expect(onSelectPosition).toHaveBeenCalledWith(2);
+
+    const middle = buildFixture({ activePosition: 3 });
+    const prevBtn3 = [...container.querySelectorAll('button')].find((b) =>
+      b.textContent?.includes('Posición anterior')
+    )!;
+    expect(prevBtn3.disabled).toBe(false);
+    act(() => prevBtn3.click());
+    expect(middle.onSelectPosition).toHaveBeenCalledWith(2);
+
+    const viewport = container.querySelector('.neck-viewport') as HTMLDivElement;
+    act(() => {
+      viewport.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+      viewport.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+    });
+    expect(middle.onSelectPosition).toHaveBeenCalledWith(4);
+    expect(middle.onSelectPosition).toHaveBeenCalledWith(2);
+  });
+
+  it('soporta modo Zurdo y Mástil vertical espejando los ejes correctamente', () => {
+    buildFixture({ leftHanded: true, verticalNeck: false, maxFret: 22 });
+    const fret0X = Number(
+      container.querySelector('[data-fret-number="0"]')?.getAttribute('x') ?? NaN
+    );
+    const fret22X = Number(
+      container.querySelector('[data-fret-number="22"]')?.getAttribute('x') ?? NaN
+    );
+    expect(fret0X).toBeGreaterThan(fret22X);
+
+    const vert = buildFixture({ leftHanded: true, verticalNeck: true, maxFret: 22 });
+    const svg = container.querySelector('.scale-fretboard-svg');
+    expect(svg?.classList.contains('is-vertical')).toBe(true);
+    // En vertical para zurdos, la cuerda 0 (más grave) queda a la derecha de la cuerda 5 (más aguda)
+    const str0X = Number(
+      container.querySelector('[data-string-header="0"]')?.getAttribute('x') ?? NaN
+    );
+    const str5X = Number(
+      container.querySelector('[data-string-header="5"]')?.getAttribute('x') ?? NaN
+    );
+    expect(str0X).toBeGreaterThan(str5X);
+
+    const leftBtn = [...container.querySelectorAll('button')].find((b) => b.textContent === 'Zurdo')!;
+    const vertBtn = [...container.querySelectorAll('button')].find(
+      (b) => b.textContent === 'Mástil vertical'
+    )!;
+    act(() => {
+      leftBtn.click();
+      vertBtn.click();
+    });
+    expect(vert.onToggleLeftHanded).toHaveBeenCalledWith(false);
+    expect(vert.onToggleVerticalNeck).toHaveBeenCalledWith(false);
+  });
+});
