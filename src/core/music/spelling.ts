@@ -198,6 +198,26 @@ export function defaultSharpPitchName(pitchClass: number): PitchName {
   return DEFAULT_SHARP_SPELLING[mod12(Math.round(pitchClass))]!;
 }
 
+const DEFAULT_FLAT_SPELLING: readonly PitchName[] = DEFAULT_SHARP_SPELLING.map((p) =>
+  p.accidental === 1
+    ? { letter: LETTERS[(LETTERS.indexOf(p.letter) + 1) % 7]!, accidental: -1 as const }
+    : p
+);
+
+export function defaultFlatPitchName(pitchClass: number): PitchName {
+  return DEFAULT_FLAT_SPELLING[mod12(Math.round(pitchClass))]!;
+}
+
+/**
+ * Reconstruye el nombre escrito de una altura a partir de su alteración (p. ej. MIDI 63 con
+ * `-1` → E♭, con `+1` → D♯). Devuelve `undefined` si la alteración no corresponde a ninguna letra.
+ */
+export function pitchNameFromAccidental(midi: number, accidental: Accidental): PitchName | undefined {
+  const letterPc = mod12(Math.round(midi) - accidental);
+  const letter = LETTERS.find((l) => LETTER_PITCH_CLASS[l] === letterPc);
+  return letter ? { letter, accidental } : undefined;
+}
+
 export function defaultSharpSpelling(midi: number): SpelledNote {
   const rounded = Math.round(midi);
   return spellMidi(rounded, defaultSharpPitchName(rounded));

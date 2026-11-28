@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   DICTIONARY_ROOTS,
   chordPitchClasses,
@@ -31,6 +31,9 @@ import {
   buildFretboardScaleMap,
   computeScaleFingering,
   FINGERING_SYSTEM_LABELS,
+  fingeringPositionCount,
+  isFingeringSystemAvailable,
+  listSweepForms,
   type FingeringSystem,
 } from '../../core/tabs/scale-fingering';
 import {
@@ -129,6 +132,7 @@ const ROOTS_BY_PC = Array.from({ length: 12 }, (_, pc) => {
 export function ScaleGym({ onPracticeDocument, onSaveDocument, onEditDocument }: ScaleGymProps) {
   const [state, setState] = useState<ScaleGymState>(loadInitialGymState);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const diagramRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     try {
@@ -143,23 +147,51 @@ export function ScaleGym({ onPracticeDocument, onSaveDocument, onEditDocument }:
   const rootPitch = ROOTS_BY_PC[state.rootPc]!.preferred;
   const spelledNotes = useMemo(() => spellScale(rootPitch, scaleDef), [rootPitch, scaleDef]);
 
+  // Opciones que dependen de la escala y la afinación: sistema disponible, cuerdas del sweep y
+  // cantidad real de posiciones (se recorta la guardada si ya no existe).
+  const system: FingeringSystem = isFingeringSystemAvailable(state.system, scaleDef)
+    ? state.system
+    : 'caged';
+  const sweepStringOptions = ([3, 4, 5] as const).filter((n) => n <= tuningDef.notes.length);
+  const sweepStrings = sweepStringOptions.includes(state.sweepStrings)
+    ? state.sweepStrings
+    : sweepStringOptions[sweepStringOptions.length - 1]!;
+  const sweepForms = useMemo(
+    () =>
+      system === 'sweep'
+        ? listSweepForms({ tuning: tuningDef.notes, root: rootPitch, scale: scaleDef, sweepStrings })
+        : [],
+    [system, tuningDef, rootPitch, scaleDef, sweepStrings]
+  );
+  const positionCount =
+    system === 'sweep'
+      ? Math.max(1, sweepForms.length)
+      : fingeringPositionCount(system, scaleDef);
+  const position = Math.max(1, Math.min(positionCount, state.position));
+  const sweepChordLabels = scaleDef.chordDegreeIndices
+    .map((i) => scaleDef.degreeLabels[i])
+    .join('-');
+
   const activeSequence = useMemo(
     () =>
       computeScaleFingering({
         tuning: tuningDef.notes,
         root: rootPitch,
         scale: scaleDef,
-        system: state.system,
-        position: state.position,
+        system,
+        position,
         stringIndex: state.stringIndex,
-        sweepStrings: state.sweepStrings,
+        sweepStrings,
       }),
-    [tuningDef, rootPitch, scaleDef, state.system, state.position, state.stringIndex, state.sweepStrings]
+    [tuningDef, rootPitch, scaleDef, system, position, state.stringIndex, sweepStrings]
   );
 
+  // El diagrama se estira si la digitación pasa del traste 15 (sweep, 2 octavas, una cuerda).
+  const maxFret = Math.max(15, ...activeSequence.map((n) => n.fret));
+
   const fullMap = useMemo(
-    () => buildFretboardScaleMap(tuningDef.notes, rootPitch, scaleDef, 15),
-    [tuningDef, rootPitch, scaleDef]
+    () => buildFretboardScaleMap(tuningDef.notes, rootPitch, scaleDef, maxFret),
+    [tuningDef, rootPitch, scaleDef, maxFret]
   );
 
   const activeKeySet = useMemo(() => {
@@ -177,16 +209,16 @@ export function ScaleGym({ onPracticeDocument, onSaveDocument, onEditDocument }:
     generateScaleExercise({
       id: `gym-${scaleDef.id}-${formatPitchName(rootPitch)}-${state.system}-${Date.now().toString(36)}`,
       title: `${scaleDef.name} en ${formatPitchName(rootPitch)}`,
-      subtitle: `${FINGERING_SYSTEM_LABELS[state.system]} · Pos. ${state.position} · ${tuningDef.name}`,
+      subtitle: `${FINGERING_SYSTEM_LABELS[system]} · Pos. ${position} · ${tuningDef.name}`,
       bpm: state.bpm,
       tuning: tuningDef.notes,
       instrumentFamily: tuningDef.instrument.startsWith('bass') ? 'bass' : 'guitar',
       root: rootPitch,
       scale: scaleDef,
-      system: state.system,
-      position: state.position,
+      system,
+      position,
       stringIndex: state.stringIndex,
-      sweepStrings: state.sweepStrings,
+      sweepStrings,
       pattern: state.pattern,
       rhythm: state.rhythm,
       articulation: state.articulation,
@@ -204,14 +236,26 @@ export function ScaleGym({ onPracticeDocument, onSaveDocument, onEditDocument }:
 
   // Geometría SVG horizontal compacta del diapasón (cuerdas 0..N-1 abajo -> arriba, trastes 0..15 izq -> der)
   const strCount = tuningDef.notes.length;
-  const maxFret = 15;
   const fretW = 34;
   const strH = 22;
   const padL = 36;
   const padT = 18;
   const width = padL + (maxFret + 1) * fretW + 12;
   const height = padT + (strCount - 1) * strH + 34;
-  const markers = new Set([3, 5, 7, 9, 12, 15]);
+  const markers = new Set([3, 5, 7, 9, 12, 15, 17, 19, 21, 24]);
+
+  // En pantallas angostas el diagrama se desplaza: se centra en la digitación elegida.
+  const activeFrets = activeSequence.map((n) => n.fret);
+  const minActive = activeFrets.length > 0 ? Math.min(...activeFrets) : 0;
+  const maxActive = activeFrets.length > 0 ? Math.max(...activeFrets) : 0;
+  useEffect(() => {
+    const el = diagramRef.current;
+    const svg = el?.querySelector('svg');
+    if (!el || !svg || el.scrollWidth <= el.clientWidth) return;
+    const scale = svg.getBoundingClientRect().width / width;
+    const center = (padL + ((minActive + maxActive) / 2 + 0.5) * fretW) * scale;
+    el.scrollLeft = Math.max(0, center - el.clientWidth / 2);
+  }, [minActive, maxActive, width]);
 
   return (
     <div className="gym-layout">
@@ -289,20 +333,22 @@ export function ScaleGym({ onPracticeDocument, onSaveDocument, onEditDocument }:
             <span>Digitación</span>
             <select
               className="target-select"
-              value={state.system}
+              value={system}
               onChange={(e) =>
                 setState((prev) => ({ ...prev, system: e.target.value as FingeringSystem }))
               }
             >
-              {(Object.keys(FINGERING_SYSTEM_LABELS) as FingeringSystem[]).map((sys) => (
-                <option key={sys} value={sys}>
-                  {FINGERING_SYSTEM_LABELS[sys]}
-                </option>
-              ))}
+              {(Object.keys(FINGERING_SYSTEM_LABELS) as FingeringSystem[])
+                .filter((sys) => isFingeringSystemAvailable(sys, scaleDef))
+                .map((sys) => (
+                  <option key={sys} value={sys}>
+                    {FINGERING_SYSTEM_LABELS[sys]}
+                  </option>
+                ))}
             </select>
           </label>
 
-          {state.system === 'single-string' ? (
+          {system === 'single-string' ? (
             <label className="gym-field">
               <span>Cuerda</span>
               <select
@@ -324,22 +370,54 @@ export function ScaleGym({ onPracticeDocument, onSaveDocument, onEditDocument }:
               <span>Posición</span>
               <select
                 className="target-select"
-                value={state.position}
+                value={position}
                 onChange={(e) =>
                   setState((prev) => ({ ...prev, position: Number(e.target.value) }))
                 }
               >
-                {Array.from({ length: state.system === '3nps' ? 7 : 5 }, (_, i) => i + 1).map(
-                  (pos) => (
+                {Array.from({ length: positionCount }, (_, i) => i + 1).map((pos) => {
+                  const form = sweepForms[pos - 1];
+                  return (
                     <option key={pos} value={pos}>
-                      Posición {pos}
+                      {form
+                        ? `Posición ${pos} · traste ${Math.min(...form.map((n) => n.fret))} (desde ${form[0]!.degreeLabel})`
+                        : `Posición ${pos}`}
                     </option>
-                  )
-                )}
+                  );
+                })}
               </select>
             </label>
           )}
         </div>
+
+        {system === 'sweep' && (
+          <div className="gym-row-2">
+            <label className="gym-field">
+              <span>Cuerdas del sweep</span>
+              <select
+                className="target-select"
+                value={sweepStrings}
+                onChange={(e) =>
+                  setState((prev) => ({
+                    ...prev,
+                    sweepStrings: Number(e.target.value) as 3 | 4 | 5,
+                  }))
+                }
+              >
+                {sweepStringOptions.map((n) => (
+                  <option key={n} value={n}>
+                    {n} cuerdas
+                  </option>
+                ))}
+              </select>
+            </label>
+            <p className="tuning-changes gym-hint">
+              {scaleDef.isArpeggio
+                ? 'Cada posición es una inversión del arpegio, de la más grave a la más aguda del mástil.'
+                : `Se barre el arpegio de la escala (${sweepChordLabels}). Cada posición es una inversión.`}
+            </p>
+          </div>
+        )}
 
         <div className="gym-row-2">
           <label className="gym-field">
@@ -441,10 +519,14 @@ export function ScaleGym({ onPracticeDocument, onSaveDocument, onEditDocument }:
           <label className="toggle-row">
             <input
               type="checkbox"
-              checked={state.fromRoot}
+              checked={system === 'sweep' ? false : state.fromRoot}
+              disabled={system === 'sweep'}
               onChange={(e) => setState((prev) => ({ ...prev, fromRoot: e.target.checked }))}
             />
-            <span>Empezar y terminar en la tónica</span>
+            <span>
+              Empezar y terminar en la tónica
+              {system === 'sweep' ? ' (en sweep manda la inversión elegida)' : ''}
+            </span>
           </label>
         </div>
 
@@ -509,7 +591,7 @@ export function ScaleGym({ onPracticeDocument, onSaveDocument, onEditDocument }:
           <span className="legend-pill is-scale">Posición elegida (opaco = mástil)</span>
         </div>
 
-        <div className="score-viewport">
+        <div className="score-viewport" ref={diagramRef}>
           <svg
             viewBox={`0 0 ${width} ${height}`}
             className="scale-fretboard-svg"

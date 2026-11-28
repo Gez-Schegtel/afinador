@@ -16,7 +16,7 @@ export type FingeringSystem =
 
 export const FINGERING_SYSTEM_LABELS: Readonly<Record<FingeringSystem, string>> = {
   caged: 'Caja / Posición fija (CAGED)',
-  '3nps': '3 Notas por Cuerda (3NPS)',
+  '3nps': '3 Notas por Cuerda (3NPS · 2NPS en pentatónicas)',
   'two-octaves': '2 Octavas desde tónica',
   'single-string': 'Horizontal en 1 cuerda',
   sweep: 'Sweep Picking (Arpegio)',
@@ -196,19 +196,25 @@ function generateBoxFingering(
   return result;
 }
 
-function generate3NpsFingering(
+/**
+ * Notas por cuerda fijas: 3 en escalas de 6 a 8 notas (3NPS) y 2 en pentatónicas (2NPS, las 5
+ * cajas clásicas). Los arpegios y la cromática usan cajas. Si la forma abre más de 6 trastes
+ * (afinaciones abiertas, Drop), también se usa la caja de la posición.
+ */
+function generateNpsFingering(
   tuning: readonly SpelledNote[],
   root: PitchName,
   scale: ScaleDefinition,
   position: number,
   maxFret: number
 ): FrettedScaleNote[] {
-  if (scale.intervals.length < 7) {
+  const n = scale.intervals.length;
+  if (n < 5 || n > 8) {
     return generateBoxFingering(tuning, root, scale, position, maxFret);
   }
+  const perString = n >= 6 ? 3 : 2;
   const lookup = buildPcLookup(root, scale);
   const rootPc = pitchClassOf(root);
-  const n = scale.intervals.length;
   const startDegIdx = (((position - 1) % n) + n) % n;
   const startInterval = scale.intervals[startDegIdx]!;
   const targetStartPc = mod12(rootPc + startInterval);
@@ -217,7 +223,13 @@ function generate3NpsFingering(
   let startFret = mod12(targetStartPc - mod12(open0));
   if (startFret === 0 && startInterval > 0) startFret = 12;
 
-  const attempt = (initialMidi: number): { notes: FrettedScaleNote[]; maxSpan: number } => {
+  interface Attempt {
+    readonly notes: FrettedScaleNote[];
+    readonly maxSpan: number;
+    readonly totalSpan: number;
+  }
+  const failed: Attempt = { notes: [], maxSpan: 99, totalSpan: 99 };
+  const attempt = (initialMidi: number): Attempt => {
     const notes: FrettedScaleNote[] = [];
     let degIdx = startDegIdx;
     let prevMidi = initialMidi - 1;
@@ -226,39 +238,47 @@ function generate3NpsFingering(
     for (let stringIndex = 0; stringIndex < tuning.length; stringIndex++) {
       const openMidi = spelledToMidi(tuning[stringIndex]!);
       const stringNotes: FrettedScaleNote[] = [];
-      for (let count = 0; count < 3; count++) {
+      for (let count = 0; count < perString; count++) {
         const pc = mod12(rootPc + scale.intervals[degIdx % n]!);
         const info = lookup.get(pc)!;
         let midi = prevMidi + 1;
         while (mod12(midi) !== pc) midi++;
         const fret = midi - openMidi;
-        if (fret < 0 || fret > maxFret) {
-          return { notes: [], maxSpan: 99 };
-        }
+        if (fret < 0 || fret > maxFret) return failed;
         stringNotes.push(makeNote(stringIndex, fret, midi, info));
         prevMidi = midi;
         degIdx++;
       }
-      const span = stringNotes[2]!.fret - stringNotes[0]!.fret;
+      const span = stringNotes[perString - 1]!.fret - stringNotes[0]!.fret;
       if (span > maxSpan) maxSpan = span;
       notes.push(...stringNotes);
     }
-    return { notes, maxSpan };
+    const fretted = notes.filter((x) => x.fret > 0).map((x) => x.fret);
+    const totalSpan = fretted.length > 0 ? Math.max(...fretted) - Math.min(...fretted) : 0;
+    return { notes, maxSpan, totalSpan };
   };
 
+  const better = (a: Attempt, b: Attempt) =>
+    a.maxSpan < b.maxSpan || (a.maxSpan === b.maxSpan && a.totalSpan < b.totalSpan);
   let best = attempt(open0 + startFret);
-  if (best.notes.length === 0 || best.maxSpan > 5) {
+  if (best.notes.length === 0 || best.maxSpan > 5 || best.totalSpan > 6) {
     const octaveUp = attempt(open0 + startFret + 12);
-    if (octaveUp.notes.length > 0 && (best.notes.length === 0 || octaveUp.maxSpan < best.maxSpan)) {
+    if (octaveUp.notes.length > 0 && (best.notes.length === 0 || better(octaveUp, best))) {
       best = octaveUp;
     }
   }
-  if (best.notes.length > 0 && best.maxSpan <= 6) {
+  if (best.notes.length > 0 && best.maxSpan <= 6 && best.totalSpan <= 6) {
     return best.notes;
   }
   return generateBoxFingering(tuning, root, scale, position, maxFret);
 }
 
+/**
+ * Dos octavas completas desde la tónica (en la 6.ª o la 5.ª cuerda, la más cercana a la zona de
+ * la posición) más la tónica final. Solo se aceptan recorridos que entren completos en el
+ * mástil; la cuerda al aire solo es barata con la mano en los primeros trastes, y saltear una
+ * cuerda o abrir más de 4 trastes en la misma cuerda se penaliza.
+ */
 function generateTwoOctavesFingering(
   tuning: readonly SpelledNote[],
   root: PitchName,
@@ -268,65 +288,65 @@ function generateTwoOctavesFingering(
 ): FrettedScaleNote[] {
   const lookup = buildPcLookup(root, scale);
   const rootPc = pitchClassOf(root);
-
-  // Buscar tónica inicial en las 2 cuerdas más graves según posición
-  const candidateStrings = tuning.length >= 2 ? [0, 1] : [0];
-  let bestStart: { stringIndex: number; fret: number; midi: number } | null = null;
   const preferredCenterFret = Math.min(12, Math.max(1, (position - 1) * 3 + 2));
+  const expected = scale.intervals.length * 2 + 1;
 
+  const walk = (startString: number, startFret: number) => {
+    const startMidi = spelledToMidi(tuning[startString]!) + startFret;
+    const targetMidis: number[] = [];
+    for (let oct = 0; oct < 2; oct++) {
+      for (const st of scale.intervals) targetMidis.push(startMidi + oct * 12 + st);
+    }
+    targetMidis.push(startMidi + 24);
+
+    const notes: FrettedScaleNote[] = [];
+    let minString = startString;
+    let prevFret = startFret;
+    let handCenter = Math.max(2, startFret);
+    let total = 0;
+    for (const targetMidi of targetMidis) {
+      let chosen: { stringIndex: number; fret: number; cost: number } | null = null;
+      for (let sIdx = minString; sIdx < tuning.length; sIdx++) {
+        const fret = targetMidi - spelledToMidi(tuning[sIdx]!);
+        if (fret < 0 || fret > maxFret) continue;
+        const stretch = fret === 0 ? (handCenter <= 4 ? 0.5 : handCenter) : Math.abs(fret - handCenter);
+        const jump = sIdx - minString;
+        const skipPenalty = jump > 1 ? 4 * (jump - 1) : 0;
+        const sameStringShift =
+          notes.length > 0 && sIdx === minString && Math.abs(fret - prevFret) > 4 ? 3 : 0;
+        const cost = stretch + jump * 0.4 + skipPenalty + sameStringShift;
+        if (!chosen || cost < chosen.cost) chosen = { stringIndex: sIdx, fret, cost };
+      }
+      if (!chosen) break;
+      notes.push(makeNote(chosen.stringIndex, chosen.fret, targetMidi, lookup.get(mod12(targetMidi))!));
+      total += chosen.cost;
+      minString = chosen.stringIndex;
+      prevFret = chosen.fret;
+      if (chosen.fret > 0) handCenter = 0.7 * handCenter + 0.3 * chosen.fret;
+    }
+    return { notes, cost: total, startFret };
+  };
+
+  const candidateStrings = tuning.length >= 2 ? [0, 1] : [0];
+  let best: ReturnType<typeof walk> | null = null;
+  let longest: ReturnType<typeof walk> | null = null;
   for (const sIdx of candidateStrings) {
     const openMidi = spelledToMidi(tuning[sIdx]!);
     for (const shift of [0, 12]) {
       const f = mod12(rootPc - mod12(openMidi)) + shift;
-      if (f <= maxFret - 2) {
-        const dist = Math.abs(f - preferredCenterFret);
-        if (!bestStart || dist < Math.abs(bestStart.fret - preferredCenterFret)) {
-          bestStart = { stringIndex: sIdx, fret: f, midi: openMidi + f };
-        }
-      }
+      if (f > maxFret) continue;
+      const plan = walk(sIdx, f);
+      if (!longest || plan.notes.length > longest.notes.length) longest = plan;
+      if (plan.notes.length < expected) continue;
+      const dist = Math.abs(f - preferredCenterFret);
+      const bestDist = best ? Math.abs(best.startFret - preferredCenterFret) : Infinity;
+      if (!best || dist < bestDist || (dist === bestDist && plan.cost < best.cost)) best = plan;
     }
   }
 
-  if (!bestStart) {
-    return generateBoxFingering(tuning, root, scale, position, maxFret);
-  }
-
-  // Secuencia MIDI de 2 octavas completas + tónica final
-  const targetMidis: number[] = [];
-  for (let oct = 0; oct < 2; oct++) {
-    for (const st of scale.intervals) {
-      targetMidis.push(bestStart.midi + oct * 12 + st);
-    }
-  }
-  targetMidis.push(bestStart.midi + 24);
-
-  const notes: FrettedScaleNote[] = [];
-  let minString = bestStart.stringIndex;
-  let handCenter = Math.max(2, bestStart.fret);
-
-  for (const targetMidi of targetMidis) {
-    let chosen: { stringIndex: number; fret: number; cost: number } | null = null;
-    for (let sIdx = minString; sIdx < tuning.length; sIdx++) {
-      const openMidi = spelledToMidi(tuning[sIdx]!);
-      const fret = targetMidi - openMidi;
-      if (fret < 0 || fret > maxFret) continue;
-      const stretch = fret === 0 ? 0.5 : Math.abs(fret - handCenter);
-      const stringChangePenalty = (sIdx - minString) * 0.4;
-      const cost = stretch + stringChangePenalty;
-      if (!chosen || cost < chosen.cost) {
-        chosen = { stringIndex: sIdx, fret, cost };
-      }
-    }
-    if (!chosen) break;
-    const info = lookup.get(mod12(targetMidi))!;
-    notes.push(makeNote(chosen.stringIndex, chosen.fret, targetMidi, info));
-    minString = chosen.stringIndex;
-    if (chosen.fret > 0) {
-      handCenter = 0.7 * handCenter + 0.3 * chosen.fret;
-    }
-  }
-
-  return notes;
+  if (best) return best.notes;
+  if (longest && longest.notes.length > 0) return longest.notes;
+  return generateBoxFingering(tuning, root, scale, position, maxFret);
 }
 
 function generateSingleStringFingering(
@@ -362,23 +382,38 @@ function generateSingleStringFingering(
   return out;
 }
 
-/**
- * Forma de *sweep*: notas **consecutivas** del arpegio (sin saltear ninguna), una por cuerda en
- * las cuerdas internas y dos (ligadas) en la cuerda aguda y, con 5 cuerdas, también en la grave
- * (p. ej. La menor: 12–15 en la 5.ª … 12–17 en la 1.ª). Si una nota no entra en la cuerda
- * siguiente sin abrir más de 5 trastes, se toca en la misma cuerda (cuatríadas como maj7).
- */
-function generateSweepFingering(
-  tuning: readonly SpelledNote[],
-  root: PitchName,
-  scale: ScaleDefinition,
-  position: number,
-  sweepStrings: 3 | 4 | 5,
-  maxFret: number
-): FrettedScaleNote[] {
-  const lookup = buildPcLookup(root, scale);
+/** Notas del arpegio que se barren: el arpegio entero, o la cuatríada de la escala (1-3-5-7). */
+function sweepLookup(root: PitchName, scale: ScaleDefinition): Map<number, ScaleDegreeInfo> {
+  const full = buildPcLookup(root, scale);
+  if (scale.isArpeggio) return full;
   const rootPc = pitchClassOf(root);
-  const count = Math.min(sweepStrings, tuning.length);
+  const chordPcs = new Set(scale.chordDegreeIndices.map((i) => mod12(rootPc + scale.intervals[i]!)));
+  return new Map([...full].filter(([pc]) => chordPcs.has(pc)));
+}
+
+export interface SweepFormRequest {
+  readonly tuning: readonly SpelledNote[];
+  readonly root: PitchName;
+  readonly scale: ScaleDefinition;
+  readonly sweepStrings?: 3 | 4 | 5;
+  readonly maxFret?: number;
+}
+
+/**
+ * Todas las formas de *sweep* del arpegio a lo largo del mástil, ordenadas del traste más grave al
+ * más agudo: una por inversión (desde la fundamental, la 3.ª, la 5.ª…) y octava. Cada forma usa
+ * notas **consecutivas** del arpegio, una por cuerda en las cuerdas internas y dos (ligadas) en la
+ * cuerda aguda y, con 5 cuerdas, también en la grave (p. ej. La menor: 12–15 en la 5.ª … 12–17 en
+ * la 1.ª). Si una nota no entra en la cuerda siguiente sin abrir más de 5 trastes, se toca en la
+ * misma cuerda (cuatríadas como maj7). Se descartan las formas con cuerdas al aire, difíciles de
+ * apagar al barrer, salvo que no exista ninguna otra.
+ */
+export function listSweepForms(req: SweepFormRequest): FrettedScaleNote[][] {
+  const { tuning, root, scale } = req;
+  if (tuning.length === 0) return [];
+  const maxFret = req.maxFret ?? 22;
+  const lookup = sweepLookup(root, scale);
+  const count = Math.min(req.sweepStrings ?? (tuning.length >= 5 ? 5 : 3), tuning.length);
   const startString = tuning.length - count;
   const topString = tuning.length - 1;
   const startOpen = spelledToMidi(tuning[startString]!);
@@ -391,15 +426,7 @@ function generateSweepFingering(
     return m;
   };
 
-  const clampedPos = Math.max(1, Math.min(4, position));
-  const desiredAnchor = (clampedPos - 1) * 3 + 2;
-  let bestForm: FrettedScaleNote[] = [];
-  let bestAnchorDist = Infinity;
-
-  for (const shift of [0, 12]) {
-    const rootFret = mod12(rootPc - mod12(startOpen)) + shift;
-    if (rootFret > maxFret) continue;
-
+  const buildForm = (startFret: number): FrettedScaleNote[] | null => {
     const form: FrettedScaleNote[] = [];
     let minFret = Infinity;
     let maxUsed = -Infinity;
@@ -418,10 +445,8 @@ function generateSweepFingering(
 
     let sIdx = startString;
     let onString = 1;
-    let midi = startOpen + rootFret;
-    place(sIdx, rootFret, midi);
-    let valid = true;
-
+    let midi = startOpen + startFret;
+    place(sIdx, startFret, midi);
     while (!(sIdx === topString && onString >= quota(sIdx))) {
       midi = nextChordTone(midi);
       const here = midi - openOf(sIdx);
@@ -435,41 +460,92 @@ function generateSweepFingering(
         onString++;
         place(sIdx, here, midi);
       } else {
-        valid = false;
-        break;
+        return null;
       }
-      if (form.length > 12) {
-        valid = false;
-        break;
-      }
+      if (form.length > 12) return null;
     }
+    // Forma completa: sin cuota cumplida en la cuerda grave (p. ej. cortada por el último traste)
+    // sería una copia parcial de la forma anterior.
+    const onStart = form.filter((n) => n.stringIndex === startString).length;
+    return onStart >= quota(startString) ? form : null;
+  };
 
-    if (valid) {
-      const dist = Math.abs(rootFret - desiredAnchor);
-      if (dist < bestAnchorDist) {
-        bestAnchorDist = dist;
-        bestForm = form;
-      }
+  const forms: FrettedScaleNote[][] = [];
+  const startPcs = [...lookup.keys()];
+  for (const pc of startPcs) {
+    for (let fret = mod12(pc - mod12(startOpen)); fret <= maxFret; fret += 12) {
+      const form = buildForm(fret);
+      if (form) forms.push(form);
     }
   }
+  const lowest = (f: readonly FrettedScaleNote[]) =>
+    Math.min(...f.map((n) => (n.fret > 0 ? n.fret : 0)));
+  // Arpegios de 5 notas en 3 cuerdas no entran completos: se quedan las formas con fundamental.
+  const withRoot = forms.filter((f) => f.some((n) => n.role === 'root'));
+  const candidates = withRoot.length > 0 ? withRoot : forms;
+  const withoutOpen = candidates.filter((f) => f.every((n) => n.fret > 0));
+  const pool = withoutOpen.length > 0 ? withoutOpen : candidates;
+  return [...pool].sort((a, b) => lowest(a) - lowest(b) || a[0]!.midi - b[0]!.midi);
+}
 
-  return bestForm.length > 0
-    ? bestForm
-    : generateBoxFingering(tuning, root, scale, position, maxFret);
+/** Forma de *sweep* de la posición pedida (1 = la más grave del mástil). */
+function generateSweepFingering(
+  tuning: readonly SpelledNote[],
+  root: PitchName,
+  scale: ScaleDefinition,
+  position: number,
+  sweepStrings: 3 | 4 | 5,
+  maxFret: number
+): FrettedScaleNote[] {
+  const forms = listSweepForms({ tuning, root, scale, sweepStrings, maxFret });
+  if (forms.length === 0) return generateBoxFingering(tuning, root, scale, position, maxFret);
+  return forms[Math.max(0, Math.min(forms.length - 1, position - 1))]!;
+}
+
+/**
+ * Cantidad de posiciones que ofrece cada sistema para la escala: 5 cajas; en 3NPS una por grado
+ * (7 en los modos, 8 en las octatónicas, 5 en pentatónicas con 2NPS) y en sweep, las formas reales
+ * del arpegio sobre el mástil.
+ */
+export function fingeringPositionCount(
+  system: FingeringSystem,
+  scale: ScaleDefinition,
+  context?: { tuning: readonly SpelledNote[]; root: PitchName; sweepStrings?: 3 | 4 | 5 }
+): number {
+  switch (system) {
+    case '3nps': {
+      const n = scale.intervals.length;
+      return n >= 5 && n <= 8 ? n : 5;
+    }
+    case 'sweep':
+      return context ? Math.max(1, listSweepForms({ ...context, scale }).length) : 4;
+    case 'single-string':
+      return 1;
+    default:
+      return 5;
+  }
+}
+
+/** Sistemas que tienen sentido para la escala (3NPS no se ofrece con la cromática). */
+export function isFingeringSystemAvailable(system: FingeringSystem, scale: ScaleDefinition): boolean {
+  return !(system === '3nps' && scale.intervals.length > 8);
 }
 
 /** Calcula la secuencia ascendente determinística de notas digitadas sobre el mástil. */
 export function computeScaleFingering(req: FingeringRequest): FrettedScaleNote[] {
-  // Las formas de sweep y la cuerda única suben por encima del traste 15 (p. ej. 12–17).
+  // Las formas de sweep, las 2 octavas y la cuerda única suben por encima del traste 15.
   const maxFret =
-    req.maxFret ?? (req.system === 'single-string' || req.system === 'sweep' ? 22 : 15);
+    req.maxFret ??
+    (req.system === 'single-string' || req.system === 'sweep' || req.system === 'two-octaves'
+      ? 22
+      : 15);
   const position = req.position ?? 1;
 
   if (req.tuning.length === 0) return [];
 
   switch (req.system) {
     case '3nps':
-      return generate3NpsFingering(req.tuning, req.root, req.scale, position, maxFret);
+      return generateNpsFingering(req.tuning, req.root, req.scale, position, maxFret);
     case 'two-octaves':
       return generateTwoOctavesFingering(req.tuning, req.root, req.scale, position, maxFret);
     case 'single-string':

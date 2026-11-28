@@ -1,9 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { describe, expect, it } from 'vitest';
-import { findScale } from '../music/scales';
+import { findScale, SCALES_CATALOG } from '../music/scales';
 import { mod12, parsePitchName, pitchClassOf } from '../music/spelling';
 import { findTuning } from '../music/tunings';
-import { computeScaleFingering, type FingeringSystem } from './scale-fingering';
+import {
+  computeScaleFingering,
+  fingeringPositionCount,
+  isFingeringSystemAvailable,
+  listSweepForms,
+  type FingeringSystem,
+} from './scale-fingering';
 
 describe('Algoritmos determinísticos de digitación de escalas y arpegios (Spec 010)', () => {
   const instruments = [
@@ -75,16 +81,21 @@ describe('Algoritmos determinísticos de digitación de escalas y arpegios (Spec
     }
 
     const arpMin7 = findScale('arp-m7')!;
-    const sweep = computeScaleFingering({
+    const forms = listSweepForms({
       tuning: guitar.notes,
       root: parsePitchName('A'),
       scale: arpMin7,
-      system: 'sweep',
-      position: 1,
       sweepStrings: 5,
     });
-    expect(sweep.length).toBeGreaterThanOrEqual(5);
-    expect(sweep[0]?.role).toBe('root');
+    // Una forma por inversión y octava, del traste más grave al más agudo, sin cuerdas al aire.
+    expect(forms.length).toBeGreaterThanOrEqual(4);
+    expect(forms.some((f) => f[0]?.role === 'root')).toBe(true);
+    const lowest = forms.map((f) => Math.min(...f.map((n) => n.fret)));
+    expect(lowest).toEqual([...lowest].sort((a, b) => a - b));
+    expect(forms.every((f) => f.every((n) => n.fret > 0))).toBe(true);
+    expect(
+      fingeringPositionCount('sweep', arpMin7, { tuning: guitar.notes, root: parsePitchName('A') })
+    ).toBe(forms.length);
   });
 
   it('en posición abierta toca al aire lo que la cuerda siguiente ya da al aire (Mi frigio)', () => {
@@ -103,18 +114,28 @@ describe('Algoritmos determinísticos de digitación de escalas y arpegios (Spec
 
   it('el sweep recorre notas consecutivas del arpegio sin saltear ninguna', () => {
     const guitar = findTuning('guitar6-standard')!;
-    const aMinor = computeScaleFingering({
+    const aMinorForms = listSweepForms({
       tuning: guitar.notes,
       root: parsePitchName('A'),
       scale: findScale('arp-min')!,
-      system: 'sweep',
-      position: 4,
       sweepStrings: 5,
-    });
-    // Forma clásica: 12–15 en la 5.ª, 14, 14, 13 y 12–17 en la 1.ª.
-    expect(aMinor.map((n) => `${n.stringIndex}:${n.fret}`)).toEqual([
-      '1:12', '1:15', '2:14', '3:14', '4:13', '5:12', '5:17',
+    }).map((f) => f.map((n) => `${n.stringIndex}:${n.fret}`).join(' '));
+    // Las 3 inversiones clásicas: desde Do (traste 3), desde Mi (7) y desde La (12–15 en la 5.ª,
+    // 14, 14, 13 y 12–17 en la 1.ª).
+    expect(aMinorForms.slice(0, 3)).toEqual([
+      '1:3 1:7 2:7 3:5 4:5 5:5 5:8',
+      '1:7 1:12 2:10 3:9 4:10 5:8 5:12',
+      '1:12 1:15 2:14 3:14 4:13 5:12 5:17',
     ]);
+    // Con una escala (no arpegio) se barre su cuatríada: Do jónico → Cmaj7.
+    const cIonian = computeScaleFingering({
+      tuning: guitar.notes,
+      root: parsePitchName('C'),
+      scale: findScale('ionian')!,
+      system: 'sweep',
+      position: 1,
+    });
+    expect(new Set(cIonian.map((n) => n.degreeLabel))).toEqual(new Set(['1', '3', '5', '7']));
 
     for (const [root, id] of [['G', 'arp-maj7'], ['C', 'arp-maj'], ['A', 'arp-m7']] as const) {
       const scale = findScale(id)!;
@@ -136,5 +157,55 @@ describe('Algoritmos determinísticos de digitación de escalas y arpegios (Spec
         }
       }
     }
+  });
+
+  it('«2 Octavas» entra completa, termina en la tónica y no salta a cuerdas al aire ni saltea cuerdas', () => {
+    const roots = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
+    for (const tuningId of ['guitar6-standard', 'guitar7-standard', 'bass4-standard', 'bass5-standard']) {
+      const tuning = findTuning(tuningId)!.notes;
+      for (const scale of SCALES_CATALOG) {
+        if (scale.id === 'chromatic') continue;
+        for (const r of roots) {
+          for (let position = 1; position <= 5; position++) {
+            const notes = computeScaleFingering({
+              tuning,
+              root: parsePitchName(r),
+              scale,
+              system: 'two-octaves',
+              position,
+            });
+            const tag = `${tuningId} ${scale.id} ${r} p${position}`;
+            expect(notes, tag).toHaveLength(scale.intervals.length * 2 + 1);
+            expect(notes[notes.length - 1]!.midi - notes[0]!.midi, tag).toBe(24);
+            for (let i = 1; i < notes.length; i++) {
+              const prev = notes[i - 1]!;
+              const cur = notes[i]!;
+              expect(cur.stringIndex - prev.stringIndex, `${tag} saltea cuerda`).toBeLessThanOrEqual(1);
+              expect(cur.fret === 0 && prev.fret >= 5, `${tag} cuerda al aire desde el traste ${prev.fret}`).toBe(false);
+            }
+          }
+        }
+      }
+    }
+  });
+
+  it('3NPS usa 2 notas por cuerda en pentatónicas y ofrece una posición por grado', () => {
+    const guitar = findTuning('guitar6-standard')!;
+    const penta = findScale('pentatonic-minor')!;
+    const box1 = computeScaleFingering({
+      tuning: guitar.notes,
+      root: parsePitchName('A'),
+      scale: penta,
+      system: '3nps',
+      position: 1,
+    });
+    expect(box1.map((n) => n.fret)).toEqual([5, 8, 5, 7, 5, 7, 5, 7, 5, 8, 5, 8]);
+    expect(fingeringPositionCount('3nps', penta)).toBe(5);
+    expect(fingeringPositionCount('3nps', findScale('dorian')!)).toBe(7);
+    expect(fingeringPositionCount('3nps', findScale('diminished-wh')!)).toBe(8);
+    expect(fingeringPositionCount('caged', findScale('dorian')!)).toBe(5);
+    // Con la cromática, 3NPS abriría 11 trastes: no se ofrece.
+    expect(isFingeringSystemAvailable('3nps', findScale('chromatic')!)).toBe(false);
+    expect(isFingeringSystemAvailable('caged', findScale('chromatic')!)).toBe(true);
   });
 });

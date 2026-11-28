@@ -4,7 +4,12 @@
  */
 
 import { strToU8, zipSync } from 'fflate';
-import { defaultSharpPitchName, spellMidi } from '../../music/spelling';
+import {
+  defaultFlatPitchName,
+  defaultSharpPitchName,
+  pitchNameFromAccidental,
+  spellMidi,
+} from '../../music/spelling';
 import { scoreBeatTicks, type ScoreDocument } from '../model';
 import { barCapacityTicks, PPQ, ticksToNumberFloor, type BaseDuration } from '../rhythm';
 
@@ -136,7 +141,17 @@ export function exportMusicXmlString(doc: ScoreDocument): string {
             if (track.isPercussion) {
               out.push('        <unpitched><display-step>C</display-step><display-octave>5</display-octave></unpitched>');
             } else {
-              const sp = spellMidi(note.midi, defaultSharpPitchName(note.midi));
+              const written =
+                note.spelledAccidental !== undefined
+                  ? pitchNameFromAccidental(note.midi, note.spelledAccidental)
+                  : undefined;
+              const sp = spellMidi(
+                note.midi,
+                written ??
+                  ((mb?.keySignature.fifths ?? 0) < 0
+                    ? defaultFlatPitchName(note.midi)
+                    : defaultSharpPitchName(note.midi))
+              );
               out.push('        <pitch>');
               out.push(`          <step>${sp.letter}</step>`);
               if (sp.accidental !== 0) out.push(`          <alter>${sp.accidental}</alter>`);

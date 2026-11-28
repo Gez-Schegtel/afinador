@@ -1742,6 +1742,12 @@ select {
   color: var(--text-secondary);
 }
 
+.gym-hint {
+  margin: 0;
+  align-self: end;
+  line-height: 1.35;
+}
+
 .gym-actions {
   display: flex;
   flex-wrap: wrap;

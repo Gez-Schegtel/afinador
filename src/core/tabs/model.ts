@@ -7,7 +7,7 @@
  * - Las duraciones usan `BaseDuration`, `DotCount` y `TupletRatio` validados en `PPQ = 960`.
  */
 
-import { parseSpelledNote, spelledToMidi, type SpelledNote } from '../music/spelling';
+import { parseSpelledNote, spelledToMidi, type Accidental, type SpelledNote } from '../music/spelling';
 import {
   barCapacityTicks,
   beatDurationTicks,
@@ -57,6 +57,19 @@ export interface SectionMarker {
 
 export type StructuralDirection = 'dc' | 'ds' | 'segno' | 'coda' | 'fine';
 
+/**
+ * *Swing* escrito: pares de corcheas (`triplet-8th`) o semicorcheas (`triplet-16th`) que se
+ * escriben rectas y suenan en tresillo (o con puntillo / *scottish*), como en Guitar Pro.
+ */
+export type TripletFeel =
+  | 'none'
+  | 'triplet-8th'
+  | 'triplet-16th'
+  | 'dotted-8th'
+  | 'dotted-16th'
+  | 'scottish-8th'
+  | 'scottish-16th';
+
 export interface MasterBar {
   readonly id: string;
   readonly timeSignature: TimeSignature;
@@ -72,6 +85,8 @@ export interface MasterBar {
   readonly directions?: readonly StructuralDirection[];
   readonly fermata?: boolean;
   readonly trackSwitchCue?: string;
+  /** Ausente = `none`. */
+  readonly tripletFeel?: TripletFeel;
 }
 
 export type HarmonicType = 'natural' | 'artificial' | 'pinch' | 'tap' | 'semi';
@@ -99,6 +114,11 @@ export interface ScoreNote {
   readonly fret: number;
   /** Altura MIDI real (para batería representa el instrumento GM o nota de percusión). */
   readonly midi: number;
+  /**
+   * Ortografía escrita en el pentagrama: alteración de la nota (−1 = ♭, +1 = ♯…). Por ejemplo
+   * MIDI 63 con `-1` se escribe E♭ y con `+1`, D♯. Ausente = la elige el renderizador.
+   */
+  readonly spelledAccidental?: Accidental;
   readonly percussionArticulation?: number;
   readonly tieDestination: boolean;
   readonly hammerOrPull: boolean;

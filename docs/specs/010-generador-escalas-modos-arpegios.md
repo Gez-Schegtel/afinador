@@ -33,18 +33,18 @@
    10. Modo Locrio en Si (Posición fija + Drone Bm7♭5, `4/4 · 95 BPM`)
    11. Menor Armónica en La (Secuencia neoclásica *Pedal Tone*, `4/4 · 125 BPM`)
    12. Frigio Dominante en Mi (Estudio Flamenco / Metal, `4/4 · 115 BPM`)
-   13. Menor Melódica en Do (Estudio Jazz Corcheas, `4/4 · 110 BPM`)
-   14. Arpegios de Tríadas Mayor/Menor (*Sweep Picking* 3 y 5 cuerdas en el traste 12, `4/4 · 100 BPM`)
-   15. Progresión de Arpegios Cuatríadas II–V–I (`Dm7 → G7 → Cmaj7`, `1-3-5-7-8-7-5-3` desde cada fundamental en la misma zona del mástil y resolución en Do, `4/4 · 100 BPM`)
-   16. **Groove Dórico y Arpegios en Bajo de 4 Cuerdas** (`4/4 · 100 BPM`) — permite probar el filtro *Bajo* desde el día uno.
+   13. Menor Melódica en Do (Estudio Jazz en corcheas con *swing*; menor melódica de jazz, igual al subir y al bajar, `4/4 · 110 BPM`)
+   14. Arpegios de Tríadas Mayor/Menor (*Sweep Picking* 3 y 5 cuerdas desde la fundamental en el traste 12, `4/4 · 100 BPM`)
+   15. Progresión de Arpegios Cuatríadas II–V–I (`Dm7 → G7 → Cmaj7`, `1-3-5-7-8-7-5-3` desde cada fundamental en la misma zona del mástil, corcheas con *swing* y resolución en Do, `4/4 · 100 BPM`)
+   16. **Modo Dórico en Mi para Bajo de 4 Cuerdas (2 Octavas)** (`4/4 · 100 BPM`) — permite probar el filtro *Bajo* desde el día uno.
 2. **Sección «Gimnasio de Escalas y Arpegios» (`#/tablaturas/escalas`):**
-   - Selectores de **Categoría**, **Escala/Arpegio**, **Tonalidad**, **Instrumento/Afinación** (`Spec 002`), **Sistema de Digitación**, **Posición**, **Patrón melódico**, **Figura rítmica**, **Articulación**, **Tempo (BPM)** y **Acompañamiento opcional**.
+   - Selectores de **Categoría**, **Escala/Arpegio**, **Tonalidad**, **Instrumento/Afinación** (`Spec 002`), **Sistema de Digitación**, **Posición** (solo las que existen para esa escala y sistema), **Cuerdas del sweep** (3, 4 o 5), **Patrón melódico**, **Figura rítmica**, **Articulación**, **Tempo (BPM)** y **Acompañamiento opcional**.
    - Vista previa instantánea del diapasón coloreado por grados y fórmula escrita (`1 2 ♭3 4 5 6 ♭7`) más notas ortográficas reales derivadas vía `intervals.ts` y `spelling.ts`.
    - Acciones directas: **«Practicar ahora»** (abre un `ScoreDocument` en memoria directo en Modo Práctica con bucle automático opcional), **«Guardar en Mi Biblioteca»** (persiste en `IndexedDB` para Setlists) y **«Abrir en Editor»** (copia editable en Modo Edición).
 
 - **Comportamiento en celular (`< 900px`):** vista vertical con diagrama previo compacto arriba y selectores debajo.
 - **Comportamiento en escritorio (`>= 900px`):** consola de configuración a la izquierda y vista previa interactiva del diapasón + ficha teórica a la derecha.
-- **Persistencia / Estado:** `localStorage` (`endurend_scale_gym`) guarda última escala/arpegio, tonalidad, instrumento/afinación, sistema, figura, tempo y la opción de empezar en la tónica. Por defecto: Guitarra 6 · Estándar, La menor pentatónica, Caja Posición 1, `100 BPM`.
+- **Persistencia / Estado:** `localStorage` (`endurend_scale_gym`) guarda última escala/arpegio, tonalidad, instrumento/afinación, sistema, posición, cuerdas del sweep, figura, tempo y la opción de empezar en la tónica. Si la posición o el sistema guardados no existen para la escala elegida (p. ej. 3NPS con la cromática), se usa el más cercano. Por defecto: Guitarra 6 · Estándar, La menor pentatónica, Caja Posición 1, `100 BPM`.
 
 ### 2.2 Base teórica exacta y algoritmos determinísticos (Cero IA)
 
@@ -63,17 +63,21 @@
    - **14 Arpegios (Tríadas y Cuatríadas):** `Maj`, `m`, `aug`, `dim`, `sus2`, `sus4`, `Maj7`, `m7`, `7`, `m7♭5`, `dim7`, `mMaj7`, `Maj7♯5` y `9`.
    - *Nota ortográfica:* reutiliza `intervals.ts` / `spelling.ts`; en escalas simétricas/blues de 6 u 8 notas donde se repita una letra genérica (p. ej. `♭3` y `3` en Blues Mayor o `♭5` y `5` en Blues Menor), los grados se etiquetan explícitamente sin exceder doble alteración.
 2. **Sistemas de Digitación sobre cualquier `tuningMidis: number[]` (`4–8` cuerdas):**
-   - **3 Notas por Cuerda (3NPS):** para escalas de 7 notas, asigna exactamente 3 notas consecutivas por cuerda desde `Posición 1–7`, cuidando una apertura ergonómica (`≤ 5` trastes; en trastes graves propone/desplaza a una octava superior o posición equivalente si la extensión supera el límite).
+   - **3 Notas por Cuerda (3NPS · 2NPS en pentatónicas):** asigna 3 notas consecutivas por cuerda en escalas de 6 a 8 notas y 2 en las pentatónicas (las 5 cajas clásicas), con una posición por grado (`7` en los modos, `8` en las octatónicas, `5` en pentatónicas). Cuida una apertura ergonómica (`≤ 5` trastes por cuerda y `≤ 6` en toda la forma; si no, prueba una octava arriba y, como último recurso, usa la caja de la posición, p. ej. en afinaciones abiertas). Los arpegios usan cajas y la cromática no ofrece 3NPS (abriría 11 trastes).
    - **Cajas / Posición Fija (`CAGED` / `4–5` trastes):** ventana `[minFret, minFret + 4]` con tolerancia de extensión de `1` traste en límites, cubriendo `Posición 1–5`. En posición abierta, una nota pisada que la cuerda siguiente da al aire se toca al aire (p. ej. el Si de la 3.ª cuerda pasa a la 2.ª al aire), como en las cajas abiertas habituales.
-   - **2 Octavas desde Tónica:** localiza la tónica más grave disponible en las dos cuerdas más graves dentro de la posición y recorre 2 octavas minimizando saltos de trastes.
+   - **2 Octavas desde Tónica:** parte de la tónica en la 6.ª o la 5.ª cuerda más cercana a la zona de la posición y recorre 2 octavas completas más la tónica final (hasta el traste `22`). Solo acepta recorridos que entren completos; la cuerda al aire solo es barata con la mano en los primeros trastes, y saltear una cuerda o abrir más de 4 trastes en la misma cuerda se penaliza. En bajo de 4 cuerdas, desde la 3.ª posición la última octava se completa desplazándose por la cuerda aguda.
    - **Horizontal en Una Sola Cuerda:** trastes `0–22` sobre la cuerda elegida.
    - ***Sweep Picking* (Arpegios de 3, 4 y 5 cuerdas):** notas **consecutivas** del arpegio (sin saltear ninguna), 1 por cuerda en cuerdas internas y 2 con ligado (*hammer-on/pull-off*) en la cuerda aguda y, en las formas de 5 cuerdas, también en la grave (p. ej. La menor: `12–15 · 14 · 14 · 13 · 12–17`). Si una nota no entra en la cuerda siguiente sin abrir más de 5 trastes, se toca en la misma cuerda (cuatríadas). Llega hasta el traste `22`.
+     - **Posiciones = inversiones a lo largo del mástil:** una forma por inversión (desde la fundamental, la 3.ª, la 5.ª…) y octava, ordenadas del traste más grave al más agudo (La menor en 5 cuerdas: desde Do en el traste 3, desde Mi en el 7 y desde La en el 12…). El selector muestra el traste y la nota inicial de cada una. Se descartan las formas con cuerdas al aire (difíciles de apagar al barrer) y las cortadas por el último traste.
+     - **Con una escala** (no un arpegio) se barre su arpegio base (`chordDegreeIndices`, p. ej. Jónico → `1-3-5-7`).
+     - La opción *Empezar y terminar en la tónica* no aplica: la forma de la inversión elegida es la unidad del ejercicio.
 3. **Patrones Melódicos, Rítmica Exacta y Acompañamiento:**
-   - **Patrones:** Ascendente+Descendente, Solo Ascendente, Solo Descendente, Por Terceras diatónicas, Grupos de 3 (`(0,1,2), (1,2,3)…`), Grupos de 4 (`(0,1,2,3)…`), *Pedal Tone* (contra la tónica de la octava en curso, para no saltar de la 6.ª a la 1.ª cuerda), *String Skipping* y *Sweep Picking*.
+   - **Patrones:** Ascendente+Descendente, Solo Ascendente, Solo Descendente, Por Terceras diatónicas, Grupos de 3 (`(0,1,2), (1,2,3)…`), Grupos de 4 (`(0,1,2,3)…`), *Pedal Tone* (contra la tónica de la octava en curso: al subir, la última tónica por la que se pasó; al bajar, la de arriba; así nunca se salta más de una octava ni de la 6.ª a la 1.ª cuerda), *String Skipping* (cuerdas 6.ª-4.ª, 5.ª-3.ª, 4.ª-2.ª… saltando una, y de vuelta, desde la cuerda de la tónica) y *Sweep Picking*.
    - **Figuras rítmicas y cierre exacto (`PPQ = 960`):** negras (`1/4`), corcheas (`1/8`), tresillos de corchea (`1/8` en tuplet `3`) y semicorcheas (`1/16`). Si el patrón termina antes de completar el último compás, cierra el compás automáticamente con nota final larga en tónica o silencios exactos para bucle infinito sin cortes rítmicos. Si la secuencia ya termina en la tónica, esa misma nota se alarga (no se repite); si no, se cierra en la tónica más cercana en altura.
    - **Empezar y terminar en la tónica (opción, activada por defecto):** aunque la posición elegida tenga notas más graves que la tónica, el ejercicio arranca en ella. *Ascendente y descendente* recorre igual la posición completa (tónica → nota más aguda → nota más grave → tónica); el resto de los patrones trabaja de tónica a tónica. Desactivada, la posición se recorre desde su nota más grave.
-   - **Articulación automática:** Púa alterna, Legato (*H/P* entre notas de la misma cuerda) o *Palm Mute*.
-   - **Acompañamiento determinístico opcional (1 clic):** pista de Batería (`Rock 4/4`, `Balada / 8th`, `Tresillo / Shuffle`, `Clic de Hi-Hat`) y pista de **Acorde Pedal (*Modal Drone*) + Bajo** adaptada al modo, con la 7.ª del acorde y las tensiones características (ej. `Dm7` para Dórico, `Fmaj7♯11` para Lidio, `G7` para Mixolidio, `E7♭9` para Frigio Dominante, `Bm7♭5` para Locrio), con mezcla independiente y metadatos `scaleContext`.
+   - **Articulación automática:** Púa alterna, Legato (*H/P* entre notas de la misma cuerda, también entre compases) o *Palm Mute*. En *sweep* (sistema o patrón), la púa es económica: hacia abajo al pasar a una cuerda más aguda, hacia arriba a una más grave, alternada en la misma cuerda.
+   - **Armadura y ortografía:** cada ejercicio lleva la armadura que escribe más notas de la escala sin alteraciones (los modos griegos, la de su mayor madre; las escalas menores, pentatónicas y blues, la de su tonalidad: Mi blues → 1 ♯) y cada nota guarda su ortografía (`spelledAccidental`), así el pentagrama escribe Mi♭ en Do menor melódica y no Re♯.
+   - **Acompañamiento determinístico opcional (1 clic):** pista de Batería (`Rock 4/4`, `Balada (half-time)` con redoble en el 3, `Shuffle / Swing`, `Clic de Hi-Hat`). Con *Shuffle* y figuras rectas, los compases llevan *swing* escrito (`tripletFeel`: corcheas en tresillo, o semicorcheas si la figura es de semicorcheas) y la batería se escribe recta, así melodía y batería caen juntas; con tresillos reales la batería se escribe en tresillos. Además, una pista de **Acorde Pedal (*Modal Drone*) + Bajo** adaptada al modo, con la 7.ª del acorde y las tensiones características (ej. `Dm7` para Dórico, `Fmaj7♯11` para Lidio, `G7` para Mixolidio, `E7♭9` para Frigio Dominante, `Bm7♭5` para Locrio), con mezcla independiente y metadatos `scaleContext`.
 
 ---
 
@@ -95,8 +99,9 @@
 ## 5. Criterios de Aceptación y Tests
 
 - [x] `scales.test.ts`: verificación de vectores de semitonos, grados característicos y ortografía válida (sin triples alteraciones) en todo el catálogo sobre las 17 raíces.
-- [x] `scale-fingering.test.ts`: las notas digitadas corresponden exactamente a las clases de altura de la escala/arpegio; orden MIDI ascendente; apertura ergonómica respetada; pruebas en guitarra de 6/7/8 cuerdas (`Estándar`, `Drop D`, `E♭`) y bajo de 4/5 cuerdas.
-- [x] `scale-generator.test.ts`: todos los patrones y figuras rítmicas —incluidos los **16 ejemplos curados de fábrica**— producen compases 100% válidos (`validateBarRhythm === 'complete'` en `PPQ = 960`) y `scaleContext` coherente.
+- [x] `scale-fingering.test.ts`: las notas digitadas corresponden exactamente a las clases de altura de la escala/arpegio; orden MIDI ascendente; apertura ergonómica respetada; pruebas en guitarra de 6/7/8 cuerdas (`Estándar`, `Drop D`, `E♭`) y bajo de 4/5 cuerdas. «2 Octavas» entra completa en las 42 escalas × 12 tónicas × 5 posiciones en guitarra de 6 y 7 cuerdas y bajo de 4 y 5, sin saltear cuerdas ni volver a una cuerda al aire desde el traste 5 o más; 3NPS/2NPS y posiciones de *sweep* (inversiones ordenadas, sin cuerdas al aire).
+- [x] `key-signature.test.ts`: armaduras de modos, menores, pentatónicas y blues.
+- [x] `scale-generator.test.ts`: todos los patrones y figuras rítmicas —incluidos los **16 ejemplos curados de fábrica**— producen compases 100% válidos (`validateBarRhythm === 'complete'` en `PPQ = 960`) y `scaleContext` coherente; ortografía (Mi♭) y armadura; *swing* con batería *shuffle*; *pedal tone* sin saltos de más de una octava y *string skipping* de tónica a tónica; púa económica en *sweep* y legato entre compases.
 - [x] Verificación visual en móvil (`412×915`) y escritorio (`1440×900`).
 - [x] Actualización de `README.md`, `ROADMAP.md` y cambio de estado de este spec a `Implementado`.
 

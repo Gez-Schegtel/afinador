@@ -7,7 +7,15 @@
 
 import * as alphaTab from '@coderline/alphatab/core';
 import { strFromU8, unzipSync } from 'fflate';
-import { mod12, parseSpelledNote, spellMidi, defaultSharpPitchName, spelledToMidi, type SpelledNote } from '../music/spelling';
+import {
+  mod12,
+  parseSpelledNote,
+  spellMidi,
+  defaultSharpPitchName,
+  spelledToMidi,
+  type Accidental,
+  type SpelledNote,
+} from '../music/spelling';
 import {
   type AccentType,
   type BeatCrescendo,
@@ -31,6 +39,7 @@ import {
   type StructuralDirection,
   type TempoChange,
   type TrackFamily,
+  type TripletFeel,
   type VibratoType,
 } from './model';
 import {
@@ -318,10 +327,36 @@ function parseMidiBytesToDocument(
   };
 }
 
-const FLAT_FIFTHS_SPELLINGS = ['C', 'F', 'Bb', 'Eb', 'Ab', 'Db', 'Gb', 'Cb'].map((n) => n);
-const SHARP_FIFTHS_SPELLINGS = ['C', 'G', 'D', 'A', 'E', 'B', 'F#', 'C#'].map((n) => n);
-void FLAT_FIFTHS_SPELLINGS;
-void SHARP_FIFTHS_SPELLINGS;
+const TRIPLET_FEEL_TO_ALPHATAB: Readonly<Record<TripletFeel, number>> = {
+  none: 0,
+  'triplet-16th': 1,
+  'triplet-8th': 2,
+  'dotted-16th': 3,
+  'dotted-8th': 4,
+  'scottish-16th': 5,
+  'scottish-8th': 6,
+};
+
+function mapTripletFeelFromAlphaTab(raw: number): TripletFeel | undefined {
+  const entry = (Object.entries(TRIPLET_FEEL_TO_ALPHATAB) as [TripletFeel, number][]).find(
+    ([, v]) => v === raw
+  );
+  return entry && entry[0] !== 'none' ? entry[0] : undefined;
+}
+
+/** `NoteAccidentalMode` de alphaTab ↔ alteración escrita (solo los modos que fuerzan ortografía). */
+const ACCIDENTAL_TO_MODE: Readonly<Record<Accidental, number>> = {
+  [-2]: 6, // ForceDoubleFlat
+  [-1]: 5, // ForceFlat
+  0: 2, // ForceNatural
+  1: 3, // ForceSharp
+  2: 4, // ForceDoubleSharp
+};
+
+function mapAccidentalModeFromAlphaTab(mode: number): Accidental | undefined {
+  const entry = Object.entries(ACCIDENTAL_TO_MODE).find(([, v]) => v === mode);
+  return entry ? (Number(entry[0]) as Accidental) : undefined;
+}
 
 const FLAT_KEY_PC_SPELLINGS: readonly string[] = [
   'C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B',
@@ -740,6 +775,7 @@ export function alphaTabScoreToDocument(
     };
 
     const directions = mapDirectionsFromMasterBar(abMb);
+    const tripletFeel = mapTripletFeelFromAlphaTab(Number(abMb.tripletFeel) || 0);
 
     return {
       id: `mb-${barIdx + 1}`,
@@ -763,6 +799,7 @@ export function alphaTabScoreToDocument(
       ...(abMb.isDoubleBar ? { isDoubleBar: true } : {}),
       ...(directions ? { directions } : {}),
       ...(abMb.fermata && abMb.fermata.size > 0 ? { fermata: true } : {}),
+      ...(tripletFeel ? { tripletFeel } : {}),
     };
   });
 
@@ -824,12 +861,16 @@ export function alphaTabScoreToDocument(
               const slideOut = mapSlideOutFromAlphaTab(abNote.slideOutType);
               const crescendo: BeatCrescendo | undefined = undefined;
               void crescendo;
+              const spelledAccidental = isPercussion
+                ? undefined
+                : mapAccidentalModeFromAlphaTab(Number(abNote.accidentalMode) || 0);
 
               return {
                 id: `t${trackIdx + 1}-b${barIdx + 1}-v${voiceIdx + 1}-bt${beatIdx + 1}-n${noteIdx + 1}`,
                 stringIndex: rawStringIndex,
                 fret: isPercussion ? 0 : abNote.fret,
                 midi,
+                ...(spelledAccidental !== undefined ? { spelledAccidental } : {}),
                 ...(percArt !== undefined ? { percussionArticulation: percArt } : {}),
                 tieDestination: Boolean(abNote.isTieDestination),
                 hammerOrPull: Boolean(abNote.isHammerPullOrigin),
@@ -970,6 +1011,9 @@ export function documentToAlphaTabScore(doc: ScoreDocument): alphaTab.model.Scor
     abMb.repeatCount = mbDoc.repeatEndCount;
     abMb.alternateEndings = encodeAlternateEndingsMask(mbDoc.alternateEndings);
     abMb.isDoubleBar = Boolean(mbDoc.isDoubleBar);
+    abMb.tripletFeel = TRIPLET_FEEL_TO_ALPHATAB[
+      mbDoc.tripletFeel ?? 'none'
+    ] as alphaTab.model.TripletFeel;
 
     if (mbDoc.section?.text) {
       const sec = new m.Section();
@@ -1098,6 +1142,11 @@ export function documentToAlphaTabScore(doc: ScoreDocument): alphaTab.model.Scor
                   abNote.tone = noteDoc.midi % 12;
                   abNote.octave = Math.floor(noteDoc.midi / 12) - 1;
                 }
+              }
+              if (!trackDoc.isPercussion && noteDoc.spelledAccidental !== undefined) {
+                abNote.accidentalMode = ACCIDENTAL_TO_MODE[
+                  noteDoc.spelledAccidental
+                ] as alphaTab.model.NoteAccidentalMode;
               }
               abNote.isTieDestination = noteDoc.tieDestination;
               abNote.isHammerPullOrigin = noteDoc.hammerOrPull;

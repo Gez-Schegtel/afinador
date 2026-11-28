@@ -11,6 +11,7 @@ import { type ScoreDocument, type ScoreNote } from './model';
 import {
   buildFretboardScaleMap,
   computeScaleFingering,
+  listSweepForms,
   type FrettedScaleNote,
 } from './scale-fingering';
 import {
@@ -222,18 +223,13 @@ function buildSweepTriads(): ScoreDocument {
   const root = parsePitchName('A');
   const minor = findScale('arp-min')!;
   const major = findScale('arp-maj')!;
-  const cycle = (scale: typeof minor, sweepStrings: 3 | 5) =>
-    applyMelodicPattern(
-      computeScaleFingering({
-        tuning: gtr.notes,
-        root,
-        scale,
-        system: 'sweep',
-        position: 4,
-        sweepStrings,
-      }),
-      'sweep'
-    );
+  // Forma desde la fundamental en la zona del traste 12 (La en la 5.ª o en la 3.ª cuerda).
+  const cycle = (scale: typeof minor, sweepStrings: 3 | 5) => {
+    const form = listSweepForms({ tuning: gtr.notes, root, scale, sweepStrings }).find(
+      (f) => f[0]!.role === 'root' && Math.min(...f.map((n) => n.fret)) >= 12
+    )!;
+    return applyMelodicPattern(form, 'sweep');
+  };
   const majorTop = cycle(major, 3);
   const sequence: FrettedScaleNote[] = [
     ...cycle(minor, 5),
@@ -463,7 +459,7 @@ export function getFactoryExamples(): readonly ScoreDocument[] {
     buildScalePreset({
       id: 'factory-13-melodic-minor-c',
       title: 'Menor Melódica en Do (Estudio Jazz Corcheas)',
-      subtitle: '6ª y 7ª mayores ascendentes',
+      subtitle: 'Menor melódica de jazz: 6ª y 7ª mayores al subir y al bajar',
       scaleId: 'melodic-minor',
       root: 'C',
       bpm: 110,
@@ -481,8 +477,8 @@ export function getFactoryExamples(): readonly ScoreDocument[] {
     buildIiViProgression(),
     buildScalePreset({
       id: 'factory-16-bass-dorian',
-      title: 'Groove Dórico y Arpegios en Bajo de 4 Cuerdas',
-      subtitle: 'Bajo 4 cuerdas estándar (E1 A1 D2 G2)',
+      title: 'Modo Dórico en Mi para Bajo de 4 Cuerdas (2 Octavas)',
+      subtitle: 'Bajo 4 cuerdas estándar (E1 A1 D2 G2) · 6ª mayor característica',
       tuningId: 'bass4-standard',
       scaleId: 'dorian',
       root: 'E',

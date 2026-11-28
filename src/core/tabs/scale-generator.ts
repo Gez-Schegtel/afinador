@@ -6,11 +6,13 @@
 
 import { findQuality, spellChord } from '../music/chords';
 import { interval, transpose } from '../music/intervals';
+import { keySignatureForScale } from '../music/key-signature';
 import { type ScaleDefinition } from '../music/scales';
 import {
   mod12,
   pitchClassOf,
   spelledToMidi,
+  type Accidental,
   type PitchName,
   type SpelledNote,
 } from '../music/spelling';
@@ -25,6 +27,7 @@ import {
   type TupletRatio,
 } from './rhythm';
 import {
+  type PickStroke,
   type ScoreBar,
   type ScoreBeat,
   type ScoreDocument,
@@ -32,6 +35,7 @@ import {
   type ScoreOrigin,
   type ScoreTrack,
   type TrackFamily,
+  type TripletFeel,
 } from './model';
 import {
   computeScaleFingering,
@@ -88,8 +92,8 @@ export type DrumBackingStyle = 'none' | 'rock' | 'ballad' | 'shuffle' | 'hihat';
 export const DRUM_BACKING_LABELS: Readonly<Record<DrumBackingStyle, string>> = {
   none: 'Sin batería',
   rock: 'Rock 4/4',
-  ballad: 'Balada / Corcheas',
-  shuffle: 'Tresillo / Shuffle',
+  ballad: 'Balada (half-time)',
+  shuffle: 'Shuffle / Swing',
   hihat: 'Clic de Hi-Hat',
 };
 
@@ -135,6 +139,7 @@ function makeNote(
     stringIndex: n.stringIndex,
     fret: n.fret,
     midi: n.midi,
+    spelledAccidental: n.pitch.accidental,
     tieDestination: false,
     hammerOrPull: false,
     bendPoints: [],
@@ -235,38 +240,57 @@ export function applyMelodicPattern(
       return out;
     }
     case 'pedal-tone': {
-      // Pedal en la tónica de la octava en curso (la más cercana por debajo): la mano no salta
-      // de la 6.ª a la 1.ª cuerda, como en las secuencias neoclásicas de pedal.
-      let pedal = notes.find((n) => n.role === 'root') ?? notes[0]!;
-      const pedals: FrettedScaleNote[] = notes.map((n) => {
-        if (n.role === 'root') pedal = n;
-        return pedal;
-      });
+      // Pedal en la tónica de la octava en curso: al subir, la última tónica por la que se pasó
+      // (la de abajo); al bajar, la de arriba. La mano no salta de la 6.ª a la 1.ª cuerda y el
+      // cambio de octava nunca supera una 10.ª, como en las secuencias neoclásicas de pedal.
+      const rootIdx = notes.flatMap((n, i) => (n.role === 'root' ? [i] : []));
+      if (rootIdx.length === 0) return [...notes];
+      const below = (i: number) => notes[[...rootIdx].reverse().find((r) => r <= i) ?? rootIdx[0]!]!;
+      const above = (i: number) => {
+        const r = rootIdx.find((x) => x >= i);
+        return r === undefined ? below(i) : notes[r]!;
+      };
       const out: FrettedScaleNote[] = [];
       for (let i = 1; i < k; i++) {
-        if (notes[i] === pedals[i]) continue;
-        out.push(pedals[i]!, notes[i]!);
+        const pedal = below(i);
+        if (notes[i] !== pedal) out.push(pedal, notes[i]!);
       }
       for (let i = k - 2; i >= 1; i--) {
-        if (notes[i] === pedals[i]) continue;
-        out.push(pedals[i]!, notes[i]!);
+        const pedal = above(i);
+        if (notes[i] !== pedal) out.push(pedal, notes[i]!);
       }
       out.push(notes[0]!);
       return out;
     }
     case 'string-skipping': {
-      const evens = notes.filter((n) => n.stringIndex % 2 === 0);
-      const odds = notes.filter((n) => n.stringIndex % 2 === 1);
-      if (evens.length === 0 || odds.length === 0) return [...notes];
-      const out: FrettedScaleNote[] = [];
-      const len = Math.max(evens.length, odds.length);
-      for (let i = 0; i < len; i++) {
-        if (i < evens.length) out.push(evens[i]!);
-        if (i < odds.length) out.push(odds[i]!);
+      // Cuerdas 1-3, 2-4, 3-5… (saltando una) y de vuelta: 6.ª, 4.ª, 5.ª, 3.ª, 4.ª, 2.ª…
+      // Empieza en la cuerda de la primera nota (la tónica) y termina en ella.
+      const strings = [...new Set(notes.map((n) => n.stringIndex))];
+      if (strings.length < 3) return [...notes, ...notes.slice(0, -1).reverse()];
+      const onString = (s: number) => notes.filter((n) => n.stringIndex === s);
+      const up: FrettedScaleNote[] = [];
+      for (let j = 0; j + 2 < strings.length; j++) {
+        up.push(...onString(strings[j]!), ...onString(strings[j + 2]!));
       }
-      return out;
+      return [...up, ...up.slice(0, -1).reverse()];
     }
   }
+}
+
+/**
+ * Púa económica para sweep: al pasar a una cuerda más aguda, hacia abajo; a una más grave, hacia
+ * arriba; en la misma cuerda, alterna.
+ */
+export function economyPickStrokes(sequence: readonly FrettedScaleNote[]): PickStroke[] {
+  const out: PickStroke[] = [];
+  sequence.forEach((n, i) => {
+    const ref = i === 0 ? sequence[1] : sequence[i - 1];
+    const delta = !ref ? 0 : i === 0 ? ref.stringIndex - n.stringIndex : n.stringIndex - ref.stringIndex;
+    if (delta > 0) out.push('down');
+    else if (delta < 0) out.push('up');
+    else out.push(i === 0 || out[i - 1] === 'up' ? 'down' : 'up');
+  });
+  return out;
 }
 
 /**
@@ -355,9 +379,23 @@ function fillTrailingRestBeats(
   return beats;
 }
 
+/**
+ * *Swing* que se escribe en los compases: con batería *shuffle* y figuras rectas, las corcheas (o
+ * las semicorcheas) suenan en tresillo, así melodía y batería caen juntas. Con tresillos reales
+ * no hace falta: la batería se escribe directamente en tresillos.
+ */
+export function swingFeelFor(
+  drumStyle: DrumBackingStyle | undefined,
+  rhythm: ScaleRhythmFigure
+): TripletFeel | undefined {
+  if (drumStyle !== 'shuffle' || rhythm === 'triplet-eighth') return undefined;
+  return rhythm === 'sixteenth' ? 'triplet-16th' : 'triplet-8th';
+}
+
 function buildDrumBar(
   barIndex: number,
-  style: Exclude<DrumBackingStyle, 'none'>
+  style: Exclude<DrumBackingStyle, 'none'>,
+  feel?: TripletFeel
 ): ScoreBar {
   const barId = `drums-b-${barIndex + 1}`;
   const drumNote = (beatId: string, idx: number, gm: number): ScoreNote => ({
@@ -382,7 +420,33 @@ function buildDrumBar(
   });
 
   const beats: ScoreBeat[] = [];
-  if (style === 'hihat') {
+  const straightPattern = (pattern: readonly (readonly number[])[], duration: BaseDuration) => {
+    pattern.forEach((gms, i) => {
+      const id = `${barId}-bt${i + 1}`;
+      beats.push({
+        id,
+        duration,
+        dots: 0,
+        isRest: gms.length === 0,
+        notes: gms.map((gm, ni) => drumNote(id, ni + 1, gm)),
+      });
+    });
+  };
+  if (style === 'shuffle' && feel === 'triplet-8th') {
+    // Shuffle escrito en corcheas rectas (suena en tresillo por el swing del compás).
+    straightPattern(
+      [[36, 51], [51], [38, 51], [51], [36, 51], [51], [38, 51], [51]],
+      8
+    );
+  } else if (style === 'shuffle' && feel === 'triplet-16th') {
+    // Shuffle de semicorcheas (half-time shuffle): hi-hat en semicorcheas con swing.
+    straightPattern(
+      Array.from({ length: 16 }, (_, i) =>
+        i === 0 || i === 8 ? [36, 42] : i === 4 || i === 12 ? [38, 42] : [42]
+      ),
+      16
+    );
+  } else if (style === 'hihat') {
     for (let i = 0; i < 4; i++) {
       const id = `${barId}-bt${i + 1}`;
       beats.push({
@@ -426,26 +490,11 @@ function buildDrumBar(
       });
     }
   } else if (style === 'ballad') {
-    const pattern: readonly (readonly number[])[] = [
-      [36, 42],
-      [42],
-      [42],
-      [38, 42],
-      [36, 42],
-      [42],
-      [38, 42],
-      [42],
-    ];
-    pattern.forEach((gms, i) => {
-      const id = `${barId}-bt${i + 1}`;
-      beats.push({
-        id,
-        duration: 8,
-        dots: 0,
-        isRest: false,
-        notes: gms.map((gm, ni) => drumNote(id, ni + 1, gm)),
-      });
-    });
+    // Half-time: bombo en 1 (y en el «y» del 4 como anticipo), redoble solo en el 3.
+    straightPattern(
+      [[36, 42], [42], [42], [42], [38, 42], [42], [42], [36, 42]],
+      8
+    );
   } else {
     // 'rock'
     const pattern: readonly (readonly number[])[] = [
@@ -494,16 +543,22 @@ export function buildDroneTrackForBars(
     const rootPc = pitchClassOf(root);
     const quality = findQuality(scale.droneQualityId) ?? findQuality('maj')!;
     const chordPitches = spellChord(root, quality);
-    const bassMidi = 36 + rootPc; // C2..B2
-    const padNotesMidi = chordPitches.map(
-      (p, idx) => 48 + pitchClassOf(p) + (idx > 0 && pitchClassOf(p) < rootPc ? 12 : 0)
-    );
+    const bass = { midi: 36 + rootPc, accidental: root.accidental }; // C2..B2
+    const pad = chordPitches.map((p, idx) => ({
+      midi: 48 + pitchClassOf(p) + (idx > 0 && pitchClassOf(p) < rootPc ? 12 : 0),
+      accidental: p.accidental,
+    }));
     // Bajo + hasta 4 notas del acorde (con la 7.ª: Dm7, G7, Fmaj7, Bm7♭5…) y, arriba, las
     // tensiones características del modo (♯11 en Lidio → Fmaj7♯11; ♭9 en Frigio Dominante → E7♭9).
-    const tensionMidis = scale.droneTensions.map(
-      (tok) => 60 + rootPc + mod12(pitchClassOf(transpose(root, interval(tok))) - rootPc)
-    );
-    const allMidis = [bassMidi, ...padNotesMidi.slice(0, 4), ...tensionMidis];
+    const tensions = scale.droneTensions.map((tok) => {
+      const p = transpose(root, interval(tok));
+      return { midi: 60 + rootPc + mod12(pitchClassOf(p) - rootPc), accidental: p.accidental };
+    });
+    const allNotes: { midi: number; accidental: Accidental }[] = [
+      bass,
+      ...pad.slice(0, 4),
+      ...tensions,
+    ];
     const barId = `drone-b-${b + 1}`;
     const beatId = `${barId}-bt1`;
     bars.push({
@@ -518,11 +573,12 @@ export function buildDroneTrackForBars(
               dots: 0,
               isRest: false,
               dynamic: 'mp',
-              notes: allMidis.map((midi, idx) => ({
+              notes: allNotes.map(({ midi, accidental }, idx) => ({
                 id: `${beatId}-n${idx + 1}`,
                 stringIndex: 0,
                 fret: 0,
                 midi,
+                spelledAccidental: accidental,
                 tieDestination: false,
                 hammerOrPull: false,
                 bendPoints: [],
@@ -576,9 +632,11 @@ export function generateScaleExercise(options: ScaleExerciseOptions): ScoreDocum
       sweepStrings: options.sweepStrings,
     });
 
+  // En sweep la forma (y su inversión) es la unidad: no se recorta de tónica a tónica.
+  const fromRoot = options.system === 'sweep' ? false : (options.fromRoot ?? true);
   const sequence = options.sequence
     ? [...options.sequence]
-    : applyMelodicPattern(fretted, options.pattern, options.fromRoot ?? true);
+    : applyMelodicPattern(fretted, options.pattern, fromRoot);
   const rootAnchor = sequence.find((n) => n.role === 'root') ?? sequence[0];
   const isTriplet = options.rhythm === 'triplet-eighth';
 
@@ -594,6 +652,14 @@ export function generateScaleExercise(options: ScaleExerciseOptions): ScoreDocum
       closingNote = undefined;
     }
   }
+
+  // Sweep: púa económica (en el sentido del cambio de cuerda); si no, púa alterna estricta.
+  const isSweep = options.system === 'sweep' || options.pattern === 'sweep';
+  const strokes: PickStroke[] = isSweep
+    ? economyPickStrokes(sequence)
+    : sequence.map((_, i) => (i % 2 === 0 ? 'down' : 'up'));
+  const feel = swingFeelFor(options.drumStyle, options.rhythm);
+  const keySignature = keySignatureForScale(options.root, options.scale);
 
   const rSpec = rhythmSpec(options.rhythm);
   const barTicks = ticksToNumberFloor(barCapacityTicks(4, 4)); // 3840 exacto
@@ -617,26 +683,38 @@ export function generateScaleExercise(options: ScaleExerciseOptions): ScoreDocum
         dots: rSpec.dots,
         ...(rSpec.tuplet ? { tuplet: rSpec.tuplet } : {}),
         isRest: false,
-        ...(options.articulation === 'alternate'
-          ? { pickStroke: seqIdx % 2 === 0 ? 'down' : 'up' }
-          : {}),
+        ...(options.articulation === 'alternate' ? { pickStroke: strokes[seqIdx]! } : {}),
         ...(isPalm ? { palmMute: true } : {}),
         notes: [makeNote(`${beatId}-n1`, noteData, isPalm)],
       };
 
-      // Ligado automático en notas contiguas sobre la misma cuerda dentro del compás
-      if (options.articulation === 'legato' && beats.length > 0) {
-        const prevBeat = beats[beats.length - 1]!;
-        const prevNote = prevBeat.notes[0];
+      // Ligado automático en notas contiguas sobre la misma cuerda (también entre compases)
+      if (options.articulation === 'legato') {
+        const prevBar = bars[bars.length - 1];
+        const prevBeats = beats.length > 0 ? beats : (prevBar?.voices[0]?.beats ?? []);
+        const prevBeat = prevBeats[prevBeats.length - 1];
+        const prevNote = prevBeat?.notes[0];
         if (
+          prevBeat &&
           prevNote &&
           prevNote.stringIndex === noteData.stringIndex &&
           prevNote.fret !== noteData.fret
         ) {
-          beats[beats.length - 1] = {
+          const linked: ScoreBeat = {
             ...prevBeat,
             notes: [{ ...prevNote, hammerOrPull: true }, ...prevBeat.notes.slice(1)],
           };
+          if (beats.length > 0) {
+            beats[beats.length - 1] = linked;
+          } else if (prevBar) {
+            bars[bars.length - 1] = {
+              ...prevBar,
+              voices: [
+                { ...prevBar.voices[0]!, beats: [...prevBeats.slice(0, -1), linked] },
+                ...prevBar.voices.slice(1),
+              ],
+            };
+          }
         }
       }
 
@@ -683,7 +761,8 @@ export function generateScaleExercise(options: ScaleExerciseOptions): ScoreDocum
     id: `mb-${i + 1}`,
     timeSignature: { numerator: 4, denominator: 4 },
     tempoChanges: i === 0 ? [{ tickOffset: 0, bpm: options.bpm ?? 100 }] : [],
-    keySignature: { fifths: 0, mode: 'major' as const },
+    keySignature,
+    ...(feel ? { tripletFeel: feel } : {}),
     repeatStart: false,
     repeatEndCount: 0,
     alternateEndings: [] as readonly number[],
@@ -717,7 +796,7 @@ export function generateScaleExercise(options: ScaleExerciseOptions): ScoreDocum
       tuning: [],
       capo: 0,
       mix: { volume: 0.78, pan: 0, mute: false, solo: false },
-      bars: bars.map((_, bi) => buildDrumBar(bi, drumStyle)),
+      bars: bars.map((_, bi) => buildDrumBar(bi, drumStyle, feel)),
     });
   }
 
