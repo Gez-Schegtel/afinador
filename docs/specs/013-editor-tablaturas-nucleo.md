@@ -5,7 +5,7 @@
 - **Fecha:** `2026-11-27`
 - **Áreas afectadas:** Núcleo Tablaturas (`src/core/tabs/commands.ts`, `history.ts`, `fret-input-buffer.ts`, `rest-completion.ts`, `string-shift.ts`), Audio (feedback de escritura y Web MIDI opcional), UI (`src/components/tabs/ScoreEditor.tsx`, `TrackInspector.tsx`, `RhythmTrafficLight.tsx`)
 - **Depende de:** [Spec 008](./008-motor-tablaturas-y-modelo-canonico.md), [Spec 009](./009-reproductor-practica-y-biblioteca-byot.md) y [Spec 012](./012-herramientas-practica-integradas.md)
-- **Origen:** traduce las secciones **§1 (Modo Edición), §5 y Fase 5** de [`informe_maestro_songsterr_guitar_pro_web_byot_y_cat_logos_json.md`](../informe_maestro_songsterr_guitar_pro_web_byot_y_cat_logos_json.md).
+- **Origen:** traduce las secciones **§1 (Modo Edición), §5 y Fase 5** del informe de producto inicial (retirado el 28/11/2026; su contenido vive en este spec).
 
 ---
 

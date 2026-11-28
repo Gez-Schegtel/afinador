@@ -107,11 +107,24 @@ Registro cronológico de lo construido hasta el momento y próximos hitos planif
   - si la WebView soporta la *Screen Wake Lock API*: en ese caso, reemplazar `FLAG_KEEP_SCREEN_ON` (hoy mantiene la pantalla encendida aunque el afinador esté detenido) por el bloqueo que ya usa la web;
   - el permiso `INTERNET` hoy solo lo usan los Catálogos Externos (a pedido del usuario, `GEMINI.md` §4.1): evaluar un *flavor* F-Droid sin ese permiso que deje solo la importación `.zip` de catálogos.
 - [ ] **Publicación en F-Droid:** preparar metadatos Fastlane (ícono, capturas y descripción en español/inglés) y abrir solicitud en el repositorio de F-Droid.
+- [ ] **Specs 015–026 (borradores de la [auditoría del 28/11/2026](./AUDITORIA.md), esperando aprobación):**
+  - [Spec 015](./docs/specs/015-diapason-completo-y-posiciones.md) — diapasón completo y posiciones por todo el mástil;
+  - [Spec 016](./docs/specs/016-armonia-de-escalas-y-acordes-ampliados.md) — acordes de cada grado, escalas relativas, acompañamientos correctos y 11 tipos de acorde nuevos;
+  - [Spec 017](./docs/specs/017-metronomo-configurable.md) — metrónomo configurable (cualquier compás, acentos, subdivisiones, *tap tempo*);
+  - [Spec 018](./docs/specs/018-acordes-mastil-horizontal-inversiones-y-orden.md) — identificador con mástil horizontal, orden de digitaciones e inversiones;
+  - [Spec 019](./docs/specs/019-afinaciones-personalizadas.md) — afinaciones personalizadas;
+  - [Spec 020](./docs/specs/020-contenido-de-fabrica-y-notacion.md) — 10 ejercicios de fábrica nuevos y notación;
+  - [Spec 021](./docs/specs/021-exportadores-fieles-y-microfono.md) — exportadores MIDI/MusicXML fieles y micrófono desconectado.
+  - [Spec 022](./docs/specs/022-calidad-de-codigo-y-tests.md) — división de módulos grandes, cobertura de tests y reglas de lint;
+  - [Spec 023](./docs/specs/023-datos-seguros-y-actualizaciones.md) — almacenamiento persistente, cuota, migraciones y actualizaciones que no cortan la edición;
+  - [Spec 024](./docs/specs/024-accesibilidad.md) — accesibilidad (WCAG 2.2 AA);
+  - [Spec 025](./docs/specs/025-android-y-publicacion.md) — verificación en Android, variante sin internet, F-Droid y `v0.1.0` firmada (agrupa los tres ítems siguientes);
+  - [Spec 026](./docs/specs/026-afinador-octavacion-y-diagnostico-de-audio.md) — modo octavación, curva de afinación y diagnóstico del micrófono (detalla el ítem «Monitor de Estabilidad Temporal»).
 - [ ] **Spec futuro — Monitor de Estabilidad Temporal (Octavación / Quintaje):** pequeño gráfico histórico de cents para verificar la caída de afinación del ataque al *sustain* al calibrar puentes y cejillas.
 
 ### Módulo de Tablaturas, Práctica y Composición (Specs 008–014 — Implementados)
 
-Plan secuencial traducido desde [`docs/informe_maestro_songsterr_guitar_pro_web_byot_y_cat_logos_json.md`](./docs/informe_maestro_songsterr_guitar_pro_web_byot_y_cat_logos_json.md) y [`docs/anexo_t_cnico_generador_de_escalas_modos_arpegios_y_ejemplos_de_f_brica.md`](./docs/anexo_t_cnico_generador_de_escalas_modos_arpegios_y_ejemplos_de_f_brica.md) para implementarse fase por fase manteniendo el núcleo DSP y las reglas de Software Libre / *Zero-AI* / *offline*:
+Plan secuencial traducido desde el informe de producto inicial y el anexo técnico del generador de escalas (retirados el 28/11/2026, ya implementados en estas specs y disponibles en el historial de git) para implementarse fase por fase manteniendo el núcleo DSP y las reglas de Software Libre / *Zero-AI* / *offline*:
 
 - [x] **[Spec 008](./docs/specs/008-motor-tablaturas-y-modelo-canonico.md) — Motor Base, Activos Estáticos y Modelo Canónico (`PPQ = 960`):** 4ª sección `Tablaturas` con carga diferida, `ScoreDocument`, aritmética racional sin punto flotante, empaquetado local de `alphaTab` + `Bravura` + `sonivox.sf2` + `fflate` (sin `SharedArrayBuffer`) y `AudioArbitrator` central.
 - [x] **[Spec 009](./docs/specs/009-reproductor-practica-y-biblioteca-byot.md) — Modo Práctica estilo Songsterr y Biblioteca BYOT (`IndexedDB`):** importación por arrastrar/soltar individual, lotes y `.zip`, Favoritos, Setlists portables, *Backup*, reproducción en 3 zonas, bucles A–B, *Speed Trainer* determinístico y mezclador multipista.

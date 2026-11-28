@@ -5,7 +5,7 @@
 - **Fecha:** `2026-11-27`
 - **Áreas afectadas:** Almacenamiento (`src/storage/tabs-db.ts`), Núcleo Tablaturas (`src/core/tabs/practice-state.ts`, `speed-trainer.ts`), Audio (`src/audio/tab-audio-engine.ts`), UI Móvil/PC (`src/sections/TabsSection.tsx`, `src/components/tabs/`), PWA (`index.css`)
 - **Depende de:** [Spec 008](./008-motor-tablaturas-y-modelo-canonico.md) (`ScoreDocument`, `alphaTab`, `fflate`, `AudioArbitrator`)
-- **Origen:** traduce las secciones **§2.1, §2.4 y §3** (más **Fase 1**) de [`informe_maestro_songsterr_guitar_pro_web_byot_y_cat_logos_json.md`](../informe_maestro_songsterr_guitar_pro_web_byot_y_cat_logos_json.md).
+- **Origen:** traduce las secciones **§2.1, §2.4 y §3** (más **Fase 1**) del informe de producto inicial (retirado el 28/11/2026; su contenido vive en este spec).
 
 ---
 

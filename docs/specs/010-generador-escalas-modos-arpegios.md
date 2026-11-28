@@ -5,7 +5,7 @@
 - **Fecha:** `2026-11-27`
 - **Áreas afectadas:** Música (nuevo `src/core/music/scales.ts`), Núcleo Tablaturas (nuevos `src/core/tabs/scale-generator.ts`, `factory-examples.ts`), UI Móvil/PC (`src/components/tabs/ScaleGym.tsx`), Biblioteca ([Spec 009](./009-reproductor-practica-y-biblioteca-byot.md))
 - **Depende de:** [Spec 002](./002-afinaciones.md) (`spelling.ts`, `tunings.ts`), [Spec 003](./003-acordes.md) (`intervals.ts`, `chords.ts`) y [Spec 008](./008-motor-tablaturas-y-modelo-canonico.md) (`ScoreDocument`, `PPQ = 960`)
-- **Origen:** traduce íntegro [`anexo_t_cnico_generador_de_escalas_modos_arpegios_y_ejemplos_de_f_brica.md`](../anexo_t_cnico_generador_de_escalas_modos_arpegios_y_ejemplos_de_f_brica.md) y **§2.2 / Fase 2** del [`informe_maestro_songsterr_guitar_pro_web_byot_y_cat_logos_json.md`](../informe_maestro_songsterr_guitar_pro_web_byot_y_cat_logos_json.md).
+- **Origen:** traduce íntegro el anexo técnico del generador de escalas y **§2.2 / Fase 2** del informe de producto inicial (ambos retirados el 28/11/2026; su contenido vive en este spec).
 
 ---
 

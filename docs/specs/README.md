@@ -38,10 +38,22 @@ Este directorio centraliza el diseño de nuevas funcionalidades y mejoras del pr
 | `005` | [Identificador de Acordes desde el Mástil (Guitarra y Bajo)](./005-identificador-de-acordes.md) | `Implementado` | — |
 | `006` | [Navegación por Secciones (Afinador · Acordes · Metrónomo)](./006-navegacion-por-secciones.md) | `Implementado` | — |
 | `007` | [Identidad Visual Endurend Musical Gadgets (Estética Stoner / Psicodélica)](./007-identidad-visual-endurend.md) | `Implementado` | — |
-| `008` | [Motor Base de Tablaturas, Activos Estáticos y Modelo Canónico (PPQ = 960)](./008-motor-tablaturas-y-modelo-canonico.md) | `Implementado` | Traduce Fase 0 del [informe maestro](../informe_maestro_songsterr_guitar_pro_web_byot_y_cat_logos_json.md) |
+| `008` | [Motor Base de Tablaturas, Activos Estáticos y Modelo Canónico (PPQ = 960)](./008-motor-tablaturas-y-modelo-canonico.md) | `Implementado` | Traduce Fase 0 del informe de producto inicial (retirado) |
 | `009` | [Modo Práctica Estilo Songsterr y Biblioteca Local BYOT (IndexedDB)](./009-reproductor-practica-y-biblioteca-byot.md) | `Implementado` | Traduce §2.1, §2.4, §3 y Fase 1 del informe maestro |
-| `010` | [Gimnasio Procedimental de Escalas, Modos, Arpegios y Ejemplos de Fábrica](./010-generador-escalas-modos-arpegios.md) | `Implementado` | Traduce el [anexo técnico](../anexo_t_cnico_generador_de_escalas_modos_arpegios_y_ejemplos_de_f_brica.md) y Fase 2 |
+| `010` | [Gimnasio Procedimental de Escalas, Modos, Arpegios y Ejemplos de Fábrica](./010-generador-escalas-modos-arpegios.md) | `Implementado` | Traduce el anexo técnico del generador de escalas (retirado) y Fase 2 |
 | `011` | [Catálogos Externos Enchufables (CatalogManifestV1) y Filtro Persistente por Instrumento](./011-catalogos-externos-json.md) | `Implementado` | Traduce §2.3, §2.4 y Fase 3 del informe maestro |
 | `012` | [Diapasón/Teclado en Vivo, Vista ChordPro con Capo, Afinador Guiado con Tonos de Referencia e Impresión Limpia](./012-herramientas-practica-integradas.md) | `Implementado` | Traduce §4 y Fase 4 (conecta con el afinador MPM+QIFFT real) |
 | `013` | [Modo Edición Estilo Guitar Pro: Command Bus Reversible, Escritura 100% por Teclado y Multipista](./013-editor-tablaturas-nucleo.md) | `Implementado` | Traduce §5 y Fase 5 del informe maestro |
 | `014` | [Edición Avanzada, Exportadores Universales (.gp / MusicXML / MIDI), Beat-Mapper Manual y Revisiones Diff A/B](./014-edicion-avanzada-exportacion-y-beat-mapper.md) | `Implementado` | Traduce §5–§6 y Fase 6 del informe maestro |
+| `015` | [Diapasón Completo y Posiciones de Escala a lo Largo de Todo el Mástil](./015-diapason-completo-y-posiciones.md) | `Borrador` | [Auditoría](../../AUDITORIA.md) P1, P2, T2 |
+| `016` | [Armonía de las Escalas: Acordes de Cada Grado, Escalas Relativas, Acompañamientos Correctos y Catálogo de Acordes Ampliado](./016-armonia-de-escalas-y-acordes-ampliados.md) | `Borrador` | Auditoría T1, T4, T5, P3, F3 |
+| `017` | [Metrónomo Configurable: Cualquier Compás, Acentos por Pulso, Subdivisiones y Herramientas de Práctica](./017-metronomo-configurable.md) | `Borrador` | Auditoría M1, M2; amplía el Spec 004 |
+| `018` | [Sección Acordes: Mástil Horizontal en el Identificador, Cuerdas al Aire Visibles, Orden de Digitaciones e Inversiones](./018-acordes-mastil-horizontal-inversiones-y-orden.md) | `Borrador` | Auditoría T3, F2 y pedido del identificador |
+| `019` | [Afinaciones Personalizadas y Recientes](./019-afinaciones-personalizadas.md) | `Borrador` | Auditoría F1, F6 |
+| `020` | [Ejercicios de Fábrica Nuevos y Corregidos, Notación y Catálogo de Ejemplo](./020-contenido-de-fabrica-y-notacion.md) | `Borrador` | Auditoría T5, T6, T7, F4, F5 |
+| `021` | [Exportación MIDI y MusicXML Fiel a la Partitura y Micrófono Desconectado](./021-exportadores-fieles-y-microfono.md) | `Borrador` | Auditoría X1, X2, X3 |
+| `022` | [Calidad del Código: División de Módulos Grandes, Cobertura de Tests y Reglas de Lint](./022-calidad-de-codigo-y-tests.md) | `Borrador` | Auditoría X4 (y Q2) |
+| `023` | [Datos Seguros y Actualizaciones sin Pérdidas: Almacenamiento Persistente, Cuota, Migraciones y Recarga Protegida](./023-datos-seguros-y-actualizaciones.md) | `Borrador` | Auditoría Q1, Q3 y X4 (`npm audit`) |
+| `024` | [Accesibilidad: Lector de Pantalla, Teclado, Movimiento Reducido, Contraste y Áreas Táctiles](./024-accesibilidad.md) | `Borrador` | Auditoría Q4, Q6 (atajo `F`) |
+| `025` | [Android y Publicación: Verificación en Dispositivo, Pantalla Encendida, Botón Atrás, Variante sin Internet, F-Droid y Versión Firmada](./025-android-y-publicacion.md) | `Borrador` | Pendientes de «Próximos Hitos» del ROADMAP |
+| `026` | [Afinador: Modo Octavación, Monitor de Estabilidad y Diagnóstico de la Entrada de Audio](./026-afinador-octavacion-y-diagnostico-de-audio.md) | `Borrador` | ROADMAP («Monitor de Estabilidad Temporal») y auditoría F6 |

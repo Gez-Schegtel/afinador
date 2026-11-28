@@ -1,0 +1,358 @@
+# Auditoría — 28/11/2026 (segunda revisión completa)
+
+Revisión hecha después de los commits `3a0bcd8`, `8a77854`, `974c2e9` y `c6f7642`, que resolvieron la auditoría anterior.
+
+**Estado general:**
+
+- `npm run lint` sin avisos y `tsc` limpio.
+- 156 tests pasan; uno está omitido a propósito (el benchmark, que solo corre con `VITE_BENCH`).
+- La CI de GitHub (tests, Pages y APK) está en verde.
+- Ninguna sección se desborda horizontalmente en 412 ni en 1440 px, y no hay botones sin nombre accesible.
+
+**Cómo se verificó:**
+
+- Se volcaron y revisaron a mano, elemento por elemento:
+  - las 42 escalas: intervalos, grados, ortografía, notas características, acorde de acompañamiento y arpegio base;
+  - los 20 tipos de acorde;
+  - las 34 afinaciones;
+  - los 9 compases;
+  - los 16 ejercicios de fábrica, nota por nota.
+- Además se corrieron barridos automáticos:
+  - todas las posiciones de todas las escalas en 12 tónicas;
+  - armonización de las 19 escalas de 7 notas;
+  - 19 acordes comunes pasados por el identificador;
+  - digitaciones del diccionario.
+
+Prioridad: **Alta** = el usuario recibe algo incorrecto o muy limitado. **Media** = funciona, pero falta o confunde. **Baja** = detalle.
+
+---
+
+## 1. Teoría musical
+
+### Lo que está bien (verificado)
+
+- **Escalas:** las 42 tienen intervalos, fórmulas y ortografía correctos.
+  - Modos griegos, menor armónica y sus modos (frigio dominante, lidio ♯2, superlocrio 𝄫7), menor melódica y sus 7 modos, pentatónicas, blues, tonos enteros, disminuidas, hirajoshi, doble armónica y los 14 arpegios.
+  - El arpegio base de cada escala es correcto, por ejemplo la pentatónica menor da 1-♭3-5-♭7.
+- **Acordes:** los 20 tipos tienen bien la fórmula, el cifrado (°, +, m7♭5/ø7, °7 con 𝄫7, m(maj7)…) y el nombre en español.
+  - Las digitaciones abiertas clásicas aparecen primero: C `x32010`, G `320003`, D `xx0232`, A, E, Am, Em, Dm y todos los 7.ª.
+  - El identificador nombra bien las inversiones y los acordes sin 5.ª (C/E, Dm7 sin 5, Bm7♭5 = Dm6/B…).
+- **Afinaciones:** las 34 tienen las notas y octavas correctas (Drop, Open, DADGAD, 7 y 8 cuerdas, bajo de 4, 5 y 6, BEAD).
+- **Metrónomo:** los compases simples usan la negra como pulso, los compuestos la negra con puntillo y 3 corcheas, y los irregulares la corchea con agrupaciones 2+3, 3+2, 2+2+3, 2+3+2 y 3+2+2.
+- **Ejercicios de fábrica:** los 16 tienen todas las notas dentro de su escala o arpegio, digitaciones que se pueden tocar, acompañamiento acorde al modo y armadura correcta.
+  - Ejemplos de armadura: Mi blues con 1♯, Mi dórico en bajo con 2♯ y Do menor melódica escrita con Mi♭.
+  - El pedal tone y las tríadas por sweep son correctos.
+- **Notación:** la guitarra está en clave de Sol y el bajo en clave de Fa, ambos escritos una octava arriba de lo que suenan, como es la convención.
+
+### Errores y mejoras
+
+**T1. El acorde de acompañamiento choca con la escala en 3 casos (Alta)**
+`scales.ts`, `droneQualityId`
+
+| Escala | Acompañamiento actual | Problema | Propuesta |
+|---|---|---|---|
+| Lidio aumentado (C D E F♯ G♯ A B) | Cmaj7 | Tiene Sol natural; la escala tiene Sol♯ | Cmaj7♯5 (C E G♯ B) |
+| Escala alterada (C D♭ D♯ E G♭ G♯ B♭) | C7 | Tiene Sol natural; la alterada no tiene 5.ª justa | C7 sin 5.ª con ♯9 o ♭13 (C E B♭ + D♯/G♯), o C7♯5 |
+| Arpegio maj7♯5 (C E G♯ B) | Cmaj7 | Tiene Sol natural contra el Sol♯ del arpegio | Cmaj7♯5 |
+
+Hacen falta los tipos `maj7♯5` y `7♯5` o `7alt` (ver T4). Conviene agregar un test: «toda nota del acompañamiento pertenece a la escala».
+
+**T2. Un 17,5 % de las posiciones 3NPS no son 3NPS (Alta)**
+`scale-fingering.ts`, `generateNpsFingering`. El sistema tiene tope en el traste 15. Cuando la forma no entra, el código usa en silencio una **caja en la cejuela**.
+
+- Afecta a 280 de 1596 combinaciones de escalas de 7 notas × 12 tónicas × 7 posiciones.
+- Ejemplo: La jónico 3NPS posición 4 debería empezar en el traste 10 de la 6.ª cuerda, y muestra una caja en los trastes 0–4.
+- **Propuesta:** subir el tope a 22/24 y, si la forma no entra, bajarla una octava, nunca cambiar de sistema. Agregar un test: «todas las posiciones 3NPS tienen 3 notas por cuerda». Ver también P1.
+
+**T3. El diccionario sugiere primero formas raras con cuerdas al aire (Media)**
+`voicings.ts`: ordena por «posición abierta primero» y, dentro de cada posición, por puntaje. Así, acordes que se tocan con cejilla aparecen primero con formas poco idiomáticas:
+
+| Acorde | Primera sugerencia | Forma habitual |
+|---|---|---|
+| F | `10321x` | `133211` o `xx3211` |
+| Bm | `x20402` | `x24432` |
+| F♯m | `20422x` | `244222` |
+| B♭ | `x10331` | `x13331` |
+
+**Propuesta:** que una forma con cuerdas al aire cuente como «abierta» solo si sus trastes pisados quedan en 1–3 y no deja cuerdas agudas apagadas. Si no, ordenar por puntaje global. Agregar un test con las formas esperadas de los acordes más comunes.
+
+**T4. Faltan acordes de uso frecuente (Media)**
+`chords.ts`: el identificador responde «desconocido» para:
+
+- 7♯9 (el acorde «Hendrix»), 7♭9, 13, m11, 6/9;
+- maj7♯11, add11, 7♯5, m(add9);
+- y, para armonizar escalas (ver P3), maj7♯5 y 7♭5.
+
+**Propuesta:** sumarlos al catálogo, que también alimenta el diccionario. Los 9.ª y 13.ª en guitarra suelen tocarse sin 5.ª (y el 13 sin 11.ª); el generador de digitaciones ya permite omitir la 5.ª y habría que permitir también omitir la 11.ª.
+
+**T5. Otros detalles de teoría (Baja)**
+
+- **Arpegio dominante 9:** su 9.ª está etiquetada como «2» (`1 2 3 5 ♭7`); debería decir `1 3 5 ♭7 9`. Además, tiene 5 notas pero figura en la categoría «Cuatríadas».
+- **Cromático descendente:** se escribe con sostenidos (G♯ G F♯…). Lo convencional al bajar es usar bemoles (A♭ G G♭…).
+- **Armadura de la menor melódica:** Do menor melódica se escribe con armadura de Do mayor y un Mi♭ accidental. Las dos opciones son válidas, pero la convención académica es la armadura de Do menor (3♭) con La y Si naturales. Se podría preferir la tonalidad propia en escalas menores.
+- **Tensiones opcionales del acompañamiento:**
+  - ♯11 en lidio dominante y en lidio ♯2;
+  - ♭9 en frigio (sonaría Em7♭9, muy disonante; alternativa: Fmaj7/E).
+- **Agrupaciones de 5/4 y 6/4:** 5/4 suele marcarse 3+2 o 2+3 («Take Five»). Hoy los compases de negra no admiten agrupación (ver M1).
+
+**T6. Notación (Baja)**
+
+- Falta el «8» debajo de la clave de Sol de la guitarra (`clefOttava`).
+- La pista de acompañamiento usa clave de Sol para notas que bajan hasta Do2: muchas líneas adicionales. Conviene clave de Fa o un sistema de dos pentagramas.
+
+**T7. Ejercicios de fábrica: contenido (Baja)**
+
+- **Títulos que prometen de más:** el 12 («Estudio Flamenco / Metal») y el 13 («Estudio Jazz») son una escala ascendente y descendente y una escala por terceras. O se renombran, o se convierten en estudios de verdad: el 12 con el cadencial andaluz Am–G–F–E, el 13 con una línea sobre Cm(maj7).
+- **Nota repetida en el giro:** en las secuencias (05 grupos de 3, 06 terceras, 08 grupos de 4, 13 terceras) la nota más aguda se repite al empezar a bajar (Re5–Re5, Mi4–Mi4). Es habitual en métodos, pero se puede ofrecer el giro sin repetir.
+- **II–V–I (15):** el arpegio de G7 arranca en Sol2 después de un Fa3 (salto de 10 semitonos hacia abajo) y usa la 4.ª y la 3.ª al aire. Con conducción de voces (G7 desde el Si o el Re más cercano) sería más musical y más fiel a «la misma zona del mástil».
+- **Poco contenido para bajo:** hay un solo ejercicio de bajo de 16 (ver F4).
+
+---
+
+## 2. Diapasón, posiciones y armonización
+
+### P1. Las posiciones se limitan a la primera parte del mástil (Alta)
+
+Esto confirma tu observación. Medido en guitarra de 6 cuerdas:
+
+- **Cajas (CAGED):**
+  - Las 5 posiciones cubren solo una octava del mástil, siempre entre los trastes 0 y 15. La repetición una octava arriba (12–24) nunca se ofrece. Ejemplo: Mi menor pentatónica tiene 0-3, 2-5, 4-8, 7-10 y 9-12, y falta la caja de los trastes 12–15, que es la más usada.
+  - **Las posiciones no van en orden por el mástil:** en La pentatónica la posición 1 está en el traste 5, pero la 4 está en 0-3 y la 5 en 2-5, cuando deberían estar en 12-15 y 14-17. Pasa porque «se dan vuelta» al llegar al traste 15.
+- **3NPS:** el mismo problema, más T2 (algunas posiciones caen en cajas en la cejuela).
+- **2 Octavas:** hay posiciones repetidas. En Mi, la 2 y la 3 dan lo mismo; en Sol, la 1 y la 2. Solo hay cuatro puntos de partida posibles (6.ª o 5.ª cuerda, abajo o una octava arriba) para 5 posiciones.
+
+**Propuesta:**
+
+1. **Recorrer todo el mástil:** las posiciones avanzan en orden desde la cejuela hasta el traste 22 o 24 (según el instrumento), incluida la repetición una octava arriba. En una guitarra de 22 trastes eso da unas 9 o 10 posiciones de caja y unas 10 de 3NPS.
+2. **Nombrar cada posición por su zona:** «Posición 3 · trastes 7–10 (forma de Re)», con el nombre CAGED de la forma en escalas mayores y menores.
+3. **2 Octavas:** ofrecer solo los puntos de partida reales (desde la 6.ª o la 5.ª cuerda, en cada octava), sin posiciones repetidas.
+4. Tests: posiciones en orden de traste, sin repetidas y sin cambio de sistema.
+
+### P2. Diapasón completo al elegir una escala (Alta, pedido)
+
+Hoy el diagrama del gimnasio muestra los trastes 0–15 (se estira solo si la posición pasa de ahí). Las notas fuera de la posición elegida aparecen opacas, pero no se ve cómo se conectan las posiciones. Propuesta:
+
+- **Vista «Diapasón completo»** (trastes 0–22/24 según el instrumento) con todas las notas de la escala coloreadas por grado: tónica, notas del acorde y notas características, como hoy.
+- **Posiciones visibles sobre el diapasón:** cada posición se marca como una franja con su número, y al tocar una franja se elige esa posición. Así se ve dónde termina una y empieza la siguiente, y qué notas comparten, que es la clave para moverse por todo el mástil.
+- **Modos de etiqueta:** grado (1, ♭3…), nombre de nota (Do, Mi♭…) o intervalo. Hoy solo hay grados.
+- **Modo «recorrido»:** resalta la secuencia de posiciones 1→2→3… o una «escala diagonal» que cruza el mástil (por ejemplo 3NPS de la cejuela al traste 15). Se puede practicar como ejercicio generado.
+- **Celular:** el mástil completo no entra a lo ancho. Se puede ofrecer desplazamiento horizontal centrado en la posición (ya existe) o un mástil vertical.
+- **Reutilizar código:** `LiveFretboard.tsx` ya dibuja trastes 0–24 con grados y modo para zurdos.
+
+### P3. Acorde de cada grado de la escala (Media, pedido)
+
+Hoy la ficha muestra la fórmula, las notas escritas y las notas características, pero no la armonía. Propuesta: una tabla «Acordes de la escala» con, para cada grado:
+
+- el número romano (I, ii, iii, IV, V, vi, vii°);
+- la tríada y la cuatríada (Do jónico: Cmaj7, Dm7, Em7, Fmaj7, G7, Am7, Bm7♭5);
+- la función (tónica, subdominante, dominante).
+
+Se puede tocar cada acorde para verlo en el diccionario y escuchar cómo suena.
+
+Para implementarlo:
+
+- **Escalas de 7 notas:** el barrido muestra que con el catálogo actual se nombran 119 de las 133 cuatríadas de las 19 escalas de 7 notas. Las 14 restantes son maj7♯5 y 7♭5, que aparecen en la menor armónica, la menor melódica y sus modos. Hay que sumarlas (ver T4).
+- **Ortografía:** el nombre del acorde se debe construir desde la nota de la escala, no con el identificador, que no conoce el contexto. Si no, Do locrio daría «D♯m7» en vez de «E♭m7» y la alterada «C♯m(maj7)» en vez de «D♭m(maj7)».
+- **Pentatónicas, blues y hexatónicas:** apilar terceras no funciona. Conviene mostrar «acordes que suenan bien» (por ejemplo, con La menor pentatónica: Am7, C6, Dm7sus4…) o nada.
+- **Simétricas:** en las disminuidas, mostrar el acorde de cada grado con la nota sobre su simetría (los 4 dominantes o °7 que comparten la escala).
+- **Arpegios:** no aplica.
+- **Extra muy útil:** «escalas relativas», es decir, de qué escala mayor es modo (Re dórico = notas de Do mayor) y qué otros modos comparten esas notas.
+
+---
+
+## 3. Metrónomo
+
+### M1. Metrónomo configurable en vez de compases fijos (Media, pedido)
+
+**¿Se puede? Sí.** El motor (`MetronomeTimeline` en `src/core/rhythm/meters.ts`) ya es genérico: trabaja con una unidad (negra o corchea) y una lista de agrupaciones (por ejemplo `[2,2,3]`), y calcula los tiempos sin deriva. Lo único fijo es el catálogo cerrado de 9 compases (`MeterId`), así que 7/4, 6/4, 3/8, 11/8 o 13/8 no existen aunque el motor podría tocarlos.
+
+**¿Conviene? Sí.** Es más práctico, cubre música real (7/4 en rock progresivo, 11/8 y 13/8 en metal progresivo, 6/4, 3/8, 2/2) y la complejidad que agrega es moderada.
+
+**Diseño propuesto:**
+
+1. **Numerador y denominador libres:** numerador 1–32 y denominador 2, 4, 8 o 16.
+2. **El tipo de compás se deduce solo:**
+
+   | Compás | Tipo | Pulso |
+   |---|---|---|
+   | x/4 y x/2 | simple | negra o blanca |
+   | 6/8, 9/8, 12/8 (numerador múltiplo de 3 y mayor que 3) | compuesto | negra con puntillo |
+   | resto de x/8 y x/16 | irregular | corchea o semicorchea |
+
+3. **Agrupaciones automáticas:** para los irregulares se generan todas las combinaciones de 2 y 3 (7/8 → 2+2+3, 2+3+2, 3+2+2; 11/8 → 9 combinaciones y 13/8 → 16), y además se puede escribir una a mano («3+3+2+3»). Los simples también aceptan agrupación de acentos: 7/4 = 4+3, 5/4 = 3+2.
+4. **Editor de acentos por pulso:** tocar cada luz del metrónomo cambia entre acentuado, normal y silencio. Es lo más pedido en metrónomos de práctica.
+5. **Subdivisión también en los compases simples:** corcheas, tresillos o semicorcheas. Hoy un 4/4 no puede marcar corcheas, porque `supportsSubdivision` excluye los simples.
+6. **Accesos rápidos:** mantener los compases actuales como botones de acceso rápido, más «Personalizado».
+7. **Migración:** el `meterId` guardado se traduce al formato nuevo, así nadie pierde su configuración.
+
+**Riesgos:**
+
+- Que el pulso de referencia quede claro: mostrar siempre «♩ =», «♩. =», «♪ =» o «𝅗𝅥 =», como hoy.
+- Validar las combinaciones raras: un numerador de 1, o 32/16.
+- Actualizar el spec 004 antes de tocar el código (GEMINI §1.2).
+
+### M2. Otras mejoras del metrónomo (Media/Baja)
+
+- **Tap tempo:** tocar el ritmo para fijar el BPM.
+- **Volumen y sonido del clic:** madera, cencerro o pitido.
+- **Entrenador de tempo:** sube N BPM cada X compases. Ya existe en Práctica; se puede reutilizar.
+- **Compases mudos:** suena X compases y calla Y, para medir el pulso interno.
+- **Carrera al iniciar (técnico, Baja):** dos toques rápidos en «Iniciar» pueden crear dos contextos de audio, porque `running` se marca después del `await`. Solución: marcar el estado «iniciando» antes del `await`.
+
+---
+
+## 4. Técnico
+
+**X1. Exportador MIDI con pérdidas (Media)**
+`exporters/midi-exporter.ts`:
+
+- Las notas ligadas (`tieDestination`) se vuelven a atacar en vez de prolongarse.
+- No aplica el *swing* (`tripletFeel`), así que los ejercicios 13 y 15 se exportan rectos.
+- No desarrolla repeticiones ni casillas: una canción con «×2» suena una sola vez.
+- Los bends de más de un tono se recortan (no fija el rango de *pitch bend*).
+- La velocidad es fija por pista: ignora dinámicas, acentos y notas fantasma.
+- No escribe el volumen ni el paneo de la pista (CC7 y CC10).
+
+**X2. Exportador MusicXML con pérdidas (Media)**
+`exporters/musicxml-exporter.ts`:
+
+- Armadura, compás y clave se escriben **solo en el compás 1**: se pierden los cambios a mitad de canción.
+- No escribe ligaduras, repeticiones, casillas, el corchete de los tresillos (`<tuplet>`), técnicas (hammer-on, slide, palm mute), dinámicas, cifrados ni letras.
+
+**X3. Micrófono desconectado (Baja)**
+`tuner-engine.ts`: si la pista del micrófono termina (se desconecta, el sistema lo revoca u otra app lo toma en Android), el afinador sigue «encendido» sin datos. **Solución:** escuchar `track.onended` y detener el afinador con un aviso.
+
+**X4. Pendientes de la auditoría anterior**
+
+- `ScoreEditor.tsx` (1542 líneas), `alphatab-bridge.ts` (~1260), `tabs-db.ts` (~1200) y `TabsLibrary.tsx` (923) siguen sin dividir.
+- `history.ts` (deshacer/rehacer del editor) no tiene tests propios.
+- oxlint tiene desactivados 12 avisos de estilo del React Compiler (9 `set-state-in-effect` y 3 `refs`).
+- alphaTab se empaqueta 3 veces (~4 MB). Ya no entra en el precache, pero se descarga al abrir Tablaturas.
+- `npm audit`: 4 vulnerabilidades moderadas en `minimatch`, que el plugin de PWA usa solo al compilar. La corrección automática obliga a bajar el plugin a una versión vieja; hay que esperar una actualización.
+
+---
+
+## 5. Funcionalidades y contenido
+
+**F1. Afinaciones personalizadas (Media).** Hoy hay 34 fijas. Permitir crear y guardar una propia (cuerda por cuerda, con ortografía), para afinaciones como Open C6, Nashville o «Drop A♯ en 7 cuerdas». Las usarían el afinador, el diccionario, el gimnasio y el editor.
+
+**F2. Diccionario de acordes (Media):**
+
+- Inversiones y acordes con bajo (C/E, G/B, D/F♯). Hoy la nota más grave siempre es la fundamental.
+- Filtro por zona del mástil.
+- Formas «movibles» marcadas (forma de Mi, forma de La).
+- Botón para escuchar el acorde.
+
+**F3. Gimnasio (Media):**
+
+- P1, P2 y P3.
+- Mostrar el nombre CAGED de cada caja.
+- Progresiones de acompañamiento por modo en vez de un solo acorde pedal: dórico i–IV, mixolidio I–♭VII, frigio i–♭II, lidio I–II.
+- Ejercicios de intervalos y modos relativos.
+
+**F4. Más ejercicios de fábrica (Media):**
+
+- **Bajo:** líneas de tónica-quinta, walking bass sobre II–V–I, octavas.
+- **Ritmo:** rasgueos y palm mute en corcheas y semicorcheas, un shuffle de blues de 12 compases (que hoy no existe, aunque está la escala de blues).
+- **7 cuerdas / Drop:** riffs en Drop D o 7 cuerdas.
+- **Arpegios:** arpegios CAGED de un acorde a lo largo del mástil.
+- **Progresiones:** I–IV–V, I–V–vi–IV.
+
+**F5. Catálogo de ejemplo (Baja).** No hay ningún catálogo incluido para probar la función. Se puede incluir un `.zip` de ejemplo con los ejercicios de fábrica, que no depende de la red.
+
+**F6. Afinador (Baja):**
+
+- Guardar las afinaciones usadas recientemente.
+- Avisar cuando el navegador no respeta los filtros de voz pedidos (`track.getSettings()`).
+- Un modo «octavación», ya anotado en el ROADMAP.
+
+---
+
+## 6. Pedido posterior: identificador de acordes
+
+**I1. Mástil del identificador (Media, pedido).**
+
+- El mástil es vertical (cuerdas en columnas). Al armar un acorde resulta más natural verlo horizontal, como al tocar o como en una tablatura.
+- La fila «○» de cuerdas al aire no parece un botón (no tiene borde ni fondo), así que no se descubre que se puede marcar una cuerda al aire o silenciarla.
+- Propuesta en el [Spec 018](./docs/specs/018-acordes-mastil-horizontal-inversiones-y-orden.md): mástil horizontal y un botón ○/× por cuerda, junto a la cejuela, con forma de botón.
+
+---
+
+## 7. Revisión técnica complementaria
+
+Hallazgos de una segunda pasada por el código, después de escribir las specs 015–021.
+
+**Q1. La biblioteca puede borrarse sin aviso (Alta antes de publicar; hoy no hay datos de usuarios en riesgo).**
+
+- La app guarda tablaturas, setlists, bucles, revisiones y catálogos en IndexedDB, pero nunca pide almacenamiento persistente (`navigator.storage.persist()`). Sin ese permiso el navegador puede borrarlos cuando le falta espacio, y Safari borra los datos de sitios no instalados que no se usan en 7 días.
+- Tampoco se maneja `QuotaExceededError` ni se muestra cuánto espacio se usa.
+- Lo resuelve el [Spec 023](./docs/specs/023-datos-seguros-y-actualizaciones.md).
+
+**Q2. Sin tests en la interfaz (Media).**
+
+- `src/components/` y `src/sections/` (10 componentes) no tienen ningún test.
+- En `src/audio/` hay tests para 3 de 12 módulos.
+- `history.ts` no tiene tests propios y no se mide la cobertura.
+- Lo resuelve el [Spec 022](./docs/specs/022-calidad-de-codigo-y-tests.md).
+
+**Q3. La actualización automática puede cortar una edición (Media).**
+
+- Ante una versión nueva, la app recarga en cuanto no hay audio sonando. No tiene en cuenta el editor, cuyo guardado automático espera 1,5 s. Se pierde lo último escrito y no hay aviso.
+- Además, `DB_VERSION = 1` no tiene caminos de migración probados, y varias specs nuevas van a guardar datos nuevos.
+- Lo resuelve el [Spec 023](./docs/specs/023-datos-seguros-y-actualizaciones.md).
+
+**Q4. Accesibilidad sin criterio verificado (Media).**
+
+- Hay 84 `aria-label` y ningún botón sin nombre.
+- No se respeta «reducir movimiento» (`prefers-reduced-motion`; hay 9 animaciones y transiciones en el CSS, más la aguja y el estroboscopio).
+- El afinador en `<canvas>` no tiene una lectura en texto verificada para lectores de pantalla.
+- Los diagramas SVG no tienen descripción.
+- No se midieron el contraste ni el tamaño de las áreas táctiles.
+- Lo resuelve el [Spec 024](./docs/specs/024-accesibilidad.md).
+
+**Q5. Android sin verificar en un dispositivo (Media).**
+
+- La pantalla queda siempre encendida (`FLAG_KEEP_SCREEN_ON` en `MainActivity`).
+- No se probaron en un teléfono el costo del análisis, el botón «Atrás», el metrónomo en segundo plano ni Wake Lock.
+- El permiso `INTERNET` solo lo usan los catálogos.
+- No hay versión firmada ni metadatos para F-Droid.
+- Lo resuelve el [Spec 025](./docs/specs/025-android-y-publicacion.md), que agrupa los pendientes de «Próximos Hitos» del ROADMAP.
+
+**Q6. Atajo `F` sin implementar (Baja).**
+
+- El mapa de atajos del informe de producto inicial definía `F` para mostrar u ocultar el diapasón en Práctica, y nunca se implementó.
+- El informe y el anexo técnico se retiraron el 28/11/2026, porque su contenido ya vive en las specs 008–014. Este era lo único pendiente.
+- Queda en el [Spec 024](./docs/specs/024-accesibilidad.md).
+
+---
+
+## Specs escritas
+
+Cada punto quedó en una spec en estado **Borrador**, esperando aprobación (GEMINI §1.2):
+
+| Spec | Cubre |
+|---|---|
+| [015 — Diapasón completo y posiciones](./docs/specs/015-diapason-completo-y-posiciones.md) | P1, P2, T2 |
+| [016 — Armonía de las escalas y acordes ampliados](./docs/specs/016-armonia-de-escalas-y-acordes-ampliados.md) | T1, T4, T5 (acompañamientos, arpegio de 9.ª), P3, F3 |
+| [017 — Metrónomo configurable](./docs/specs/017-metronomo-configurable.md) | M1, M2, T5 (agrupaciones de 5/4 y 6/4) |
+| [018 — Acordes: mástil horizontal, orden e inversiones](./docs/specs/018-acordes-mastil-horizontal-inversiones-y-orden.md) | I1, T3, F2 |
+| [019 — Afinaciones personalizadas](./docs/specs/019-afinaciones-personalizadas.md) | F1, F6 (recientes) |
+| [020 — Contenido de fábrica y notación](./docs/specs/020-contenido-de-fabrica-y-notacion.md) | T5 (cromática, menor melódica), T6, T7, F4, F5 |
+| [021 — Exportadores fieles y micrófono](./docs/specs/021-exportadores-fieles-y-microfono.md) | X1, X2, X3 |
+| [022 — Calidad del código y tests](./docs/specs/022-calidad-de-codigo-y-tests.md) | X4 (componentes grandes, `history.ts`, avisos de oxlint), Q2 |
+| [023 — Datos seguros y actualizaciones](./docs/specs/023-datos-seguros-y-actualizaciones.md) | Q1, Q3, X4 (política para `npm audit`) |
+| [024 — Accesibilidad](./docs/specs/024-accesibilidad.md) | Q4, Q6 |
+| [025 — Android y publicación](./docs/specs/025-android-y-publicacion.md) | Q5 |
+| [026 — Afinador: octavación y diagnóstico](./docs/specs/026-afinador-octavacion-y-diagnostico-de-audio.md) | F6 (aviso de filtros de voz y modo octavación) |
+
+Sin spec propia queda solo el empaquetado triple de alphaTab (X4). Depende de cómo alphaTab separa sus entradas, y se va a medir durante el [Spec 025](./docs/specs/025-android-y-publicacion.md) (costo real en el teléfono) antes de decidir si vale la pena.
+
+## Orden sugerido
+
+1. **Spec 016, parte de los acompañamientos (T1), y Spec 015:** corrigen errores musicales concretos (acompañamientos que chocan, 3NPS que cae en cajas) y cumplen los pedidos del mástil completo y las posiciones.
+2. **Spec 016 completo:** acordes de cada grado y catálogo ampliado.
+3. **Spec 017:** metrónomo configurable.
+4. **Spec 018:** identificador horizontal y diccionario.
+5. **Specs 020, 019 y 021**, según prioridad.
+6. **Specs 022, 024 y 026:** calidad, accesibilidad y afinador.
+7. **Specs 023 y 025, antes de publicar `v0.1.0`:** hoy no hay datos de usuarios que proteger (confirmado el 28/11/2026). La 023 tiene que estar lista antes de que haya gente guardando partituras en la versión publicada.

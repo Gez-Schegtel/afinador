@@ -5,7 +5,7 @@
 - **Fecha:** `2026-11-27`
 - **Áreas afectadas:** Música (`src/core/music/chordpro.ts`, `capo.ts`), Audio (nuevo `src/audio/reference-tone.ts`), Secciones y UI (`TunerSection.tsx`, `TabsSection.tsx`, `LiveFretboard.tsx`, `VirtualKeyboard.tsx`, `ChordProView.tsx`, `@media print` en `index.css`)
 - **Depende de:** [Spec 001](./001-modo-manual-y-consola-desktop.md)–[003](./003-acordes.md), [Spec 008](./008-motor-tablaturas-y-modelo-canonico.md), [Spec 009](./009-reproductor-practica-y-biblioteca-byot.md) y [Spec 010](./010-generador-escalas-modos-arpegios.md). Absorbe e implementa el ítem de backlog «Generador de Tono de Referencia Audible» de `ROADMAP.md`.
-- **Origen:** traduce **§4 (Herramientas Musicales Complementarias) y Fase 4** de [`informe_maestro_songsterr_guitar_pro_web_byot_y_cat_logos_json.md`](../informe_maestro_songsterr_guitar_pro_web_byot_y_cat_logos_json.md), más **§5** de [`anexo_t_cnico_generador_de_escalas_modos_arpegios_y_ejemplos_de_f_brica.md`](../anexo_t_cnico_generador_de_escalas_modos_arpegios_y_ejemplos_de_f_brica.md).
+- **Origen:** traduce **§4 (Herramientas Musicales Complementarias) y Fase 4** del informe de producto inicial, más **§5** del anexo técnico del generador de escalas (ambos retirados el 28/11/2026; su contenido vive en este spec).
 
 ---
 

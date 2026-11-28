@@ -5,7 +5,7 @@
 - **Fecha:** `2026-11-27`
 - **Áreas afectadas:** Navegación (`routes.ts`, `App.tsx`, `index.css`), Núcleo Tablaturas (nuevos `src/core/tabs/`), Audio (`src/shell/audio-arbitrator.ts`, `audio-activity.ts`), PWA / Activos estáticos (`vite.config.ts`, `package.json`, `public/`)
 - **Depende de:** [Spec 002](./002-afinaciones.md) (`spelling.ts`, `tunings.ts`), [Spec 006](./006-navegacion-por-secciones.md) (navegación por *hash*, portales `AppShell`, ciclo de vida de audio) y [Spec 007](./007-identidad-visual-endurend.md) (identidad visual Endurend)
-- **Origen:** traduce la **Fase 0** y los cimientos arquitectónicos de [`informe_maestro_songsterr_guitar_pro_web_byot_y_cat_logos_json.md`](../informe_maestro_songsterr_guitar_pro_web_byot_y_cat_logos_json.md) adaptándolos a la arquitectura de *Endurend Musical Gadgets*.
+- **Origen:** traduce la **Fase 0** y los cimientos arquitectónicos del informe de producto inicial (retirado el 28/11/2026; su contenido vive en este spec) adaptándolos a la arquitectura de *Endurend Musical Gadgets*.
 
 ---
 

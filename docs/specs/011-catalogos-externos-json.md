@@ -5,7 +5,7 @@
 - **Fecha:** `2026-11-27`
 - **Áreas afectadas:** Núcleo Tablaturas (`src/core/tabs/catalog-manifest.ts`, `catalog-export.ts`, `library-filters.ts`), Almacenamiento (`src/storage/tabs-db.ts`), UI (`src/components/tabs/CatalogsManager.tsx`, `TabsLibrary.tsx`)
 - **Depende de:** [Spec 008](./008-motor-tablaturas-y-modelo-canonico.md) y [Spec 009](./009-reproductor-practica-y-biblioteca-byot.md)
-- **Origen:** traduce las secciones **§2.3, §2.4 y Fase 3** de [`informe_maestro_songsterr_guitar_pro_web_byot_y_cat_logos_json.md`](../informe_maestro_songsterr_guitar_pro_web_byot_y_cat_logos_json.md), armonizándolas con la política *offline*/F-Droid de `GEMINI.md` §4.1.
+- **Origen:** traduce las secciones **§2.3, §2.4 y Fase 3** del informe de producto inicial (retirado el 28/11/2026; su contenido vive en este spec), armonizándolas con la política *offline*/F-Droid de `GEMINI.md` §4.1.
 
 ---
 

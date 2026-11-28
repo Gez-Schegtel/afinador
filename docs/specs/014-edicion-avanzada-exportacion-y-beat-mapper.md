@@ -5,7 +5,7 @@
 - **Fecha:** `2026-11-27`
 - **Áreas afectadas:** Núcleo Tablaturas (`src/core/tabs/bend-curve.ts`, `score-diff.ts`, `beat-sync.ts`, `src/core/tabs/exporters/`), Audio/DSP (`src/core/dsp/wsola.ts`, `src/audio/sync-audio-player.ts`), Almacenamiento (`src/storage/tabs-db.ts`), UI (`BendEditorModal.tsx`, `DrumPalette.tsx`, `BeatMapperView.tsx`, `DiffViewer.tsx`)
 - **Depende de:** [Spec 008](./008-motor-tablaturas-y-modelo-canonico.md), [Spec 009](./009-reproductor-practica-y-biblioteca-byot.md) y [Spec 013](./013-editor-tablaturas-nucleo.md)
-- **Origen:** traduce las secciones **§5.1–§5.2 (editores especializados), §6 y Fase 6** de [`informe_maestro_songsterr_guitar_pro_web_byot_y_cat_logos_json.md`](../informe_maestro_songsterr_guitar_pro_web_byot_y_cat_logos_json.md).
+- **Origen:** traduce las secciones **§5.1–§5.2 (editores especializados), §6 y Fase 6** del informe de producto inicial (retirado el 28/11/2026; su contenido vive en este spec).
 
 ---
 
