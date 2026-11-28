@@ -328,7 +328,7 @@ Hallazgos de una segunda pasada por el código, después de escribir las specs 0
 
 ## Specs escritas
 
-Cada punto quedó en una spec en estado **Borrador**, esperando aprobación (GEMINI §1.2):
+Cada punto quedó en una spec, **aprobadas el 28/11/2026** con las decisiones propuestas. En la 016 el catálogo se amplió a pedido: 25 tipos de acorde nuevos en lugar de 11 (GEMINI §1.2):
 
 | Spec | Cubre |
 |---|---|

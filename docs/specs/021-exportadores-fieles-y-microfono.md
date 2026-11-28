@@ -1,7 +1,7 @@
 # Spec 021 — Exportación MIDI y MusicXML Fiel a la Partitura y Micrófono Desconectado
 
 - **ID:** `021`
-- **Estado:** `Borrador` <!-- Borrador | Aprobado | En progreso | Implementado -->
+- **Estado:** `Aprobado` <!-- Borrador | Aprobado | En progreso | Implementado -->
 - **Fecha:** `2026-11-28`
 - **Áreas afectadas:**
   - Exportadores: `src/core/tabs/exporters/midi-exporter.ts`, `musicxml-exporter.ts`
@@ -119,7 +119,9 @@ Un archivo exportado tiene que sonar y leerse como la partitura en la app. Hoy p
 
 ---
 
-## 6. Decisiones a Confirmar
+## 6. Decisiones Tomadas (28/11/2026)
+
+Aprobadas tal cual se propusieron:
 
 1. Tope de 8 pasadas por repetición en la exportación MIDI.
 2. Subir MusicXML a la versión 4.0 por el *swing*. La 3.1 no lo admite; la alternativa es no exportarlo.

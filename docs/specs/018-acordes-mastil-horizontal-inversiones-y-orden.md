@@ -1,7 +1,7 @@
 # Spec 018 — Sección Acordes: Mástil Horizontal en el Identificador, Cuerdas al Aire Visibles, Orden de Digitaciones e Inversiones
 
 - **ID:** `018`
-- **Estado:** `Borrador` <!-- Borrador | Aprobado | En progreso | Implementado -->
+- **Estado:** `Aprobado` <!-- Borrador | Aprobado | En progreso | Implementado -->
 - **Fecha:** `2026-11-28`
 - **Áreas afectadas:**
   - Música: `src/core/music/voicings.ts`
@@ -169,7 +169,9 @@ Se reemplaza «abierta primero» por estas reglas:
 
 ---
 
-## 6. Decisiones a Confirmar
+## 6. Decisiones Tomadas (28/11/2026)
+
+Aprobadas tal cual se propusieron:
 
 1. Cuerda aguda arriba en el mástil horizontal, como en la tablatura.
 2. La cuerda al aire y la muda se marcan solo con el botón de estado; desaparece la fila «○» sobre el mástil.

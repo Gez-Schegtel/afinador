@@ -1,7 +1,7 @@
 # Spec 020 — Ejercicios de Fábrica Nuevos y Corregidos, Notación y Catálogo de Ejemplo
 
 - **ID:** `020`
-- **Estado:** `Borrador` <!-- Borrador | Aprobado | En progreso | Implementado -->
+- **Estado:** `Aprobado` <!-- Borrador | Aprobado | En progreso | Implementado -->
 - **Fecha:** `2026-11-28`
 - **Áreas afectadas:**
   - Tablaturas: `src/core/tabs/factory-examples.ts`, `scale-generator.ts`, `alphatab-bridge.ts`
@@ -136,9 +136,11 @@ En **Catálogos**, el botón **«Agregar catálogo de ejemplo»** genera en memo
 
 ---
 
-## 6. Decisiones a Confirmar
+## 6. Decisiones Tomadas (28/11/2026)
 
-1. La lista de ejercicios nuevos de §2.2 (¿agregar o quitar alguno?).
+Aprobadas tal cual se propusieron:
+
+1. La lista de ejercicios nuevos de §2.2, tal cual.
 2. Armadura de la tonalidad menor para la menor melódica.
 3. «Repetir la nota del giro» activado por defecto.
 4. Pista de acompañamiento en dos pentagramas.

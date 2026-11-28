@@ -1,7 +1,7 @@
 # Spec 015 — Diapasón Completo y Posiciones de Escala a lo Largo de Todo el Mástil
 
 - **ID:** `015`
-- **Estado:** `Borrador` <!-- Borrador | Aprobado | En progreso | Implementado -->
+- **Estado:** `Aprobado` <!-- Borrador | Aprobado | En progreso | Implementado -->
 - **Fecha:** `2026-11-28`
 - **Áreas afectadas:**
   - Música (`src/core/music/tunings.ts`: trastes por instrumento)
@@ -204,7 +204,9 @@ La posición guardada se reinterpreta con la nueva numeración: se elige la posi
 
 ---
 
-## 6. Decisiones a Confirmar
+## 6. Decisiones Tomadas (28/11/2026)
+
+Aprobadas tal cual se propusieron:
 
 1. **Trastes por defecto:** 22 en guitarra, 20 en bajo de 4 y 24 en bajos de 5 y 6, configurables.
 2. **Nombres CAGED** solo en afinación estándar (incluidas las transportadas).

@@ -1,7 +1,7 @@
 # Spec 016 — Armonía de las Escalas: Acordes de Cada Grado, Escalas Relativas, Acompañamientos Correctos y Catálogo de Acordes Ampliado
 
 - **ID:** `016`
-- **Estado:** `Borrador` <!-- Borrador | Aprobado | En progreso | Implementado -->
+- **Estado:** `Aprobado` <!-- Borrador | Aprobado | En progreso | Implementado -->
 - **Fecha:** `2026-11-28`
 - **Áreas afectadas:**
   - Música: `src/core/music/chords.ts`, `scales.ts`, `chord-identify.ts`, `voicings.ts` y nuevo `harmony.ts`
@@ -36,28 +36,51 @@
 
 ## 2. Propuesta Funcional y UX (Móvil y PC)
 
-### 2.1 Catálogo de acordes ampliado (20 → 31 tipos)
+### 2.1 Catálogo de acordes ampliado (20 → 45 tipos)
 
-Se agregan 11 tipos al catálogo del [Spec 003](./003-acordes.md). Todos se escriben por intervalos, como los actuales, así que la ortografía es automática: C7♯9 = C E G B♭ D♯, no E♭.
+Se agregan **25 tipos** al catálogo del [Spec 003](./003-acordes.md): los 11 que hacen falta para armonizar escalas y para los acordes que hoy el identificador no reconoce, más 14 para que la sección Acordes cubra lo habitual en rock, blues, jazz, funk y metal. Todos se escriben por intervalos, como los actuales, así que la ortografía es automática: C7♯9 = C E G B♭ D♯, no E♭; E7♯9 = E G♯ B D F𝄪.
 
-| Grupo | Tipo | Símbolo (alternativas) | Fórmula | Semitonos | Nombre (en Do) | Notas que se pueden omitir al digitar |
+**Grupo nuevo: «Dominantes alterados».** Reúne los acordes de dominante con 5.ª o 9.ª alteradas y con ♯11. Los demás tipos nuevos van a los grupos existentes. Orden de grupos en el diccionario: Tríadas · Suspendidos y quinta · Sextas · Séptimas · Novenas · Oncenas y trecenas · Dominantes alterados.
+
+| Grupo | Tipo | Símbolo (alternativas) | Fórmula | Semitonos | Nombre (en Do) | Se puede omitir al digitar |
 |---|---|---|---|---|---|---|
 | Sextas | Sexta novena | `C6/9` (`C69`) | 1 3 5 6 9 | 0 4 7 9 14 | Do sexta novena | 5 |
-| Séptimas | Séptima con 5.ª aumentada | `C7♯5` (`C+7`, `Caug7`) | 1 3 ♯5 ♭7 | 0 4 8 10 | Do séptima quinta aumentada | — |
-| Séptimas | Séptima con 5.ª disminuida | `C7♭5` | 1 3 ♭5 ♭7 | 0 4 6 10 | Do séptima quinta disminuida | — |
+| Sextas | Menor sexta novena | `Cm6/9` (`Cm69`) | 1 ♭3 5 6 9 | 0 3 7 9 14 | Do menor sexta novena | 5 |
 | Séptimas | Séptima mayor con 5.ª aumentada | `Cmaj7♯5` (`C+maj7`, `CΔ7♯5`) | 1 3 ♯5 7 | 0 4 8 11 | Do séptima mayor quinta aumentada | — |
+| Séptimas | Séptima con 2.ª suspendida | `C7sus2` | 1 2 5 ♭7 | 0 2 7 10 | Do séptima sus2 | — |
 | Novenas | Menor con novena añadida | `Cm(add9)` | 1 ♭3 5 9 | 0 3 7 14 | Do menor con novena añadida | — |
-| Novenas | Séptima novena menor | `C7♭9` | 1 3 5 ♭7 ♭9 | 0 4 7 10 13 | Do séptima novena menor | 5 |
-| Novenas | Séptima novena aumentada | `C7♯9` | 1 3 5 ♭7 ♯9 | 0 4 7 10 15 | Do séptima novena aumentada («acorde Hendrix») | 5 |
+| Novenas | Menor novena con séptima mayor | `Cm(maj9)` (`CmΔ9`) | 1 ♭3 5 7 9 | 0 3 7 11 14 | Do menor novena con séptima mayor | 5 |
+| Novenas | Novena con 4.ª suspendida | `C9sus4` (`C11`) | 1 4 5 ♭7 9 | 0 5 7 10 14 | Do novena sus4 | 5 |
+| Novenas | Menor séptima novena menor | `Cm7♭9` | 1 ♭3 5 ♭7 ♭9 | 0 3 7 10 13 | Do menor séptima novena menor (acorde del modo frigio) | 5 |
 | Oncenas y trecenas | Oncena añadida | `Cadd11` | 1 3 5 11 | 0 4 7 17 | Do con oncena añadida | — |
+| Oncenas y trecenas | Menor con oncena añadida | `Cm(add11)` | 1 ♭3 5 11 | 0 3 7 17 | Do menor con oncena añadida | — |
 | Oncenas y trecenas | Menor oncena | `Cm11` | 1 ♭3 5 ♭7 9 11 | 0 3 7 10 14 17 | Do menor oncena | 5, 9 |
-| Oncenas y trecenas | Séptima mayor con 11.ª aumentada | `Cmaj7♯11` | 1 3 5 7 ♯11 | 0 4 7 11 18 | Do séptima mayor oncena aumentada | 5 |
+| Oncenas y trecenas | Séptima mayor con 11.ª aumentada | `Cmaj7♯11` (`CΔ7♯11`) | 1 3 5 7 ♯11 | 0 4 7 11 18 | Do séptima mayor oncena aumentada | 5 |
 | Oncenas y trecenas | Trecena (dominante) | `C13` | 1 3 5 ♭7 9 13 | 0 4 7 10 14 21 | Do trecena | 5, 9 |
+| Oncenas y trecenas | Séptima mayor trecena | `Cmaj13` (`CΔ13`) | 1 3 5 7 9 13 | 0 4 7 11 14 21 | Do séptima mayor trecena | 5, 9 |
+| Oncenas y trecenas | Menor trecena | `Cm13` | 1 ♭3 5 ♭7 9 13 | 0 3 7 10 14 21 | Do menor trecena | 5, 9 |
+| Oncenas y trecenas | Trecena con 4.ª suspendida | `C13sus4` | 1 4 5 ♭7 9 13 | 0 5 7 10 14 21 | Do trecena sus4 | 5, 9 |
+| Dominantes alterados | Séptima con 5.ª disminuida | `C7♭5` | 1 3 ♭5 ♭7 | 0 4 6 10 | Do séptima quinta disminuida | — |
+| Dominantes alterados | Séptima con 5.ª aumentada | `C7♯5` (`C+7`, `Caug7`) | 1 3 ♯5 ♭7 | 0 4 8 10 | Do séptima quinta aumentada | — |
+| Dominantes alterados | Séptima novena menor | `C7♭9` | 1 3 5 ♭7 ♭9 | 0 4 7 10 13 | Do séptima novena menor | 5 |
+| Dominantes alterados | Séptima novena aumentada | `C7♯9` | 1 3 5 ♭7 ♯9 | 0 4 7 10 15 | Do séptima novena aumentada («acorde Hendrix») | 5 |
+| Dominantes alterados | Séptima con 11.ª aumentada | `C7♯11` (`C7(♯11)`) | 1 3 5 ♭7 ♯11 | 0 4 7 10 18 | Do séptima oncena aumentada | 5 |
+| Dominantes alterados | Novena con 11.ª aumentada | `C9♯11` | 1 3 5 ♭7 9 ♯11 | 0 4 7 10 14 18 | Do novena oncena aumentada | 5 |
+| Dominantes alterados | Trecena novena menor | `C13♭9` | 1 3 5 ♭7 ♭9 13 | 0 4 7 10 13 21 | Do trecena novena menor | 5 |
+| Dominantes alterados | Séptima 5.ª aumentada novena aumentada | `C7♯5♯9` (`C7alt`, `C+7♯9`) | 1 3 ♯5 ♭7 ♯9 | 0 4 8 10 15 | Do séptima quinta aumentada novena aumentada | — |
+| Dominantes alterados | Séptima 5.ª aumentada novena menor | `C7♯5♭9` (`C+7♭9`) | 1 3 ♯5 ♭7 ♭9 | 0 4 8 10 13 | Do séptima quinta aumentada novena menor | — |
+
+**Cifrado alternativo para un tipo existente:** `Cadd2` se reconoce como `Cadd9`, porque tiene las mismas notas. `C2` no se agrega: es ambiguo.
 
 **Reglas musicales de las extensiones:**
 
-- **El 13 no incluye la 11.ª**: choca con la 3.ª mayor, y en la práctica se omite siempre.
-- **En las digitaciones** se pueden omitir la 5.ª justa y, en m11 y 13, también la 9.ª. Nunca se omiten la fundamental, la 3.ª, la 7.ª ni la extensión que da nombre al acorde (♯9, ♭9, 11, ♯11, 13).
+- **Los acordes de 13 no incluyen la 11.ª:** choca con la 3.ª mayor, y en la práctica se omite siempre. En el `m13` no choca, pero se define sin ella porque en guitarra casi nunca se toca; el `13sus4` la tiene como 4.ª.
+- **`C9sus4` y `C11`:** en guitarra, el «C11» se toca sin la 3.ª, que choca con la 11.ª. Por eso se trata como el mismo acorde que `C9sus4` (las mismas notas), con `C11` como cifrado alternativo.
+- **Omisiones al digitar:** se pueden omitir la 5.ª justa y, en m11 y en los acordes de 13, también la 9.ª. Nunca se omiten:
+  - la fundamental;
+  - la 3.ª, o la 2.ª o 4.ª en los sus;
+  - la 7.ª;
+  - la extensión o alteración que da nombre al acorde (♭5, ♯5, ♭9, ♯9, 11, ♯11, 13). Por eso 7♭5, 7♯5 y los 7♯5♯9 / 7♯5♭9 no omiten la 5.ª: está alterada y es parte del nombre.
 
 **El identificador ([Spec 005](./005-identificador-de-acordes.md))** sigue devolviendo todas las lecturas válidas. Con más tipos aparecen más lecturas, así que se ordenan con este criterio:
 
@@ -67,19 +90,25 @@ Se agregan 11 tipos al catálogo del [Spec 003](./003-acordes.md). Todos se escr
 
 Ejemplo: la digitación `0-7-6-7-8-x` (Mi, Si, Re, Sol♯, Sol) se lee primero como `E7♯9`. La ♯9 se escribe `F𝄪`, aunque suena como Sol: el choque de la 3.ª mayor con la ♯9 es la sonoridad «Hendrix».
 
-**Grupos del diccionario:** se agrega el grupo **«Oncenas y trecenas»**; los demás tipos nuevos van a «Sextas», «Séptimas» y «Novenas».
+**Fuera del catálogo, por ser raros en el repertorio de guitarra:** m7♯5, maj7♭5, °(maj7), 9♭5, 11♭9, 13♯11 y los acordes por cuartas. Se pueden agregar más adelante con el mismo mecanismo.
 
 ### 2.2 Acompañamientos que respetan la escala
 
 | Escala | Hoy | Nuevo |
 |---|---|---|
 | Lidio aumentado | `maj7` | `maj7♯5` + tensión `♯11` → Cmaj7♯5(♯11) = C E G♯ B F♯ |
-| Alterada | `7` | `7♯5` + tensión `♯9` → C7♯5♯9 = C E G♯ B♭ D♯ (la sonoridad «7alt») |
+| Alterada | `7` | `7♯5♯9` → C7♯5♯9 = C E G♯ B♭ D♯ (la sonoridad «7alt») |
 | Arpegio maj7♯5 | `maj7` | `maj7♯5` |
-| Lidio dominante | `7` | `7` + tensión `♯11` → C7♯11 |
-| Lidio ♯2 | `maj7` | `maj7` + tensión `♯11` |
+| Lidio dominante | `7` | `7♯11` → C E G B♭ F♯ |
+| Lidio ♯2 | `maj7` | `maj7♯11` → C E G B F♯ |
 
-**Frigio:** se mantiene `m7` sin tensión. El ♭9 sobre un acorde menor es muy disonante para un acompañamiento sostenido; la 2.ª menor ya se escucha en la melodía.
+**Frigio:** se mantiene `m7` sin tensión. El ♭9 sobre un acorde menor es muy disonante para un acompañamiento sostenido; la 2.ª menor ya se escucha en la melodía. El tipo `m7♭9` queda disponible en el diccionario.
+
+**Acordes de 5 y 6 notas en el acompañamiento:** hoy el pad toma como máximo 4 notas del acorde (`slice(0, 4)`), así que con 7♯5♯9 se perdería la ♯9. El pad pasa a tomar **todas** las notas del tipo:
+
+- el bajo en la octava 2;
+- las notas hasta la 7.ª en la octava 3;
+- las extensiones (9, 11, 13 y sus alteraciones) una octava arriba.
 
 **Regla general, verificada por un test:** toda nota del acompañamiento (bajo, acorde y tensiones) pertenece a la escala.
 
@@ -191,9 +220,10 @@ La progresión alterna dos (o cuatro) acordes, cada uno de un compás, elegidos 
 ## 3. Impacto Técnico (DSP / Audio / UI)
 
 - **`src/core/music/chords.ts` (puro):**
-  - 11 tipos nuevos (§2.1);
+  - 25 tipos nuevos (§2.1), el alias `add2` y el grupo «Dominantes alterados»;
   - `omittable` por tipo, para reemplazar la regla actual que solo omite la 5.ª;
-  - grupo nuevo «Oncenas y trecenas».
+  - grupos nuevos «Oncenas y trecenas» y «Dominantes alterados»;
+  - alias `add2` en `add9`.
 - **`src/core/music/harmony.ts` (nuevo, puro):**
   - `harmonizeScale(root, scale, size: 3 | 4)` → por cada grado: fundamental escrita, tipo, número romano y función;
   - `compatibleChords(root, scale, degree)`;
@@ -206,7 +236,9 @@ La progresión alterna dos (o cuatro) acordes, cada uno de un compás, elegidos 
   - renombra la categoría de cuatríadas.
 - **`src/core/music/chord-identify.ts`:** orden de lecturas de §2.1.
 - **`src/core/music/voicings.ts`:** usa `omittable` del tipo.
-- **`src/core/tabs/scale-generator.ts`:** acompañamiento `progression` con `buildDroneTrackForBars`, que ya admite un acorde por compás.
+- **`src/core/tabs/scale-generator.ts`:**
+  - `buildDroneTrackForBars` toma todas las notas del tipo, con las extensiones una octava arriba (§2.2), en lugar de las primeras 4;
+  - acompañamiento `progression` con `buildDroneTrackForBars`, que ya admite un acorde por compás.
 - **`src/navigation/routes.ts`:** parámetros opcionales en el diccionario, `#/acordes/diccionario?raiz=E♭&tipo=m7&afinacion=…`. Si no vienen, la ruta funciona como hoy.
 - **UI:**
   - `ScaleGym.tsx`: tabla, relativas y selector de acompañamiento;
@@ -231,13 +263,16 @@ La progresión alterna dos (o cuatro) acordes, cada uno de un compás, elegidos 
 ## 5. Criterios de Aceptación y Tests
 
 - [ ] `chords.test.ts`:
-  - fórmulas, símbolos y ortografía de los 11 tipos nuevos sobre las 17 fundamentales;
+  - fórmulas, símbolos y ortografía de los 25 tipos nuevos sobre las 17 fundamentales;
   - las dobles alteraciones se muestran con su enarmónico usual, como hoy;
   - nunca hay alteraciones triples.
 - [ ] `voicings.test.ts`:
   - toda digitación de los tipos nuevos contiene fundamental, 3.ª, 7.ª y la extensión que da nombre al acorde;
   - generar todas las digitaciones de cualquier tipo tarda menos de 50 ms.
-- [ ] `chord-identify.test.ts`: E7♯9 (`0-7-6-7-8-x`), A7♭9, G13, Am11, C6/9, Cmaj7♯11, Cadd11, C7♯5 y Cm(add9) se identifican con fundamental en el bajo como primera lectura.
+- [ ] `chord-identify.test.ts`: con fundamental en el bajo, se identifican como primera lectura:
+  - E7♯9 (`0-7-6-7-8-x`), A7♭9, G13, Am11, C6/9, Cmaj7♯11, Cadd11, C7♯5 y Cm(add9);
+  - y además Cm6/9, C7sus2, Cm(maj9), C9sus4 (también como «C11»), Em7♭9, Am(add11), Cmaj13, Am13, G13sus4, C7♯11, C9♯11, C13♭9, C7♯5♯9 y C7♯5♭9.
+- [ ] Acompañamiento de la escala alterada: el pad contiene la ♯9 (no se recorta a 4 notas).
 - [ ] `harmony.test.ts`:
   - las 5 tablas de §2.3;
   - las 19 escalas de 7 notas × 12 tónicas producen 7 acordes con nombre y sin alteraciones triples;
@@ -249,13 +284,13 @@ La progresión alterna dos (o cuatro) acordes, cada uno de un compás, elegidos 
 - [ ] `scale-generator.test.ts`: el acompañamiento `progression` cubre todos los compases, cada acorde pertenece a la escala y el último compás es el acorde de la tónica.
 - [ ] Test de componente del gimnasio: la tabla muestra 7 grados en Do jónico, y tocar «Ver en el diccionario» navega con fundamental y tipo.
 - [ ] Verificación visual en `412×915` y `1440×900`.
-- [ ] Actualización de los Specs [003](./003-acordes.md), [005](./005-identificador-de-acordes.md) y [010](./010-generador-escalas-modos-arpegios.md), de `README.md` («20 calidades» → 31) y de `ROADMAP.md`, y estado `Implementado`.
+- [ ] Actualización de los Specs [003](./003-acordes.md), [005](./005-identificador-de-acordes.md) y [010](./010-generador-escalas-modos-arpegios.md), de `README.md` («20 calidades» → 45) y de `ROADMAP.md`, y estado `Implementado`.
 
 ---
 
-## 6. Decisiones a Confirmar
+## 6. Decisiones Tomadas (28/11/2026)
 
-1. Los 11 tipos de acorde de §2.1. ¿Agregar alguno más (m6/9, 9sus4, 7sus2, m7♭9)?
+1. **25 tipos de acorde nuevos** (§2.1): los 11 iniciales más 14 para que la sección Acordes sea lo más completa posible, con el grupo nuevo «Dominantes alterados».
 2. El frigio se queda sin tensión en el acompañamiento (§2.2).
-3. Las progresiones de §2.5.
+3. Progresiones de §2.5 tal cual.
 4. Cuatríadas por defecto en la tabla de acordes.

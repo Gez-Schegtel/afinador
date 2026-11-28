@@ -1,7 +1,7 @@
 # Spec 022 — Calidad del Código: División de Módulos Grandes, Cobertura de Tests y Reglas de Lint
 
 - **ID:** `022`
-- **Estado:** `Borrador` <!-- Borrador | Aprobado | En progreso | Implementado -->
+- **Estado:** `Aprobado` <!-- Borrador | Aprobado | En progreso | Implementado -->
 - **Fecha:** `2026-11-28`
 - **Áreas afectadas:**
   - Tablaturas: `ScoreEditor.tsx`, `TabsLibrary.tsx`, `alphatab-bridge.ts`, `tabs-db.ts`, `history.ts`
@@ -125,7 +125,9 @@ Las importaciones existentes siguen funcionando gracias a las reexportaciones, a
 
 ---
 
-## 6. Decisiones a Confirmar
+## 6. Decisiones Tomadas (28/11/2026)
+
+Aprobadas tal cual se propusieron:
 
 1. Límite de 600 líneas por archivo.
 2. Umbrales de cobertura de §2.3.

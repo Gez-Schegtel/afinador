@@ -1,7 +1,7 @@
 # Spec 019 — Afinaciones Personalizadas y Recientes
 
 - **ID:** `019`
-- **Estado:** `Borrador` <!-- Borrador | Aprobado | En progreso | Implementado -->
+- **Estado:** `Aprobado` <!-- Borrador | Aprobado | En progreso | Implementado -->
 - **Fecha:** `2026-11-28`
 - **Áreas afectadas:**
   - Música: `src/core/music/tunings.ts` y nuevo `custom-tunings.ts`
@@ -118,7 +118,9 @@ El selector muestra arriba **«Recientes»** con las últimas 3 afinaciones usad
 
 ---
 
-## 6. Decisiones a Confirmar
+## 6. Decisiones Tomadas (28/11/2026)
+
+Aprobadas tal cual se propusieron:
 
 1. Rangos de §2.2.
 2. Tres afinaciones recientes por instrumento.

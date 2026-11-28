@@ -1,7 +1,7 @@
 # Spec 017 — Metrónomo Configurable: Cualquier Compás, Acentos por Pulso, Subdivisiones y Herramientas de Práctica
 
 - **ID:** `017`
-- **Estado:** `Borrador` <!-- Borrador | Aprobado | En progreso | Implementado -->
+- **Estado:** `Aprobado` <!-- Borrador | Aprobado | En progreso | Implementado -->
 - **Fecha:** `2026-11-28`
 - **Áreas afectadas:**
   - Ritmo: `src/core/rhythm/meters.ts`
@@ -216,7 +216,9 @@ Fila de botones con los compases más usados: **2/4 · 3/4 · 4/4 · 5/4 · 6/4 
 
 ---
 
-## 6. Decisiones a Confirmar
+## 6. Decisiones Tomadas (28/11/2026)
+
+Aprobadas tal cual se propusieron:
 
 1. Rango del numerador: 1–32.
 2. Denominadores: 2, 4, 8 y 16 (sin 1 ni 32).

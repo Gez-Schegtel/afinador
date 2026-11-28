@@ -4,7 +4,7 @@ Un prompt por etapa, en el orden recomendado. Cada bloque ya incluye el **flujo 
 
 **Antes de pegar cada uno:**
 
-- Revisá la línea **«Decisiones»**: son las propuestas de la sección 6 de cada spec. Si querés otra cosa, cambiala ahí.
+- Las decisiones de cada spec ya están tomadas y aprobadas (sección 6 de cada spec). Si cambiás de idea, editá primero la spec y después pegá el prompt.
 - Si preferís revisar antes de que se publique la web, cambiá al final «Un solo commit con push a main» por «Un solo commit sin push».
 - Las etapas 13, 16, 17 y 19 terminan con pruebas manuales tuyas (teléfono, lector de pantalla o guitarra). La spec queda *En progreso* hasta que las hagas; después avisá para cerrarla.
 
@@ -37,25 +37,26 @@ Un prompt por etapa, en el orden recomendado. Cada bloque ya incluye el **flujo 
 ```
 Implementá la Spec 016 (docs/specs/016-armonia-de-escalas-y-acordes-ampliados.md), etapa 1 de 2.
 
-Decisiones: 11 tipos de acorde de §2.1 tal cual · frigio sin tensión · progresiones de §2.5 ·
-cuatríadas por defecto en la tabla.
+Decisiones: ya tomadas (sección 6 de la spec). No las cambies.
 
-Alcance: solo §2.1 (tipos nuevos en chords.ts, omittable por tipo en voicings.ts, grupo «Oncenas y
-trecenas», orden de lecturas en chord-identify.ts) y §2.2 (acompañamientos en scales.ts, etiqueta 9
-en arp-9, categoría «Cuatríadas y novenas»). No implementes §2.3 a §2.6.
+Alcance: solo §2.1 (los 25 tipos nuevos de la tabla en chords.ts, alias add2, omittable por tipo en
+voicings.ts, grupos «Oncenas y trecenas» y «Dominantes alterados», orden de lecturas en
+chord-identify.ts) y §2.2 (acompañamientos en scales.ts; el pad de buildDroneTrackForBars toma todas
+las notas del tipo, con las extensiones una octava arriba; etiqueta 9 en arp-9; categoría
+«Cuatríadas y novenas»). No implementes §2.3 a §2.6.
 
 Tests: chords, voicings, chord-identify y scales (toda nota del acompañamiento pertenece a la escala).
 El límite de < 50 ms va en un test de rendimiento opcional (como mpm.perf.test.ts, solo con
 VITE_BENCH), no en la suite normal.
-Revisión visual: diccionario (grupo nuevo) e identificador (lecturas nuevas).
-Documentación: README (cantidad de tipos de acorde), tablas de las Specs 003 y 005, AUDITORIA T1 y T4.
+Revisión visual: diccionario (grupos nuevos y 45 tipos) e identificador (lecturas nuevas).
+Documentación: README (de 20 a 45 tipos de acorde), tablas de las Specs 003 y 005, AUDITORIA T1 y T4.
 La spec queda En progreso.
 
 — Flujo común —
 - Antes de tocar código, leé ROADMAP.md, docs/specs/README.md, la spec indicada y las specs de las
   que depende (GEMINI.md §1.1).
-- Si es la primera etapa de la spec: pasá su sección 6 a «Decisiones tomadas» con las decisiones de
-  arriba, marcala Aprobado → En progreso y actualizá docs/specs/README.md.
+- Si es la primera etapa de la spec: marcala En progreso (ya está Aprobado, con sus decisiones en la
+  sección 6) y actualizá docs/specs/README.md.
 - Tests primero, sobre el código actual, verificando que fallen por la razón esperada. Si un test
   existente cambia porque la spec lo pide, explicame cuál y por qué; nunca lo cambies para tapar una
   regresión.
@@ -81,9 +82,7 @@ La spec queda En progreso.
 ```
 Implementá la Spec 015 (docs/specs/015-diapason-completo-y-posiciones.md), etapa 1 de 3.
 
-Decisiones: 22 trastes en guitarra, 20 en bajo de 4 y 24 en bajos de 5 y 6, configurables · nombres
-CAGED solo en afinación estándar (incluidas las transportadas) · mástil vertical opcional en celular,
-horizontal por defecto.
+Decisiones: ya tomadas (sección 6 de la spec). No las cambies.
 
 Alcance: §2.1, §2.2, §2.3 y §2.6 (trastes por instrumento, listScalePositions, posiciones ordenadas
 sin el reemplazo de 3NPS por cajas, 2 Octavas sin repetidas, nombres CAGED, selector con «Posición N ·
@@ -100,8 +99,8 @@ La spec queda En progreso.
 — Flujo común —
 - Antes de tocar código, leé ROADMAP.md, docs/specs/README.md, la spec indicada y las specs de las
   que depende (GEMINI.md §1.1).
-- Si es la primera etapa de la spec: pasá su sección 6 a «Decisiones tomadas» con las decisiones de
-  arriba, marcala Aprobado → En progreso y actualizá docs/specs/README.md.
+- Si es la primera etapa de la spec: marcala En progreso (ya está Aprobado, con sus decisiones en la
+  sección 6) y actualizá docs/specs/README.md.
 - Tests primero, sobre el código actual, verificando que fallen por la razón esperada. Si un test
   existente cambia porque la spec lo pide, explicame cuál y por qué; nunca lo cambies para tapar una
   regresión.
@@ -142,8 +141,8 @@ La spec queda En progreso.
 — Flujo común —
 - Antes de tocar código, leé ROADMAP.md, docs/specs/README.md, la spec indicada y las specs de las
   que depende (GEMINI.md §1.1).
-- Si es la primera etapa de la spec: pasá su sección 6 a «Decisiones tomadas» con las decisiones de
-  arriba, marcala Aprobado → En progreso y actualizá docs/specs/README.md.
+- Si es la primera etapa de la spec: marcala En progreso (ya está Aprobado, con sus decisiones en la
+  sección 6) y actualizá docs/specs/README.md.
 - Tests primero, sobre el código actual, verificando que fallen por la razón esperada. Si un test
   existente cambia porque la spec lo pide, explicame cuál y por qué; nunca lo cambies para tapar una
   regresión.
@@ -180,8 +179,8 @@ AUDITORIA (P1, P2 y T2 resueltos).
 — Flujo común —
 - Antes de tocar código, leé ROADMAP.md, docs/specs/README.md, la spec indicada y las specs de las
   que depende (GEMINI.md §1.1).
-- Si es la primera etapa de la spec: pasá su sección 6 a «Decisiones tomadas» con las decisiones de
-  arriba, marcala Aprobado → En progreso y actualizá docs/specs/README.md.
+- Si es la primera etapa de la spec: marcala En progreso (ya está Aprobado, con sus decisiones en la
+  sección 6) y actualizá docs/specs/README.md.
 - Tests primero, sobre el código actual, verificando que fallen por la razón esperada. Si un test
   existente cambia porque la spec lo pide, explicame cuál y por qué; nunca lo cambies para tapar una
   regresión.
@@ -221,8 +220,8 @@ Cierre: spec en Implementado, Specs 003, 005 y 010, README, ROADMAP y AUDITORIA 
 — Flujo común —
 - Antes de tocar código, leé ROADMAP.md, docs/specs/README.md, la spec indicada y las specs de las
   que depende (GEMINI.md §1.1).
-- Si es la primera etapa de la spec: pasá su sección 6 a «Decisiones tomadas» con las decisiones de
-  arriba, marcala Aprobado → En progreso y actualizá docs/specs/README.md.
+- Si es la primera etapa de la spec: marcala En progreso (ya está Aprobado, con sus decisiones en la
+  sección 6) y actualizá docs/specs/README.md.
 - Tests primero, sobre el código actual, verificando que fallen por la razón esperada. Si un test
   existente cambia porque la spec lo pide, explicame cuál y por qué; nunca lo cambies para tapar una
   regresión.
@@ -250,8 +249,7 @@ Cierre: spec en Implementado, Specs 003, 005 y 010, README, ROADMAP y AUDITORIA 
 ```
 Implementá la Spec 018 (docs/specs/018-acordes-mastil-horizontal-inversiones-y-orden.md), etapa 1 de 2.
 
-Decisiones: cuerda aguda arriba · la cuerda al aire y la muda se marcan solo con el botón de estado
-(desaparece la fila ○) · trastes 0–15 con opción de mástil completo · primeras digitaciones de §2.4.
+Decisiones: ya tomadas (sección 6 de la spec). No las cambies.
 
 Alcance: §2.1, §2.2 y §2.3 (Fretboard.tsx horizontal reutilizando la geometría de ScaleNeckMap,
 botones ○/× por cuerda de 44 px, ayuda de una sola vez, columna fija al desplazar, navegación con
@@ -265,8 +263,8 @@ La spec queda En progreso.
 — Flujo común —
 - Antes de tocar código, leé ROADMAP.md, docs/specs/README.md, la spec indicada y las specs de las
   que depende (GEMINI.md §1.1).
-- Si es la primera etapa de la spec: pasá su sección 6 a «Decisiones tomadas» con las decisiones de
-  arriba, marcala Aprobado → En progreso y actualizá docs/specs/README.md.
+- Si es la primera etapa de la spec: marcala En progreso (ya está Aprobado, con sus decisiones en la
+  sección 6) y actualizá docs/specs/README.md.
 - Tests primero, sobre el código actual, verificando que fallen por la razón esperada. Si un test
   existente cambia porque la spec lo pide, explicame cuál y por qué; nunca lo cambies para tapar una
   regresión.
@@ -303,8 +301,8 @@ Cierre: spec en Implementado, Specs 003 y 005, README, ROADMAP y AUDITORIA (T3, 
 — Flujo común —
 - Antes de tocar código, leé ROADMAP.md, docs/specs/README.md, la spec indicada y las specs de las
   que depende (GEMINI.md §1.1).
-- Si es la primera etapa de la spec: pasá su sección 6 a «Decisiones tomadas» con las decisiones de
-  arriba, marcala Aprobado → En progreso y actualizá docs/specs/README.md.
+- Si es la primera etapa de la spec: marcala En progreso (ya está Aprobado, con sus decisiones en la
+  sección 6) y actualizá docs/specs/README.md.
 - Tests primero, sobre el código actual, verificando que fallen por la razón esperada. Si un test
   existente cambia porque la spec lo pide, explicame cuál y por qué; nunca lo cambies para tapar una
   regresión.
@@ -332,8 +330,7 @@ Cierre: spec en Implementado, Specs 003 y 005, README, ROADMAP y AUDITORIA (T3, 
 ```
 Implementá la Spec 017 (docs/specs/017-metronomo-configurable.md), etapa 1 de 2.
 
-Decisiones: numerador 1–32 · denominadores 2, 4, 8 y 16 · 3/8 compuesto con opción de contar en
-corcheas · 4 timbres sintetizados · accesos rápidos de §2.7.
+Decisiones: ya tomadas (sección 6 de la spec). No las cambies.
 
 Alcance: el núcleo y el motor: MeterSpec, classifyMeter, groupingsFor, validateCustomGrouping,
 acentos por pulso con nivel «group», subdivisiones en simples, subida progresiva y compases mudos en
@@ -349,8 +346,8 @@ La spec queda En progreso.
 — Flujo común —
 - Antes de tocar código, leé ROADMAP.md, docs/specs/README.md, la spec indicada y las specs de las
   que depende (GEMINI.md §1.1).
-- Si es la primera etapa de la spec: pasá su sección 6 a «Decisiones tomadas» con las decisiones de
-  arriba, marcala Aprobado → En progreso y actualizá docs/specs/README.md.
+- Si es la primera etapa de la spec: marcala En progreso (ya está Aprobado, con sus decisiones en la
+  sección 6) y actualizá docs/specs/README.md.
 - Tests primero, sobre el código actual, verificando que fallen por la razón esperada. Si un test
   existente cambia porque la spec lo pide, explicame cuál y por qué; nunca lo cambies para tapar una
   regresión.
@@ -391,8 +388,8 @@ resueltos).
 — Flujo común —
 - Antes de tocar código, leé ROADMAP.md, docs/specs/README.md, la spec indicada y las specs de las
   que depende (GEMINI.md §1.1).
-- Si es la primera etapa de la spec: pasá su sección 6 a «Decisiones tomadas» con las decisiones de
-  arriba, marcala Aprobado → En progreso y actualizá docs/specs/README.md.
+- Si es la primera etapa de la spec: marcala En progreso (ya está Aprobado, con sus decisiones en la
+  sección 6) y actualizá docs/specs/README.md.
 - Tests primero, sobre el código actual, verificando que fallen por la razón esperada. Si un test
   existente cambia porque la spec lo pide, explicame cuál y por qué; nunca lo cambies para tapar una
   regresión.
@@ -420,8 +417,7 @@ resueltos).
 ```
 Implementá la Spec 020 (docs/specs/020-contenido-de-fabrica-y-notacion.md), etapa 1 de 2.
 
-Decisiones: lista de ejercicios de §2.2 tal cual · armadura de la tonalidad menor para la menor
-melódica · «Repetir la nota del giro» activado por defecto · acompañamiento en dos pentagramas.
+Decisiones: ya tomadas (sección 6 de la spec). No las cambies.
 
 Alcance: §2.1 (títulos del 12 y el 13, conducción de voces del 15, opción del giro) y §2.3
 (cromática ♯ al subir y ♭ al bajar, armadura de la menor melódica, clefOttava 8vb en guitarra,
@@ -436,8 +432,8 @@ La spec queda En progreso.
 — Flujo común —
 - Antes de tocar código, leé ROADMAP.md, docs/specs/README.md, la spec indicada y las specs de las
   que depende (GEMINI.md §1.1).
-- Si es la primera etapa de la spec: pasá su sección 6 a «Decisiones tomadas» con las decisiones de
-  arriba, marcala Aprobado → En progreso y actualizá docs/specs/README.md.
+- Si es la primera etapa de la spec: marcala En progreso (ya está Aprobado, con sus decisiones en la
+  sección 6) y actualizá docs/specs/README.md.
 - Tests primero, sobre el código actual, verificando que fallen por la razón esperada. Si un test
   existente cambia porque la spec lo pide, explicame cuál y por qué; nunca lo cambies para tapar una
   regresión.
@@ -477,8 +473,8 @@ AUDITORIA (T5–T7, F4 y F5 resueltos).
 — Flujo común —
 - Antes de tocar código, leé ROADMAP.md, docs/specs/README.md, la spec indicada y las specs de las
   que depende (GEMINI.md §1.1).
-- Si es la primera etapa de la spec: pasá su sección 6 a «Decisiones tomadas» con las decisiones de
-  arriba, marcala Aprobado → En progreso y actualizá docs/specs/README.md.
+- Si es la primera etapa de la spec: marcala En progreso (ya está Aprobado, con sus decisiones en la
+  sección 6) y actualizá docs/specs/README.md.
 - Tests primero, sobre el código actual, verificando que fallen por la razón esperada. Si un test
   existente cambia porque la spec lo pide, explicame cuál y por qué; nunca lo cambies para tapar una
   regresión.
@@ -504,8 +500,7 @@ AUDITORIA (T5–T7, F4 y F5 resueltos).
 ```
 Implementá la Spec 019 completa (docs/specs/019-afinaciones-personalizadas.md).
 
-Decisiones: rangos de §2.2 · 3 afinaciones recientes por instrumento · las afinaciones propias entran
-en el backup de la biblioteca.
+Decisiones: ya tomadas (sección 6 de la spec). No las cambies.
 
 Cuidado: el núcleo recibe las afinaciones propias como parámetro; solo el hook useCustomTunings
 toca localStorage.
@@ -517,8 +512,8 @@ Cierre: spec en Implementado, Spec 002, README, ROADMAP y AUDITORIA (F1 y F6-rec
 — Flujo común —
 - Antes de tocar código, leé ROADMAP.md, docs/specs/README.md, la spec indicada y las specs de las
   que depende (GEMINI.md §1.1).
-- Si es la primera etapa de la spec: pasá su sección 6 a «Decisiones tomadas» con las decisiones de
-  arriba, marcala Aprobado → En progreso y actualizá docs/specs/README.md.
+- Si es la primera etapa de la spec: marcala En progreso (ya está Aprobado, con sus decisiones en la
+  sección 6) y actualizá docs/specs/README.md.
 - Tests primero, sobre el código actual, verificando que fallen por la razón esperada. Si un test
   existente cambia porque la spec lo pide, explicame cuál y por qué; nunca lo cambies para tapar una
   regresión.
@@ -546,7 +541,7 @@ Cierre: spec en Implementado, Spec 002, README, ROADMAP y AUDITORIA (F1 y F6-rec
 ```
 Implementá la Spec 021 completa (docs/specs/021-exportadores-fieles-y-microfono.md).
 
-Decisiones: tope de 8 pasadas por repetición en MIDI · MusicXML 4.0 para exportar el swing.
+Decisiones: ya tomadas (sección 6 de la spec). No las cambies.
 
 Tests: los de §5. Para MusicXML, round-trip con alphaTab sin pérdida de notas, ligaduras ni
 repeticiones. Para el micrófono, el evento ended con un motor simulado.
@@ -556,8 +551,8 @@ Al final, dejame anotada la prueba manual en Android de §5 para hacerla yo.
 — Flujo común —
 - Antes de tocar código, leé ROADMAP.md, docs/specs/README.md, la spec indicada y las specs de las
   que depende (GEMINI.md §1.1).
-- Si es la primera etapa de la spec: pasá su sección 6 a «Decisiones tomadas» con las decisiones de
-  arriba, marcala Aprobado → En progreso y actualizá docs/specs/README.md.
+- Si es la primera etapa de la spec: marcala En progreso (ya está Aprobado, con sus decisiones en la
+  sección 6) y actualizá docs/specs/README.md.
 - Tests primero, sobre el código actual, verificando que fallen por la razón esperada. Si un test
   existente cambia porque la spec lo pide, explicame cuál y por qué; nunca lo cambies para tapar una
   regresión.
@@ -583,8 +578,7 @@ Al final, dejame anotada la prueba manual en Android de §5 para hacerla yo.
 ```
 Implementá la Spec 022 (docs/specs/022-calidad-de-codigo-y-tests.md), etapa 1 de 2.
 
-Decisiones: límite de 600 líneas por archivo · umbrales de cobertura de §2.3, fijados un poco por
-debajo de lo que midas (nunca inventados) · @vitest/coverage-v8 como dependencia de desarrollo.
+Decisiones: ya tomadas (sección 6 de la spec). No las cambies.
 
 Alcance: §2.2 (todos los tests nuevos), §2.3 (npm run coverage en la CI) y §2.4 (activar
 set-state-in-effect y refs y corregir los avisos). NO dividas ningún archivo todavía (etapa 2).
@@ -594,8 +588,8 @@ La spec queda En progreso.
 — Flujo común —
 - Antes de tocar código, leé ROADMAP.md, docs/specs/README.md, la spec indicada y las specs de las
   que depende (GEMINI.md §1.1).
-- Si es la primera etapa de la spec: pasá su sección 6 a «Decisiones tomadas» con las decisiones de
-  arriba, marcala Aprobado → En progreso y actualizá docs/specs/README.md.
+- Si es la primera etapa de la spec: marcala En progreso (ya está Aprobado, con sus decisiones en la
+  sección 6) y actualizá docs/specs/README.md.
 - Tests primero, sobre el código actual, verificando que fallen por la razón esperada. Si un test
   existente cambia porque la spec lo pide, explicame cuál y por qué; nunca lo cambies para tapar una
   regresión.
@@ -633,8 +627,8 @@ AUDITORIA (X4 y Q2 resueltos).
 — Flujo común —
 - Antes de tocar código, leé ROADMAP.md, docs/specs/README.md, la spec indicada y las specs de las
   que depende (GEMINI.md §1.1).
-- Si es la primera etapa de la spec: pasá su sección 6 a «Decisiones tomadas» con las decisiones de
-  arriba, marcala Aprobado → En progreso y actualizá docs/specs/README.md.
+- Si es la primera etapa de la spec: marcala En progreso (ya está Aprobado, con sus decisiones en la
+  sección 6) y actualizá docs/specs/README.md.
 - Tests primero, sobre el código actual, verificando que fallen por la razón esperada. Si un test
   existente cambia porque la spec lo pide, explicame cuál y por qué; nunca lo cambies para tapar una
   regresión.
@@ -662,8 +656,7 @@ AUDITORIA (X4 y Q2 resueltos).
 ```
 Implementá la Spec 024 completa (docs/specs/024-accesibilidad.md).
 
-Decisiones: WCAG 2.2 AA · avisos sonoros de afinado desactivados por defecto · notas distinguidas por
-forma además de por color.
+Decisiones: ya tomadas (sección 6 de la spec). No las cambies.
 
 Incluye el atajo F (mostrar u ocultar el diapasón en Práctica).
 Cuidado: la región aria-live del afinador se alimenta de la telemetría ya limitada; nada nuevo en el
@@ -677,8 +670,8 @@ y AUDITORIA (Q4 y Q6 resueltos). Dejame anotada la prueba con TalkBack y NVDA u 
 — Flujo común —
 - Antes de tocar código, leé ROADMAP.md, docs/specs/README.md, la spec indicada y las specs de las
   que depende (GEMINI.md §1.1).
-- Si es la primera etapa de la spec: pasá su sección 6 a «Decisiones tomadas» con las decisiones de
-  arriba, marcala Aprobado → En progreso y actualizá docs/specs/README.md.
+- Si es la primera etapa de la spec: marcala En progreso (ya está Aprobado, con sus decisiones en la
+  sección 6) y actualizá docs/specs/README.md.
 - Tests primero, sobre el código actual, verificando que fallen por la razón esperada. Si un test
   existente cambia porque la spec lo pide, explicame cuál y por qué; nunca lo cambies para tapar una
   regresión.
@@ -706,8 +699,7 @@ y AUDITORIA (Q4 y Q6 resueltos). Dejame anotada la prueba con TalkBack y NVDA u 
 ```
 Implementá la Spec 026 completa (docs/specs/026-afinador-octavacion-y-diagnostico-de-audio.md).
 
-Decisiones: ±2 cents para «octavación correcta» · referencia: cuerda al aire, con opción de armónico ·
-ventana de 4 s en la curva de afinación.
+Decisiones: ya tomadas (sección 6 de la spec). No las cambies.
 
 Cuidado: no toques el detector MPM/QIFFT ni sus umbrales. El buffer de la curva va preasignado, sin
 asignaciones por cuadro, y el gráfico se dibuja en canvas con requestAnimationFrame (GEMINI.md §2 y
@@ -719,8 +711,8 @@ AUDITORIA (F6 resuelto). Dejame anotada la prueba con guitarra real.
 — Flujo común —
 - Antes de tocar código, leé ROADMAP.md, docs/specs/README.md, la spec indicada y las specs de las
   que depende (GEMINI.md §1.1).
-- Si es la primera etapa de la spec: pasá su sección 6 a «Decisiones tomadas» con las decisiones de
-  arriba, marcala Aprobado → En progreso y actualizá docs/specs/README.md.
+- Si es la primera etapa de la spec: marcala En progreso (ya está Aprobado, con sus decisiones en la
+  sección 6) y actualizá docs/specs/README.md.
 - Tests primero, sobre el código actual, verificando que fallen por la razón esperada. Si un test
   existente cambia porque la spec lo pide, explicame cuál y por qué; nunca lo cambies para tapar una
   regresión.
@@ -748,9 +740,7 @@ AUDITORIA (F6 resuelto). Dejame anotada la prueba con guitarra real.
 ```
 Implementá la Spec 023 completa (docs/specs/023-datos-seguros-y-actualizaciones.md).
 
-Decisiones: pedir almacenamiento persistente la primera vez que se guarda algo propio · recordatorio
-de backup con 10 partituras propias y 30 días sin backup · aviso de actualización con «Actualizar
-ahora» (registerType: prompt).
+Decisiones: ya tomadas (sección 6 de la spec). No las cambies.
 
 Cuidado: la migración de prueba v1 → v2 tiene que conservar todas las partituras. Agregá
 npm audit --omit=dev a la CI y escribí la política de dependencias en GEMINI.md §4.
@@ -762,8 +752,8 @@ Cierre: spec en Implementado, Spec 009, GEMINI.md, README, ROADMAP y AUDITORIA (
 — Flujo común —
 - Antes de tocar código, leé ROADMAP.md, docs/specs/README.md, la spec indicada y las specs de las
   que depende (GEMINI.md §1.1).
-- Si es la primera etapa de la spec: pasá su sección 6 a «Decisiones tomadas» con las decisiones de
-  arriba, marcala Aprobado → En progreso y actualizá docs/specs/README.md.
+- Si es la primera etapa de la spec: marcala En progreso (ya está Aprobado, con sus decisiones en la
+  sección 6) y actualizá docs/specs/README.md.
 - Tests primero, sobre el código actual, verificando que fallen por la razón esperada. Si un test
   existente cambia porque la spec lo pide, explicame cuál y por qué; nunca lo cambies para tapar una
   regresión.
@@ -791,8 +781,7 @@ Cierre: spec en Implementado, Spec 009, GEMINI.md, README, ROADMAP y AUDITORIA (
 ```
 Implementá la parte de código de la Spec 025 (docs/specs/025-android-y-publicacion.md).
 
-Decisiones: variantes full y offline; F-Droid publica la offline · metadatos en es-AR y en-US ·
-@capacitor/app solo si la prueba del botón Atrás lo requiere.
+Decisiones: ya tomadas (sección 6 de la spec). No las cambies.
 
 Alcance:
 - flavors full/offline en build.gradle;
@@ -812,8 +801,8 @@ La spec queda En progreso hasta que yo complete esa lista.
 — Flujo común —
 - Antes de tocar código, leé ROADMAP.md, docs/specs/README.md, la spec indicada y las specs de las
   que depende (GEMINI.md §1.1).
-- Si es la primera etapa de la spec: pasá su sección 6 a «Decisiones tomadas» con las decisiones de
-  arriba, marcala Aprobado → En progreso y actualizá docs/specs/README.md.
+- Si es la primera etapa de la spec: marcala En progreso (ya está Aprobado, con sus decisiones en la
+  sección 6) y actualizá docs/specs/README.md.
 - Tests primero, sobre el código actual, verificando que fallen por la razón esperada. Si un test
   existente cambia porque la spec lo pide, explicame cuál y por qué; nunca lo cambies para tapar una
   regresión.

@@ -1,7 +1,7 @@
 # Spec 023 — Datos Seguros y Actualizaciones sin Pérdidas: Almacenamiento Persistente, Cuota, Migraciones y Recarga Protegida
 
 - **ID:** `023`
-- **Estado:** `Borrador` <!-- Borrador | Aprobado | En progreso | Implementado -->
+- **Estado:** `Aprobado` <!-- Borrador | Aprobado | En progreso | Implementado -->
 - **Fecha:** `2026-11-28`
 - **Áreas afectadas:**
   - Almacenamiento: `src/storage/tabs-db.ts`
@@ -113,7 +113,9 @@ Se escribe en `GEMINI.md` §4:
 
 ---
 
-## 6. Decisiones a Confirmar
+## 6. Decisiones Tomadas (28/11/2026)
+
+Aprobadas tal cual se propusieron:
 
 1. Pedir almacenamiento persistente la primera vez que se guarda algo propio, y no al abrir la app.
 2. Recordatorio de backup con 10 partituras propias y 30 días sin backup.

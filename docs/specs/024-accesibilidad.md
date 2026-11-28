@@ -1,7 +1,7 @@
 # Spec 024 — Accesibilidad: Lector de Pantalla, Teclado, Movimiento Reducido, Contraste y Áreas Táctiles
 
 - **ID:** `024`
-- **Estado:** `Borrador` <!-- Borrador | Aprobado | En progreso | Implementado -->
+- **Estado:** `Aprobado` <!-- Borrador | Aprobado | En progreso | Implementado -->
 - **Fecha:** `2026-11-28`
 - **Áreas afectadas:**
   - UI: todas las secciones; `TunerGauge.tsx`, diagramas SVG, `index.css`
@@ -122,7 +122,9 @@ Con `prefers-reduced-motion: reduce`:
 
 ---
 
-## 6. Decisiones a Confirmar
+## 6. Decisiones Tomadas (28/11/2026)
+
+Aprobadas tal cual se propusieron:
 
 1. Objetivo WCAG 2.2 AA.
 2. Avisos sonoros de afinado como opción desactivada por defecto.

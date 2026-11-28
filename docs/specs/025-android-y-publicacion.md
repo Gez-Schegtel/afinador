@@ -1,7 +1,7 @@
 # Spec 025 — Android y Publicación: Verificación en Dispositivo, Pantalla Encendida, Botón Atrás, Variante sin Internet, F-Droid y Versión Firmada
 
 - **ID:** `025`
-- **Estado:** `Borrador` <!-- Borrador | Aprobado | En progreso | Implementado -->
+- **Estado:** `Aprobado` <!-- Borrador | Aprobado | En progreso | Implementado -->
 - **Fecha:** `2026-11-28`
 - **Áreas afectadas:**
   - Android: `android/app/build.gradle`, `MainActivity.java`, `AndroidManifest.xml`
@@ -127,8 +127,10 @@ La CI genera ambos APK. **F-Droid publica la `offline`** (o las dos, según lo q
 
 ---
 
-## 6. Decisiones a Confirmar
+## 6. Decisiones Tomadas (28/11/2026)
+
+Aprobadas tal cual se propusieron:
 
 1. Dos variantes, `full` y `offline`, y cuál publica F-Droid.
 2. Metadatos en español rioplatense e inglés.
-3. Si el botón «Atrás» necesita `@capacitor/app` (se decide con la prueba 3).
+3. `@capacitor/app` solo si la prueba 3 (botón «Atrás») lo requiere.

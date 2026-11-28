@@ -1,7 +1,7 @@
 # Spec 026 — Afinador: Modo Octavación, Monitor de Estabilidad y Diagnóstico de la Entrada de Audio
 
 - **ID:** `026`
-- **Estado:** `Borrador` <!-- Borrador | Aprobado | En progreso | Implementado -->
+- **Estado:** `Aprobado` <!-- Borrador | Aprobado | En progreso | Implementado -->
 - **Fecha:** `2026-11-28`
 - **Áreas afectadas:**
   - Música: `src/core/music/notes.ts` y nuevo `intonation.ts`
@@ -123,7 +123,9 @@ El gráfico se dibuja en `<canvas>`, leyendo un *buffer* circular en `requestAni
 
 ---
 
-## 6. Decisiones a Confirmar
+## 6. Decisiones Tomadas (28/11/2026)
+
+Aprobadas tal cual se propusieron:
 
 1. Tolerancia de ±2 cents para «octavación correcta».
 2. Referencia por defecto: cuerda al aire, con la opción del armónico.
