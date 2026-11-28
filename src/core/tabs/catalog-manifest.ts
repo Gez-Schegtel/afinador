@@ -149,6 +149,8 @@ export function resolveSafeCatalogUrl(
   if (!trimmed) {
     return { ok: false, error: 'URL vacía' };
   }
+  // Los caracteres de control se buscan a propósito: no pueden aparecer en una URL.
+  // eslint-disable-next-line no-control-regex
   if (/[\u0000-\u001f\u007f]/.test(trimmed)) {
     return { ok: false, error: 'Caracteres de control no permitidos en URL' };
   }

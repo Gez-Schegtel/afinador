@@ -19,6 +19,7 @@ import {
   mod12,
   pitchClassOf,
   spelledToMidi,
+  totalAccidentals,
 } from '../../core/music/spelling';
 import {
   findTuning,
@@ -125,6 +126,7 @@ const ROOTS_BY_PC = Array.from({ length: 12 }, (_, pc) => {
   return {
     pc,
     label: candidates.map(formatPitchName).join(' / '),
+    candidates,
     preferred: candidates[0] ?? defaultSharpPitchName(pc),
   };
 });
@@ -144,7 +146,21 @@ export function ScaleGym({ onPracticeDocument, onSaveDocument, onEditDocument }:
 
   const tuningDef = findTuning(state.tuningId) ?? resolveTuningSelection(state.instrument, state.tuningId).tuning;
   const scaleDef = findScale(state.scaleId) ?? SCALES_CATALOG[0]!;
-  const rootPitch = ROOTS_BY_PC[state.rootPc]!.preferred;
+  // Entre los nombres enarmónicos de la tónica (A♯ / B♭), el que escribe la escala con menos
+  // alteraciones: Si♭ mayor (2 ♭) y no La♯ mayor (con dobles sostenidos); Do♯ menor y no Re♭ menor.
+  const rootPitch = useMemo(() => {
+    const { candidates, preferred } = ROOTS_BY_PC[state.rootPc]!;
+    let best = preferred;
+    let bestCost = Infinity;
+    for (const c of candidates) {
+      const cost = totalAccidentals(spellScale(c, scaleDef));
+      if (cost < bestCost) {
+        best = c;
+        bestCost = cost;
+      }
+    }
+    return best;
+  }, [state.rootPc, scaleDef]);
   const spelledNotes = useMemo(() => spellScale(rootPitch, scaleDef), [rootPitch, scaleDef]);
 
   // Opciones que dependen de la escala y la afinación: sistema disponible, cuerdas del sweep y

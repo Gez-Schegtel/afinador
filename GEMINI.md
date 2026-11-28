@@ -51,6 +51,7 @@ Estas reglas rigen todo trabajo de desarrollo, refactoring, documentación y aut
 Antes de cada `commit` y `push` a `main`, ejecutá y verificá con código de salida `0`:
 
 ```bash
+npm run lint
 npm test -- --run
 VITE_BASE_PATH=/afinador/ npm run build
 npm run cap:sync

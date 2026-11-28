@@ -30,7 +30,6 @@ import {
   loadPracticePreferences,
   savePracticePreferences,
   type ActiveBeatSnapshot,
-  type PracticeLayoutMode,
   type PracticePreferences,
   type PracticeStaveMode,
 } from '../../audio/tab-audio-engine';
@@ -42,9 +41,8 @@ import {
 import { documentToAlphaTabScore } from '../../core/tabs/alphatab-bridge';
 import type { BeatSyncMap } from '../../core/tabs/beat-sync';
 import type { ScoreDocument } from '../../core/tabs/model';
+import { nextCountInBars, practiceShortcutFor } from '../../core/tabs/practice-shortcuts';
 import {
-  MAX_TRANSPOSITION_ST,
-  MIN_TRANSPOSITION_ST,
   clampTranspositionSemitones,
   computeLoopTickRange,
   effectiveBpmAtSpeed,
@@ -52,13 +50,10 @@ import {
   resolveSetlistAdjacent,
 } from '../../core/tabs/practice-state';
 import {
-  MAX_PLAYBACK_SPEED_PCT,
-  MIN_PLAYBACK_SPEED_PCT,
   SPEED_PRESETS_PCT,
   advanceSpeedTrainerOnLoop,
   clampSpeedPct,
   createSpeedTrainerState,
-  formatSpeedTrainerProgress,
   normalizeSpeedTrainerConfig,
   type SpeedTrainerConfig,
   type SpeedTrainerState,
@@ -75,16 +70,18 @@ import { ChordProView } from './ChordProView';
 import { DiffViewer } from './DiffViewer';
 import { ExportScorePanel } from './ExportScorePanel';
 import { LiveFretboard } from './LiveFretboard';
+import {
+  LoopsDrawer,
+  MixerDrawer,
+  PRACTICE_DRAWER_TITLES,
+  SettingsDrawer,
+  SpeedTrainerDrawer,
+  TransposeDrawer,
+  type PracticeDrawerId,
+  type TrackMixState,
+} from './PracticeDrawers';
 import { VirtualKeyboard } from './VirtualKeyboard';
 
-type PracticeDrawerId = 'none' | 'mixer' | 'speed-trainer' | 'loops' | 'transpose' | 'settings';
-
-interface TrackMixState {
-  volume: number; // 0..1.5
-  pan: number; // -1..+1
-  mute: boolean;
-  solo: boolean;
-}
 
 export interface PracticePlayerProps {
   doc: ScoreDocument;
@@ -172,7 +169,6 @@ export function PracticePlayer({
   const scrollFrameRef = useRef<HTMLDivElement | null>(null);
   const apiRef = useRef<alphaTab.AlphaTabApi | null>(null);
   const wakeRef = useRef(new ScreenWakeController());
-  const sfInputRef = useRef<HTMLInputElement | null>(null);
 
   // Refs imperativos para lectura de posición a 60Hz sin re-renderizar React en cada sub-pulso
   const counterElRef = useRef<HTMLSpanElement | null>(null);
@@ -324,6 +320,7 @@ export function PracticePlayer({
   useEffect(() => {
     const container = viewportRef.current;
     if (!container) return;
+    const wake = wakeRef.current;
 
     setReady(false);
     setErrorMsg(null);
@@ -478,7 +475,7 @@ export function PracticePlayer({
       cancelAnimationFrame(rafId);
       unregisterAudio();
       audioArbitrator.release('tabs');
-      void wakeRef.current.release();
+      void wake.release();
       unsubLoaded();
       unsubError();
       unsubState();
@@ -686,7 +683,6 @@ export function PracticePlayer({
   // Atajos de teclado contextuales de Práctica (se pausan en inputs/selects)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.ctrlKey || e.metaKey || e.altKey) return;
       const target = e.target as HTMLElement | null;
       if (
         target &&
@@ -697,47 +693,58 @@ export function PracticePlayer({
       ) {
         return;
       }
-
-      if (e.key === 'ArrowLeft') {
-        e.preventDefault();
-        jumpToBar(livePosRef.current.barIndex - 1);
-      } else if (e.key === 'ArrowRight') {
-        e.preventDefault();
-        jumpToBar(livePosRef.current.barIndex + 1);
-      } else if (e.key === 'Home') {
-        e.preventDefault();
-        jumpToBar(0);
-      } else if (e.key === 'l' || e.key === 'L') {
-        setLoopEnabled((prev) => {
-          const next = !prev;
-          if (!next && trainerStateRef.current.active) {
-            toggleSpeedTrainer(false);
-          }
-          return next;
-        });
-      } else if (e.key === 'm' && !e.shiftKey) {
-        setPrefs((prev) => ({ ...prev, metronomeEnabled: !prev.metronomeEnabled }));
-      } else if ((e.key === 'M' || e.key === 'm') && e.shiftKey) {
-        const cur = mixStates[activeTrackIndex];
-        if (cur) applyTrackMix(activeTrackIndex, { mute: !cur.mute });
-      } else if (e.key === 's' || e.key === 'S') {
-        const cur = mixStates[activeTrackIndex];
-        if (cur) applyTrackMix(activeTrackIndex, { solo: !cur.solo });
-      } else if (e.key === 'c' || e.key === 'C') {
-        setPrefs((prev) => ({
-          ...prev,
-          countInBars: prev.countInBars === 0 ? 1 : prev.countInBars === 1 ? 2 : 0,
-        }));
-      } else if (e.key === '[') {
-        setPrefs((prev) => ({ ...prev, speedPct: clampSpeedPct(prev.speedPct - 5) }));
-      } else if (e.key === ']') {
-        setPrefs((prev) => ({ ...prev, speedPct: clampSpeedPct(prev.speedPct + 5) }));
-      } else if (e.key === 'e' || e.key === 'E') {
-        onOpenEditor?.();
-      } else if (e.key === 't' || e.key === 'T') {
-        openGuidedTuner();
-      } else if (e.key === 'Escape') {
-        setDrawer('none');
+      const action = practiceShortcutFor(e);
+      if (!action) return;
+      const cur = mixStates[activeTrackIndex];
+      switch (action) {
+        case 'prev-bar':
+          e.preventDefault();
+          jumpToBar(livePosRef.current.barIndex - 1);
+          break;
+        case 'next-bar':
+          e.preventDefault();
+          jumpToBar(livePosRef.current.barIndex + 1);
+          break;
+        case 'home':
+          e.preventDefault();
+          jumpToBar(0);
+          break;
+        case 'toggle-loop':
+          setLoopEnabled((prev) => {
+            const next = !prev;
+            if (!next && trainerStateRef.current.active) {
+              toggleSpeedTrainer(false);
+            }
+            return next;
+          });
+          break;
+        case 'toggle-metronome':
+          setPrefs((prev) => ({ ...prev, metronomeEnabled: !prev.metronomeEnabled }));
+          break;
+        case 'toggle-mute-own-track':
+          if (cur) applyTrackMix(activeTrackIndex, { mute: !cur.mute });
+          break;
+        case 'toggle-solo':
+          if (cur) applyTrackMix(activeTrackIndex, { solo: !cur.solo });
+          break;
+        case 'cycle-count-in':
+          setPrefs((prev) => ({ ...prev, countInBars: nextCountInBars(prev.countInBars) }));
+          break;
+        case 'slower':
+          setPrefs((prev) => ({ ...prev, speedPct: clampSpeedPct(prev.speedPct - 5) }));
+          break;
+        case 'faster':
+          setPrefs((prev) => ({ ...prev, speedPct: clampSpeedPct(prev.speedPct + 5) }));
+          break;
+        case 'open-editor':
+          onOpenEditor?.();
+          break;
+        case 'open-tuner':
+          openGuidedTuner();
+          break;
+        case 'close-drawer':
+          setDrawer('none');
+          break;
       }
     };
 
@@ -1197,400 +1204,78 @@ export function PracticePlayer({
         {drawer !== 'none' && (
           <section className="panel-card practice-drawer" aria-label="Panel de herramienta">
             <div className="tabs-toolbar">
-              <strong>
-                {drawer === 'mixer'
-                  ? 'Mezclador Multipista y SoundFont (.sf2)'
-                  : drawer === 'speed-trainer'
-                    ? 'Entrenador Progresivo de Velocidad (Speed Trainer)'
-                    : drawer === 'loops'
-                      ? 'Bucles A–B Guardados'
-                      : drawer === 'transpose'
-                        ? 'Transposición (−12 a +12 semitonos)'
-                        : 'Ajustes de Visor y Atajos'}
-              </strong>
+              <strong>{PRACTICE_DRAWER_TITLES[drawer]}</strong>
               <button type="button" className="chip-btn" onClick={() => setDrawer('none')}>
                 Cerrar
               </button>
             </div>
 
             {drawer === 'speed-trainer' && (
-              <div className="practice-drawer-grid">
-                <label className="tuning-field">
-                  <span>Inicio ({trainerConfig.initialPct}%)</span>
-                  <input
-                    type="range"
-                    min={MIN_PLAYBACK_SPEED_PCT}
-                    max={MAX_PLAYBACK_SPEED_PCT}
-                    step={5}
-                    value={trainerConfig.initialPct}
-                    onChange={(e) =>
-                      setTrainerConfig((c) =>
-                        normalizeSpeedTrainerConfig({ ...c, initialPct: Number(e.target.value) })
-                      )
-                    }
-                  />
-                </label>
-                <label className="tuning-field">
-                  <span>Meta ({trainerConfig.targetPct}%)</span>
-                  <input
-                    type="range"
-                    min={MIN_PLAYBACK_SPEED_PCT}
-                    max={MAX_PLAYBACK_SPEED_PCT}
-                    step={5}
-                    value={trainerConfig.targetPct}
-                    onChange={(e) =>
-                      setTrainerConfig((c) =>
-                        normalizeSpeedTrainerConfig({ ...c, targetPct: Number(e.target.value) })
-                      )
-                    }
-                  />
-                </label>
-                <label className="tuning-field">
-                  <span>Paso (+{trainerConfig.stepPct}%)</span>
-                  <input
-                    type="number"
-                    className="target-select"
-                    min={1}
-                    max={50}
-                    value={trainerConfig.stepPct}
-                    onChange={(e) =>
-                      setTrainerConfig((c) =>
-                        normalizeSpeedTrainerConfig({ ...c, stepPct: Number(e.target.value) })
-                      )
-                    }
-                  />
-                </label>
-                <label className="tuning-field">
-                  <span>Vueltas por etapa</span>
-                  <input
-                    type="number"
-                    className="target-select"
-                    min={1}
-                    max={16}
-                    value={trainerConfig.loopsPerStage}
-                    onChange={(e) =>
-                      setTrainerConfig((c) =>
-                        normalizeSpeedTrainerConfig({
-                          ...c,
-                          loopsPerStage: Number(e.target.value),
-                        })
-                      )
-                    }
-                  />
-                </label>
-                <div className="tabs-toolbar-actions">
-                  <button
-                    type="button"
-                    className={`chip-btn ${trainerState.active ? 'is-active' : ''}`}
-                    onClick={() => toggleSpeedTrainer()}
-                  >
-                    {trainerState.active ? 'Desactivar Speed Trainer' : 'Iniciar Speed Trainer'}
-                  </button>
-                  <span className="origin-badge">
-                    {formatSpeedTrainerProgress(trainerConfig, trainerState)}
-                  </span>
-                </div>
-              </div>
+              <SpeedTrainerDrawer
+                config={trainerConfig}
+                state={trainerState}
+                onConfigChange={setTrainerConfig}
+                onToggle={() => toggleSpeedTrainer()}
+              />
             )}
 
             {drawer === 'mixer' && (
-              <div className="mixer-panel">
-                <div className="practice-drawer-grid">
-                  <label className="tuning-field">
-                    <span>Volumen Maestro ({Math.round(masterVol * 100)}%)</span>
-                    <input
-                      type="range"
-                      min={0}
-                      max={1}
-                      step={0.05}
-                      value={masterVol}
-                      onChange={(e) => {
-                        const v = Number(e.target.value);
-                        setMasterVol(v);
-                        if (apiRef.current) apiRef.current.masterVolume = v;
-                      }}
-                    />
-                  </label>
-                  <label className="tuning-field">
-                    <span>Volumen Metrónomo ({Math.round(metronomeVol * 100)}%)</span>
-                    <input
-                      type="range"
-                      min={0}
-                      max={1}
-                      step={0.05}
-                      value={metronomeVol}
-                      onChange={(e) => setMetronomeVol(Number(e.target.value))}
-                    />
-                  </label>
-                </div>
-
-                <div className="mixer-tracks-list">
-                  {doc.tracks.map((track, idx) => {
-                    const mix = mixStates[idx] ?? {
-                      volume: 1,
-                      pan: 0,
-                      mute: false,
-                      solo: false,
-                    };
-                    return (
-                      <div key={track.id} className="mixer-track-row">
-                        <strong>{track.name}</strong>
-                        <label className="tabs-theme-label">
-                          <span>Vol {Math.round(mix.volume * 100)}%</span>
-                          <input
-                            type="range"
-                            min={0}
-                            max={1.5}
-                            step={0.05}
-                            value={mix.volume}
-                            onChange={(e) =>
-                              applyTrackMix(idx, { volume: Number(e.target.value) })
-                            }
-                          />
-                        </label>
-                        <label className="tabs-theme-label">
-                          <span>Pan {mix.pan === 0 ? 'C' : mix.pan < 0 ? 'L' : 'R'}</span>
-                          <input
-                            type="range"
-                            min={-1}
-                            max={1}
-                            step={0.25}
-                            value={mix.pan}
-                            onChange={(e) =>
-                              applyTrackMix(idx, { pan: Number(e.target.value) })
-                            }
-                          />
-                        </label>
-                        <div className="tabs-toolbar-actions">
-                          <button
-                            type="button"
-                            className={`chip-btn ${mix.mute ? 'is-active' : ''}`}
-                            onClick={() => applyTrackMix(idx, { mute: !mix.mute })}
-                          >
-                            Mute
-                          </button>
-                          <button
-                            type="button"
-                            className={`chip-btn ${mix.solo ? 'is-active' : ''}`}
-                            onClick={() => applyTrackMix(idx, { solo: !mix.solo })}
-                          >
-                            Solo
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-
-                <div className="tabs-toolbar-actions">
-                  <button
-                    type="button"
-                    className="chip-btn"
-                    onClick={() =>
-                      doc.tracks.forEach((_, idx) =>
-                        applyTrackMix(idx, { volume: 1, pan: 0, mute: false, solo: false })
-                      )
-                    }
-                  >
-                    Restablecer mezcla
-                  </button>
-                  <label className="toggle-row">
-                    <input
-                      type="checkbox"
-                      checked={prefs.manualTrackChanges}
-                      onChange={(e) =>
-                        setPrefs((p) => ({ ...p, manualTrackChanges: e.target.checked }))
-                      }
-                    />
-                    <span>Marcadores manuales de cambio de pista</span>
-                  </label>
-
-                  <input
-                    ref={sfInputRef}
-                    type="file"
-                    hidden
-                    accept=".sf2"
-                    onChange={(e) => void handleSoundFontPick(e)}
-                  />
-                  <button
-                    type="button"
-                    className="chip-btn"
-                    onClick={() => sfInputRef.current?.click()}
-                  >
-                    Cargar .sf2 propio {userSoundFontName ? `(${userSoundFontName})` : ''}
-                  </button>
-                  {userSoundFontName && onClearUserSoundFont && (
-                    <button
-                      type="button"
-                      className="chip-btn"
-                      onClick={() => {
+              <MixerDrawer
+                tracks={doc.tracks}
+                mixStates={mixStates}
+                masterVol={masterVol}
+                onMasterVolChange={(v) => {
+                  setMasterVol(v);
+                  if (apiRef.current) apiRef.current.masterVolume = v;
+                }}
+                metronomeVol={metronomeVol}
+                onMetronomeVolChange={setMetronomeVol}
+                onTrackMix={applyTrackMix}
+                manualTrackChanges={prefs.manualTrackChanges}
+                onManualTrackChangesChange={(enabled) =>
+                  setPrefs((p) => ({ ...p, manualTrackChanges: enabled }))
+                }
+                userSoundFontName={userSoundFontName}
+                onPickSoundFont={(e) => void handleSoundFontPick(e)}
+                {...(onClearUserSoundFont
+                  ? {
+                      onUseBuiltInSoundFont: () => {
                         void onClearUserSoundFont();
                         setStatusMsg('Restaurado SoundFont sonivox.sf2 integrado.');
-                      }}
-                    >
-                      Usar sonivox.sf2
-                    </button>
-                  )}
-                </div>
-              </div>
+                      },
+                    }
+                  : {})}
+              />
             )}
 
             {drawer === 'transpose' && (
-              <div className="practice-drawer-grid">
-                <label className="tuning-field">
-                  <span>
-                    Semitonos ({transposeSt > 0 ? `+${transposeSt}` : transposeSt} st)
-                  </span>
-                  <input
-                    type="range"
-                    min={MIN_TRANSPOSITION_ST}
-                    max={MAX_TRANSPOSITION_ST}
-                    step={1}
-                    value={transposeSt}
-                    onChange={(e) => applyTransposition(Number(e.target.value))}
-                  />
-                </label>
-                <div className="tabs-toolbar-actions">
-                  <button
-                    type="button"
-                    className="chip-btn"
-                    onClick={() => applyTransposition(transposeSt - 1)}
-                  >
-                    -1 st
-                  </button>
-                  <button
-                    type="button"
-                    className="chip-btn"
-                    onClick={() => applyTransposition(0)}
-                  >
-                    0 (Original)
-                  </button>
-                  <button
-                    type="button"
-                    className="chip-btn"
-                    onClick={() => applyTransposition(transposeSt + 1)}
-                  >
-                    +1 st
-                  </button>
-                </div>
-                <p className="tuning-changes">Sonando en: {tuningBadgeText}</p>
-              </div>
+              <TransposeDrawer
+                semitones={transposeSt}
+                onChange={applyTransposition}
+                soundingLabel={tuningBadgeText}
+              />
             )}
 
             {drawer === 'loops' && (
-              <div className="mixer-panel">
-                {onSaveLoop && (
-                  <div className="library-filter-row">
-                    <input
-                      type="text"
-                      className="target-select"
-                      placeholder={`Nombre (Compases ${loopStartBar + 1}–${loopEndBar + 1})`}
-                      value={newLoopName}
-                      onChange={(e) => setNewLoopName(e.target.value)}
-                    />
-                    <button
-                      type="button"
-                      className="chip-btn is-active"
-                      onClick={() => void handleSaveLoopSubmit()}
-                    >
-                      Guardar bucle A–B actual
-                    </button>
-                  </div>
-                )}
-                {savedLoops.length === 0 ? (
-                  <p className="tuning-changes">
-                    No hay bucles guardados para este tema todavía.
-                  </p>
-                ) : (
-                  <div className="preset-chips">
-                    {savedLoops.map((lp) => (
-                      <span key={lp.id} className="saved-loop-pill">
-                        <button
-                          type="button"
-                          className="chip-btn"
-                          onClick={() => {
-                            setLoopStartBar(lp.startBar);
-                            setLoopEndBar(lp.endBar);
-                            setLoopEnabled(true);
-                          }}
-                        >
-                          {lp.name} ({lp.startBar + 1}–{lp.endBar + 1})
-                        </button>
-                        {onDeleteLoop && (
-                          <button
-                            type="button"
-                            className="chip-btn"
-                            onClick={() => void onDeleteLoop(lp.id)}
-                            aria-label={`Borrar ${lp.name}`}
-                          >
-                            ×
-                          </button>
-                        )}
-                      </span>
-                    ))}
-                  </div>
-                )}
-              </div>
+              <LoopsDrawer
+                startBar={loopStartBar}
+                endBar={loopEndBar}
+                newLoopName={newLoopName}
+                onNewLoopNameChange={setNewLoopName}
+                {...(onSaveLoop ? { onSave: () => void handleSaveLoopSubmit() } : {})}
+                savedLoops={savedLoops}
+                onSelectLoop={(lp) => {
+                  setLoopStartBar(lp.startBar);
+                  setLoopEndBar(lp.endBar);
+                  setLoopEnabled(true);
+                }}
+                {...(onDeleteLoop
+                  ? { onDeleteLoop: (loopId: string) => void onDeleteLoop(loopId) }
+                  : {})}
+              />
             )}
 
-            {drawer === 'settings' && (
-              <div className="practice-drawer-grid">
-                <label className="tuning-field">
-                  <span>Zoom ({prefs.zoomPct}%)</span>
-                  <input
-                    type="range"
-                    min={50}
-                    max={200}
-                    step={10}
-                    value={prefs.zoomPct}
-                    onChange={(e) =>
-                      setPrefs((p) => ({ ...p, zoomPct: Number(e.target.value) }))
-                    }
-                  />
-                </label>
-                <label className="tuning-field">
-                  <span>Orientación</span>
-                  <select
-                    className="target-select"
-                    value={prefs.layoutMode}
-                    onChange={(e) =>
-                      setPrefs((p) => ({
-                        ...p,
-                        layoutMode: e.target.value as PracticeLayoutMode,
-                      }))
-                    }
-                  >
-                    <option value="page">Multipágina vertical</option>
-                    <option value="horizontal">Tira horizontal continua</option>
-                  </select>
-                </label>
-                <label className="toggle-row">
-                  <input
-                    type="checkbox"
-                    checked={prefs.autoScroll}
-                    onChange={(e) =>
-                      setPrefs((p) => ({ ...p, autoScroll: e.target.checked }))
-                    }
-                  />
-                  <span>Auto-scroll inteligente</span>
-                </label>
-                <label className="toggle-row">
-                  <input
-                    type="checkbox"
-                    checked={prefs.leftHanded}
-                    onChange={(e) =>
-                      setPrefs((p) => ({ ...p, leftHanded: e.target.checked }))
-                    }
-                  />
-                  <span>Modo para zurdos</span>
-                </label>
-                <p className="tuning-changes desktop-shortcut-hint">
-                  Atajos: Espacio (Play/Pausa) · ←/→ (Compás) · Home (Inicio) · L (Loop) ·
-                  [ / ] (Velocidad) · M (Metrónomo) · C (Count-in) · S (Solo) · Shift+M
-                  (Silenciar mi pista) · E (Editar).
-                </p>
-              </div>
-            )}
+            {drawer === 'settings' && <SettingsDrawer prefs={prefs} onPrefsChange={setPrefs} />}
           </section>
         )}
 
@@ -1709,7 +1394,7 @@ export function PracticePlayer({
                 onClick={() =>
                   setPrefs((p) => ({
                     ...p,
-                    countInBars: p.countInBars === 0 ? 1 : p.countInBars === 1 ? 2 : 0,
+                    countInBars: nextCountInBars(p.countInBars),
                   }))
                 }
                 title="Conteo previo (C)"

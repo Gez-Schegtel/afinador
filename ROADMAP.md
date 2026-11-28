@@ -80,13 +80,20 @@ Registro cronológico de lo construido hasta el momento y próximos hitos planif
 
 ### Fase 15 — Modo Edición Estilo Guitar Pro (`Spec 013`)
 - Arquitectura estricta sobre **Command Bus** reversible (`commands.ts`, `history.ts`) con `Undo/Redo`, `BatchCommand` y protección *copy-on-write* al editar orígenes de fábrica o catálogos ([`docs/specs/013-editor-tablaturas-nucleo.md`](./docs/specs/013-editor-tablaturas-nucleo.md)).
-- Cursor rápido `< 16 ms` (`ScoreEditor.tsx`) desacoplado del Worker de render, buffer numérico `400 ms` (`fret-input-buffer.ts`), semáforo rítmico + completado exacto de silencios en `PPQ = 960` (`rest-completion.ts`, `RhythmTrafficLight.tsx`), desplazamiento entre cuerdas conservando MIDI (`Alt+↑/↓`, `string-shift.ts`), inspector multipista (`TrackInspector.tsx`), feedback sonoro y entrada opcional Web MIDI.
+- Cursor en capa propia (`ScoreEditor.tsx`) desacoplado del Worker de render, buffer numérico `400 ms` (`fret-input-buffer.ts`), semáforo rítmico + completado exacto de silencios en `PPQ = 960` (`rest-completion.ts`, `RhythmTrafficLight.tsx`), desplazamiento entre cuerdas conservando MIDI (`Alt+↑/↓`, `string-shift.ts`), inspector multipista (`TrackInspector.tsx`), feedback sonoro y entrada opcional Web MIDI.
 
 ### Fase 16 — Edición Avanzada, Exportadores Universales, Beat-Mapper y Revisiones A/B (`Spec 014`)
 - Editor vectorial de curvas *Bend/Whammy* (`bend-curve.ts`, `BendEditorModal.tsx`) con presets (`1/2`, `Full`, `Release`, `Pre-bend`, `Hold`), polifonía real `Voz 1 / Voz 2` (`Ctrl/Cmd+1/2`), paleta GM de batería (`DrumPalette.tsx`) y editor dividido de `ChordPro` ([`docs/specs/014-edicion-avanzada-exportacion-y-beat-mapper.md`](./docs/specs/014-edicion-avanzada-exportacion-y-beat-mapper.md)).
 - Exportadores puros 100% *offline* sin marcas de agua (`ExportScorePanel.tsx`, `src/core/tabs/exporters/*`) hacia `.gp`, `.musicxml`, `.mxl`, `.alphatex`, `.mid` y `.cho` validados con *round-trip*.
 - Sincronizador manual *Beat-Mapper* (`beat-sync.ts`, `BeatMapperView.tsx`) con forma de onda en `<canvas>`, *Tap-Sync* (`B`), interpolación lineal monótona, exportación `.sync.json` y estiramiento temporal *WSOLA* (`15%–150%`) en `AudioWorklet` sin `SharedArrayBuffer` (`wsola.ts`, `wsola.worklet.ts`, `sync-audio-player.ts`).
 - Historial de revisiones locales en `IndexedDB` (`ScoreRevisionRecord`) y comparador visual/auditivo `Diff A/B` (`score-diff.ts`, `DiffViewer.tsx`) con restauración reversible en un clic.
+
+### Fase 17 — Auditoría de Tablaturas: ejercicios, notación, PWA y robustez (`Specs 008–011`)
+- Gimnasio de escalas: «2 Octavas» completa en bajo y guitarra sin saltos a cuerdas al aire, 3NPS/2NPS con una posición por grado, posiciones de *sweep* = inversiones a lo largo del mástil (con cantidad de cuerdas elegible y púa económica), *pedal tone* y *string skipping* de tónica a tónica, legato entre compases y tónica enarmónica con menos alteraciones (Si♭ mayor, no La♯) ([Spec 010](./docs/specs/010-generador-escalas-modos-arpegios.md)).
+- Notación: armadura por escala y ortografía por nota (`spelledAccidental` → `accidentalMode` de alphaTab y MusicXML: Mi♭, no Re♯) y *swing* escrito (`tripletFeel`) para batería *shuffle* con figuras rectas ([Spec 008](./docs/specs/008-motor-tablaturas-y-modelo-canonico.md)).
+- PWA: el precache baja de `6145 KiB` a `540 KiB`; Tablaturas se guarda al abrirla por primera vez (`CacheFirst` + `warmTabsOfflineCache`).
+- Robustez: topes a todo `.zip` (`256 MB` / `5000` archivos) y a las descargas de catálogos (`5 MB` / `32 MB` / `1 MB`), SHA-256 en JS puro sin `crypto.subtle` ([Spec 011](./docs/specs/011-catalogos-externos-json.md)).
+- Calidad: `oxlint` con reglas de hooks de React en el checklist y la CI, paneles del Modo Práctica separados (`PracticeDrawers.tsx`), atajos en un módulo puro (`practice-shortcuts.ts`) y primeros tests de componentes con `happy-dom` (Gimnasio y paneles).
 
 ---
 
@@ -98,7 +105,7 @@ Registro cronológico de lo construido hasta el momento y próximos hitos planif
   - botón «Atrás» de Android con las rutas por *hash* (sin el plugin `@capacitor/app`);
   - metrónomo con la pantalla bloqueada o la app en segundo plano;
   - si la WebView soporta la *Screen Wake Lock API*: en ese caso, reemplazar `FLAG_KEEP_SCREEN_ON` (hoy mantiene la pantalla encendida aunque el afinador esté detenido) por el bloqueo que ya usa la web;
-  - si la app funciona sin el permiso `INTERNET` (es 100% offline): quitarlo haría cumplir esa promesa a nivel del sistema operativo.
+  - el permiso `INTERNET` hoy solo lo usan los Catálogos Externos (a pedido del usuario, `GEMINI.md` §4.1): evaluar un *flavor* F-Droid sin ese permiso que deje solo la importación `.zip` de catálogos.
 - [ ] **Publicación en F-Droid:** preparar metadatos Fastlane (ícono, capturas y descripción en español/inglés) y abrir solicitud en el repositorio de F-Droid.
 - [ ] **Spec futuro — Monitor de Estabilidad Temporal (Octavación / Quintaje):** pequeño gráfico histórico de cents para verificar la caída de afinación del ataque al *sustain* al calibrar puentes y cejillas.
 
@@ -111,5 +118,5 @@ Plan secuencial traducido desde [`docs/informe_maestro_songsterr_guitar_pro_web_
 - [x] **[Spec 010](./docs/specs/010-generador-escalas-modos-arpegios.md) — Gimnasio de Escalas, Modos, Arpegios y Ejemplos de Fábrica:** 3NPS, cajas CAGED, 2 octavas, 1 cuerda y *Sweep Picking*, patrones rítmicos exactos, batería/drone opcional y **16 ejemplos curados de fábrica** listos desde el primer arranque.
 - [x] **[Spec 011](./docs/specs/011-catalogos-externos-json.md) — Catálogos Externos JSON (`CatalogManifestV1`) y Filtro Persistente de Instrumento:** conexiones manuales bajo demanda (`https://` o `.zip` *offline*, cero tráfico automático en segundo plano), caché local, exportador de catálogo propio y selección automática de pista.
 - [x] **[Spec 012](./docs/specs/012-herramientas-practica-integradas.md) — Diapasón/Teclado en Vivo, `ChordPro` + `Capo`, Afinador Guiado con Tonos de Referencia e Impresión Limpia:** enlace directo desde las pistas al afinador de 64 bits (`MPMDetector` + `QIFFT`), coloreado por grados, cejilla matemática e integra el ítem anterior de *Tono de Referencia Audible*.
-- [x] **[Spec 013](./docs/specs/013-editor-tablaturas-nucleo.md) — Modo Edición estilo Guitar Pro:** cambio modal `Práctica ↔ Edición` (`E`) con *copy-on-write*, *Command Bus* (`Undo/Redo`), *Caret* `< 16 ms`, buffer de trastes (`400 ms`), semáforo rítmico, completado exacto de silencios, técnicas e inspector multipista.
+- [x] **[Spec 013](./docs/specs/013-editor-tablaturas-nucleo.md) — Modo Edición estilo Guitar Pro:** cambio modal `Práctica ↔ Edición` (`E`) con *copy-on-write*, *Command Bus* (`Undo/Redo`), *Caret* en capa propia, buffer de trastes (`400 ms`), semáforo rítmico, completado exacto de silencios, técnicas e inspector multipista.
 - [x] **[Spec 014](./docs/specs/014-edicion-avanzada-exportacion-y-beat-mapper.md) — Edición Avanzada, Exportadores Universales, *Beat-Mapper* Manual y Revisiones Diff A/B:** editor de curvas *Bend/Whammy*, `Voz 1/2`, kit de batería, exportadores `.gp`/`.musicxml`/`.mxl`/`.alphatex`/`.mid`/`.cho`, *Tap-Sync* + *WSOLA* sin `SharedArrayBuffer` y comparador A/B de revisiones.

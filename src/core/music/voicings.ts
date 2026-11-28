@@ -128,7 +128,7 @@ export function generateVoicings(
   const n = tuningMidis.length;
 
   const found = new Map<string, Voicing>();
-  const frets: (number | null)[] = new Array<number | null>(n).fill(null);
+  const frets: (number | null)[] = Array.from({ length: n }, () => null);
 
   const evaluate = () => {
     let sounding = 0;

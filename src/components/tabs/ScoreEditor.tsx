@@ -170,10 +170,13 @@ export function ScoreEditor({
   const [isPreviewPlaying, setIsPreviewPlaying] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
 
+  // Se recalcula al cambiar de partitura o de pista, no en cada edición del documento (pisaría
+  // el borrador de ChordPro que el usuario está escribiendo).
   useEffect(() => {
     setChordProDraft(
       chordProText ?? formatChordProText(extractChordProFromDocument(doc, activeTrackIndex))
     );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [doc.id, chordProText, activeTrackIndex]);
 
   // Estado del asistente Nueva Partitura

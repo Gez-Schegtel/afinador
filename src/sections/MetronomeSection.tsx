@@ -33,7 +33,7 @@ const KIND_ORDER: readonly MeterKind[] = ['simple', 'compound', 'irregular'];
 /** Sección Metrónomo (Spec 004). */
 export function MetronomeSection() {
   const metronome = useMetronome();
-  const { settings, running, updateSettings } = metronome;
+  const { settings, running, updateSettings, getVisualClick } = metronome;
   const meter = getMeter(settings.meterId);
   const pattern = useMemo(() => buildBarPattern(settings), [settings]);
   const [bpmInput, setBpmInput] = useState(String(settings.bpm));
@@ -54,7 +54,7 @@ export function MetronomeSection() {
     let raf = 0;
     let lastKey = '';
     const loop = () => {
-      const click = metronome.getVisualClick();
+      const click = getVisualClick();
       const key = click ? `${click.barIndex}:${click.unitInBar}` : '';
       if (key !== lastKey) {
         lastKey = key;
@@ -64,7 +64,7 @@ export function MetronomeSection() {
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
-  }, [running, metronome.getVisualClick]);
+  }, [running, getVisualClick]);
 
   const commitBpm = () => {
     const parsed = Number.parseFloat(bpmInput.replace(',', '.'));

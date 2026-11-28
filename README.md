@@ -110,6 +110,9 @@ npm install
 # Ejecutar la suite automatizada de tests DSP y musicales
 npm test -- --run
 
+# Revisar el código con oxlint (reglas de hooks de React y errores comunes)
+npm run lint
+
 # Medir el costo de un análisis del detector (referencia, no bloqueante)
 npm run bench
 
