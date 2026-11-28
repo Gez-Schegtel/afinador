@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { describe, expect, it } from 'vitest';
 import { findScale, SCALES_CATALOG } from '../music/scales';
-import { parsePitchName } from '../music/spelling';
+import { mod12, parsePitchName, pitchClassOf } from '../music/spelling';
 import { findTuning } from '../music/tunings';
 import { documentToAlphaTabScore } from './alphatab-bridge';
 import { computeScaleFingering } from './scale-fingering';
@@ -10,6 +10,7 @@ import { getFactoryExamples } from './factory-examples';
 import { validateScoreDocument } from './model';
 import {
   applyMelodicPattern,
+  buildDroneTrackForBars,
   economyPickStrokes,
   generateScaleExercise,
   type MelodicPatternId,
@@ -319,5 +320,34 @@ describe('Generador procedimental de escalas y 16 ejemplos de fábrica (Spec 010
     const firstOfBar2 = legato.tracks[0]!.bars[1]!.voices[0]!.beats[0]!.notes[0]!;
     expect(lastOfBar1.stringIndex).toBe(firstOfBar2.stringIndex);
     expect(lastOfBar1.hammerOrPull).toBe(true);
+  });
+
+  it('el acompañamiento incluye todas las notas del acorde con extensiones arriba y siempre pertenece a la escala (Spec 016 §2.2)', () => {
+    const c = parsePitchName('C');
+    const alteredDrone = buildDroneTrackForBars([{ root: c, scale: findScale('altered')! }]);
+    const alteredMidis = alteredDrone.bars[0]!.voices[0]!.beats[0]!.notes.map((n) => n.midi);
+    // C2 (bajo) + C3 E3 G♯3 B♭3 + D♯4 (♯9 una octava arriba)
+    expect(alteredMidis).toEqual([36, 48, 52, 56, 58, 63]);
+
+    const lydAugDrone = buildDroneTrackForBars([{ root: c, scale: findScale('lydian-augmented')! }]);
+    const lydAugMidis = lydAugDrone.bars[0]!.voices[0]!.beats[0]!.notes.map((n) => n.midi);
+    expect(lydAugMidis).toEqual([36, 48, 52, 56, 59, 66]);
+
+    const arp9Drone = buildDroneTrackForBars([{ root: c, scale: findScale('arp-9')! }]);
+    const arp9Midis = arp9Drone.bars[0]!.voices[0]!.beats[0]!.notes.map((n) => n.midi);
+    expect(arp9Midis).toEqual([36, 48, 52, 55, 58, 62]);
+
+    const roots = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
+    for (const r of roots) {
+      const root = parsePitchName(r);
+      const rootPc = pitchClassOf(root);
+      for (const scale of SCALES_CATALOG) {
+        const scalePcs = new Set(scale.intervals.map((st) => mod12(rootPc + st)));
+        const track = buildDroneTrackForBars([{ root, scale }]);
+        for (const n of track.bars[0]!.voices[0]!.beats[0]!.notes) {
+          expect(scalePcs.has(mod12(n.midi)), `${scale.id} ${r} midi=${n.midi}`).toBe(true);
+        }
+      }
+    }
   });
 });

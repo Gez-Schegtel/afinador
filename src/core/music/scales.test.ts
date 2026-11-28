@@ -1,8 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { describe, expect, it } from 'vitest';
-import { DICTIONARY_ROOTS } from './chords';
+import { DICTIONARY_ROOTS, chordPitchClasses, findQuality } from './chords';
+import { interval, transpose } from './intervals';
 import { formatPitchName, mod12, pitchClassOf } from './spelling';
-import { SCALES_CATALOG, findScale, spellScale } from './scales';
+import {
+  SCALES_CATALOG,
+  SCALE_CATEGORY_LABELS,
+  findScale,
+  spellScale,
+} from './scales';
 
 describe('Catálogo de escalas, modos y arpegios (Spec 010)', () => {
   it('contiene todos los modos griegos, menor armónica, menor melódica, exóticas y arpegios con fórmulas consistentes', () => {
@@ -42,5 +48,38 @@ describe('Catálogo de escalas, modos y arpegios (Spec 010)', () => {
         });
       }
     }
+  });
+
+  it('toda nota del acompañamiento (drone y tensiones) pertenece a la escala en 42 escalas × 17 raíces (Spec 016 §2.2)', () => {
+    for (const root of DICTIONARY_ROOTS) {
+      const rootPc = pitchClassOf(root);
+      for (const def of SCALES_CATALOG) {
+        const scalePcs = new Set(def.intervals.map((st) => mod12(rootPc + st)));
+        const q = findQuality(def.droneQualityId);
+        expect(q, `${def.id} droneQualityId=${def.droneQualityId}`).toBeDefined();
+        for (const pc of chordPitchClasses(root, q!)) {
+          expect(scalePcs.has(pc), `${def.id} (${formatPitchName(root)}) acorde ${q!.id}`).toBe(true);
+        }
+        for (const tok of def.droneTensions) {
+          const tensionPc = pitchClassOf(transpose(root, interval(tok)));
+          expect(scalePcs.has(tensionPc), `${def.id} tensión ${tok}`).toBe(true);
+        }
+      }
+    }
+
+    expect(findScale('lydian-augmented')?.droneQualityId).toBe('maj7#5');
+    expect(findScale('lydian-augmented')?.droneTensions).toEqual(['#11']);
+    expect(findScale('altered')?.droneQualityId).toBe('7#5#9');
+    expect(findScale('arp-maj7sharp5')?.droneQualityId).toBe('maj7#5');
+    expect(findScale('lydian-dominant')?.droneQualityId).toBe('7#11');
+    expect(findScale('lydian-sharp2')?.droneQualityId).toBe('maj7#11');
+    expect(findScale('phrygian')?.droneQualityId).toBe('m7');
+    expect(findScale('phrygian')?.droneTensions).toEqual([]);
+
+    const arp9 = findScale('arp-9')!;
+    expect(arp9.degreeLabels).toEqual(['1', '3', '5', '♭7', '9']);
+    expect(arp9.characteristicDegrees).toContain('9');
+    expect(arp9.characteristicDegrees).not.toContain('2');
+    expect(SCALE_CATEGORY_LABELS['arpeggio-tetrad']).toBe('Arpegios de Cuatríadas y novenas');
   });
 });

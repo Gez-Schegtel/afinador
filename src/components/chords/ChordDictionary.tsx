@@ -8,6 +8,7 @@ import {
   chordNameEs,
   chordSymbol,
   findQuality,
+  formatOmittedDegrees,
   formulaLabels,
   moreCommonEnharmonic,
   spellChord,
@@ -242,7 +243,9 @@ export function ChordDictionary({ state, onChange }: ChordDictionaryProps) {
                     <span className="voicing-tab">{tab}</span>
                     <span className="voicing-position">
                       {v.position === 0 ? 'Posición abierta' : `Traste ${v.position}`}
-                      {v.omitsFifth ? ' · sin 5ª' : ''}
+                      {v.omittedDegrees.length > 0
+                        ? ` · ${formatOmittedDegrees(v.omittedDegrees, 'short')}`
+                        : ''}
                     </span>
                   </figcaption>
                 </figure>

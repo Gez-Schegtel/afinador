@@ -213,10 +213,11 @@ function generateNpsFingering(
     return generateBoxFingering(tuning, root, scale, position, maxFret);
   }
   const perString = n >= 6 ? 3 : 2;
+  const sortedIntervals = [...scale.intervals].map(mod12).sort((a, b) => a - b);
   const lookup = buildPcLookup(root, scale);
   const rootPc = pitchClassOf(root);
   const startDegIdx = (((position - 1) % n) + n) % n;
-  const startInterval = scale.intervals[startDegIdx]!;
+  const startInterval = sortedIntervals[startDegIdx]!;
   const targetStartPc = mod12(rootPc + startInterval);
 
   const open0 = spelledToMidi(tuning[0]!);
@@ -239,7 +240,7 @@ function generateNpsFingering(
       const openMidi = spelledToMidi(tuning[stringIndex]!);
       const stringNotes: FrettedScaleNote[] = [];
       for (let count = 0; count < perString; count++) {
-        const pc = mod12(rootPc + scale.intervals[degIdx % n]!);
+        const pc = mod12(rootPc + sortedIntervals[degIdx % n]!);
         const info = lookup.get(pc)!;
         let midi = prevMidi + 1;
         while (mod12(midi) !== pc) midi++;
@@ -289,13 +290,14 @@ function generateTwoOctavesFingering(
   const lookup = buildPcLookup(root, scale);
   const rootPc = pitchClassOf(root);
   const preferredCenterFret = Math.min(12, Math.max(1, (position - 1) * 3 + 2));
-  const expected = scale.intervals.length * 2 + 1;
+  const sortedIntervals = [...scale.intervals].map(mod12).sort((a, b) => a - b);
+  const expected = sortedIntervals.length * 2 + 1;
 
   const walk = (startString: number, startFret: number) => {
     const startMidi = spelledToMidi(tuning[startString]!) + startFret;
     const targetMidis: number[] = [];
     for (let oct = 0; oct < 2; oct++) {
-      for (const st of scale.intervals) targetMidis.push(startMidi + oct * 12 + st);
+      for (const st of sortedIntervals) targetMidis.push(startMidi + oct * 12 + st);
     }
     targetMidis.push(startMidi + 24);
 

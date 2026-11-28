@@ -46,16 +46,11 @@ Prioridad: **Alta** = el usuario recibe algo incorrecto o muy limitado. **Media*
 
 ### Errores y mejoras
 
-**T1. El acorde de acompañamiento choca con la escala en 3 casos (Alta)**
-`scales.ts`, `droneQualityId`
-
-| Escala | Acompañamiento actual | Problema | Propuesta |
-|---|---|---|---|
-| Lidio aumentado (C D E F♯ G♯ A B) | Cmaj7 | Tiene Sol natural; la escala tiene Sol♯ | Cmaj7♯5 (C E G♯ B) |
-| Escala alterada (C D♭ D♯ E G♭ G♯ B♭) | C7 | Tiene Sol natural; la alterada no tiene 5.ª justa | C7 sin 5.ª con ♯9 o ♭13 (C E B♭ + D♯/G♯), o C7♯5 |
-| Arpegio maj7♯5 (C E G♯ B) | Cmaj7 | Tiene Sol natural contra el Sol♯ del arpegio | Cmaj7♯5 |
-
-Hacen falta los tipos `maj7♯5` y `7♯5` o `7alt` (ver T4). Conviene agregar un test: «toda nota del acompañamiento pertenece a la escala».
+**T1. El acorde de acompañamiento choca con la escala en 3 casos (Alta) — [RESUELTO en Spec 016, etapa 1/2]**
+`scales.ts`, `droneQualityId`, `scale-generator.ts` (`buildDroneTrackForBars`):
+- Lidio aumentado usa `maj7#5` + `#11`, Alterada usa `7#5#9`, Arpegio `maj7♯5` usa `maj7#5`, Lidio dominante usa `7#11` y Lidio `♯2` usa `maj7#11`.
+- `buildDroneTrackForBars` toma todas las notas del tipo (con extensiones una octava arriba) sin recortar a 4 notas.
+- Verificado por tests en `scales.test.ts` y `scale-generator.test.ts` (42 escalas × 12/17 raíces).
 
 **T2. Un 17,5 % de las posiciones 3NPS no son 3NPS (Alta)**
 `scale-fingering.ts`, `generateNpsFingering`. El sistema tiene tope en el traste 15. Cuando la forma no entra, el código usa en silencio una **caja en la cejuela**.
@@ -76,23 +71,15 @@ Hacen falta los tipos `maj7♯5` y `7♯5` o `7alt` (ver T4). Conviene agregar u
 
 **Propuesta:** que una forma con cuerdas al aire cuente como «abierta» solo si sus trastes pisados quedan en 1–3 y no deja cuerdas agudas apagadas. Si no, ordenar por puntaje global. Agregar un test con las formas esperadas de los acordes más comunes.
 
-**T4. Faltan acordes de uso frecuente (Media)**
-`chords.ts`: el identificador responde «desconocido» para:
-
-- 7♯9 (el acorde «Hendrix»), 7♭9, 13, m11, 6/9;
-- maj7♯11, add11, 7♯5, m(add9);
-- y, para armonizar escalas (ver P3), maj7♯5 y 7♭5.
-
-**Propuesta:** sumarlos al catálogo, que también alimenta el diccionario. Los 9.ª y 13.ª en guitarra suelen tocarse sin 5.ª (y el 13 sin 11.ª); el generador de digitaciones ya permite omitir la 5.ª y habría que permitir también omitir la 11.ª.
+**T4. Faltan acordes de uso frecuente (Media) — [RESUELTO en Spec 016, etapa 1/2]**
+`chords.ts`, `voicings.ts`, `chord-identify.ts`: catálogo ampliado de 20 a 45 tipos (+25 tipos en 7 grupos, incluidos `Oncenas y trecenas` y `Dominantes alterados`), alias `add2` en `add9`, `omittable` por tipo (5.ª y, en `m11`/`13`, 9.ª) y orden de lecturas actualizado (fundamental en el bajo primero).
 
 **T5. Otros detalles de teoría (Baja)**
 
-- **Arpegio dominante 9:** su 9.ª está etiquetada como «2» (`1 2 3 5 ♭7`); debería decir `1 3 5 ♭7 9`. Además, tiene 5 notas pero figura en la categoría «Cuatríadas».
+- ~~**Arpegio dominante 9:** su 9.ª está etiquetada como «2» (`1 2 3 5 ♭7`); debería decir `1 3 5 ♭7 9`. Además, tiene 5 notas pero figura en la categoría «Cuatríadas».~~ **[RESUELTO en Spec 016, etapa 1/2]** (`arp-9` etiquetado `1 3 5 ♭7 9` y categoría «Arpegios de Cuatríadas y novenas»).
 - **Cromático descendente:** se escribe con sostenidos (G♯ G F♯…). Lo convencional al bajar es usar bemoles (A♭ G G♭…).
 - **Armadura de la menor melódica:** Do menor melódica se escribe con armadura de Do mayor y un Mi♭ accidental. Las dos opciones son válidas, pero la convención académica es la armadura de Do menor (3♭) con La y Si naturales. Se podría preferir la tonalidad propia en escalas menores.
-- **Tensiones opcionales del acompañamiento:**
-  - ♯11 en lidio dominante y en lidio ♯2;
-  - ♭9 en frigio (sonaría Em7♭9, muy disonante; alternativa: Fmaj7/E).
+- ~~**Tensiones opcionales del acompañamiento:** `♯11` en lidio dominante y en lidio `♯2`; `♭9` en frigio (descartado por disonante).~~ **[RESUELTO en Spec 016, etapa 1/2]** (`7#11` en lidio dominante, `maj7#11` en lidio `♯2` y frigio se mantiene `m7`).
 - **Agrupaciones de 5/4 y 6/4:** 5/4 suele marcarse 3+2 o 2+3 («Take Five»). Hoy los compases de negra no admiten agrupación (ver M1).
 
 **T6. Notación (Baja)**

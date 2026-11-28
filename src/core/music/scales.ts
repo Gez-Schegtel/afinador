@@ -38,7 +38,7 @@ export const SCALE_CATEGORY_LABELS: Readonly<Record<ScaleCategory, string>> = {
   'melodic-minor': 'Menor Melódica y Modos',
   'pentatonic-exotic': 'Pentatónicas, Blues, Exóticas y Simétricas',
   'arpeggio-triad': 'Arpegios de Tríada',
-  'arpeggio-tetrad': 'Arpegios de Cuatríada y 9ª',
+  'arpeggio-tetrad': 'Arpegios de Cuatríadas y novenas',
 };
 
 export interface ScaleDefinition {
@@ -198,8 +198,8 @@ export const SCALES_CATALOG: readonly ScaleDefinition[] = [
     '1 #2 3 #4 5 6 7',
     ['#2', '#4'],
     [0, 2, 4, 6],
-    'maj7',
-    'Color sobre acordes maj7'
+    'maj7#11',
+    'Color sobre acordes maj7♯11'
   ),
   scaleDef(
     'ultralocrian-bb7',
@@ -244,8 +244,9 @@ export const SCALES_CATALOG: readonly ScaleDefinition[] = [
     '1 2 3 #4 #5 6 7',
     ['#4', '#5'],
     [0, 2, 4, 6],
-    'maj7',
-    'Color sobre maj7♯5'
+    'maj7#5',
+    'Color sobre maj7♯5',
+    ['#11']
   ),
   scaleDef(
     'lydian-dominant',
@@ -255,7 +256,7 @@ export const SCALES_CATALOG: readonly ScaleDefinition[] = [
     '1 2 3 #4 5 6 b7',
     ['#4', 'b7'],
     [0, 2, 4, 6],
-    '7',
+    '7#11',
     'Sonoridad 7♯11, jazz/fusión'
   ),
   scaleDef(
@@ -288,7 +289,7 @@ export const SCALES_CATALOG: readonly ScaleDefinition[] = [
     '1 b2 #2 3 b5 #5 b7',
     ['b2', 'b5', '#5'],
     [0, 3, 4, 6],
-    '7',
+    '7#5#9',
     'Dominante alterado 7alt'
   ),
 
@@ -418,8 +419,8 @@ export const SCALES_CATALOG: readonly ScaleDefinition[] = [
   scaleDef('arp-m7b5', 'Arpegio Semidisminuido (m7♭5)', 'arpeggio-tetrad', [0, 3, 6, 10], '1 b3 b5 b7', ['b5', 'b7'], [0, 1, 2, 3], 'm7b5', 'Cuatríada semidisminuida'),
   scaleDef('arp-dim7', 'Arpegio Disminuido 7 (°7)', 'arpeggio-tetrad', [0, 3, 6, 9], '1 b3 b5 bb7', ['b5', 'bb7'], [0, 1, 2, 3], 'dim7', 'Cuatríada disminuida simétrica'),
   scaleDef('arp-mmaj7', 'Arpegio m(Maj7)', 'arpeggio-tetrad', [0, 3, 7, 11], '1 b3 5 7', ['b3', '7'], [0, 1, 2, 3], 'mMaj7', 'Menor con séptima mayor'),
-  scaleDef('arp-maj7sharp5', 'Arpegio Maj7♯5', 'arpeggio-tetrad', [0, 4, 8, 11], '1 3 #5 7', ['#5', '7'], [0, 1, 2, 3], 'maj7', 'Aumentado con séptima mayor'),
-  scaleDef('arp-9', 'Arpegio Dominante 9', 'arpeggio-tetrad', [0, 2, 4, 7, 10], '1 2 3 5 b7', ['2', 'b7'], [0, 2, 3, 4], '9', 'Arpegio dominante con 9ª'),
+  scaleDef('arp-maj7sharp5', 'Arpegio Maj7♯5', 'arpeggio-tetrad', [0, 4, 8, 11], '1 3 #5 7', ['#5', '7'], [0, 1, 2, 3], 'maj7#5', 'Aumentado con séptima mayor'),
+  scaleDef('arp-9', 'Arpegio Dominante 9', 'arpeggio-tetrad', [0, 4, 7, 10, 2], '1 3 5 b7 9', ['9', 'b7'], [0, 1, 2, 3], '9', 'Arpegio dominante con 9ª'),
 ];
 
 export function findScale(id: string | null | undefined): ScaleDefinition | undefined {

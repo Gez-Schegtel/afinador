@@ -109,7 +109,7 @@ Registro cronológico de lo construido hasta el momento y próximos hitos planif
 - [ ] **Publicación en F-Droid:** preparar metadatos Fastlane (ícono, capturas y descripción en español/inglés) y abrir solicitud en el repositorio de F-Droid.
 - [ ] **Specs 015–026 (de la [auditoría del 28/11/2026](./AUDITORIA.md), aprobadas el 28/11/2026; orden y prompts en [`docs/prompts-implementacion.md`](./docs/prompts-implementacion.md)):**
   - [Spec 015](./docs/specs/015-diapason-completo-y-posiciones.md) — diapasón completo y posiciones por todo el mástil;
-  - [Spec 016](./docs/specs/016-armonia-de-escalas-y-acordes-ampliados.md) — acordes de cada grado, escalas relativas, acompañamientos correctos y 25 tipos de acorde nuevos (de 20 a 45);
+  - [Spec 016](./docs/specs/016-armonia-de-escalas-y-acordes-ampliados.md) *(en progreso: etapa 1/2 — 45 tipos de acorde y acompañamientos correctos)* — acordes de cada grado, escalas relativas, acompañamientos correctos y 25 tipos de acorde nuevos (de 20 a 45);
   - [Spec 017](./docs/specs/017-metronomo-configurable.md) — metrónomo configurable (cualquier compás, acentos, subdivisiones, *tap tempo*);
   - [Spec 018](./docs/specs/018-acordes-mastil-horizontal-inversiones-y-orden.md) — identificador con mástil horizontal, orden de digitaciones e inversiones;
   - [Spec 019](./docs/specs/019-afinaciones-personalizadas.md) — afinaciones personalizadas;

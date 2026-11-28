@@ -41,21 +41,22 @@ Saber cómo se llama una forma que se sabe tocar, pero no nombrar. Hay que hacer
 
 1. **Notas que suenan:** MIDI de cada cuerda (afinación + traste). La **más grave** es el bajo.
 2. **Clases de altura:** conjunto sin repetir octavas.
-3. **Candidatos:** para cada clase presente como posible raíz y cada tipo del catálogo del Spec 003 (mismas 20 fórmulas), el conjunto es una lectura válida si:
+3. **Candidatos:** para cada clase presente como posible raíz y cada tipo del catálogo ([Spec 003](./003-acordes.md), ampliado a 45 fórmulas por el [Spec 016](./016-armonia-de-escalas-y-acordes-ampliados.md)), el conjunto es una lectura válida si:
    - todas las notas presentes pertenecen al tipo;
-   - están todas las notas del tipo, con la **misma regla de omisión del Spec 003**: solo la quinta justa, y solo en tipos de 4 o más notas;
+   - están todas las notas del tipo, con la **misma regla de omisión por tipo (`omittable`)**: 5ª justa donde aplica, y también 9ª en `m11`, `13`, `maj13`, `m13` y `13sus4`;
    - la raíz está presente (no se buscan lecturas «sin fundamental»).
 4. **Inversiones:** si el bajo no es la raíz, se escribe con barra (`C/E`). El bajo se escribe **como nota del acorde**: con Do en el bajo, `E+` (`E G♯ B♯`) se cifra `E+/B♯`, no `E+/C`. Con el bajo en la 3ª es **1ª inversión**, en la 5ª **2ª inversión** y en la 7ª **3ª inversión**; en cualquier otra nota, «con bajo en X».
-5. **Orden de las lecturas:**
-   1. sin notas omitidas antes que con omisiones;
-   2. raíz en el bajo antes que inversiones;
-   3. tipos con menos notas antes (tríadas, luego cuatríadas, luego novenas);
+5. **Orden de las lecturas** (actualizado por [Spec 016](./016-armonia-de-escalas-y-acordes-ampliados.md)):
+   1. raíz en el bajo antes que inversiones;
+   2. menos notas omitidas;
+   3. tipos con menos notas antes (tríadas, luego cuatríadas, luego novenas/oncenas/trecenas);
    4. orden del catálogo;
    5. distancia de la raíz sobre el bajo (para ordenar de forma estable las lecturas de los acordes simétricos).
 
    Ejemplos:
    - `x02010` (`A E G C E`, bajo La) → **`Am7`**, alternativa `C6/A`.
-   - `x32210` (`C E A C E`, bajo Do) → **`Am/C`** (exacto) antes que `C6` sin quinta.
+   - `x32210` (`C E A C E`, bajo Do) → **`C6`** (sin 5ª, fundamental en el bajo) antes que **`Am/C`** (1ª inversión).
+   - `0-7-6-7-8-x` (`E E G♯ D G`) → **`E7♯9`** (sin 5ª; la ♯9 se escribe `F𝄪`).
    - `x3424x` (`C F♯ A D♯`) → **`C°7`**, alternativas `D♯°7/C`, `F♯°7/C` y `A°7/C` (acorde simétrico). Por la regla del punto 6 se escribe `D♯°7` = `D♯ F♯ A C` (2 alteraciones) y no `E♭°7` = `E♭ G♭ B𝄫 D𝄫` (6).
 6. **Ortografía del resultado:** las clases de altura no dicen si la raíz es `C♯` o `D♭`. Se elige, entre las 17 raíces del Spec 003, la que **minimiza la cantidad total de alteraciones** del acorde escrito (una doble cuenta 2). Por ejemplo:
    - clase 1 mayor → `D♭` (`D♭ F A♭`, 2) antes que `C♯` (`C♯ E♯ G♯`, 3);
@@ -80,12 +81,12 @@ Saber cómo se llama una forma que se sabe tocar, pero no nombrar. Hay que hacer
 
 - **`src/core/music/chord-identify.ts` (puro):** candidatos, orden, ortografía mínima, inversiones e intervalos. Usa `chords.ts`, `intervals.ts`, `spelling.ts` y `tunings.ts`. Con tests.
 - **UI:** `ChordIdentifier.tsx` y `Fretboard.tsx` (SVG accesible: cada traste es un botón con `aria-label`, p. ej. «Cuerda 5, traste 3: C3»). Estilos con variables CSS.
-- Costo: hasta 12 raíces × 20 tipos por cambio, trivial.
+- Costo: hasta 12 raíces × 45 tipos por cambio, trivial.
 
 ## 4. Fuera de Alcance
 
 - Reconocer el acorde **por el micrófono** (detección polifónica: otro problema de DSP).
-- Lecturas sin fundamental, poliacordes y tensiones alteradas (`7♭9`, `13`, etc.).
+- Lecturas sin fundamental y poliacordes (las tensiones alteradas y extensiones de 11ª/13ª se incorporaron en el [Spec 016](./016-armonia-de-escalas-y-acordes-ampliados.md)).
 - Más de una nota por cuerda.
 - Mástil para zurdos.
 - Escuchar el acorde.
@@ -96,7 +97,7 @@ Saber cómo se llama una forma que se sabe tocar, pero no nombrar. Hay que hacer
   - `x32010` → `C`;
   - `022000` → `Em`;
   - `x02010` → `Am7` con alternativa `C6/A`;
-  - `x32210` → `Am/C` primero;
+  - `x32210` → `C6` antes que `Am/C` (orden actualizado por [Spec 016](./016-armonia-de-escalas-y-acordes-ampliados.md));
   - `xx0232` → `D`;
   - `xx0212` → `D7`;
   - `x24432` → `Bm`;

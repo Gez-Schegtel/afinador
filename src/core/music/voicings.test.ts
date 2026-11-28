@@ -55,14 +55,17 @@ function checkRules(
   rootPc: number,
   chordPcs: Set<number>,
   required: number[],
-  fifthPc: number | null
+  fifthPc: number | null,
+  omittable: readonly number[]
 ) {
   const soundingIdx = v.frets.map((f, i) => (f === null ? -1 : i)).filter((i) => i >= 0);
   const pcs = soundingIdx.map((i) => mod12(tuning[i]! + v.frets[i]!));
   // 1. Toda nota pertenece al acorde.
   for (const pc of pcs) expect(chordPcs.has(pc)).toBe(true);
-  // 2. Están las notas imprescindibles (solo la quinta justa puede faltar).
+  // 2. Están las notas imprescindibles (solo las permitidas en `omittable` pueden faltar).
   for (const pc of required) expect(pcs).toContain(pc);
+  for (const deg of v.omittedDegrees) expect(omittable).toContain(deg);
+  expect(v.omitsFifth).toBe(v.omittedDegrees.includes(5));
   if (v.omitsFifth) expect(fifthPc).not.toBeNull();
   // 3. Posición fundamental.
   expect(pcs[0]).toBe(rootPc);
@@ -91,7 +94,7 @@ describe('Generador de digitaciones (Spec 003)', () => {
     }
   });
 
-  it('cumple todas las reglas en 17 raíces × 20 tipos (guitarra estándar)', () => {
+  it('cumple todas las reglas en 17 raíces × 45 tipos (guitarra estándar)', () => {
     let total = 0;
     let chordsWithoutVoicings = 0;
     for (const root of DICTIONARY_ROOTS) {
@@ -102,7 +105,7 @@ describe('Generador de digitaciones (Spec 003)', () => {
         const all = generateAllVoicings(STANDARD, root, q);
         if (all.length === 0) chordsWithoutVoicings++;
         for (const v of all) {
-          checkRules(v, STANDARD, pitchClassOf(root), chordPcs, required, fifthPc);
+          checkRules(v, STANDARD, pitchClassOf(root), chordPcs, required, fifthPc, q.omittable);
           // Con 4 o más cuerdas sonando (2 en el acorde de quinta).
           const sounding = v.frets.filter((f) => f !== null).length;
           expect(sounding).toBeGreaterThanOrEqual(q.intervals.length <= 2 ? 2 : 4);
@@ -112,6 +115,35 @@ describe('Generador de digitaciones (Spec 003)', () => {
     }
     expect(total).toBeGreaterThan(1000);
     expect(chordsWithoutVoicings).toBe(0);
+  });
+
+  it('conserva fundamental, 3ª/sus, 7ª y extensión característica en los 25 tipos nuevos (Spec 016)', () => {
+    const newIds = [
+      '6/9', 'm6/9', 'maj7#5', '7sus2', 'madd9', 'mMaj9', '9sus4', 'm7b9',
+      'add11', 'madd11', 'm11', 'maj7#11', '13', 'maj13', 'm13', '13sus4',
+      '7b5', '7#5', '7b9', '7#9', '7#11', '9#11', '13b9', '7#5#9', '7#5b9',
+    ];
+    for (const id of newIds) {
+      const q = findQuality(id)!;
+      const root = parsePitchName('C');
+      const rootPc = pitchClassOf(root);
+      const mustInclude = q.intervals
+        .filter((iv) => !q.omittable.includes(iv.degree))
+        .map((iv) => mod12(rootPc + iv.semitones));
+      const voicings = generateAllVoicings(STANDARD, root, q);
+      expect(voicings.length, id).toBeGreaterThan(0);
+      for (const v of voicings) {
+        const pcs = new Set(v.midis.filter((m): m is number => m !== null).map(mod12));
+        for (const pc of mustInclude) {
+          expect(pcs.has(pc), id).toBe(true);
+        }
+      }
+    }
+    // En m11 y 13 también pueden omitir la 9ª además de la 5ª.
+    const c13 = generateAllVoicings(STANDARD, parsePitchName('C'), findQuality('13')!);
+    expect(c13.some((v) => v.omittedDegrees.includes(9))).toBe(true);
+    const cm11 = generateAllVoicings(STANDARD, parsePitchName('C'), findQuality('m11')!);
+    expect(cm11.some((v) => v.omittedDegrees.includes(9))).toBe(true);
   });
 
   it('ordena por posición y recorta a 2 por posición y 12 en total', () => {

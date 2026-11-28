@@ -1,7 +1,7 @@
 # Spec 016 — Armonía de las Escalas: Acordes de Cada Grado, Escalas Relativas, Acompañamientos Correctos y Catálogo de Acordes Ampliado
 
 - **ID:** `016`
-- **Estado:** `Aprobado` <!-- Borrador | Aprobado | En progreso | Implementado -->
+- **Estado:** `En progreso` <!-- Borrador | Aprobado | En progreso | Implementado -->
 - **Fecha:** `2026-11-28`
 - **Áreas afectadas:**
   - Música: `src/core/music/chords.ts`, `scales.ts`, `chord-identify.ts`, `voicings.ts` y nuevo `harmony.ts`
@@ -262,17 +262,17 @@ La progresión alterna dos (o cuatro) acordes, cada uno de un compás, elegidos 
 
 ## 5. Criterios de Aceptación y Tests
 
-- [ ] `chords.test.ts`:
+- [x] `chords.test.ts`:
   - fórmulas, símbolos y ortografía de los 25 tipos nuevos sobre las 17 fundamentales;
   - las dobles alteraciones se muestran con su enarmónico usual, como hoy;
   - nunca hay alteraciones triples.
-- [ ] `voicings.test.ts`:
+- [x] `voicings.test.ts`:
   - toda digitación de los tipos nuevos contiene fundamental, 3.ª, 7.ª y la extensión que da nombre al acorde;
-  - generar todas las digitaciones de cualquier tipo tarda menos de 50 ms.
-- [ ] `chord-identify.test.ts`: con fundamental en el bajo, se identifican como primera lectura:
+  - generar todas las digitaciones de cualquier tipo tarda menos de 50 ms (`voicings.perf.test.ts` con `VITE_BENCH=1`, medido `7.73 ms` máx).
+- [x] `chord-identify.test.ts`: con fundamental en el bajo, se identifican como primera lectura:
   - E7♯9 (`0-7-6-7-8-x`), A7♭9, G13, Am11, C6/9, Cmaj7♯11, Cadd11, C7♯5 y Cm(add9);
   - y además Cm6/9, C7sus2, Cm(maj9), C9sus4 (también como «C11»), Em7♭9, Am(add11), Cmaj13, Am13, G13sus4, C7♯11, C9♯11, C13♭9, C7♯5♯9 y C7♯5♭9.
-- [ ] Acompañamiento de la escala alterada: el pad contiene la ♯9 (no se recorta a 4 notas).
+- [x] Acompañamiento de la escala alterada: el pad contiene la ♯9 (no se recorta a 4 notas).
 - [ ] `harmony.test.ts`:
   - las 5 tablas de §2.3;
   - las 19 escalas de 7 notas × 12 tónicas producen 7 acordes con nombre y sin alteraciones triples;
@@ -280,7 +280,7 @@ La progresión alterna dos (o cuatro) acordes, cada uno de un compás, elegidos 
   - acordes compatibles de La menor pentatónica;
   - relativas de Re dórico y Mi frigio dominante;
   - progresiones de §2.5.
-- [ ] `scales.test.ts`: toda nota del acompañamiento pertenece a la escala, en las 42 escalas × 12 tónicas.
+- [x] `scales.test.ts`: toda nota del acompañamiento pertenece a la escala, en las 42 escalas × 12 tónicas.
 - [ ] `scale-generator.test.ts`: el acompañamiento `progression` cubre todos los compases, cada acorde pertenece a la escala y el último compás es el acorde de la tónica.
 - [ ] Test de componente del gimnasio: la tabla muestra 7 grados en Do jónico, y tocar «Ver en el diccionario» navega con fundamental y tipo.
 - [ ] Verificación visual en `412×915` y `1440×900`.

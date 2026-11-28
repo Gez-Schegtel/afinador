@@ -545,18 +545,18 @@ export function buildDroneTrackForBars(
     const chordPitches = spellChord(root, quality);
     const bass = { midi: 36 + rootPc, accidental: root.accidental }; // C2..B2
     const pad = chordPitches.map((p, idx) => ({
-      midi: 48 + pitchClassOf(p) + (idx > 0 && pitchClassOf(p) < rootPc ? 12 : 0),
+      midi: 48 + rootPc + quality.intervals[idx]!.semitones,
       accidental: p.accidental,
     }));
-    // Bajo + hasta 4 notas del acorde (con la 7.ª: Dm7, G7, Fmaj7, Bm7♭5…) y, arriba, las
-    // tensiones características del modo (♯11 en Lidio → Fmaj7♯11; ♭9 en Frigio Dominante → E7♭9).
+    // Bajo + todas las notas del acorde (extensiones 9, 11, 13 una octava arriba) y las
+    // tensiones características adicionales del modo (p. ej. ♯11 en Lidio/Lidio Aumentado, ♭9 en Frigio Dominante).
     const tensions = scale.droneTensions.map((tok) => {
       const p = transpose(root, interval(tok));
       return { midi: 60 + rootPc + mod12(pitchClassOf(p) - rootPc), accidental: p.accidental };
     });
     const allNotes: { midi: number; accidental: Accidental }[] = [
       bass,
-      ...pad.slice(0, 4),
+      ...pad,
       ...tensions,
     ];
     const barId = `drone-b-${b + 1}`;

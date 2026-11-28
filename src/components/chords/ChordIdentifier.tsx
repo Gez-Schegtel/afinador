@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { formatOmittedDegrees } from '../../core/music/chords';
 import { identifyChord, type ChordReading } from '../../core/music/chord-identify';
 import {
   defaultSharpPitchName,
@@ -135,7 +136,11 @@ export function ChordIdentifier({ onOpenInDictionary }: ChordIdentifierProps) {
                   <dd>{[...best.degreeByPc.values()].join(' ')}</dd>
                 </div>
               </dl>
-              {best.omitsFifth && <span className="chord-alt">Sin la quinta (omisión habitual).</span>}
+              {best.omittedDegrees.length > 0 && (
+                <span className="chord-alt">
+                  {formatOmittedDegrees(best.omittedDegrees, 'long')}
+                </span>
+              )}
               {best.enharmonicRoot && (
                 <span className="chord-alt">
                   También se escribe con raíz {formatPitchName(best.enharmonicRoot)}.
@@ -157,7 +162,9 @@ export function ChordIdentifier({ onOpenInDictionary }: ChordIdentifierProps) {
                   {result.readings.slice(1, 1 + MAX_ALTERNATIVES).map((r) => (
                     <li key={r.symbol}>
                       <strong>{r.symbol}</strong> — {r.nameEs}
-                      {r.omitsFifth ? ' (sin 5ª)' : ''}
+                      {r.omittedDegrees.length > 0
+                        ? ` (${formatOmittedDegrees(r.omittedDegrees, 'short')})`
+                        : ''}
                     </li>
                   ))}
                 </ul>

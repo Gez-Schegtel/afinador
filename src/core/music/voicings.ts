@@ -12,9 +12,8 @@
  */
 
 import {
-  canOmitFifth,
   chordPitchClasses,
-  perfectFifthPitchClass,
+  omittablePitchClasses,
   requiredPitchClasses,
   type ChordQuality,
 } from './chords';
@@ -36,6 +35,7 @@ export interface Voicing {
   readonly position: number;
   readonly barre: Barre | null;
   readonly fingers: number;
+  readonly omittedDegrees: readonly number[];
   readonly omitsFifth: boolean;
   readonly score: number;
 }
@@ -124,7 +124,7 @@ export function generateVoicings(
   const chordPcs = new Set(chordPitchClasses(root, q));
   const required = requiredPitchClasses(root, q);
   const rootPc = pitchClassOf(root);
-  const fifthPc = canOmitFifth(q) ? perfectFifthPitchClass(root, q) : null;
+  const omittable = omittablePitchClasses(root, q);
   const n = tuningMidis.length;
 
   const found = new Map<string, Voicing>();
@@ -168,10 +168,11 @@ export function generateVoicings(
         ? Math.min(...frettedValues)
         : 0;
     const muted = n - sounding;
-    const omitsFifth = fifthPc !== null && !pcs.has(fifthPc);
+    const omittedDegrees = omittable.filter((o) => !pcs.has(o.pc)).map((o) => o.degree);
+    const omitsFifth = omittedDegrees.includes(5);
     const fretSum = frettedValues.reduce((a, b) => a + b, 0);
     const score =
-      muted * 2 + gaps * 4 + (omitsFifth ? 3 : 0) + fingers * 0.5 + fretSum * 0.01;
+      muted * 2 + gaps * 4 + omittedDegrees.length * 3 + fingers * 0.5 + fretSum * 0.01;
 
     found.set(key, {
       frets: [...frets],
@@ -179,6 +180,7 @@ export function generateVoicings(
       position,
       barre,
       fingers,
+      omittedDegrees,
       omitsFifth,
       score,
     });

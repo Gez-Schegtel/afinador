@@ -8,7 +8,6 @@
 
 import {
   CHORD_QUALITIES,
-  canOmitFifth,
   chordNameEs,
   chordSymbol,
   simplestSpellings,
@@ -34,6 +33,7 @@ export interface ChordReading {
   readonly inversion: string | null;
   readonly symbol: string;
   readonly nameEs: string;
+  readonly omittedDegrees: readonly number[];
   readonly omitsFifth: boolean;
   /** Raíz enarmónica con la misma cantidad de alteraciones (F♯ / G♭), si la hay. */
   readonly enharmonicRoot: PitchName | null;
@@ -105,7 +105,14 @@ export function identifyChord(midis: readonly number[]): IdentifyResult {
     return { kind: 'single', note: defaultSharpPitchName(bassPc) };
   }
 
-  const readings: (ChordReading & { order: number })[] = [];
+  interface RankedReading {
+    readonly reading: ChordReading;
+    readonly rootInBass: boolean;
+    readonly catalogIndex: number;
+    readonly rootDist: number;
+  }
+
+  const readings: RankedReading[] = [];
   for (const rootPc of pcs) {
     CHORD_QUALITIES.forEach((q, catalogIndex) => {
       const qualityPcs = q.intervals.map((iv) => mod12(rootPc + iv.semitones));
@@ -113,17 +120,17 @@ export function identifyChord(midis: readonly number[]): IdentifyResult {
       for (const pc of pcSet) {
         if (!qualitySet.has(pc)) return;
       }
-      const omittable = canOmitFifth(q);
-      let omitsFifth = false;
+      const omittedDegrees: number[] = [];
       for (let i = 0; i < q.intervals.length; i++) {
         const iv = q.intervals[i]!;
         if (pcSet.has(qualityPcs[i]!)) continue;
-        if (omittable && iv.degree === 5 && iv.semitones === 7) {
-          omitsFifth = true;
+        if (q.omittable.includes(iv.degree)) {
+          omittedDegrees.push(iv.degree);
           continue;
         }
         return;
       }
+      const omitsFifth = omittedDegrees.includes(5);
 
       const [root, enharmonicRoot = null] = simplestSpellings(rootPc, q);
       const notes = spellChord(root!, q);
@@ -152,30 +159,37 @@ export function identifyChord(midis: readonly number[]): IdentifyResult {
           : `${chordNameEs(root!, q)}, con bajo en ${latinPitchName(bass)} (${inversion})`;
 
       readings.push({
-        root: root!,
-        quality: q,
-        notes,
-        bass,
-        inversion,
-        symbol,
-        nameEs,
-        omitsFifth,
-        enharmonicRoot,
-        degreeByPc,
-        nameByPc,
-        order:
-          (omitsFifth ? 1_000_000 : 0) +
-          (rootInBass ? 0 : 100_000) +
-          q.intervals.length * 1_000 +
-          catalogIndex * 12 +
-          mod12(rootPc - bassPc),
+        reading: {
+          root: root!,
+          quality: q,
+          notes,
+          bass,
+          inversion,
+          symbol,
+          nameEs,
+          omittedDegrees,
+          omitsFifth,
+          enharmonicRoot,
+          degreeByPc,
+          nameByPc,
+        },
+        rootInBass,
+        catalogIndex,
+        rootDist: mod12(rootPc - bassPc),
       });
     });
   }
 
   if (readings.length > 0) {
-    readings.sort((a, b) => a.order - b.order);
-    return { kind: 'chord', readings: readings.map(({ order: _order, ...r }) => r) };
+    readings.sort(
+      (a, b) =>
+        Number(b.rootInBass) - Number(a.rootInBass) ||
+        a.reading.omittedDegrees.length - b.reading.omittedDegrees.length ||
+        a.reading.quality.intervals.length - b.reading.quality.intervals.length ||
+        a.catalogIndex - b.catalogIndex ||
+        a.rootDist - b.rootDist
+    );
+    return { kind: 'chord', readings: readings.map((r) => r.reading) };
   }
 
   const bassName = defaultSharpPitchName(bassPc);

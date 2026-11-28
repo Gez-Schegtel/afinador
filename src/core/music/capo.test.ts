@@ -28,4 +28,17 @@ describe('Cejilla matemática Capo 0–12 y transposición de cifrados (Spec 012
     expect(computeShapeChordForCapo('B♭m7/D♭', 1)).toBe('Am7/C');
     expect(describeCapoEffect('B♭', 1)).toContain('Capo 1');
   });
+
+  it('reconoce los nuevos cifrados y alias del catálogo ampliado (Spec 016)', () => {
+    expect(parseChordSymbol('Cadd2')?.quality?.id).toBe('add9');
+    expect(parseChordSymbol('C2')?.quality).toBeNull();
+    expect(parseChordSymbol('C11')?.quality?.id).toBe('9sus4');
+    expect(parseChordSymbol('E7♯9')?.quality?.id).toBe('7#9');
+    expect(parseChordSymbol('E7#9')?.quality?.id).toBe('7#9');
+    expect(parseChordSymbol('C6/9')?.quality?.id).toBe('6/9');
+    expect(parseChordSymbol('C69')?.quality?.id).toBe('6/9');
+    expect(parseChordSymbol('C7alt')?.quality?.id).toBe('7#5#9');
+    expect(parseChordSymbol('Cmaj7♯11')?.quality?.id).toBe('maj7#11');
+    expect(parseChordSymbol('G13')?.quality?.id).toBe('13');
+  });
 });
