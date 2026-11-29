@@ -105,6 +105,10 @@ Registro cronológico de lo construido hasta el momento y próximos hitos planif
 - Módulo puro `src/core/music/harmony.ts` (`harmonizeScale`, `compatibleChords`, `relativeScales`, `modalProgression`, `chordStrumMidis`) con ortografía derivada de `spellScale` (Do locrio → `E♭m7`, Do alterada → `D♭m(maj7)`).
 - En `ScaleGym.tsx`: panel de **Acordes de la escala** (tríadas/cuatríadas + función tonal `T / S / D` en diatónicas) o **Acordes compatibles**, rasgueo con `ReferenceToneEngine` respetando `AudioArbitrator`, enlace directo `#/acordes/diccionario?raiz=&tipo=&afinacion=`, plegable **«Mismas notas que…»** (escalas relativas navegables) y acompañamiento **Progresión del modo** en `scale-generator.ts` (con migración de `modalDrone` a `backing`, [Spec 016](./docs/specs/016-armonia-de-escalas-y-acordes-ampliados.md)).
 
+### Fase 20 — Diccionario e Identificador de Acordes Renovados (`Spec 018`)
+- Identificador horizontal en [`Fretboard.tsx`](./src/components/chords/Fretboard.tsx) y [`ChordIdentifier.tsx`](./src/components/chords/ChordIdentifier.tsx) reutilizando [`fretboard-geometry.ts`](./src/components/tabs/fretboard-geometry.ts) (`low-top`, controles fijos `○/×`/traste de `≥ 44 px`, ayuda única `afinador_chords_identify_hint`, opción «Ver mástil completo», modo zurdo, navegación por teclado y botón `▶ Escuchar`).
+- Orden idiomático en [`voicings.ts`](./src/core/music/voicings.ts) (formas abiertas reales primero, verificadas las 15 de §2.4), inversiones y acordes con bajo (`options.bass`, selector «Bajo» + enlace `?bajo=`), etiquetas de forma movible (`movableShapeName`), filtro de zona (`Todas · Abiertas · 1–5 · 5–9 · 9–12 · 12+`) y rasgueo `▶ Escuchar` en [`ChordDictionary.tsx`](./src/components/chords/ChordDictionary.tsx) con `ReferenceToneEngine` respetando `AudioArbitrator` ([Spec 018](./docs/specs/018-acordes-mastil-horizontal-inversiones-y-orden.md)).
+
 ---
 
 ## 📋 Próximos Hitos y Backlog
@@ -121,7 +125,7 @@ Registro cronológico de lo construido hasta el momento y próximos hitos planif
   - ~~[Spec 015](./docs/specs/015-diapason-completo-y-posiciones.md)~~ — **Implementado** en **Fase 18** (posiciones por todo el mástil, CAGED, diapasón completo y recorrido);
   - ~~[Spec 016](./docs/specs/016-armonia-de-escalas-y-acordes-ampliados.md)~~ — **Implementado** en **Fase 19** (catálogo de 20 a 45 tipos, acompañamientos correctos, armonía por grado, acordes compatibles, relativas y progresiones modales);
   - [Spec 017](./docs/specs/017-metronomo-configurable.md) — metrónomo configurable (cualquier compás, acentos, subdivisiones, *tap tempo*);
-  - [Spec 018](./docs/specs/018-acordes-mastil-horizontal-inversiones-y-orden.md) *(en progreso: etapa 1/2 — identificador horizontal)* — identificador con mástil horizontal y botones `○/×`, orden de digitaciones e inversiones en el diccionario;
+  - ~~[Spec 018](./docs/specs/018-acordes-mastil-horizontal-inversiones-y-orden.md)~~ — **Implementado** en **Fase 20** (identificador horizontal con botones `○/×`, orden idiomático, inversiones y bajos en diccionario, forma movible, zona y rasgueo `▶ Escuchar`);
   - [Spec 019](./docs/specs/019-afinaciones-personalizadas.md) — afinaciones personalizadas;
   - [Spec 020](./docs/specs/020-contenido-de-fabrica-y-notacion.md) — 10 ejercicios de fábrica nuevos y notación;
   - [Spec 021](./docs/specs/021-exportadores-fieles-y-microfono.md) — exportadores MIDI/MusicXML fieles y micrófono desconectado.

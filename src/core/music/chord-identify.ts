@@ -8,7 +8,8 @@
 
 import {
   CHORD_QUALITIES,
-  chordNameEs,
+  chordInversionLabel,
+  chordNameWithBassEs,
   chordSymbol,
   simplestSpellings,
   spellChord,
@@ -18,7 +19,6 @@ import { interval, intervalLabel, transpose } from './intervals';
 import {
   defaultSharpPitchName,
   formatPitchName,
-  latinPitchName,
   mod12,
   type PitchName,
 } from './spelling';
@@ -80,19 +80,6 @@ export function intervalName(semitones: number): string {
   return INTERVAL_NAMES[mod12(semitones)]!.name;
 }
 
-function inversionLabel(degree: number, bass: PitchName): string {
-  switch (degree) {
-    case 3:
-      return '1ª inversión';
-    case 5:
-      return '2ª inversión';
-    case 7:
-      return '3ª inversión';
-    default:
-      return `con bajo en ${latinPitchName(bass)}`;
-  }
-}
-
 /** Identifica el acorde formado por las notas MIDI dadas (en cualquier orden). */
 export function identifyChord(midis: readonly number[]): IdentifyResult {
   if (midis.length === 0) return { kind: 'empty' };
@@ -145,18 +132,13 @@ export function identifyChord(midis: readonly number[]): IdentifyResult {
       });
       const bassIndex = qualityPcs.indexOf(bassPc);
       const bass = notes[bassIndex]!;
+      const bassDegree = q.intervals[bassIndex]!.degree;
       const rootInBass = bassPc === rootPc;
-      const inversion = rootInBass
-        ? null
-        : inversionLabel(q.intervals[bassIndex]!.degree, bass);
+      const inversion = rootInBass ? null : chordInversionLabel(bassDegree, bass);
       const symbol = rootInBass
         ? chordSymbol(root!, q)
         : `${chordSymbol(root!, q)}/${formatPitchName(bass)}`;
-      const nameEs = rootInBass
-        ? chordNameEs(root!, q)
-        : inversion!.startsWith('con bajo')
-          ? `${chordNameEs(root!, q)}, ${inversion}`
-          : `${chordNameEs(root!, q)}, con bajo en ${latinPitchName(bass)} (${inversion})`;
+      const nameEs = chordNameWithBassEs(root!, q, bass, rootInBass ? 1 : bassDegree);
 
       readings.push({
         reading: {

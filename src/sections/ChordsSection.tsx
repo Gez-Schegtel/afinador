@@ -14,7 +14,7 @@ import {
   type ChordsTab,
 } from '../navigation/routes';
 import type { ChordReading } from '../core/music/chord-identify';
-import { findRootIndex } from '../core/music/chords';
+import { formatPitchName, pitchClassOf } from '../core/music/spelling';
 import { findTuning } from '../core/music/tunings';
 import { HeaderSubtitle, useAppShell } from '../shell/AppShell';
 
@@ -64,14 +64,18 @@ export function ChordsSection({ tab, dictionaryParams }: ChordsSectionProps) {
   const openInDictionary = useCallback(
     (reading: ChordReading, tuningId: string) => {
       const isGuitar = findTuning(tuningId)?.instrument.startsWith('guitar') ?? false;
-      updateDictionary({
-        rootIndex: findRootIndex(reading.root),
+      const hasAlternateBass = pitchClassOf(reading.bass) !== pitchClassOf(reading.root);
+      const nextParams: ChordDictionaryParams = {
+        root: formatPitchName(reading.root),
         qualityId: reading.quality.id,
+        ...(hasAlternateBass ? { bass: formatPitchName(reading.bass) } : {}),
         ...(isGuitar ? { tuningId } : {}),
-      });
-      navigate({ section: 'chords', tab: 'dictionary' });
+      };
+      appliedParamsRef.current = undefined;
+      setDictionary((prev) => applyDictionaryRouteParams(prev, nextParams));
+      navigate({ section: 'chords', tab: 'dictionary', params: nextParams });
     },
-    [navigate, updateDictionary]
+    [navigate]
   );
 
   return (

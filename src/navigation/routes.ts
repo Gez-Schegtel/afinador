@@ -10,6 +10,7 @@ export type TabsSubRoute = 'library' | 'practice' | 'editor' | 'scales' | 'catal
 export interface ChordDictionaryParams {
   readonly root?: string;
   readonly qualityId?: string;
+  readonly bass?: string;
   readonly tuningId?: string;
 }
 
@@ -101,14 +102,16 @@ export function parseRoute(hash: string | null | undefined): AppRoute {
         const sp = new URLSearchParams(queryPart);
         const root = sp.get('raiz')?.trim() || undefined;
         const qualityId = sp.get('tipo')?.trim() || undefined;
+        const bass = sp.get('bajo')?.trim() || undefined;
         const tuningId = sp.get('afinacion')?.trim() || undefined;
-        if (root || qualityId || tuningId) {
+        if (root || qualityId || bass || tuningId) {
           return {
             section: 'chords',
             tab,
             params: {
               ...(root ? { root } : {}),
               ...(qualityId ? { qualityId } : {}),
+              ...(bass ? { bass } : {}),
               ...(tuningId ? { tuningId } : {}),
             },
           };
@@ -136,10 +139,11 @@ export function routeToHash(route: AppRoute): string {
     case 'chords': {
       if (route.tab === 'identify') return '#/acordes/identificar';
       const p = route.params;
-      if (p && (p.root || p.qualityId || p.tuningId)) {
+      if (p && (p.root || p.qualityId || p.bass || p.tuningId)) {
         const sp = new URLSearchParams();
         if (p.root) sp.set('raiz', p.root);
         if (p.qualityId) sp.set('tipo', p.qualityId);
+        if (p.bass) sp.set('bajo', p.bass);
         if (p.tuningId) sp.set('afinacion', p.tuningId);
         return `#/acordes/diccionario?${sp.toString()}`;
       }

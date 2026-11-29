@@ -55,17 +55,8 @@ Prioridad: **Alta** = el usuario recibe algo incorrecto o muy limitado. **Media*
 **T2. Un 17,5 % de las posiciones 3NPS no son 3NPS (Alta) — [RESUELTO en Spec 015]**
 `scale-fingering.ts` (`listNpsPositions`): usa el tope real de trastes del instrumento (`20 / 21 / 22 / 24`), descarta las formas que no entran en lugar de sustituirlas por cajas en la cejuela y no ofrece 3NPS en arpegios ni cromática. Verificado en `scale-fingering.test.ts` (42 escalas × 12 tónicas × 7 instrumentos).
 
-**T3. El diccionario sugiere primero formas raras con cuerdas al aire (Media)**
-`voicings.ts`: ordena por «posición abierta primero» y, dentro de cada posición, por puntaje. Así, acordes que se tocan con cejilla aparecen primero con formas poco idiomáticas:
-
-| Acorde | Primera sugerencia | Forma habitual |
-|---|---|---|
-| F | `10321x` | `133211` o `xx3211` |
-| Bm | `x20402` | `x24432` |
-| F♯m | `20422x` | `244222` |
-| B♭ | `x10331` | `x13331` |
-
-**Propuesta:** que una forma con cuerdas al aire cuente como «abierta» solo si sus trastes pisados quedan en 1–3 y no deja cuerdas agudas apagadas. Si no, ordenar por puntaje global. Agregar un test con las formas esperadas de los acordes más comunes.
+**T3. El diccionario sugiere primero formas raras con cuerdas al aire (Media) — [RESUELTO en Spec 018]**
+`voicings.ts`: solo cuentan como posición `0` (abiertas reales) las formas con cuerdas al aire cuyos trastes pisados quedan en `1–3` y no apagan cuerdas agudas (sin cejilla partida sobre 3+ cuerdas en posición fundamental); el resto pasa a su traste inicial y se penalizan cuerdas agudas apagadas. Verificado en `voicings.test.ts` sobre las 15 primeras digitaciones de §2.4 (`F → 133211`, `Bm → x24432`, `F♯m → 244222`, `B♭ → x13331`, etc.).
 
 **T4. Faltan acordes de uso frecuente (Media) — [RESUELTO en Spec 016]**
 `chords.ts`, `voicings.ts`, `chord-identify.ts`: catálogo ampliado de 20 a 45 tipos (+25 tipos en 7 grupos, incluidos `Oncenas y trecenas` y `Dominantes alterados`), alias `add2` en `add9`, `omittable` por tipo (5.ª y, en `m11`/`13`, 9.ª) y orden de lecturas actualizado (fundamental en el bajo primero).
@@ -199,12 +190,12 @@ Implementado en [`src/core/music/harmony.ts`](./src/core/music/harmony.ts), [`Sc
 
 **F1. Afinaciones personalizadas (Media).** Hoy hay 34 fijas. Permitir crear y guardar una propia (cuerda por cuerda, con ortografía), para afinaciones como Open C6, Nashville o «Drop A♯ en 7 cuerdas». Las usarían el afinador, el diccionario, el gimnasio y el editor.
 
-**F2. Diccionario de acordes (Media):**
+**F2. Diccionario de acordes (Media) — [RESUELTO en Spec 018]:**
 
-- Inversiones y acordes con bajo (C/E, G/B, D/F♯). Hoy la nota más grave siempre es la fundamental.
-- Filtro por zona del mástil.
-- Formas «movibles» marcadas (forma de Mi, forma de La).
-- Botón para escuchar el acorde.
+- ~~Inversiones y acordes con bajo (C/E, G/B, D/F♯).~~ Selector **Bajo** (`Fundamental`, `3.ª`, `5.ª`, `7.ª` y `Otra nota…`), `options.bass` en `voicings.ts` y parámetro `?bajo=` enlazado desde el identificador.
+- ~~Filtro por zona del mástil.~~ Chips **Todas · Abiertas · Trastes 1–5 · 5–9 · 9–12 · 12 y más** (`VoicingZone`).
+- ~~Formas «movibles» marcadas (forma de Mi, forma de La).~~ `movableShapeName` (CAGED de Do, La, Sol, Mi y Re sin cuerdas al aire en guitarra 6 estándar).
+- ~~Botón para escuchar el acorde.~~ Rasgueo `▶ Escuchar` con `ReferenceToneEngine` respetando `AudioArbitrator` (tanto en Diccionario como en Identificar).
 
 **F3. Gimnasio (Media) — [RESUELTO en Specs 015 y 016]:**
 
@@ -233,7 +224,7 @@ Implementado en [`src/core/music/harmony.ts`](./src/core/music/harmony.ts), [`Sc
 
 ## 6. Pedido posterior: identificador de acordes
 
-**I1. Mástil del identificador (Media, pedido) — [RESUELTO en Spec 018, etapa 1/2]**
+**I1. Mástil del identificador (Media, pedido) — [RESUELTO en Spec 018]**
 
 Implementado en [`Fretboard.tsx`](./src/components/chords/Fretboard.tsx), [`fretboard-geometry.ts`](./src/components/tabs/fretboard-geometry.ts), [`ChordIdentifier.tsx`](./src/components/chords/ChordIdentifier.tsx) y `index.css`:
 

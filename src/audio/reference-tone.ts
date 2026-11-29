@@ -5,8 +5,22 @@
  * se coordina con `AudioArbitrator` ('tone') para detener el micrófono del afinador al sonar.
  */
 
-import { midiToFrequency } from '../core/music/notes';
+import { DEFAULT_A4_HZ, clampA4, midiToFrequency } from '../core/music/notes';
 import { audioArbitrator, type AudioArbitrator } from '../shell/audio-arbitrator';
+
+export const STORAGE_A4_KEY = 'afinador_a4_hz';
+
+/** Lee la calibración `A4` vigente en `localStorage` (`415–466 Hz`, por defecto `440`). */
+export function loadConfiguredA4Hz(): number {
+  try {
+    const raw = localStorage.getItem(STORAGE_A4_KEY);
+    if (!raw) return DEFAULT_A4_HZ;
+    const n = Number.parseFloat(raw);
+    return Number.isFinite(n) ? clampA4(n) : DEFAULT_A4_HZ;
+  } catch {
+    return DEFAULT_A4_HZ;
+  }
+}
 
 export interface HarmonicPartial {
   readonly freqHz: number;

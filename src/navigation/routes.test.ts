@@ -88,5 +88,28 @@ describe('Rutas por hash (Specs 006 y 008)', () => {
       tab: 'dictionary',
       params: { root: 'C', qualityId: 'maj7#5' },
     });
+
+    const withBass = parseRoute(
+      '#/acordes/diccionario?raiz=C&tipo=maj&bajo=E&afinacion=guitar6-standard'
+    );
+    expect(withBass).toEqual({
+      section: 'chords',
+      tab: 'dictionary',
+      params: {
+        root: 'C',
+        qualityId: 'maj',
+        bass: 'E',
+        tuningId: 'guitar6-standard',
+      },
+    });
+    expect(parseRoute(routeToHash(withBass))).toEqual(withBass);
+
+    const sharpBass = parseRoute('#/acordes/diccionario?raiz=D&tipo=maj&bajo=F%E2%99%AF');
+    expect(sharpBass).toEqual({
+      section: 'chords',
+      tab: 'dictionary',
+      params: { root: 'D', qualityId: 'maj', bass: 'F♯' },
+    });
+    expect(parseRoute(routeToHash(sharpBass))).toEqual(sharpBass);
   });
 });

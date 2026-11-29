@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ReferenceToneEngine } from '../../audio/reference-tone';
+import { ReferenceToneEngine, loadConfiguredA4Hz } from '../../audio/reference-tone';
 import {
   loadPracticePreferences,
   savePracticePreferences,
@@ -19,7 +19,6 @@ import {
   relativeScales,
   type HarmonicFunction,
 } from '../../core/music/harmony';
-import { clampA4 } from '../../core/music/notes';
 import {
   SCALES_CATALOG,
   SCALE_CATEGORY_LABELS,
@@ -78,18 +77,6 @@ import { TuningPicker } from '../TuningPicker';
 import { ScaleNeckMap, type NeckLabelMode } from './ScaleNeckMap';
 
 const STORAGE_SCALE_GYM_KEY = 'endurend_scale_gym';
-const STORAGE_A4_KEY = 'afinador_a4_hz';
-
-function loadConfiguredA4Hz(): number {
-  try {
-    const raw = localStorage.getItem(STORAGE_A4_KEY);
-    if (!raw) return 440;
-    const n = Number.parseFloat(raw);
-    return Number.isFinite(n) ? clampA4(n) : 440;
-  } catch {
-    return 440;
-  }
-}
 
 interface ScaleGymState {
   category: ScaleCategory;

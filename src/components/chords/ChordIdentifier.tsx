@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ReferenceToneEngine, loadConfiguredA4Hz } from '../../audio/reference-tone';
 import {
   loadPracticePreferences,
   savePracticePreferences,
@@ -72,6 +73,16 @@ export function ChordIdentifier({ onOpenInDictionary }: ChordIdentifierProps) {
   const [selection, setSelection] = useState<(number | null)[]>(() =>
     midis.map(() => null)
   );
+  const toneEngineRef = useRef<ReferenceToneEngine | null>(null);
+
+  useEffect(() => {
+    const engine = new ReferenceToneEngine();
+    toneEngineRef.current = engine;
+    return () => {
+      engine.dispose();
+      toneEngineRef.current = null;
+    };
+  }, []);
 
   useEffect(() => {
     markIdentifyHintSeen();
@@ -224,7 +235,7 @@ export function ChordIdentifier({ onOpenInDictionary }: ChordIdentifierProps) {
                 className="chip-btn identify-open-btn"
                 onClick={() => onOpenInDictionary(best, tuning.id)}
               >
-                Ver {best.symbol.split('/')[0]} en el diccionario
+                Ver {best.symbol} en el diccionario
               </button>
             </div>
 
@@ -246,14 +257,29 @@ export function ChordIdentifier({ onOpenInDictionary }: ChordIdentifierProps) {
           </>
         )}
 
-        <button
-          type="button"
-          className="step-btn identify-clear-btn"
-          onClick={() => setSelection(midis.map(() => null))}
-          disabled={sounding.length === 0}
-        >
-          Limpiar
-        </button>
+        <div className="identify-actions">
+          <button
+            type="button"
+            className="chip-btn identify-play-btn"
+            onClick={() => {
+              void toneEngineRef.current?.playChord(sounding, loadConfiguredA4Hz(), {
+                strumMs: 30,
+                yieldToTuner: true,
+              });
+            }}
+            disabled={sounding.length === 0}
+          >
+            ▶ Escuchar
+          </button>
+          <button
+            type="button"
+            className="step-btn identify-clear-btn"
+            onClick={() => setSelection(midis.map(() => null))}
+            disabled={sounding.length === 0}
+          >
+            Limpiar
+          </button>
+        </div>
       </section>
 
       <section className="identify-board target-card" aria-label="Mástil interactivo">

@@ -21,25 +21,27 @@ Consultar cómo se toca un acorde y sus alternativas a lo largo del mástil, sin
 
 ### 2.1 Flujo
 
-1. Sección **Acordes → Diccionario** (`#/acordes/diccionario`; acepta los parámetros opcionales `?raiz=&tipo=&afinacion=` para abrir directamente un acorde desde el [Spec 016](./016-armonia-de-escalas-y-acordes-ampliados.md)).
-2. Selectores de **Afinación** (guitarras de 6, 7 y 8 cuerdas del catálogo del Spec 002; por defecto, Guitarra de 6 · Estándar), **Raíz** (17 nombres) y **Tipo** (45 calidades en 7 grupos; ampliado de 20 a 45 en el [Spec 016](./016-armonia-de-escalas-y-acordes-ampliados.md)).
+1. Sección **Acordes → Diccionario** (`#/acordes/diccionario`; acepta los parámetros opcionales `?raiz=&tipo=&bajo=&afinacion=` para abrir directamente un acorde o inversión desde el [Spec 005](./005-identificador-de-acordes.md) o el [Spec 016](./016-armonia-de-escalas-y-acordes-ampliados.md)).
+2. Selectores de **Afinación** (guitarras de 6, 7 y 8 cuerdas del catálogo del Spec 002; por defecto, Guitarra de 6 · Estándar), **Raíz** (17 nombres), **Tipo** (45 calidades en 7 grupos; ampliado de 20 a 45 en el [Spec 016](./016-armonia-de-escalas-y-acordes-ampliados.md)) y **Bajo** (fundamental, 3ª, 5ª, 7ª u *Otra nota…* para acordes con bajo ajeno como `C/D`, según el [Spec 018](./018-acordes-mastil-horizontal-inversiones-y-orden.md)).
 3. **Ficha del acorde:**
-   - símbolo (`Cm7`);
-   - nombre en español (`Do menor séptima`);
+   - símbolo (`Cm7`, `C/E`);
+   - nombre en español (`Do menor séptima`, `Do mayor, con bajo en Mi (1ª inversión)`);
    - fórmula (`1 ♭3 5 ♭7`);
-   - notas escritas (`C E♭ G B♭`);
+   - notas escritas (`C E♭ G B♭`, más nota de bajo cuando es ajeno);
    - el equivalente enarmónico más usual, cuando la raíz elegida obliga a dobles alteraciones (`D♯` → «más usual: `E♭`»).
-4. **Variantes (digitaciones):** diagramas ordenados por posición en el mástil, de la cejuela hacia el agudo. Cada diagrama incluye:
+4. **Variantes (digitaciones) y filtro por zona:** filtro por zona del mástil (**Todas · Abiertas · Trastes 1–5 · 5–9 · 9–12 · 12 y más**), con las formas abiertas reales primero (cuerdas al aire, trastes pisados 1–3 y sin agudas apagadas) y luego por posición y puntaje. Cada tarjeta incluye:
    - cuerdas verticales de grave (izquierda) a aguda (derecha);
    - cejuela o número del traste inicial;
    - `×` (cuerda que no suena) y `○` (al aire);
    - cejilla dibujada como barra;
-   - puntos con el **grado** (`1`, `♭3`, `5`, `♭7`) o la **nota**, según un conmutador;
-   - el **cifrado tipo tablatura** debajo, de grave a agudo (`x32010`; con trastes ≥ 10 se separan con guiones: `x-10-12-12-11-10`).
+   - puntos con el **grado** (`1`, `♭3`, `5`, `♭7` o `B` para bajo ajeno) o la **nota**, según un conmutador;
+   - el **cifrado tipo tablatura** debajo, de grave a agudo (`x32010`; con trastes ≥ 10 se separan con guiones: `x-10-12-12-11-10`);
+   - la **etiqueta de forma movible** («forma de Mi», «forma de La», etc.) cuando no hay cuerdas al aire en guitarra de 6 estándar o estándar transportada;
+   - botón **«▶ Escuchar»** que rasguea las cuerdas de grave a aguda (`30 ms`) con `ReferenceToneEngine` respetando `AudioArbitrator`.
 
 - **Comportamiento en celular (`< 900px`):** selectores apilados, ficha y grilla de diagramas de 2 columnas.
-- **Comportamiento en escritorio (`>= 900px`):** selectores y ficha en una columna lateral y grilla de diagramas de 3–4 columnas.
-- **Persistencia / Estado:** `afinador_chords_dictionary` en `localStorage` (afinación, raíz, tipo y conmutador grado/nota). Valores por defecto: Guitarra de 6 · Estándar, `C` mayor y grados.
+- **Comportamiento en escritorio (`>= 900px`):** selectores y ficha en una columna lateral y grilla de diagramas de 3–5 columnas.
+- **Persistencia / Estado:** `afinador_chords_dictionary` en `localStorage` (afinación, raíz, tipo, bajo, zona y conmutador grado/nota). Valores por defecto: Guitarra de 6 · Estándar, `C` mayor, bajo fundamental, todas las zonas y grados.
 
 ### 2.2 Base teórica
 
@@ -141,19 +143,17 @@ Consultar cómo se toca un acorde y sus alternativas a lo largo del mástil, sin
 
 - **`src/core/music/intervals.ts`:** intervalos, transposición con ortografía y etiquetas de grado.
 - **`src/core/music/chords.ts`:** catálogo de tipos, raíces, ortografía, símbolo, nombre en español y equivalente enarmónico.
-- **`src/core/music/voicings.ts`:** generador de digitaciones con reglas puras.
+- **`src/core/music/voicings.ts`:** generador de digitaciones con reglas puras, orden idiomático (formas abiertas reales primero), soporte `bass` para inversiones y bajos ajenos, filtro por zona (`VoicingZone`) y nombres de forma movible (`movableShapeName`, [Spec 018](./018-acordes-mastil-horizontal-inversiones-y-orden.md)).
 - Todo puro y testeado.
 - **Rendimiento:** la búsqueda descarta temprano las notas que no pertenecen al acorde (en cada cuerda solo se prueban trastes que dan notas del acorde), así que cada consulta tarda milisegundos. Corre en el hilo principal, nunca en el de audio. Los resultados se memorizan por (afinación, raíz, tipo).
-- **UI:** `src/sections/ChordsSection.tsx` (pestañas Diccionario / Identificar), `ChordDictionary.tsx` y `ChordDiagram.tsx`. Los diagramas son **SVG estático y accesible**: cada uno lleva un `aria-label` con su cifrado. Los estilos usan variables CSS.
+- **UI y Audio:** `src/sections/ChordsSection.tsx` (pestañas Diccionario / Identificar), `ChordDictionary.tsx`, `ChordDiagram.tsx` y rasgueo vía `src/audio/reference-tone.ts` (`ReferenceToneEngine.playChord`, coordinado con `AudioArbitrator`). Los diagramas son **SVG estático y accesible**: cada uno lleva un `aria-label` con su cifrado. Los estilos usan variables CSS.
 
 ## 4. Fuera de Alcance
 
-- Inversiones y acordes con bajo (`C/E`) en el diccionario (en agenda en [Spec 018](./018-acordes-mastil-horizontal-inversiones-y-orden.md)).
 - Acordes poco frecuentes en guitarra (`m7♯5`, `maj7♭5`, `°(maj7)`, `9♭5`, `11♭9`, `13♯11`) y acordes por cuartas (las extensiones y alterados habituales se incorporaron en el [Spec 016](./016-armonia-de-escalas-y-acordes-ampliados.md)).
 - Digitación sugerida (número de dedo).
-- Escuchar el acorde.
 - Pentagrama.
-- Diagramas para zurdos.
+- Diagramas para zurdos (el mástil interactivo del identificador sí tiene modo zurdo desde el [Spec 018](./018-acordes-mastil-horizontal-inversiones-y-orden.md)).
 - Bajos (el identificador del Spec 005 sí admite bajo).
 
 ## 5. Criterios de Aceptación y Tests

@@ -159,6 +159,34 @@ export function chordNameEs(root: PitchName, q: ChordQuality): string {
   return `${latinPitchName(root)} ${q.nameEs}`;
 }
 
+export function chordInversionLabel(degree: number | null, bass: PitchName): string {
+  switch (degree) {
+    case 3:
+      return '1ª inversión';
+    case 5:
+      return '2ª inversión';
+    case 7:
+      return '3ª inversión';
+    default:
+      return `con bajo en ${latinPitchName(bass)}`;
+  }
+}
+
+export function chordNameWithBassEs(
+  root: PitchName,
+  q: ChordQuality,
+  bass: PitchName,
+  bassDegree: number | null
+): string {
+  if (bassDegree === 1 || pitchClassOf(bass) === pitchClassOf(root)) {
+    return chordNameEs(root, q);
+  }
+  const inv = chordInversionLabel(bassDegree, bass);
+  return inv.startsWith('con bajo')
+    ? `${chordNameEs(root, q)}, ${inv}`
+    : `${chordNameEs(root, q)}, con bajo en ${latinPitchName(bass)} (${inv})`;
+}
+
 export function formulaLabels(q: ChordQuality): string[] {
   return q.intervals.map(intervalLabel);
 }

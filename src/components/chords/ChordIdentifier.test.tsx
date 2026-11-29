@@ -3,6 +3,8 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { formatPitchName } from '../../core/music/spelling';
+import { audioArbitrator } from '../../shell/audio-arbitrator';
 import { ChordIdentifier } from './ChordIdentifier';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -240,5 +242,52 @@ describe('ChordIdentifier', () => {
     });
     expect(document.activeElement?.getAttribute('data-grid-row')).toBe('0');
     expect(document.activeElement?.getAttribute('data-grid-col')).toBe('0');
+  });
+
+  it('en inversiones pasa el bajo al diccionario y ofrece «Escuchar» respetando AudioArbitrator', () => {
+    const onOpen = vi.fn();
+    act(() => {
+      root.render(<ChordIdentifier onOpenInDictionary={onOpen} />);
+    });
+
+    const playBtn = findToggleButton('▶ Escuchar');
+    expect(playBtn.disabled).toBe(true);
+
+    // Marcar C/E = 032010 (6ª al aire, 5ª traste 3, 4ª traste 2, 3ª al aire, 2ª traste 1, 1ª al aire).
+    const state6 = container.querySelector('.fretboard [data-string-index="0"] button.fb-state-btn') as HTMLButtonElement;
+    const fret5_3 = container.querySelector('button[data-string-index="1"][data-fret="3"]') as HTMLButtonElement;
+    const fret4_2 = container.querySelector('button[data-string-index="2"][data-fret="2"]') as HTMLButtonElement;
+    const state3 = container.querySelector('.fretboard [data-string-index="3"] button.fb-state-btn') as HTMLButtonElement;
+    const fret2_1 = container.querySelector('button[data-string-index="4"][data-fret="1"]') as HTMLButtonElement;
+    const state1 = container.querySelector('.fretboard [data-string-index="5"] button.fb-state-btn') as HTMLButtonElement;
+
+    for (const btn of [state6, fret5_3, fret4_2, state3, fret2_1, state1]) {
+      act(() => btn.click());
+    }
+
+    expect(container.querySelector('.chord-symbol')?.textContent).toBe('C/E');
+    expect(playBtn.disabled).toBe(false);
+
+    const linkBtn = [...container.querySelectorAll('button')].find((b) =>
+      b.textContent?.includes('en el diccionario')
+    )!;
+    expect(linkBtn.textContent).toContain('Ver C/E en el diccionario');
+    act(() => linkBtn.click());
+    expect(onOpen).toHaveBeenCalledTimes(1);
+    const reading = onOpen.mock.calls[0]![0];
+    expect(reading.symbol).toBe('C/E');
+    expect(formatPitchName(reading.bass)).toBe('E');
+
+    const stopTuner = vi.fn();
+    const unreg = audioArbitrator.register('tuner', { stop: stopTuner });
+    audioArbitrator.setActive('tuner', true);
+    try {
+      act(() => playBtn.click());
+      expect(stopTuner).not.toHaveBeenCalled();
+      expect(audioArbitrator.isActive('tone')).toBe(false);
+    } finally {
+      audioArbitrator.setActive('tuner', false);
+      unreg();
+    }
   });
 });

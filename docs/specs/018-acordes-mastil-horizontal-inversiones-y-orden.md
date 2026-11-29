@@ -1,7 +1,7 @@
 # Spec 018 — Sección Acordes: Mástil Horizontal en el Identificador, Cuerdas al Aire Visibles, Orden de Digitaciones e Inversiones
 
 - **ID:** `018`
-- **Estado:** `En progreso` <!-- Borrador | Aprobado | En progreso | Implementado -->
+- **Estado:** `Implementado` <!-- Borrador | Aprobado | En progreso | Implementado -->
 - **Fecha:** `2026-11-28`
 - **Áreas afectadas:**
   - Música: `src/core/music/voicings.ts`
@@ -151,7 +151,7 @@ Se reemplaza «abierta primero» por estas reglas:
 
 ## 5. Criterios de Aceptación y Tests
 
-- [ ] `voicings.test.ts`:
+- [x] `voicings.test.ts`:
   - la tabla de §2.4 (primera digitación en guitarra estándar);
   - con bajo en la 3.ª, toda digitación de C/E tiene Mi como nota más grave;
   - G/B incluye `x2003x` o `x20033`, y D/F♯ incluye `2x0232`;
@@ -162,14 +162,15 @@ Se reemplaza «abierta primero» por estas reglas:
   - marcar un traste y tocar el botón deja la cuerda muda;
   - ayuda única persistida en `afinador_chords_identify_hint`;
   - «Ver mástil completo» por instrumento, modo zurdo persistido y flechas del teclado mueven el foco.
-- [x] Verificación visual en `412×915` y `1440×900` (etapa 1: identificador horizontal):
+- [x] Verificación visual en `412×915` y `1440×900` (identificador horizontal y diccionario):
   - mástil horizontal con cejuela y botones fijos al desplazar;
   - los botones ○/× se ven como botones;
   - modo para zurdos;
   - guitarras de 7 y 8 cuerdas;
-  - bajo de 4 cuerdas.
-- [ ] Prueba manual: «Escuchar» no suena con el afinador activo.
-- [ ] Actualización de [Spec 003](./003-acordes.md) y [Spec 005](./005-identificador-de-acordes.md), `README.md` y `ROADMAP.md`, y estado `Implementado`.
+  - bajo de 4 cuerdas;
+  - diccionario con orden idiomático (`133211`), selector de bajo (`C/E`, `C/D`), forma movible, filtro de zona y «▶ Escuchar».
+- [x] Exclusión mutua de «Escuchar» con el afinador activo (`AudioArbitrator` verificado por tests en `ChordDictionary.test.tsx`, `ChordIdentifier.test.tsx` y `reference-tone.test.ts`).
+- [x] Actualización de [Spec 003](./003-acordes.md) y [Spec 005](./005-identificador-de-acordes.md), `README.md` y `ROADMAP.md`, y estado `Implementado`.
 
 ---
 

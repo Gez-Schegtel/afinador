@@ -16,6 +16,8 @@ import {
   fingering,
   generateAllVoicings,
   generateVoicings,
+  matchesVoicingZone,
+  movableShapeName,
   voicingTab,
   type Voicing,
 } from './voicings';
@@ -177,5 +179,115 @@ describe('Generador de digitaciones (Spec 003)', () => {
     // B5 al aire sobre la 7ª cuerda: B1 + F♯2 (traste 2 de la 6ª).
     const all = generateAllVoicings(seven, parsePitchName('B'), findQuality('5')!);
     expect(all.map((v) => voicingTab(v.frets))).toContain('02xxxxx');
+  });
+
+  it('muestra como primera digitación la forma habitual en guitarra estándar (Spec 018 §2.4)', () => {
+    const expectedFirst: ReadonlyArray<[string, string, string]> = [
+      ['C', 'maj', 'x32010'],
+      ['G', 'maj', '320003'],
+      ['D', 'maj', 'xx0232'],
+      ['A', 'maj', 'x02220'],
+      ['E', 'maj', '022100'],
+      ['A', 'min', 'x02210'],
+      ['E', 'min', '022000'],
+      ['D', 'min', 'xx0231'],
+      ['F', 'maj', '133211'],
+      ['B', 'min', 'x24432'],
+      ['F#', 'min', '244222'],
+      ['Bb', 'maj', 'x13331'],
+      ['B', '7', 'x21202'],
+      ['C', '7', 'x32310'],
+      ['G', '7', '320001'],
+    ];
+
+    for (const [root, qualityId, expectedTab] of expectedFirst) {
+      const shown = generateVoicings(STANDARD, parsePitchName(root), findQuality(qualityId)!);
+      expect(shown.length, `${root}${qualityId}`).toBeGreaterThan(0);
+      expect(voicingTab(shown[0]!.frets), `${root}${qualityId}`).toBe(expectedTab);
+    }
+  });
+
+  it('genera inversiones y acordes con bajo ajeno poniendo esa nota como la más grave (Spec 018 §2.5)', () => {
+    const cRoot = parsePitchName('C');
+    const maj = findQuality('maj')!;
+    const eBass = parsePitchName('E');
+    const ceAll = generateAllVoicings(STANDARD, cRoot, maj, { bass: eBass });
+    expect(ceAll.length).toBeGreaterThan(0);
+    for (const v of ceAll) {
+      const midis = v.midis.filter((m): m is number => m !== null);
+      expect(mod12(midis[0]!)).toBe(4);
+      const pcs = new Set(midis.map(mod12));
+      for (const pc of [0, 4, 7]) expect(pcs.has(pc)).toBe(true);
+    }
+    expect(
+      generateVoicings(STANDARD, cRoot, maj, { bass: eBass }).map((v) => voicingTab(v.frets))
+    ).toContain('032010');
+
+    const gbTabs = generateVoicings(STANDARD, parsePitchName('G'), maj, {
+      bass: parsePitchName('B'),
+    }).map((v) => voicingTab(v.frets));
+    expect(gbTabs.some((t) => t === 'x2003x' || t === 'x20033')).toBe(true);
+
+    const dFsTabs = generateVoicings(STANDARD, parsePitchName('D'), maj, {
+      bass: parsePitchName('F#'),
+    }).map((v) => voicingTab(v.frets));
+    expect(dFsTabs).toContain('2x0232');
+
+    // Bajo ajeno: C/D
+    const cdShown = generateVoicings(STANDARD, cRoot, maj, { bass: parsePitchName('D') });
+    expect(cdShown.map((v) => voicingTab(v.frets))).toContain('xx0010');
+    for (const v of cdShown) {
+      const midis = v.midis.filter((m): m is number => m !== null);
+      expect(mod12(midis[0]!)).toBe(2);
+      const pcs = new Set(midis.map(mod12));
+      for (const pc of [0, 4, 7]) expect(pcs.has(pc)).toBe(true);
+    }
+  });
+
+  it('nombra las formas movibles CAGED solo sin cuerdas al aire en guitarra 6 estándar (Spec 018 §2.6)', () => {
+    const fRoot = parsePitchName('F');
+    const bbRoot = parsePitchName('Bb');
+    const maj = findQuality('maj')!;
+    const fShown = generateVoicings(STANDARD, fRoot, maj);
+    const fAll = generateAllVoicings(STANDARD, fRoot, maj);
+    const bbShown = generateVoicings(STANDARD, bbRoot, maj);
+    const bbAll = generateAllVoicings(STANDARD, bbRoot, maj);
+
+    const fE = fShown.find((v) => voicingTab(v.frets) === '133211')!;
+    const fD = fShown.find((v) => voicingTab(v.frets) === 'xx3565')!;
+    const fC = fAll.find((v) => voicingTab(v.frets) === 'x87565')!;
+    const bbA = bbShown.find((v) => voicingTab(v.frets) === 'x13331')!;
+    const bbG = bbAll.find((v) => voicingTab(v.frets) === '653336')!;
+
+    expect(movableShapeName(fE, STANDARD, fRoot)).toBe('forma de Mi');
+    expect(movableShapeName(bbA, STANDARD, bbRoot)).toBe('forma de La');
+    expect(movableShapeName(fC, STANDARD, fRoot)).toBe('forma de Do');
+    expect(movableShapeName(bbG, STANDARD, bbRoot)).toBe('forma de Sol');
+    expect(movableShapeName(fD, STANDARD, fRoot)).toBe('forma de Re');
+
+    const cOpen = generateVoicings(STANDARD, parsePitchName('C'), maj)[0]!;
+    expect(movableShapeName(cOpen, STANDARD, parsePitchName('C'))).toBeNull();
+
+    const dropD = tuningMidis(findTuning('guitar6-drop-d')!);
+    const guitar7 = tuningMidis(findTuning('guitar7-standard')!);
+    expect(movableShapeName(fE, dropD, fRoot)).toBeNull();
+    expect(movableShapeName(fE, guitar7, fRoot)).toBeNull();
+  });
+
+  it('filtra digitaciones por zona del mástil (Spec 018 §2.6)', () => {
+    const cRoot = parsePitchName('C');
+    const fRoot = parsePitchName('F');
+    const maj = findQuality('maj')!;
+
+    const cOpen = generateVoicings(STANDARD, cRoot, maj, { zone: 'open' });
+    expect(cOpen.length).toBeGreaterThan(0);
+    expect(cOpen.every((v) => v.position === 0)).toBe(true);
+    expect(generateVoicings(STANDARD, fRoot, maj, { zone: 'open' })).toEqual([]);
+
+    for (const zone of ['1-5', '5-9', '9-12', '12+'] as const) {
+      const list = generateVoicings(STANDARD, cRoot, maj, { zone });
+      expect(list.length, zone).toBeGreaterThan(0);
+      expect(list.every((v) => matchesVoicingZone(v, zone)), zone).toBe(true);
+    }
   });
 });
