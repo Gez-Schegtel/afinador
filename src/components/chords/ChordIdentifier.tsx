@@ -1,24 +1,30 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  loadPracticePreferences,
+  savePracticePreferences,
+} from '../../audio/tab-audio-engine';
 import { formatOmittedDegrees } from '../../core/music/chords';
 import { identifyChord, type ChordReading } from '../../core/music/chord-identify';
 import {
   defaultSharpPitchName,
   formatPitchName,
-  formatSpelledNote,
+  latinPitchName,
   mod12,
   spellMidi,
 } from '../../core/music/spelling';
 import {
+  defaultFretCount,
   resolveTuningSelection,
   tuningMidis,
   type InstrumentId,
 } from '../../core/music/tunings';
 import { voicingTab } from '../../core/music/voicings';
 import { TuningPicker } from '../TuningPicker';
-import { Fretboard } from './Fretboard';
+import { FRETBOARD_FRETS, Fretboard, type FretboardNoteInfo } from './Fretboard';
 
 const STORAGE_IDENTIFY_KEY = 'afinador_chords_identify';
+const STORAGE_IDENTIFY_HINT_KEY = 'afinador_chords_identify_hint';
 const MAX_ALTERNATIVES = 3;
 
 function loadTuningId(): string {
@@ -33,18 +39,43 @@ function loadTuningId(): string {
   }
 }
 
+function hasSeenIdentifyHint(): boolean {
+  try {
+    return Boolean(localStorage.getItem(STORAGE_IDENTIFY_HINT_KEY));
+  } catch {
+    return false;
+  }
+}
+
+function markIdentifyHintSeen(): void {
+  try {
+    localStorage.setItem(STORAGE_IDENTIFY_HINT_KEY, '1');
+  } catch {
+    // Ignorar si el almacenamiento está restringido
+  }
+}
+
 interface ChordIdentifierProps {
   onOpenInDictionary: (reading: ChordReading, tuningId: string) => void;
 }
 
-/** Identificador de acordes desde el mástil (Spec 005). */
+/** Identificador de acordes desde el mástil horizontal (Specs 005 y 018). */
 export function ChordIdentifier({ onOpenInDictionary }: ChordIdentifierProps) {
   const [tuningId, setTuningId] = useState(loadTuningId);
+  const [fullNeck, setFullNeck] = useState(false);
+  const [leftHanded, setLeftHanded] = useState(() => loadPracticePreferences().leftHanded);
+  const [showHint, setShowHint] = useState(() => !hasSeenIdentifyHint());
+
   const { instrument, tuning } = resolveTuningSelection(tuningId.split('-')[0], tuningId);
   const midis = useMemo(() => tuningMidis(tuning), [tuning]);
+  const maxFret = fullNeck ? defaultFretCount(tuning.instrument) : FRETBOARD_FRETS;
   const [selection, setSelection] = useState<(number | null)[]>(() =>
     midis.map(() => null)
   );
+
+  useEffect(() => {
+    markIdentifyHintSeen();
+  }, []);
 
   useEffect(() => {
     try {
@@ -71,13 +102,55 @@ export function ChordIdentifier({ onOpenInDictionary }: ChordIdentifierProps) {
     setSelection((prev) => prev.map((f, i) => (i === stringIndex ? (f === fret ? null : fret) : f)));
   }, []);
 
-  const noteName = useCallback(
-    (stringIndex: number, fret: number) => {
+  const cycleStringState = useCallback((stringIndex: number) => {
+    setShowHint(false);
+    setSelection((prev) =>
+      prev.map((f, i) => {
+        if (i !== stringIndex) return f;
+        return f === null ? 0 : null;
+      })
+    );
+  }, []);
+
+  const toggleFullNeck = useCallback(() => {
+    setFullNeck((prev) => {
+      const next = !prev;
+      if (!next) {
+        setSelection((sel) =>
+          sel.map((f) => (f !== null && f > FRETBOARD_FRETS ? null : f))
+        );
+      }
+      return next;
+    });
+  }, []);
+
+  const toggleLeftHanded = useCallback(() => {
+    setLeftHanded((prev) => {
+      const next = !prev;
+      const currentPrefs = loadPracticePreferences();
+      savePracticePreferences({ ...currentPrefs, leftHanded: next });
+      return next;
+    });
+  }, []);
+
+  const noteInfo = useCallback(
+    (stringIndex: number, fret: number): FretboardNoteInfo => {
       const midi = midis[stringIndex]! + fret;
-      const pitch = best?.nameByPc.get(mod12(midi)) ?? defaultSharpPitchName(midi);
-      return formatSpelledNote(spellMidi(midi, pitch));
+      const pc = mod12(midi);
+      const readingPitch = best?.nameByPc.get(pc);
+      const fallbackPitch =
+        fret === 0 ? tuning.notes[stringIndex]! : defaultSharpPitchName(midi);
+      const pitch = readingPitch ?? fallbackPitch;
+      const spelled = spellMidi(midi, pitch);
+      const degree = best?.degreeByPc.get(pc) ?? null;
+      return {
+        shortName: formatPitchName(spelled),
+        latinName: latinPitchName(pitch),
+        degree,
+        isRoot: degree === '1',
+      };
     },
-    [midis, best]
+    [midis, best, tuning]
   );
 
   return (
@@ -90,8 +163,8 @@ export function ChordIdentifier({ onOpenInDictionary }: ChordIdentifierProps) {
 
         {result.kind === 'empty' && (
           <p className="idle-hint">
-            Tocá en el mástil los trastes de la forma que conocés: una nota por cuerda (la fila ○ es
-            la cuerda al aire). Tocá de nuevo para borrarla.
+            Tocá los trastes en el mástil horizontal (una nota por cuerda). Para marcar una cuerda
+            al aire o silenciarla, usá su botón ○ / × junto a la cejuela.
           </p>
         )}
 
@@ -189,7 +262,50 @@ export function ChordIdentifier({ onOpenInDictionary }: ChordIdentifierProps) {
           tuningId={tuning.id}
           onChange={(_inst, id) => setTuningId(id)}
         />
-        <Fretboard tuning={tuning} selection={selection} onToggle={toggle} noteName={noteName} />
+        <div className="identify-neck-toolbar">
+          <button
+            type="button"
+            className={fullNeck ? 'chip-btn is-active' : 'chip-btn'}
+            aria-pressed={fullNeck}
+            onClick={toggleFullNeck}
+          >
+            Ver mástil completo
+          </button>
+          <button
+            type="button"
+            className={leftHanded ? 'chip-btn is-active' : 'chip-btn'}
+            aria-pressed={leftHanded}
+            onClick={toggleLeftHanded}
+          >
+            Zurdo
+          </button>
+        </div>
+        {showHint && (
+          <div className={`identify-open-hint ${leftHanded ? 'is-left-handed' : ''}`}>
+            <span>Tocá ○ para la cuerda al aire o × para silenciarla</span>
+            <button
+              type="button"
+              className="identify-hint-close"
+              aria-label="Cerrar ayuda"
+              onClick={() => setShowHint(false)}
+            >
+              ×
+            </button>
+          </div>
+        )}
+        <Fretboard
+          tuning={tuning}
+          selection={selection}
+          maxFret={maxFret}
+          stringOrder="low-top"
+          leftHanded={leftHanded}
+          onToggle={toggle}
+          onCycleStringState={cycleStringState}
+          noteInfo={noteInfo}
+        />
+        <span className="tuning-changes desktop-shortcut-hint">
+          En escritorio, movete por el mástil con ↑ ↓ ← → y marcá con Espacio o Enter.
+        </span>
       </section>
     </div>
   );

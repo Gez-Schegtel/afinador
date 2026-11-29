@@ -20,6 +20,7 @@ import {
   FRET_MARKERS,
   horizontalFretCenterX,
   horizontalFretWireX,
+  stringVisualRow,
 } from './fretboard-geometry';
 
 export interface ActiveFretNote {
@@ -189,7 +190,7 @@ export function LiveFretboard({
 
           {/* Cuerdas */}
           {tuning.map((note, stringIndex) => {
-            const row = nStrings - 1 - stringIndex;
+            const row = stringVisualRow(stringIndex, nStrings, 'high-top');
             const y = padT + row * strH;
             return (
               <g key={`s-${stringIndex}`}>
@@ -217,7 +218,7 @@ export function LiveFretboard({
 
           {/* Puntos de escala + notas activas + celdas clicables */}
           {tuning.map((_, stringIndex) => {
-            const row = nStrings - 1 - stringIndex;
+            const row = stringVisualRow(stringIndex, nStrings, 'high-top');
             const cy = padT + row * strH;
             return Array.from({ length: maxFret + 1 }, (__, fret) => {
               const cx = fretCenterX(fret);

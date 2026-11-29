@@ -121,7 +121,7 @@ Registro cronológico de lo construido hasta el momento y próximos hitos planif
   - ~~[Spec 015](./docs/specs/015-diapason-completo-y-posiciones.md)~~ — **Implementado** en **Fase 18** (posiciones por todo el mástil, CAGED, diapasón completo y recorrido);
   - ~~[Spec 016](./docs/specs/016-armonia-de-escalas-y-acordes-ampliados.md)~~ — **Implementado** en **Fase 19** (catálogo de 20 a 45 tipos, acompañamientos correctos, armonía por grado, acordes compatibles, relativas y progresiones modales);
   - [Spec 017](./docs/specs/017-metronomo-configurable.md) — metrónomo configurable (cualquier compás, acentos, subdivisiones, *tap tempo*);
-  - [Spec 018](./docs/specs/018-acordes-mastil-horizontal-inversiones-y-orden.md) — identificador con mástil horizontal, orden de digitaciones e inversiones;
+  - [Spec 018](./docs/specs/018-acordes-mastil-horizontal-inversiones-y-orden.md) *(en progreso: etapa 1/2 — identificador horizontal)* — identificador con mástil horizontal y botones `○/×`, orden de digitaciones e inversiones en el diccionario;
   - [Spec 019](./docs/specs/019-afinaciones-personalizadas.md) — afinaciones personalizadas;
   - [Spec 020](./docs/specs/020-contenido-de-fabrica-y-notacion.md) — 10 ejercicios de fábrica nuevos y notación;
   - [Spec 021](./docs/specs/021-exportadores-fieles-y-microfono.md) — exportadores MIDI/MusicXML fieles y micrófono desconectado.

@@ -1,11 +1,11 @@
 # Spec 018 — Sección Acordes: Mástil Horizontal en el Identificador, Cuerdas al Aire Visibles, Orden de Digitaciones e Inversiones
 
 - **ID:** `018`
-- **Estado:** `Aprobado` <!-- Borrador | Aprobado | En progreso | Implementado -->
+- **Estado:** `En progreso` <!-- Borrador | Aprobado | En progreso | Implementado -->
 - **Fecha:** `2026-11-28`
 - **Áreas afectadas:**
   - Música: `src/core/music/voicings.ts`
-  - UI: `src/components/chords/Fretboard.tsx`, `ChordIdentifier.tsx`, `ChordDictionary.tsx`, `ChordDiagram.tsx`, `index.css`
+  - UI: `src/components/chords/Fretboard.tsx`, `ChordIdentifier.tsx`, `ChordDictionary.tsx`, `ChordDiagram.tsx`, `src/components/tabs/fretboard-geometry.ts`, `index.css`
   - Audio: rasgueo con `src/audio/reference-tone.ts`
 - **Depende de:** [Spec 003](./003-acordes.md) (diccionario), [Spec 005](./005-identificador-de-acordes.md) (identificador), [Spec 012](./012-herramientas-practica-integradas.md) (tonos de referencia) y [Spec 016](./016-armonia-de-escalas-y-acordes-ampliados.md) (catálogo ampliado y enlaces al diccionario)
 - **Origen:** [`AUDITORIA.md`](../../AUDITORIA.md), puntos T3 y F2.
@@ -156,12 +156,13 @@ Se reemplaza «abierta primero» por estas reglas:
   - con bajo en la 3.ª, toda digitación de C/E tiene Mi como nota más grave;
   - G/B incluye `x2003x` o `x20033`, y D/F♯ incluye `2x0232`;
   - el nombre de forma movible es «forma de Mi» para `133211` y «forma de La» para `x13331`.
-- [ ] Test de componente del identificador:
-  - la 6.ª cuerda (la más grave) es la primera fila;
-  - el botón de estado rota al aire → muda;
+- [x] Test de componente del identificador (`ChordIdentifier.test.tsx`, `fretboard-geometry.test.ts`):
+  - la 6.ª cuerda (la más grave) es la primera fila (`low-top`);
+  - el botón de estado rota al aire ↔ muda y desaparece la columna del traste 0;
   - marcar un traste y tocar el botón deja la cuerda muda;
-  - las flechas del teclado mueven el foco.
-- [ ] Verificación visual en `412×915` y `1440×900`:
+  - ayuda única persistida en `afinador_chords_identify_hint`;
+  - «Ver mástil completo» por instrumento, modo zurdo persistido y flechas del teclado mueven el foco.
+- [x] Verificación visual en `412×915` y `1440×900` (etapa 1: identificador horizontal):
   - mástil horizontal con cejuela y botones fijos al desplazar;
   - los botones ○/× se ven como botones;
   - modo para zurdos;

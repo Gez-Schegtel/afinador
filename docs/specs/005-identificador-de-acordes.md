@@ -21,10 +21,10 @@ Saber cómo se llama una forma que se sabe tocar, pero no nombrar. Hay que hacer
 
 1. Sección **Acordes → Identificar**.
 2. **Instrumento y afinación** con el `TuningPicker` del Spec 002: guitarras de 6, 7 y 8 cuerdas y bajos de 4, 5 y 6, con todo su catálogo. Por defecto, Guitarra de 6 · Estándar.
-3. **Mástil interactivo vertical** (cuerdas en columnas de grave a aguda, trastes en filas desde la cejuela, del 0 al 15, con marcas en los trastes 3, 5, 7, 9, 12 —doble— y 15).
-   - Tocar un traste marca esa nota. Hay **una nota por cuerda**, como al tocar de verdad; tocar otro traste de la misma cuerda la reemplaza.
-   - Tocar el traste marcado lo borra, y la cuerda queda muda (`×`).
-   - La fila `0` es la cuerda al aire.
+3. **Mástil interactivo horizontal** (actualizado por [Spec 018](./018-acordes-mastil-horizontal-inversiones-y-orden.md)): cuerdas en filas con la **más grave arriba** (`6ª Mi` arriba y `1ª Mi` abajo en guitarra de 6), número y nombre en español visibles, trastes en columnas desde la cejuela a la izquierda (`1..15` por defecto, o hasta el traste del instrumento con **«Ver mástil completo»**) con marcas en `3, 5, 7, 9, 12` (doble), `15, 17, 19, 21` y `24`, y **modo para zurdos** (compartido con [Spec 012](./012-herramientas-practica-integradas.md)).
+   - Tocar un traste marca esa nota. Hay **una nota por cuerda**, como al tocar de verdad; tocar otro traste de la misma cuerda la reemplaza y tocar el marcado lo borra.
+   - **Botón de estado `○` / `×` / traste por cuerda** (≥ 44 px, fijo junto a la cejuela al desplazar horizontalmente en celular): toca muda (`×`) → al aire (`○` + nota escrita), o silencia directamente un traste marcado; la vieja columna `0` sobre el mástil no se muestra aparte. En el primer acceso muestra la ayuda única «Tocá ○ para la cuerda al aire o × para silenciarla».
+   - **Teclado:** las flechas (`↑ ↓ ← →` / `Home` / `End`) mueven el foco entre casillas y controles de cuerda, y `Espacio` / `Enter` marcan o cambian el estado.
    - Botón **Limpiar**.
 4. **Resultado en vivo:**
    - **Mejor lectura:** símbolo (`Am7/C`), nombre en español (`La menor séptima, con bajo en Do (1ª inversión)`), notas escritas y grado de cada nota.
@@ -33,9 +33,9 @@ Saber cómo se llama una forma que se sabe tocar, pero no nombrar. Hay que hacer
    - **Con dos notas:** si forman una quinta justa, el acorde de quinta (`C5`); si no, el **intervalo** desde el bajo (p. ej. «3ª mayor»).
    - **Sin lectura válida:** las notas y sus intervalos desde el bajo, con el aviso «No forma un acorde del catálogo».
 
-- **Comportamiento en celular (`< 900px`):** mástil a ancho completo y resultado fijo encima (lo primero que se ve).
-- **Comportamiento en escritorio (`>= 900px`):** mástil a la izquierda y resultado a la derecha.
-- **Persistencia / Estado:** se guarda el instrumento y la afinación (`afinador_chords_identify`). Las notas marcadas no se guardan.
+- **Comportamiento en celular (`< 900px`):** resultado fijo arriba y debajo mástil horizontal con desplazamiento lateral y columna fija `○/×` + cejuela a la izquierda (a la derecha en modo zurdo).
+- **Comportamiento en escritorio (`>= 900px`):** mástil a la izquierda sin scroll en trastes `0–15` y resultado a la derecha.
+- **Persistencia / Estado:** se guardan instrumento y afinación (`afinador_chords_identify`), la preferencia compartida de modo zurdo (`endurend_practice_prefs`) y la lectura única de la ayuda (`afinador_chords_identify_hint`). Las notas marcadas no se guardan.
 
 ### 2.2 Base teórica: algoritmo de identificación
 
@@ -80,7 +80,7 @@ Saber cómo se llama una forma que se sabe tocar, pero no nombrar. Hay que hacer
 ## 3. Impacto Técnico (DSP / Audio / UI)
 
 - **`src/core/music/chord-identify.ts` (puro):** candidatos, orden, ortografía mínima, inversiones e intervalos. Usa `chords.ts`, `intervals.ts`, `spelling.ts` y `tunings.ts`. Con tests.
-- **UI:** `ChordIdentifier.tsx` y `Fretboard.tsx` (SVG accesible: cada traste es un botón con `aria-label`, p. ej. «Cuerda 5, traste 3: C3»). Estilos con variables CSS.
+- **UI:** `ChordIdentifier.tsx` y `Fretboard.tsx` horizontal reutilizando `src/components/tabs/fretboard-geometry.ts` (CSS Grid accesible: botones de estado por cuerda y casillas navegables con flechas del teclado, p. ej. «Cuerda 5, traste 3: Do»). Estilos con variables CSS.
 - Costo: hasta 12 raíces × 45 tipos por cambio, trivial.
 
 ## 4. Fuera de Alcance
@@ -88,8 +88,7 @@ Saber cómo se llama una forma que se sabe tocar, pero no nombrar. Hay que hacer
 - Reconocer el acorde **por el micrófono** (detección polifónica: otro problema de DSP).
 - Lecturas sin fundamental y poliacordes (las tensiones alteradas y extensiones de 11ª/13ª se incorporaron en el [Spec 016](./016-armonia-de-escalas-y-acordes-ampliados.md)).
 - Más de una nota por cuerda.
-- Mástil para zurdos.
-- Escuchar el acorde.
+- Escuchar el acorde (en agenda en [Spec 018](./018-acordes-mastil-horizontal-inversiones-y-orden.md), etapa 2).
 
 ## 5. Criterios de Aceptación y Tests
 

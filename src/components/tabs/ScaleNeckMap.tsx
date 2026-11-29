@@ -25,6 +25,7 @@ import {
   assignPositionLanes,
   horizontalFretCenterX,
   horizontalFretWireX,
+  stringVisualRow,
 } from './fretboard-geometry';
 
 export type NeckLabelMode = 'degree' | 'note' | 'interval';
@@ -379,7 +380,7 @@ export function ScaleNeckMap({
 
             {/* Cuerdas (aguda arriba, grave abajo) */}
             {tuning.map((note, stringIndex) => {
-              const visualRow = strCount - 1 - stringIndex;
+              const visualRow = stringVisualRow(stringIndex, strCount, 'high-top');
               const y = geom.neckTop + visualRow * geom.strH;
               const nutX = horizontalFretWireX(1, maxFret, geom.fretW, geom.padL, leftHanded);
               const bridgeX = horizontalFretWireX(
@@ -490,7 +491,7 @@ export function ScaleNeckMap({
             {/* Puntos de escala (posición elegida opaca; resto atenuado; sin bloquear clics a franjas) */}
             {fullMap.map((n) => {
               const inPos = activeKeySet.has(`${n.stringIndex}:${n.fret}`);
-              const visualRow = strCount - 1 - n.stringIndex;
+              const visualRow = stringVisualRow(n.stringIndex, strCount, 'high-top');
               const cy = geom.neckTop + visualRow * geom.strH;
               const cx = horizontalFretCenterX(n.fret, maxFret, geom.fretW, geom.padL, leftHanded);
               const { fill, textFill } = noteColors(n, chordPcs);

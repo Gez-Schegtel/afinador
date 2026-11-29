@@ -233,11 +233,12 @@ Implementado en [`src/core/music/harmony.ts`](./src/core/music/harmony.ts), [`Sc
 
 ## 6. Pedido posterior: identificador de acordes
 
-**I1. Mástil del identificador (Media, pedido).**
+**I1. Mástil del identificador (Media, pedido) — [RESUELTO en Spec 018, etapa 1/2]**
 
-- El mástil es vertical (cuerdas en columnas). Al armar un acorde resulta más natural verlo horizontal, como al tocar o como en una tablatura.
-- La fila «○» de cuerdas al aire no parece un botón (no tiene borde ni fondo), así que no se descubre que se puede marcar una cuerda al aire o silenciarla.
-- Propuesta en el [Spec 018](./docs/specs/018-acordes-mastil-horizontal-inversiones-y-orden.md): mástil horizontal y un botón ○/× por cuerda, junto a la cejuela, con forma de botón.
+Implementado en [`Fretboard.tsx`](./src/components/chords/Fretboard.tsx), [`fretboard-geometry.ts`](./src/components/tabs/fretboard-geometry.ts), [`ChordIdentifier.tsx`](./src/components/chords/ChordIdentifier.tsx) y `index.css`:
+
+- Mástil horizontal con la **cuerda más grave arriba** (`low-top`), reutilizando `fretboard-geometry.ts`, número y nombre en español de cada cuerda siempre visibles, marcas hasta el traste 24, opción **«Ver mástil completo»**, **modo para zurdos** y navegación accesible con flechas del teclado.
+- Columna fija junto a la cejuela con botón de estado `○` / `×` / traste por cuerda (`>= 44 px`), ayuda única guardada en `afinador_chords_identify_hint` y eliminación de la vieja fila `0`. Verificado en `ChordIdentifier.test.tsx` y en Chromium (`412×915` y `1440×900`, guitarras 6/7/8, bajo 4 y zurdos).
 
 ---
 
