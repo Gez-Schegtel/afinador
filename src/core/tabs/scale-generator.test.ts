@@ -2,15 +2,17 @@
 import { describe, expect, it } from 'vitest';
 import { findScale, SCALES_CATALOG } from '../music/scales';
 import { mod12, parsePitchName, pitchClassOf } from '../music/spelling';
-import { findTuning } from '../music/tunings';
+import { defaultFretCount, findTuning } from '../music/tunings';
 import { documentToAlphaTabScore } from './alphatab-bridge';
-import { computeScaleFingering, isFingeringSystemAvailable } from './scale-fingering';
+import { computeScaleFingering, isFingeringSystemAvailable, listScalePositions } from './scale-fingering';
 import type { ScoreDocument, ScoreNote } from './model';
 import { getFactoryExamples } from './factory-examples';
 import { validateScoreDocument } from './model';
 import {
   applyMelodicPattern,
+  buildDiagonal3npsSequence,
   buildDroneTrackForBars,
+  buildNeckTourSegments,
   economyPickStrokes,
   generateScaleExercise,
   type MelodicPatternId,
@@ -55,6 +57,7 @@ describe('Generador procedimental de escalas y 16 ejemplos de fábrica (Spec 010
       'pedal-tone',
       'string-skipping',
       'sweep',
+      'neck-tour',
     ];
     const figures: ScaleRhythmFigure[] = [
       'quarter',
@@ -347,6 +350,175 @@ describe('Generador procedimental de escalas y 16 ejemplos de fábrica (Spec 010
         const track = buildDroneTrackForBars([{ root, scale }]);
         for (const n of track.bars[0]!.voices[0]!.beats[0]!.notes) {
           expect(scalePcs.has(mod12(n.midi)), `${scale.id} ${r} midi=${n.midi}`).toBe(true);
+        }
+      }
+    }
+  });
+
+  it('«Recorrido por el mástil» empieza y termina en la tónica, recorre todas las posiciones en orden y genera compases válidos (Spec 015 §2.5)', () => {
+    const cases = [
+      { tuningId: 'guitar6-standard', scaleId: 'pentatonic-minor', root: 'A', system: 'caged' as const, maxFret: 22 },
+      { tuningId: 'guitar6-standard', scaleId: 'ionian', root: 'C', system: 'caged' as const, maxFret: 22 },
+      { tuningId: 'guitar6-standard', scaleId: 'dorian', root: 'D', system: '3nps' as const, maxFret: 22 },
+      { tuningId: 'guitar6-standard', scaleId: 'ionian', root: 'G', system: 'two-octaves' as const, maxFret: 22 },
+      { tuningId: 'guitar7-standard', scaleId: 'harmonic-minor', root: 'E', system: 'caged' as const, maxFret: 22 },
+      { tuningId: 'bass4-standard', scaleId: 'pentatonic-minor', root: 'E', system: 'caged' as const, maxFret: 20 },
+      { tuningId: 'guitar6-standard', scaleId: 'dorian', root: 'E', system: 'single-string' as const, maxFret: 22 },
+    ];
+
+    for (const c of cases) {
+      const tuning = findTuning(c.tuningId)!.notes;
+      const scale = findScale(c.scaleId)!;
+      const root = parsePitchName(c.root);
+      const rootPc = pitchClassOf(root);
+      const positions = listScalePositions({
+        tuning,
+        root,
+        scale,
+        system: c.system,
+        maxFret: c.maxFret,
+      });
+      const segments = buildNeckTourSegments(positions, true);
+      const expectedOrder =
+        positions.length <= 1
+          ? positions.length === 1
+            ? [1, 1]
+            : []
+          : [
+              ...positions.map((p) => p.index),
+              ...[...positions].reverse().map((p) => p.index),
+            ];
+      expect(
+        segments.map((s) => s.positionIndex),
+        `${c.tuningId} ${c.scaleId} ${c.system}`
+      ).toEqual(expectedOrder);
+
+      // En cada cambio de posición no se repite exactamente la misma nota ni el mismo traste/cuerda.
+      const flattened = segments.flatMap((s) => s.notes);
+      for (let i = 1; i < flattened.length; i++) {
+        const prev = flattened[i - 1]!;
+        const curr = flattened[i]!;
+        expect(curr.midi === prev.midi && curr.stringIndex === prev.stringIndex && curr.fret === prev.fret).toBe(
+          false
+        );
+      }
+
+      for (const rhythm of ['quarter', 'eighth', 'triplet-eighth', 'sixteenth'] as const) {
+        const doc = generateScaleExercise({
+          tuning,
+          root,
+          scale,
+          system: c.system,
+          maxFret: c.maxFret,
+          pattern: 'neck-tour',
+          rhythm,
+          articulation: 'alternate',
+          drumStyle: rhythm === 'triplet-eighth' ? 'shuffle' : 'rock',
+          modalDrone: true,
+        });
+        const report = validateScoreDocument(doc);
+        expect(report.valid, `${c.scaleId} ${c.system} ${rhythm}: ${JSON.stringify(report.issues)}`).toBe(true);
+        const notes = leadNotes(doc);
+        expect(mod12(notes[0]!.midi), `${c.scaleId} ${rhythm} start`).toBe(rootPc);
+        expect(mod12(notes[notes.length - 1]!.midi), `${c.scaleId} ${rhythm} end`).toBe(rootPc);
+      }
+    }
+  });
+
+  it('«Escala diagonal (3NPS)» cruza de graves a agudos en orden estricto, empieza y termina en la tónica y genera compases válidos (Spec 015 §2.5)', () => {
+    const cases = [
+      { tuningId: 'guitar6-standard', scaleId: 'ionian', root: 'G', maxFret: 22 },
+      { tuningId: 'guitar6-standard', scaleId: 'ionian', root: 'C', maxFret: 22 },
+      { tuningId: 'guitar6-standard', scaleId: 'pentatonic-minor', root: 'A', maxFret: 22 },
+      { tuningId: 'guitar6-standard', scaleId: 'dorian', root: 'D', maxFret: 22 },
+      { tuningId: 'guitar6-standard', scaleId: 'ionian', root: 'Eb', maxFret: 22 },
+      { tuningId: 'guitar7-standard', scaleId: 'aeolian', root: 'B', maxFret: 22 },
+      { tuningId: 'bass4-standard', scaleId: 'dorian', root: 'G', maxFret: 20 },
+    ];
+
+    for (const c of cases) {
+      const tuning = findTuning(c.tuningId)!.notes;
+      const scale = findScale(c.scaleId)!;
+      const root = parsePitchName(c.root);
+      const rootPc = pitchClassOf(root);
+      const scalePcs = new Set(scale.intervals.map((st) => mod12(rootPc + st)));
+
+      const seq = buildDiagonal3npsSequence(
+        { tuning, root, scale, maxFret: c.maxFret },
+        true
+      );
+      expect(seq.length).toBeGreaterThanOrEqual(8);
+      expect(seq[0]!.role).toBe('root');
+      expect(seq[seq.length - 1]!.role).toBe('root');
+
+      for (let i = 0; i < seq.length; i++) {
+        const n = seq[i]!;
+        expect(scalePcs.has(mod12(n.midi))).toBe(true);
+        expect(n.fret).toBeGreaterThanOrEqual(0);
+        expect(n.fret).toBeLessThanOrEqual(c.maxFret);
+        if (i > 0) {
+          expect(n.midi).toBeGreaterThan(seq[i - 1]!.midi);
+          expect(n.stringIndex).toBeGreaterThanOrEqual(seq[i - 1]!.stringIndex);
+          expect(n.stringIndex - seq[i - 1]!.stringIndex).toBeLessThanOrEqual(1);
+        }
+      }
+
+      const firstStr = seq[0]!.stringIndex;
+      const lastStr = seq[seq.length - 1]!.stringIndex;
+      const firstStrMinFret = Math.min(...seq.filter((n) => n.stringIndex === firstStr).map((n) => n.fret));
+      const lastStrMaxFret = Math.max(...seq.filter((n) => n.stringIndex === lastStr).map((n) => n.fret));
+      expect(lastStr, `${c.tuningId} ${c.scaleId} ${c.root}`).toBeGreaterThan(firstStr);
+      expect(lastStrMaxFret, `${c.tuningId} ${c.scaleId} ${c.root}`).toBeGreaterThan(firstStrMinFret);
+
+      for (const rhythm of ['quarter', 'eighth', 'triplet-eighth', 'sixteenth'] as const) {
+        const doc = generateScaleExercise({
+          tuning,
+          root,
+          scale,
+          system: '3nps',
+          maxFret: c.maxFret,
+          pattern: 'neck-tour',
+          diagonal3nps: true,
+          rhythm,
+          articulation: 'legato',
+          drumStyle: 'rock',
+          modalDrone: true,
+        });
+        expect(validateScoreDocument(doc).valid, `${c.scaleId} ${c.root} ${rhythm}`).toBe(true);
+        const notes = leadNotes(doc);
+        expect(mod12(notes[0]!.midi)).toBe(rootPc);
+        expect(mod12(notes[notes.length - 1]!.midi)).toBe(rootPc);
+      }
+    }
+
+    // Barrido de las 28 escalas de 5–8 notas × 12 tónicas × guitarra 6/7/8 y bajo 4/5/6:
+    const roots12 = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
+    const tuningIds = [
+      'guitar6-standard',
+      'guitar7-standard',
+      'guitar8-standard',
+      'bass4-standard',
+      'bass5-standard',
+      'bass6-standard',
+    ] as const;
+    for (const tid of tuningIds) {
+      const tDef = findTuning(tid)!;
+      const maxFret = defaultFretCount(tDef.instrument);
+      for (const scale of SCALES_CATALOG) {
+        if (!isFingeringSystemAvailable('3nps', scale)) continue;
+        for (const r of roots12) {
+          const root = parsePitchName(r);
+          const seq = buildDiagonal3npsSequence({ tuning: tDef.notes, root, scale, maxFret }, true);
+          const tag = `${tid} ${scale.id} ${r}`;
+          expect(seq.length, tag).toBeGreaterThan(0);
+          expect(seq[0]!.role, `${tag} start`).toBe('root');
+          expect(seq[seq.length - 1]!.role, `${tag} end`).toBe('root');
+          for (let s = 0; s < tDef.notes.length; s++) {
+            const onStr = seq.filter((n) => n.stringIndex === s);
+            if (onStr.length < 2) continue;
+            const span = Math.max(...onStr.map((n) => n.fret)) - Math.min(...onStr.map((n) => n.fret));
+            expect(span, `${tag} string ${s} span=${span}`).toBeLessThanOrEqual(8);
+          }
         }
       }
     }

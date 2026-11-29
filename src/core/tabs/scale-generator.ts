@@ -38,9 +38,14 @@ import {
   type TripletFeel,
 } from './model';
 import {
+  buildFretboardScaleMap,
   computeScaleFingering,
+  isFingeringSystemAvailable,
+  listScalePositions,
+  type FingeringRequest,
   type FingeringSystem,
   type FrettedScaleNote,
+  type ScalePosition,
 } from './scale-fingering';
 
 export type MelodicPatternId =
@@ -52,7 +57,8 @@ export type MelodicPatternId =
   | 'groups-4'
   | 'pedal-tone'
   | 'string-skipping'
-  | 'sweep';
+  | 'sweep'
+  | 'neck-tour';
 
 export const MELODIC_PATTERN_LABELS: Readonly<Record<MelodicPatternId, string>> = {
   'asc-desc': 'Ascendente y descendente',
@@ -64,6 +70,7 @@ export const MELODIC_PATTERN_LABELS: Readonly<Record<MelodicPatternId, string>> 
   'pedal-tone': 'Pedal Tone (nota pivote)',
   'string-skipping': 'String Skipping (salto de cuerda)',
   sweep: 'Sweep Picking (ciclo cerrado)',
+  'neck-tour': 'Recorrido por el mástil',
 };
 
 export type ScaleRhythmFigure =
@@ -112,6 +119,8 @@ export interface ScaleExerciseOptions {
   readonly stringIndex?: number;
   readonly sweepStrings?: 3 | 4 | 5;
   readonly pattern: MelodicPatternId;
+  /** Recorrido en una sola pasada cambiando de posición en cada cuerda (Spec 015 §2.5). */
+  readonly diagonal3nps?: boolean;
   /**
    * Empieza (y termina) el ejercicio en la tónica aunque la posición elegida tenga notas más
    * graves que ella. Por defecto `true`. Con `false` se recorre la posición desde su nota más grave.
@@ -202,6 +211,7 @@ export function applyMelodicPattern(
     case 'desc':
       return [...notes].reverse();
     case 'asc-desc':
+    case 'neck-tour':
       return [...notes, ...notes.slice(0, -1).reverse()];
     case 'sweep': {
       const down = notes.slice(1, -1).reverse();
@@ -276,6 +286,347 @@ export function applyMelodicPattern(
       return [...up, ...up.slice(0, -1).reverse()];
     }
   }
+}
+
+export interface NeckTourSegment {
+  readonly positionIndex: number;
+  readonly direction: 'up' | 'down';
+  readonly notes: readonly FrettedScaleNote[];
+}
+
+function sameFrettedNote(a: FrettedScaleNote, b: FrettedScaleNote): boolean {
+  return a.midi === b.midi && a.stringIndex === b.stringIndex && a.fret === b.fret;
+}
+
+function closestAnchorIndex(posNotes: readonly FrettedScaleNote[], prev: FrettedScaleNote): number {
+  let bestIdx = 0;
+  let bestDist = Infinity;
+  for (let i = 0; i < posNotes.length; i++) {
+    const n = posNotes[i]!;
+    const d = Math.abs(n.midi - prev.midi) * 2 + (n.stringIndex === prev.stringIndex ? 0 : 1);
+    if (d < bestDist) {
+      bestDist = d;
+      bestIdx = i;
+    }
+  }
+  return bestIdx;
+}
+
+function segmentFromAnchor(
+  posNotes: readonly FrettedScaleNote[],
+  prev: FrettedScaleNote,
+  dir: 'up' | 'down',
+  stopIndex?: number
+): FrettedScaleNote[] {
+  if (posNotes.length === 0) return [];
+  const anchorIdx = closestAnchorIndex(posNotes, prev);
+
+  if (dir === 'down') {
+    const minIdx = stopIndex ?? 0;
+    const anchor = posNotes[anchorIdx]!;
+    const startIdx =
+      anchor.midi > prev.midi || (anchor.midi === prev.midi && anchorIdx > minIdx)
+        ? anchorIdx - 1
+        : anchorIdx;
+    if (startIdx >= minIdx) {
+      const slice = posNotes.slice(minIdx, startIdx + 1).reverse();
+      if (slice.length > 1 && sameFrettedNote(slice[0]!, prev)) {
+        return slice.slice(1);
+      }
+      return slice;
+    }
+    // Respaldo si `prev` quedara por debajo de `minIdx`: bajar desde la cima hasta `minIdx`.
+    let hi = posNotes.length - 1;
+    if (hi > minIdx && sameFrettedNote(posNotes[hi]!, prev)) hi--;
+    return posNotes.slice(minIdx, hi + 1).reverse();
+  }
+
+  const anchor = posNotes[anchorIdx]!;
+  const startIdx =
+    anchor.midi < prev.midi || (anchor.midi === prev.midi && anchorIdx < posNotes.length - 1)
+      ? anchorIdx + 1
+      : anchorIdx;
+  if (startIdx < posNotes.length) {
+    const slice = posNotes.slice(startIdx);
+    if (slice.length > 1 && sameFrettedNote(slice[0]!, prev)) {
+      return slice.slice(1);
+    }
+    return slice;
+  }
+  let lo = 0;
+  if (lo < posNotes.length - 1 && sameFrettedNote(posNotes[lo]!, prev)) lo++;
+  return posNotes.slice(lo);
+}
+
+/**
+ * Recorrido por el mástil (Spec 015 §2.5): toca ascendente en la posición 1, enlaza con la 2
+ * desde la nota común más cercana sin repetir el tramo compartido, llega hasta la última posición
+ * y vuelve en orden descendente hasta la tónica de la posición 1.
+ */
+export function buildNeckTourSegments(
+  positions: readonly ScalePosition[],
+  fromRoot: boolean = true
+): NeckTourSegment[] {
+  if (positions.length === 0) return [];
+  const pos0 = positions[0]!;
+  if (pos0.notes.length === 0) return [];
+
+  const rootIdx = fromRoot ? pos0.notes.findIndex((n) => n.role === 'root') : 0;
+  const firstRoot = rootIdx >= 0 ? rootIdx : 0;
+
+  if (positions.length === 1) {
+    const up = pos0.notes.slice(firstRoot);
+    const down = up.length > 1 ? up.slice(0, -1).reverse() : [];
+    const out: NeckTourSegment[] = [{ positionIndex: pos0.index, direction: 'up', notes: up }];
+    if (down.length > 0) {
+      out.push({ positionIndex: pos0.index, direction: 'down', notes: down });
+    }
+    return out;
+  }
+
+  const segments: NeckTourSegment[] = [];
+  const seg0Notes = pos0.notes.slice(firstRoot);
+  segments.push({ positionIndex: pos0.index, direction: 'up', notes: seg0Notes });
+  let lastNote = seg0Notes[seg0Notes.length - 1]!;
+
+  // Ida: 2 .. P alternando bajada y subida para continuar siempre desde el extremo alcanzado.
+  for (let p = 1; p < positions.length; p++) {
+    const pos = positions[p]!;
+    const dir: 'up' | 'down' = p % 2 === 0 ? 'up' : 'down';
+    const segNotes = segmentFromAnchor(pos.notes, lastNote, dir);
+    if (segNotes.length > 0) {
+      segments.push({ positionIndex: pos.index, direction: dir, notes: segNotes });
+      lastNote = segNotes[segNotes.length - 1]!;
+    }
+  }
+
+  // Vuelta: P .. 1 invirtiendo el sentido en cada posición sin repetir la nota de giro.
+  for (let p = positions.length - 1; p >= 0; p--) {
+    const pos = positions[p]!;
+    const dir: 'up' | 'down' = p % 2 === 0 ? 'down' : 'up';
+    const stopIndex = p === 0 && fromRoot ? firstRoot : undefined;
+    const segNotes = segmentFromAnchor(pos.notes, lastNote, dir, stopIndex);
+    if (segNotes.length > 0) {
+      segments.push({ positionIndex: pos.index, direction: dir, notes: segNotes });
+      lastNote = segNotes[segNotes.length - 1]!;
+    }
+  }
+
+  return segments;
+}
+
+/** Aplana los segmentos del recorrido por el mástil en la secuencia de notas digitadas. */
+export function buildNeckTourSequence(
+  positions: readonly ScalePosition[],
+  fromRoot: boolean = true
+): FrettedScaleNote[] {
+  return buildNeckTourSegments(positions, fromRoot).flatMap((seg) => seg.notes);
+}
+
+/**
+ * Escala diagonal (3NPS) en una sola pasada de la zona grave hacia la última posición (Spec 015 §2.5),
+ * repartiendo las alturas en orden estricto cambiando progresivamente de traste en cada cuerda.
+ */
+export function buildDiagonal3npsSequence(
+  req: Omit<FingeringRequest, 'position' | 'system'>,
+  fromRoot: boolean = true
+): FrettedScaleNote[] {
+  const { tuning, root, scale } = req;
+  if (tuning.length === 0) return [];
+  const openMidis = tuning.map(spelledToMidi);
+  const maxFret =
+    req.maxFret ?? (tuning.length === 4 ? 20 : tuning.length >= 5 && openMidis[0]! <= 28 ? 24 : 22);
+
+  const scaleMap = buildFretboardScaleMap(tuning, root, scale, maxFret);
+  const byMidi = new Map<number, FrettedScaleNote>();
+  for (const n of scaleMap) {
+    if (!byMidi.has(n.midi)) byMidi.set(n.midi, n);
+  }
+  const allMidis = [...byMidi.values()].sort((a, b) => a.midi - b.midi);
+  if (allMidis.length === 0) return [];
+
+  let startIdx = 0;
+  let endIdx = allMidis.length - 1;
+  if (fromRoot) {
+    const firstRoot = allMidis.findIndex((n) => n.role === 'root');
+    let lastRoot = -1;
+    for (let i = allMidis.length - 1; i >= 0; i--) {
+      if (allMidis[i]!.role === 'root') {
+        lastRoot = i;
+        break;
+      }
+    }
+    if (firstRoot >= 0 && lastRoot > firstRoot) {
+      startIdx = firstRoot;
+      endIdx = lastRoot;
+    }
+  }
+
+  const targets = allMidis.slice(startIdx, endIdx + 1);
+  const M = targets.length;
+  const S = tuning.length;
+  const endString = S - 1;
+  if (M === 0) return [];
+
+  interface DpState {
+    readonly pos: number;
+    readonly prevStartFret: number;
+    readonly cost: number;
+    readonly chunkStart: number;
+    readonly prev: DpState | null;
+  }
+
+  let bestGlobalCost = Infinity;
+  let bestFinalState: DpState | null = null;
+  let bestStartString = 0;
+
+  for (let startString = 0; startString < S; startString++) {
+    const startFret = targets[0]!.midi - openMidis[startString]!;
+    if (startFret < 0 || startFret > Math.min(maxFret, 12)) continue;
+    const K = S - startString;
+    if (K > M) continue;
+    if (K === 1 && startString < endString) continue;
+
+    const idealLen = M / K;
+    const maxChunk = Math.min(M, Math.max(7, Math.ceil(idealLen) + 3));
+    const startCost =
+      startString * 2.5 + startFret * 0.5 + (startFret > 9 ? (startFret - 9) * 3 : 0);
+
+    const chunkPenalty = (
+      len: number,
+      fStart: number,
+      fEnd: number,
+      prevStart: number | null,
+      isLast: boolean
+    ) => {
+      const span = fEnd - fStart;
+      let c = Math.abs(len - idealLen) * 3.5;
+      if (len === 1 && !isLast) c += 8;
+      if (span > 6) c += (span - 6) * 10;
+      else if (span > 5) c += (span - 5) * 1.5;
+      if (prevStart !== null) {
+        const shift = fStart - prevStart;
+        if (shift < 0) c += Math.abs(shift) * 6;
+        else if (shift === 0) c += 2.5;
+        else if (shift > 4) c += (shift - 4) * 3;
+      }
+      return c;
+    };
+
+    if (K === 1) {
+      const fEnd = targets[M - 1]!.midi - openMidis[endString]!;
+      if (fEnd <= maxFret) {
+        const c = startCost + chunkPenalty(M, startFret, fEnd, null, true);
+        if (c < bestGlobalCost) {
+          bestGlobalCost = c;
+          bestStartString = startString;
+          bestFinalState = {
+            pos: M,
+            prevStartFret: startFret,
+            cost: c,
+            chunkStart: 0,
+            prev: null,
+          };
+        }
+      }
+      continue;
+    }
+
+    let layer = new Map<string, DpState>();
+    // Primera cuerda del recorrido (`s = startString`)
+    for (let len = 1; len <= maxChunk && len <= M - (K - 1); len++) {
+      const fEnd = targets[len - 1]!.midi - openMidis[startString]!;
+      if (fEnd > maxFret) break;
+      const c = startCost + chunkPenalty(len, startFret, fEnd, null, false);
+      const st: DpState = { pos: len, prevStartFret: startFret, cost: c, chunkStart: 0, prev: null };
+      layer.set(`${len}:${startFret}`, st);
+    }
+
+    // Cuerdas intermedias (`startString + 1 .. endString - 1`)
+    for (let s = startString + 1; s < endString; s++) {
+      const nextLayer = new Map<string, DpState>();
+      const remStringsAfter = endString - s;
+      const openMidi = openMidis[s]!;
+      for (const st of layer.values()) {
+        for (let len = 1; len <= maxChunk && st.pos + len <= M - remStringsAfter; len++) {
+          const fStart = targets[st.pos]!.midi - openMidi;
+          if (fStart < 0) continue;
+          const fEnd = targets[st.pos + len - 1]!.midi - openMidi;
+          if (fEnd > maxFret) break;
+          const c = st.cost + chunkPenalty(len, fStart, fEnd, st.prevStartFret, false);
+          const key = `${st.pos + len}:${fStart}`;
+          const prevBest = nextLayer.get(key);
+          if (!prevBest || c < prevBest.cost) {
+            nextLayer.set(key, {
+              pos: st.pos + len,
+              prevStartFret: fStart,
+              cost: c,
+              chunkStart: st.pos,
+              prev: st,
+            });
+          }
+        }
+      }
+      layer = nextLayer;
+      if (layer.size === 0) break;
+    }
+
+    // Última cuerda (`endString`): consume hasta `M`.
+    const openLast = openMidis[endString]!;
+    for (const st of layer.values()) {
+      const len = M - st.pos;
+      if (len < 1 || len > maxChunk + 2) continue;
+      const fStart = targets[st.pos]!.midi - openLast;
+      const fEnd = targets[M - 1]!.midi - openLast;
+      if (fStart < 0 || fEnd > maxFret) continue;
+      let c = st.cost + chunkPenalty(len, fStart, fEnd, st.prevStartFret, true);
+      if (fEnd <= startFret) c += 40;
+      if (c < bestGlobalCost) {
+        bestGlobalCost = c;
+        bestStartString = startString;
+        bestFinalState = {
+          pos: M,
+          prevStartFret: fStart,
+          cost: c,
+          chunkStart: st.pos,
+          prev: st,
+        };
+      }
+    }
+  }
+
+  if (!bestFinalState) {
+    return buildNeckTourSequence(listScalePositions({ ...req, system: 'caged' }), fromRoot);
+  }
+
+  const slices: Array<{ stringIndex: number; from: number; to: number }> = [];
+  let cursor: DpState | null = bestFinalState;
+  let sIdx = endString;
+  while (cursor) {
+    slices.push({ stringIndex: sIdx, from: cursor.chunkStart, to: cursor.pos });
+    cursor = cursor.prev;
+    sIdx--;
+  }
+  slices.reverse();
+
+  const out: FrettedScaleNote[] = [];
+  for (let i = 0; i < slices.length; i++) {
+    const sl = slices[i]!;
+    const actualString = bestStartString + i;
+    const openMidi = openMidis[actualString]!;
+    for (let k = sl.from; k < sl.to; k++) {
+      const t = targets[k]!;
+      out.push({
+        stringIndex: actualString,
+        fret: t.midi - openMidi,
+        midi: t.midi,
+        pitch: t.pitch,
+        degreeLabel: t.degreeLabel,
+        role: t.role,
+      });
+    }
+  }
+  return out;
 }
 
 /**
@@ -621,9 +972,41 @@ export function generateScaleExercise(options: ScaleExerciseOptions): ScoreDocum
     options.instrumentFamily ??
     (options.tuning.length > 0 && spelledToMidi(options.tuning[0]!) <= 31 ? 'bass' : 'guitar');
 
-  const fretted =
-    options.sequence ??
-    computeScaleFingering({
+  const isTour = !options.sequence && options.pattern === 'neck-tour';
+  const useDiagonal = isTour && Boolean(options.diagonal3nps) && isFingeringSystemAvailable('3nps', options.scale);
+  // En sweep la forma (y su inversión) es la unidad: no se recorta de tónica a tónica.
+  const fromRoot = options.system === 'sweep' ? false : (options.fromRoot ?? true);
+
+  let fretted: FrettedScaleNote[];
+  let sequence: FrettedScaleNote[];
+  if (options.sequence) {
+    fretted = [...options.sequence];
+    sequence = [...options.sequence];
+  } else if (useDiagonal) {
+    sequence = buildDiagonal3npsSequence(
+      {
+        tuning: options.tuning,
+        root: options.root,
+        scale: options.scale,
+        maxFret: options.maxFret,
+      },
+      fromRoot
+    );
+    fretted = sequence;
+  } else if (isTour) {
+    const positions = listScalePositions({
+      tuning: options.tuning,
+      root: options.root,
+      scale: options.scale,
+      system: options.system,
+      maxFret: options.maxFret,
+      stringIndex: options.stringIndex,
+      sweepStrings: options.sweepStrings,
+    });
+    sequence = buildNeckTourSequence(positions, fromRoot);
+    fretted = sequence;
+  } else {
+    fretted = computeScaleFingering({
       tuning: options.tuning,
       root: options.root,
       scale: options.scale,
@@ -633,12 +1016,8 @@ export function generateScaleExercise(options: ScaleExerciseOptions): ScoreDocum
       stringIndex: options.stringIndex,
       sweepStrings: options.sweepStrings,
     });
-
-  // En sweep la forma (y su inversión) es la unidad: no se recorta de tónica a tónica.
-  const fromRoot = options.system === 'sweep' ? false : (options.fromRoot ?? true);
-  const sequence = options.sequence
-    ? [...options.sequence]
-    : applyMelodicPattern(fretted, options.pattern, fromRoot);
+    sequence = applyMelodicPattern(fretted, options.pattern, fromRoot);
+  }
   const rootAnchor = sequence.find((n) => n.role === 'root') ?? sequence[0];
   const isTriplet = options.rhythm === 'triplet-eighth';
 

@@ -95,6 +95,11 @@ Registro cronológico de lo construido hasta el momento y próximos hitos planif
 - Robustez: topes a todo `.zip` (`256 MB` / `5000` archivos) y a las descargas de catálogos (`5 MB` / `32 MB` / `1 MB`), SHA-256 en JS puro sin `crypto.subtle` ([Spec 011](./docs/specs/011-catalogos-externos-json.md)).
 - Calidad: `oxlint` con reglas de hooks de React en el checklist y la CI, paneles del Modo Práctica separados (`PracticeDrawers.tsx`), atajos en un módulo puro (`practice-shortcuts.ts`) y primeros tests de componentes con `happy-dom` (Gimnasio y paneles).
 
+### Fase 18 — Diapasón Completo, Posiciones por Todo el Mástil y Recorrido (`Spec 015`)
+- Posiciones reales a lo largo de todo el mástil según el instrumento (`20 / 21 / 22 / 24` trastes configurables, `tunings.ts`), sin reemplazar formas 3NPS por cajas ni duplicar «2 Octavas», con nombres de forma **CAGED** en guitarra estándar y estándar transportada, preservación exacta de los 16 ejercicios de fábrica y migración automática de posiciones guardadas (`scale-fingering.ts`, `factory-examples.test.ts`).
+- Mapa interactivo del diapasón completo (`ScaleNeckMap.tsx`): trastes `0` al tope, franjas de posición en carriles tocables, etiquetas **Grado / Nota / Intervalo** (`intervals.ts`, ortografía real), marcas simples/dobles con numeración continua, **Mástil vertical** opcional con cabecera fija de cuerdas, modo **Zurdo** compartido con Spec 012, botones `◀ / ▶` y atajos `← / →`.
+- Patrón melódico **«Recorrido por el mástil»** (`neck-tour`, ida y vuelta por todas las posiciones sin repetir tramos compartidos) y opción **«Escala diagonal (3NPS)»** (`diagonal3nps`, en una sola pasada de graves a agudos cambiando progresivamente de traste), ambos validados en `PPQ = 960` ([Spec 015](./docs/specs/015-diapason-completo-y-posiciones.md)).
+
 ---
 
 ## 📋 Próximos Hitos y Backlog
@@ -108,7 +113,7 @@ Registro cronológico de lo construido hasta el momento y próximos hitos planif
   - el permiso `INTERNET` hoy solo lo usan los Catálogos Externos (a pedido del usuario, `GEMINI.md` §4.1): evaluar un *flavor* F-Droid sin ese permiso que deje solo la importación `.zip` de catálogos.
 - [ ] **Publicación en F-Droid:** preparar metadatos Fastlane (ícono, capturas y descripción en español/inglés) y abrir solicitud en el repositorio de F-Droid.
 - [ ] **Specs 015–026 (de la [auditoría del 28/11/2026](./AUDITORIA.md), aprobadas el 28/11/2026; orden y prompts en [`docs/prompts-implementacion.md`](./docs/prompts-implementacion.md)):**
-  - [Spec 015](./docs/specs/015-diapason-completo-y-posiciones.md) *(en progreso: etapa 2/3 — posiciones por todo el mástil, nombres CAGED y diapasón completo interactivo)* — diapasón completo y posiciones por todo el mástil;
+  - ~~[Spec 015](./docs/specs/015-diapason-completo-y-posiciones.md)~~ — **Implementado** en **Fase 18** (posiciones por todo el mástil, CAGED, diapasón completo y recorrido);
   - [Spec 016](./docs/specs/016-armonia-de-escalas-y-acordes-ampliados.md) *(en progreso: etapa 1/2 — 45 tipos de acorde y acompañamientos correctos)* — acordes de cada grado, escalas relativas, acompañamientos correctos y 25 tipos de acorde nuevos (de 20 a 45);
   - [Spec 017](./docs/specs/017-metronomo-configurable.md) — metrónomo configurable (cualquier compás, acentos, subdivisiones, *tap tempo*);
   - [Spec 018](./docs/specs/018-acordes-mastil-horizontal-inversiones-y-orden.md) — identificador con mástil horizontal, orden de digitaciones e inversiones;

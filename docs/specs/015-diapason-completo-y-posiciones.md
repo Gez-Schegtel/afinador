@@ -1,7 +1,7 @@
 # Spec 015 — Diapasón Completo y Posiciones de Escala a lo Largo de Todo el Mástil
 
 - **ID:** `015`
-- **Estado:** `En progreso` <!-- Borrador | Aprobado | En progreso | Implementado -->
+- **Estado:** `Implementado` <!-- Borrador | Aprobado | En progreso | Implementado -->
 - **Fecha:** `2026-11-28`
 - **Áreas afectadas:**
   - Música (`src/core/music/tunings.ts`: trastes por instrumento)
@@ -191,7 +191,7 @@ La posición guardada se reinterpreta con la nueva numeración: se elige la posi
   - en guitarra de 22 trastes existe al menos una posición que empieza en el traste 12 o más (por ejemplo, Mi menor pentatónica 12–15).
 - [x] Nombres CAGED de Do mayor y La menor en sus 5 formas (§2.3).
 - [x] Los 16 ejercicios de fábrica generan exactamente las mismas notas que antes del cambio.
-- [ ] El patrón «Recorrido por el mástil» empieza y termina en la tónica, recorre todas las posiciones en orden y genera compases válidos en `PPQ = 960`.
+- [x] El patrón «Recorrido por el mástil» empieza y termina en la tónica, recorre todas las posiciones en orden y genera compases válidos en `PPQ = 960`.
 - [x] Migración: una posición guardada con la numeración vieja se traduce a la que contiene su traste inicial.
 - [x] Verificación visual en `412×915` y `1440×900`:
   - diapasón completo;
@@ -200,7 +200,7 @@ La posición guardada se reinterpreta con la nueva numeración: se elige la posi
   - mástil vertical;
   - modo para zurdos;
   - sin desplazamiento horizontal de la página.
-- [ ] Actualización de [Spec 010](./010-generador-escalas-modos-arpegios.md) (sistemas de digitación), `README.md`, `ROADMAP.md` y estado `Implementado`.
+- [x] Actualización de [Spec 010](./010-generador-escalas-modos-arpegios.md) (sistemas de digitación), `README.md`, `ROADMAP.md` y estado `Implementado`.
 
 ---
 

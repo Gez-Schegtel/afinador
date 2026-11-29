@@ -48,10 +48,12 @@ import {
 } from '../../core/tabs/scale-fingering';
 import {
   DRUM_BACKING_LABELS,
-  generateScaleExercise,
   MELODIC_PATTERN_LABELS,
   SCALE_ARTICULATION_LABELS,
   SCALE_RHYTHM_LABELS,
+  buildDiagonal3npsSequence,
+  buildNeckTourSequence,
+  generateScaleExercise,
   type DrumBackingStyle,
   type MelodicPatternId,
   type ScaleArticulation,
@@ -74,6 +76,7 @@ interface ScaleGymState {
   stringIndex: number;
   sweepStrings: 3 | 4 | 5;
   pattern: MelodicPatternId;
+  diagonal3nps: boolean;
   rhythm: ScaleRhythmFigure;
   articulation: ScaleArticulation;
   drumStyle: DrumBackingStyle;
@@ -96,6 +99,7 @@ const DEFAULT_GYM_STATE: ScaleGymState = {
   stringIndex: 0,
   sweepStrings: 5,
   pattern: 'asc-desc',
+  diagonal3nps: false,
   rhythm: 'eighth',
   articulation: 'alternate',
   drumStyle: 'rock',
@@ -172,6 +176,11 @@ function loadInitialGymState(): ScaleGymState {
         ? Math.max(1, Math.trunc(parsed.position))
         : DEFAULT_GYM_STATE.position;
 
+    const validPattern =
+      typeof parsed.pattern === 'string' && parsed.pattern in MELODIC_PATTERN_LABELS
+        ? (parsed.pattern as MelodicPatternId)
+        : DEFAULT_GYM_STATE.pattern;
+
     return {
       ...DEFAULT_GYM_STATE,
       ...parsed,
@@ -184,6 +193,8 @@ function loadInitialGymState(): ScaleGymState {
       system,
       sweepStrings,
       position,
+      pattern: validPattern,
+      diagonal3nps: parsed.diagonal3nps === true,
       labelMode:
         parsed.labelMode === 'note' || parsed.labelMode === 'interval' ? parsed.labelMode : 'degree',
       verticalNeck: parsed.verticalNeck === true,
@@ -258,6 +269,41 @@ export function ScaleGym({ onPracticeDocument, onSaveDocument, onEditDocument }:
     [positions, position]
   );
 
+  const canDiagonal = isFingeringSystemAvailable('3nps', scaleDef);
+  const isNeckTour = state.pattern === 'neck-tour';
+  const useDiagonal = isNeckTour && canDiagonal && state.diagonal3nps;
+
+  const diagonalSequence = useMemo(
+    () =>
+      useDiagonal
+        ? buildDiagonal3npsSequence(
+            {
+              tuning: tuningDef.notes,
+              root: rootPitch,
+              scale: scaleDef,
+              maxFret: state.neckFrets,
+            },
+            state.fromRoot
+          )
+        : [],
+    [useDiagonal, tuningDef, rootPitch, scaleDef, state.neckFrets, state.fromRoot]
+  );
+
+  const tourNoteCount = useMemo(() => {
+    if (useDiagonal) return diagonalSequence.length;
+    if (isNeckTour) {
+      return buildNeckTourSequence(positions, system === 'sweep' ? false : state.fromRoot).length;
+    }
+    return activeSequence.length;
+  }, [useDiagonal, diagonalSequence, isNeckTour, positions, system, state.fromRoot, activeSequence]);
+
+  const highlightSummary = useMemo(() => {
+    if (!useDiagonal || diagonalSequence.length === 0) return undefined;
+    const minFret = Math.min(...diagonalSequence.map((n) => n.fret));
+    const maxFretUsed = Math.max(...diagonalSequence.map((n) => n.fret));
+    return `Escala diagonal (3NPS) · trastes ${minFret}–${maxFretUsed}`;
+  }, [useDiagonal, diagonalSequence]);
+
   // El diagrama muestra siempre el mástil entero desde el traste 0 hasta el último configurado.
   const maxFret = Math.max(state.neckFrets, ...activeSequence.map((n) => n.fret));
 
@@ -281,7 +327,11 @@ export function ScaleGym({ onPracticeDocument, onSaveDocument, onEditDocument }:
     generateScaleExercise({
       id: `gym-${scaleDef.id}-${formatPitchName(rootPitch)}-${state.system}-${Date.now().toString(36)}`,
       title: `${scaleDef.name} en ${formatPitchName(rootPitch)}`,
-      subtitle: `${FINGERING_SYSTEM_LABELS[system]} · Pos. ${position} · ${tuningDef.name}`,
+      subtitle: useDiagonal
+        ? `Escala diagonal (3NPS) · ${tuningDef.name}`
+        : isNeckTour
+          ? `${FINGERING_SYSTEM_LABELS[system]} · Recorrido (${positions.length} pos.) · ${tuningDef.name}`
+          : `${FINGERING_SYSTEM_LABELS[system]} · Pos. ${position} · ${tuningDef.name}`,
       bpm: state.bpm,
       tuning: tuningDef.notes,
       instrumentFamily: tuningDef.instrument.startsWith('bass') ? 'bass' : 'guitar',
@@ -293,6 +343,7 @@ export function ScaleGym({ onPracticeDocument, onSaveDocument, onEditDocument }:
       stringIndex: state.stringIndex,
       sweepStrings,
       pattern: state.pattern,
+      diagonal3nps: useDiagonal,
       rhythm: state.rhythm,
       articulation: state.articulation,
       drumStyle: state.drumStyle,
@@ -526,6 +577,19 @@ export function ScaleGym({ onPracticeDocument, onSaveDocument, onEditDocument }:
           </label>
         </div>
 
+        {isNeckTour && canDiagonal && (
+          <label className="toggle-row">
+            <input
+              type="checkbox"
+              checked={state.diagonal3nps}
+              onChange={(e) =>
+                setState((prev) => ({ ...prev, diagonal3nps: e.target.checked }))
+              }
+            />
+            <span>Escala diagonal (3NPS) · una sola pasada cambiando en cada cuerda</span>
+          </label>
+        )}
+
         <div className="gym-row-2">
           <label className="gym-field">
             <span>Articulación</span>
@@ -674,6 +738,8 @@ export function ScaleGym({ onPracticeDocument, onSaveDocument, onEditDocument }:
           labelMode={state.labelMode}
           leftHanded={leftHanded}
           verticalNeck={state.verticalNeck}
+          highlightNotes={useDiagonal ? diagonalSequence : undefined}
+          highlightSummary={highlightSummary}
           onSelectPosition={(nextPos) => setState((prev) => ({ ...prev, position: nextPos }))}
           onChangeLabelMode={(labelMode: NeckLabelMode) =>
             setState((prev) => ({ ...prev, labelMode }))
@@ -685,7 +751,7 @@ export function ScaleGym({ onPracticeDocument, onSaveDocument, onEditDocument }:
         />
 
         <p className="tuning-changes">
-          Notas digitadas en la secuencia: {activeSequence.length} · Afinación:{' '}
+          Notas digitadas en la secuencia: {tourNoteCount} · Afinación:{' '}
           {tuningDef.notes.map((n) => `${n.letter}${n.accidental === -1 ? '♭' : n.accidental === 1 ? '♯' : ''}${n.octave}`).join(' ')} ({spelledToMidi(tuningDef.notes[0]!)})
         </p>
       </div>

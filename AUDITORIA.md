@@ -52,7 +52,7 @@ Prioridad: **Alta** = el usuario recibe algo incorrecto o muy limitado. **Media*
 - `buildDroneTrackForBars` toma todas las notas del tipo (con extensiones una octava arriba) sin recortar a 4 notas.
 - Verificado por tests en `scales.test.ts` y `scale-generator.test.ts` (42 escalas × 12/17 raíces).
 
-**T2. Un 17,5 % de las posiciones 3NPS no son 3NPS (Alta) — [RESUELTO en Spec 015, etapa 1/3]**
+**T2. Un 17,5 % de las posiciones 3NPS no son 3NPS (Alta) — [RESUELTO en Spec 015]**
 `scale-fingering.ts` (`listNpsPositions`): usa el tope real de trastes del instrumento (`20 / 21 / 22 / 24`), descarta las formas que no entran en lugar de sustituirlas por cajas en la cejuela y no ofrece 3NPS en arpegios ni cromática. Verificado en `scale-fingering.test.ts` (42 escalas × 12 tónicas × 7 instrumentos).
 
 **T3. El diccionario sugiere primero formas raras con cuerdas al aire (Media)**
@@ -94,7 +94,7 @@ Prioridad: **Alta** = el usuario recibe algo incorrecto o muy limitado. **Media*
 
 ## 2. Diapasón, posiciones y armonización
 
-### P1. Las posiciones se limitan a la primera parte del mástil (Alta) — [RESUELTO en Spec 015, etapa 1/3]
+### P1. Las posiciones se limitan a la primera parte del mástil (Alta) — [RESUELTO en Spec 015]
 
 `tunings.ts` (`defaultFretCount`: 22 guitarra, 20 bajo de 4, 24 bajos de 5/6; configurable `20/21/22/24`), `scale-fingering.ts` (`listScalePositions`, `migrateLegacyPosition`) y `ScaleGym.tsx`:
 
@@ -102,14 +102,14 @@ Prioridad: **Alta** = el usuario recibe algo incorrecto o muy limitado. **Media*
 - **Nombres CAGED:** el selector muestra `Posición N · trastes a–b · forma de X` en guitarra de 6 cuerdas estándar o estándar transportada, y `Posición N · trastes a–b` en el resto.
 - **Preservación y migración:** los 16 ejercicios de fábrica conservan exactamente sus notas (`factory-examples.test.ts`) y la posición guardada sin `neckFrets` se migra a la posición correspondiente. Verificado en `scale-fingering.test.ts` sobre 42 escalas × 12 tónicas × 7 instrumentos.
 
-### P2. Diapasón completo al elegir una escala (Alta, pedido) — [Etapa 2/3 completada en Spec 015; pendiente modo recorrido (etapa 3/3)]
+### P2. Diapasón completo al elegir una escala (Alta, pedido) — [RESUELTO en Spec 015]
 
-Implementado en [`ScaleNeckMap.tsx`](./src/components/tabs/ScaleNeckMap.tsx), [`fretboard-geometry.ts`](./src/components/tabs/fretboard-geometry.ts), [`intervals.ts`](./src/core/music/intervals.ts) y [`ScaleGym.tsx`](./src/components/tabs/ScaleGym.tsx):
+Implementado en [`ScaleNeckMap.tsx`](./src/components/tabs/ScaleNeckMap.tsx), [`fretboard-geometry.ts`](./src/components/tabs/fretboard-geometry.ts), [`intervals.ts`](./src/core/music/intervals.ts), [`scale-generator.ts`](./src/core/tabs/scale-generator.ts) y [`ScaleGym.tsx`](./src/components/tabs/ScaleGym.tsx):
 
 - **Vista «Diapasón completo»:** muestra siempre del traste `0` al tope del instrumento (`20 / 21 / 22 / 24`), con todas las notas de la escala coloreadas por función y la posición elegida opaca.
 - **Franjas de posición tocables:** cada posición se dibuja como franja contorneada en carriles numerados sin solapamiento (la activa rellena), tocable/clicable para seleccionar la posición directamente, más botones `◀ Posición anterior` / `Posición siguiente ▶` y navegación por teclado `← / →`.
 - **Modos de etiqueta y vistas:** conmutador **Grado / Nota / Intervalo**, marcas simples (`3, 5, 7, 9, 15, 17, 19, 21`) y dobles (`12, 24`) con números siempre visibles, **Mástil vertical** opcional (cejuela arriba y cabecera fija de cuerdas) y modo para **Zurdos** compartido con [Spec 012](./docs/specs/012-herramientas-practica-integradas.md).
-- **Pendiente para Spec 015, etapa 3/3:** patrón «Recorrido por el mástil» y opción «Escala diagonal (3NPS)» (`scale-generator.ts`, §2.5).
+- **Modo «Recorrido por el mástil» y «Escala diagonal (3NPS)»:** patrón `neck-tour` que conecta todas las posiciones de ida y vuelta sin repetir el tramo compartido y opción `diagonal3nps` en una sola pasada de graves a agudos cambiando en cada cuerda, válidos en `PPQ = 960` y resaltados sobre el diapasón.
 
 ### P3. Acorde de cada grado de la escala (Media, pedido)
 

@@ -194,4 +194,49 @@ describe('Gimnasio de Escalas (Specs 010 y 015)', () => {
     expect(savedPractice.leftHanded).toBe(true);
     expect(savedPractice.zoomPct).toBe(125);
   });
+
+  it('ofrece «Recorrido por el mástil» y «Escala diagonal (3NPS)» cuando la escala admite 3NPS (Spec 015 §2.5)', () => {
+    const onPractice = renderGym({
+      scaleId: 'ionian',
+      rootPc: 7, // Sol
+      system: 'caged',
+      neckFrets: 22,
+    });
+    const patternSelect = field('Patrón melódico');
+    expect([...patternSelect.options].map((o) => o.value)).toContain('neck-tour');
+    choose(patternSelect, 'neck-tour');
+
+    const diagLabel = [...container.querySelectorAll('label.toggle-row')].find((l) =>
+      l.textContent?.includes('Escala diagonal (3NPS)')
+    );
+    expect(diagLabel).toBeDefined();
+    const diagCheckbox = diagLabel!.querySelector('input')!;
+    expect(diagCheckbox.checked).toBe(false);
+
+    act(() => diagCheckbox.click());
+    expect(diagCheckbox.checked).toBe(true);
+    const savedGym = JSON.parse(localStorage.getItem('endurend_scale_gym') ?? '{}') as Record<string, unknown>;
+    expect(savedGym.diagonal3nps).toBe(true);
+    expect(container.querySelector('.neck-nav-summary')?.textContent).toContain('Escala diagonal (3NPS)');
+
+    const practiceBtn = [...container.querySelectorAll('button')].find(
+      (b) => b.textContent === 'Practicar ahora'
+    )!;
+    act(() => practiceBtn.click());
+    const doc = onPractice.mock.calls[0]![0];
+    expect(doc.subtitle).toContain('Escala diagonal (3NPS)');
+    const firstNote = doc.tracks[0]!.bars[0]!.voices[0]!.beats[0]!.notes[0]!;
+    const lastBar = doc.tracks[0]!.bars[doc.tracks[0]!.bars.length - 1]!;
+    const lastNotes = lastBar.voices[0]!.beats.filter((b) => !b.isRest).flatMap((b) => b.notes);
+    expect(firstNote.midi % 12).toBe(7);
+    expect(lastNotes[lastNotes.length - 1]!.midi % 12).toBe(7);
+
+    // En la cromática no se ofrece Escala diagonal (3NPS)
+    choose(field('Categoría'), 'pentatonic-exotic');
+    choose(field('Escala / Arpegio'), 'chromatic');
+    const hiddenDiag = [...container.querySelectorAll('label.toggle-row')].find((l) =>
+      l.textContent?.includes('Escala diagonal (3NPS)')
+    );
+    expect(hiddenDiag).toBeUndefined();
+  });
 });

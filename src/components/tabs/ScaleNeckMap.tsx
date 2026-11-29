@@ -47,6 +47,9 @@ export interface ScaleNeckMapProps {
   readonly labelMode: NeckLabelMode;
   readonly leftHanded: boolean;
   readonly verticalNeck: boolean;
+  /** Trayectoria explícita a resaltar sobre el mástil completo (p. ej. Escala diagonal 3NPS). */
+  readonly highlightNotes?: readonly FrettedScaleNote[];
+  readonly highlightSummary?: string;
   readonly onSelectPosition: (position: number) => void;
   readonly onChangeLabelMode: (mode: NeckLabelMode) => void;
   readonly onToggleLeftHanded: (leftHanded: boolean) => void;
@@ -95,6 +98,8 @@ export function ScaleNeckMap({
   labelMode,
   leftHanded,
   verticalNeck,
+  highlightNotes,
+  highlightSummary,
   onSelectPosition,
   onChangeLabelMode,
   onToggleLeftHanded,
@@ -102,6 +107,7 @@ export function ScaleNeckMap({
 }: ScaleNeckMapProps) {
   const viewportRef = useRef<HTMLDivElement>(null);
 
+  const hasHighlight = Boolean(highlightNotes && highlightNotes.length > 0);
   const activePos = useMemo(
     () => positions.find((p) => p.index === activePosition) ?? positions[0],
     [positions, activePosition]
@@ -109,9 +115,10 @@ export function ScaleNeckMap({
 
   const activeKeySet = useMemo(() => {
     const s = new Set<string>();
-    activePos?.notes.forEach((n) => s.add(`${n.stringIndex}:${n.fret}`));
+    const source = highlightNotes && highlightNotes.length > 0 ? highlightNotes : activePos?.notes;
+    source?.forEach((n) => s.add(`${n.stringIndex}:${n.fret}`));
     return s;
-  }, [activePos]);
+  }, [highlightNotes, activePos]);
 
   const laneLayout = useMemo(() => assignPositionLanes(positions), [positions]);
 
@@ -119,15 +126,26 @@ export function ScaleNeckMap({
   const orderedPositions = useMemo(
     () =>
       [...positions].sort((a, b) => {
-        if (a.index === activePosition) return 1;
-        if (b.index === activePosition) return -1;
+        if (!hasHighlight && a.index === activePosition) return 1;
+        if (!hasHighlight && b.index === activePosition) return -1;
         return a.index - b.index;
       }),
-    [positions, activePosition]
+    [positions, activePosition, hasHighlight]
   );
 
-  const minActive = activePos ? activePos.minFret : 0;
-  const maxActive = activePos ? activePos.maxFret : 0;
+  const highlightBounds = useMemo(() => {
+    if (!highlightNotes || highlightNotes.length === 0) return null;
+    let min = Infinity;
+    let max = -Infinity;
+    for (const n of highlightNotes) {
+      if (n.fret < min) min = n.fret;
+      if (n.fret > max) max = n.fret;
+    }
+    return { min, max };
+  }, [highlightNotes]);
+
+  const minActive = highlightBounds ? highlightBounds.min : activePos ? activePos.minFret : 0;
+  const maxActive = highlightBounds ? highlightBounds.max : activePos ? activePos.maxFret : 0;
   const strCount = tuning.length;
 
   // Geometría compartida según orientación (horizontal o vertical 90°) y lateralidad (derecho o zurdo).
@@ -400,7 +418,7 @@ export function ScaleNeckMap({
 
             {/* Franjas de posición tocables */}
             {orderedPositions.map((pos) => {
-              const isSelected = pos.index === activePosition;
+              const isSelected = !hasHighlight && pos.index === activePosition;
               const lane = laneLayout.laneByIndex.get(pos.index) ?? 0;
               const xA = horizontalFretCenterX(
                 pos.minFret,
@@ -637,7 +655,7 @@ export function ScaleNeckMap({
 
             {/* Franjas de posición verticales */}
             {orderedPositions.map((pos) => {
-              const isSelected = pos.index === activePosition;
+              const isSelected = !hasHighlight && pos.index === activePosition;
               const lane = laneLayout.laneByIndex.get(pos.index) ?? 0;
               const bandY = geom.padTop + pos.minFret * geom.fretH + 1;
               const bandH = Math.max(geom.fretH - 2, (pos.maxFret - pos.minFret + 1) * geom.fretH - 2);
@@ -734,7 +752,7 @@ export function ScaleNeckMap({
 
       <div className="neck-nav-bar">
         <span className="tuning-changes neck-nav-summary">
-          {activePos?.label ?? 'Sin posiciones disponibles'}
+          {highlightSummary ?? activePos?.label ?? 'Sin posiciones disponibles'}
         </span>
         <button
           type="button"
