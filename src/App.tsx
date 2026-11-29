@@ -89,7 +89,9 @@ export function App() {
 
         <Suspense fallback={<p className="section-loading">Cargando…</p>}>
           {route.section === 'tuner' && <TunerSection />}
-          {route.section === 'chords' && <ChordsSection tab={route.tab} />}
+          {route.section === 'chords' && (
+            <ChordsSection tab={route.tab} dictionaryParams={route.params} />
+          )}
           {route.section === 'metronome' && <MetronomeSection />}
           {route.section === 'tabs' && <TabsSection subRoute={route.subRoute} />}
         </Suspense>

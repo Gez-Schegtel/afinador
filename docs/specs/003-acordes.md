@@ -21,7 +21,7 @@ Consultar cómo se toca un acorde y sus alternativas a lo largo del mástil, sin
 
 ### 2.1 Flujo
 
-1. Sección **Acordes → Diccionario**.
+1. Sección **Acordes → Diccionario** (`#/acordes/diccionario`; acepta los parámetros opcionales `?raiz=&tipo=&afinacion=` para abrir directamente un acorde desde el [Spec 016](./016-armonia-de-escalas-y-acordes-ampliados.md)).
 2. Selectores de **Afinación** (guitarras de 6, 7 y 8 cuerdas del catálogo del Spec 002; por defecto, Guitarra de 6 · Estándar), **Raíz** (17 nombres) y **Tipo** (45 calidades en 7 grupos; ampliado de 20 a 45 en el [Spec 016](./016-armonia-de-escalas-y-acordes-ampliados.md)).
 3. **Ficha del acorde:**
    - símbolo (`Cm7`);

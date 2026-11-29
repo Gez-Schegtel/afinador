@@ -523,4 +523,52 @@ describe('Generador procedimental de escalas y 16 ejemplos de fábrica (Spec 010
       }
     }
   });
+
+  it('el acompañamiento «progression» cubre todos los compases, respeta la escala y cierra en el acorde de la tónica (Spec 016 §2.5)', () => {
+    const tuning = findTuning('guitar6-standard')!.notes;
+    for (const scale of SCALES_CATALOG) {
+      if (scale.isArpeggio) continue;
+      for (const rootStr of ['D', 'F#', 'Bb']) {
+        const root = parsePitchName(rootStr);
+        const rootPc = pitchClassOf(root);
+        const scalePcs = new Set(scale.intervals.map((st) => mod12(rootPc + st)));
+        const doc = generateScaleExercise({
+          tuning,
+          root,
+          scale,
+          system: 'caged',
+          position: 1,
+          pattern: 'asc-desc',
+          rhythm: 'eighth',
+          articulation: 'alternate',
+          backing: 'progression',
+        });
+        const tag = `${scale.id} ${rootStr}`;
+        expect(validateScoreDocument(doc).valid, tag).toBe(true);
+        const leadTrack = doc.tracks[0]!;
+        const padTrack = doc.tracks.find((t) => t.id === 'track-drone');
+        expect(padTrack, tag).toBeDefined();
+        expect(padTrack!.bars.length, tag).toBe(leadTrack.bars.length);
+
+        const pentatonicOrBlues =
+          scale.id === 'pentatonic-minor' ||
+          scale.id === 'blues-minor' ||
+          scale.id === 'pentatonic-major' ||
+          scale.id === 'blues-major';
+
+        for (const bar of padTrack!.bars) {
+          const notes = bar.voices[0]!.beats[0]!.notes;
+          expect(notes.length, tag).toBeGreaterThanOrEqual(3);
+          if (!pentatonicOrBlues) {
+            for (const n of notes) {
+              expect(scalePcs.has(mod12(n.midi)), `${tag} midi=${n.midi}`).toBe(true);
+            }
+          }
+        }
+        // El último compás lleva siempre el acorde con la fundamental de la escala en el bajo.
+        const lastBarNotes = padTrack!.bars[padTrack!.bars.length - 1]!.voices[0]!.beats[0]!.notes;
+        expect(mod12(lastBarNotes[0]!.midi), `${tag} final chord root`).toBe(rootPc);
+      }
+    }
+  });
 });

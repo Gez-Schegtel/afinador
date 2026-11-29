@@ -23,11 +23,20 @@ afterEach(() => {
   container.remove();
 });
 
-function renderGym(saved: Record<string, unknown> = {}) {
+function renderGym(
+  saved: Record<string, unknown> = {},
+  onOpenInDictionary = vi.fn<(params: { root?: string; qualityId?: string; tuningId?: string }) => void>()
+) {
   localStorage.setItem('endurend_scale_gym', JSON.stringify(saved));
   const onPractice = vi.fn<(doc: ScoreDocument) => void>();
   act(() => {
-    root.render(<ScaleGym onPracticeDocument={onPractice} onSaveDocument={async () => {}} />);
+    root.render(
+      <ScaleGym
+        onPracticeDocument={onPractice}
+        onSaveDocument={async () => {}}
+        onOpenInDictionary={onOpenInDictionary}
+      />
+    );
   });
   return onPractice;
 }
@@ -238,5 +247,59 @@ describe('Gimnasio de Escalas (Specs 010 y 015)', () => {
       l.textContent?.includes('Escala diagonal (3NPS)')
     );
     expect(hiddenDiag).toBeUndefined();
+  });
+
+  it('muestra la tabla «Acordes de la escala», relativas, «Ver en el diccionario» y acompañamiento de progresión (Spec 016 §2.3–2.6)', () => {
+    const onOpenDict = vi.fn<(params: { root?: string; qualityId?: string; tuningId?: string }) => void>();
+    const onPractice = renderGym(
+      { scaleId: 'ionian', rootPc: 0, system: 'caged', neckFrets: 22, modalDrone: false },
+      onOpenDict
+    );
+
+    // Migración de modalDrone: false → backing: 'none'
+    const backingSel = field('Acompañamiento');
+    expect(backingSel.value).toBe('none');
+    choose(backingSel, 'progression');
+    expect(container.textContent).toContain('C – F – G – C');
+
+    // Tabla de 7 grados en Do jónico (cuatríadas por defecto)
+    const chordBtns = [...container.querySelectorAll('[data-harmony-chord]')];
+    expect(chordBtns).toHaveLength(7);
+    expect(chordBtns[0]!.textContent).toContain('Cmaj7');
+    expect(chordBtns[6]!.textContent).toContain('Bm7♭5');
+
+    // Conmutar a tríadas y comprobar persistencia
+    const triadsBtn = [...container.querySelectorAll('button')].find((b) => b.textContent === 'Tríadas')!;
+    act(() => triadsBtn.click());
+    expect([...container.querySelectorAll('[data-harmony-chord]')][1]!.textContent).toContain('Dm');
+
+    // Seleccionar grado 2 (Dm) y tocar «Ver en el diccionario»
+    act(() => chordBtns[1]!.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+    const dictAction = container.querySelector('[data-open-dictionary]') as HTMLElement;
+    expect(dictAction).not.toBeNull();
+    act(() => dictAction.click());
+    expect(onOpenDict).toHaveBeenCalledWith({
+      root: 'D',
+      qualityId: 'min',
+      tuningId: 'guitar6-standard',
+    });
+
+    // Escalas relativas: tocar Re dórico cambia escala y tonalidad del gimnasio
+    expect(container.textContent).toContain('Do jónico = 1.er modo de Do mayor');
+    const dorianChip = [...container.querySelectorAll('[data-relative-scale]')].find((b) =>
+      b.textContent?.includes('Re dórico')
+    ) as HTMLElement;
+    expect(dorianChip).toBeDefined();
+    act(() => dorianChip.click());
+    expect(field('Escala / Arpegio').value).toBe('dorian');
+    expect(field('Tonalidad').value).toBe('2');
+
+    // Practicar con backing 'progression' genera pista de progresión (Dm7 - G7 - Dm7...)
+    const practiceBtn = [...container.querySelectorAll('button')].find(
+      (b) => b.textContent === 'Practicar ahora'
+    )!;
+    act(() => practiceBtn.click());
+    const doc = onPractice.mock.calls[0]![0];
+    expect(doc.tracks.some((t) => t.id === 'track-drone')).toBe(true);
   });
 });

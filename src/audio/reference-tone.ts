@@ -53,34 +53,42 @@ export class ReferenceToneEngine {
     });
   }
 
-  public async play(midi: number, a4Hz: number, durationSec = 1.65): Promise<void> {
-    this.stop();
-    await this.arbitrator.acquire('tone');
-
-    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+  private async ensureContext(): Promise<AudioContext | null> {
+    if (typeof window === 'undefined') return null;
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (typeof AudioCtx !== 'function') return null;
     if (!this.ctx || this.ctx.state === 'closed') {
       this.ctx = new AudioCtx();
     }
     if (this.ctx.state === 'suspended') {
       await this.ctx.resume();
     }
+    return this.ctx;
+  }
 
-    const ctx = this.ctx;
-    const now = ctx.currentTime;
+  private scheduleNote(
+    ctx: AudioContext,
+    midi: number,
+    a4Hz: number,
+    startTime: number,
+    durationSec: number,
+    peakGain: number
+  ): { stop?: () => void; disconnect: () => void }[] {
     const { fundamentalHz, partials } = computePluckedStringHarmonics(midi, a4Hz);
-
     const masterGain = ctx.createGain();
     const lowpass = ctx.createBiquadFilter();
     lowpass.type = 'lowpass';
-    lowpass.frequency.setValueAtTime(Math.min(5200, Math.max(600, fundamentalHz * 7.5)), now);
+    lowpass.frequency.setValueAtTime(Math.min(5200, Math.max(600, fundamentalHz * 7.5)), startTime);
     lowpass.frequency.exponentialRampToValueAtTime(
       Math.min(2800, Math.max(260, fundamentalHz * 2.5)),
-      now + durationSec
+      startTime + durationSec
     );
 
-    masterGain.gain.setValueAtTime(0.0001, now);
-    masterGain.gain.linearRampToValueAtTime(0.28, now + 0.015);
-    masterGain.gain.exponentialRampToValueAtTime(0.0008, now + durationSec);
+    masterGain.gain.setValueAtTime(0.0001, startTime);
+    masterGain.gain.linearRampToValueAtTime(peakGain, startTime + 0.015);
+    masterGain.gain.exponentialRampToValueAtTime(0.0008, startTime + durationSec);
 
     lowpass.connect(masterGain);
     masterGain.connect(ctx.destination);
@@ -91,21 +99,66 @@ export class ReferenceToneEngine {
       const osc = ctx.createOscillator();
       const pGain = ctx.createGain();
       osc.type = p.type;
-      osc.frequency.setValueAtTime(p.freqHz, now);
-      pGain.gain.setValueAtTime(p.gain, now);
+      osc.frequency.setValueAtTime(p.freqHz, startTime);
+      pGain.gain.setValueAtTime(p.gain, startTime);
       osc.connect(pGain);
       pGain.connect(lowpass);
-      osc.start(now);
-      osc.stop(now + durationSec + 0.03);
+      osc.start(startTime);
+      osc.stop(startTime + durationSec + 0.03);
       nodes.push(osc, pGain);
     }
+    return nodes;
+  }
 
-    this.activeNodes = nodes;
+  public async play(midi: number, a4Hz: number, durationSec = 1.65): Promise<void> {
+    this.stop();
+    const ctx = await this.ensureContext();
+    if (!ctx) return;
+    await this.arbitrator.acquire('tone');
+
+    const now = ctx.currentTime;
+    this.activeNodes = this.scheduleNote(ctx, midi, a4Hz, now, durationSec, 0.28);
     this.arbitrator.setActive('tone', true);
 
     this.activeTimer = setTimeout(() => {
       this.stop();
     }, Math.round((durationSec + 0.05) * 1000));
+  }
+
+  /**
+   * Rasguea un acorde (Spec 016 §2.3) con escalonado `strumMs` entre notas. Si el micrófono del
+   * afinador está escuchando y `yieldToTuner` está activo, no suena para no cortarlo.
+   */
+  public async playChord(
+    midis: readonly number[],
+    a4Hz: number,
+    options: { readonly strumMs?: number; readonly durationSec?: number; readonly yieldToTuner?: boolean } = {}
+  ): Promise<void> {
+    if (midis.length === 0) return;
+    const { strumMs = 30, durationSec = 1.65, yieldToTuner = true } = options;
+    if (yieldToTuner && this.arbitrator.isActive('tuner')) return;
+
+    this.stop();
+    const ctx = await this.ensureContext();
+    if (!ctx) return;
+    await this.arbitrator.acquire('tone');
+
+    const now = ctx.currentTime;
+    const peakGain = 0.28 / Math.max(1, Math.sqrt(midis.length));
+    const nodes: { stop?: () => void; disconnect: () => void }[] = [];
+
+    midis.forEach((midi, idx) => {
+      const start = now + (idx * strumMs) / 1000;
+      nodes.push(...this.scheduleNote(ctx, midi, a4Hz, start, durationSec, peakGain));
+    });
+
+    this.activeNodes = nodes;
+    this.arbitrator.setActive('tone', true);
+
+    const totalSec = ((midis.length - 1) * strumMs) / 1000 + durationSec + 0.05;
+    this.activeTimer = setTimeout(() => {
+      this.stop();
+    }, Math.round(totalSec * 1000));
   }
 
   public stop(): void {

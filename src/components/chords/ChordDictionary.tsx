@@ -8,9 +8,11 @@ import {
   chordNameEs,
   chordSymbol,
   findQuality,
+  findRootIndex,
   formatOmittedDegrees,
   formulaLabels,
   moreCommonEnharmonic,
+  simplestSpellings,
   spellChord,
 } from '../../core/music/chords';
 import { intervalLabel } from '../../core/music/intervals';
@@ -18,8 +20,10 @@ import {
   formatPitchName,
   latinPitchName,
   mod12,
+  parsePitchName,
   pitchClassOf,
 } from '../../core/music/spelling';
+import { type ChordDictionaryParams } from '../../navigation/routes';
 import {
   findTuning,
   standardTuningFor,
@@ -72,6 +76,43 @@ export function resolveDictionaryState(raw: unknown): DictionaryState {
         : DEFAULT_DICTIONARY_STATE.qualityId,
     labelMode: obj.labelMode === 'note' ? 'note' : 'degree',
   };
+}
+
+/** Aplica parámetros opcionales de la URL (`?raiz=&tipo=&afinacion=`) sobre un estado del diccionario. */
+export function applyDictionaryRouteParams(
+  base: DictionaryState,
+  params?: ChordDictionaryParams
+): DictionaryState {
+  if (!params) return base;
+  const quality = params.qualityId ? findQuality(params.qualityId) : undefined;
+  let nextRootIndex = base.rootIndex;
+  if (params.root) {
+    try {
+      const parsed = parsePitchName(params.root);
+      const exactIdx = findRootIndex(parsed);
+      if (exactIdx >= 0) {
+        nextRootIndex = exactIdx;
+      } else {
+        const pc = pitchClassOf(parsed);
+        const enharmonic =
+          (quality ? simplestSpellings(pc, quality)[0] : undefined) ??
+          DICTIONARY_ROOTS.find((r) => pitchClassOf(r) === pc);
+        if (enharmonic) {
+          const idx = findRootIndex(enharmonic);
+          if (idx >= 0) nextRootIndex = idx;
+        }
+      }
+    } catch {
+      // Parámetro de raíz inválido: se mantiene la selección anterior
+    }
+  }
+  const tuning = params.tuningId ? findTuning(params.tuningId) : undefined;
+  return resolveDictionaryState({
+    ...base,
+    rootIndex: nextRootIndex,
+    ...(quality ? { qualityId: quality.id } : {}),
+    ...(tuning && tuning.instrument.startsWith('guitar') ? { tuningId: tuning.id } : {}),
+  });
 }
 
 interface ChordDictionaryProps {

@@ -46,7 +46,7 @@ Prioridad: **Alta** = el usuario recibe algo incorrecto o muy limitado. **Media*
 
 ### Errores y mejoras
 
-**T1. El acorde de acompañamiento choca con la escala en 3 casos (Alta) — [RESUELTO en Spec 016, etapa 1/2]**
+**T1. El acorde de acompañamiento choca con la escala en 3 casos (Alta) — [RESUELTO en Spec 016]**
 `scales.ts`, `droneQualityId`, `scale-generator.ts` (`buildDroneTrackForBars`):
 - Lidio aumentado usa `maj7#5` + `#11`, Alterada usa `7#5#9`, Arpegio `maj7♯5` usa `maj7#5`, Lidio dominante usa `7#11` y Lidio `♯2` usa `maj7#11`.
 - `buildDroneTrackForBars` toma todas las notas del tipo (con extensiones una octava arriba) sin recortar a 4 notas.
@@ -67,15 +67,15 @@ Prioridad: **Alta** = el usuario recibe algo incorrecto o muy limitado. **Media*
 
 **Propuesta:** que una forma con cuerdas al aire cuente como «abierta» solo si sus trastes pisados quedan en 1–3 y no deja cuerdas agudas apagadas. Si no, ordenar por puntaje global. Agregar un test con las formas esperadas de los acordes más comunes.
 
-**T4. Faltan acordes de uso frecuente (Media) — [RESUELTO en Spec 016, etapa 1/2]**
+**T4. Faltan acordes de uso frecuente (Media) — [RESUELTO en Spec 016]**
 `chords.ts`, `voicings.ts`, `chord-identify.ts`: catálogo ampliado de 20 a 45 tipos (+25 tipos en 7 grupos, incluidos `Oncenas y trecenas` y `Dominantes alterados`), alias `add2` en `add9`, `omittable` por tipo (5.ª y, en `m11`/`13`, 9.ª) y orden de lecturas actualizado (fundamental en el bajo primero).
 
 **T5. Otros detalles de teoría (Baja)**
 
-- ~~**Arpegio dominante 9:** su 9.ª está etiquetada como «2» (`1 2 3 5 ♭7`); debería decir `1 3 5 ♭7 9`. Además, tiene 5 notas pero figura en la categoría «Cuatríadas».~~ **[RESUELTO en Spec 016, etapa 1/2]** (`arp-9` etiquetado `1 3 5 ♭7 9` y categoría «Arpegios de Cuatríadas y novenas»).
+- ~~**Arpegio dominante 9:** su 9.ª está etiquetada como «2» (`1 2 3 5 ♭7`); debería decir `1 3 5 ♭7 9`. Además, tiene 5 notas pero figura en la categoría «Cuatríadas».~~ **[RESUELTO en Spec 016]** (`arp-9` etiquetado `1 3 5 ♭7 9` y categoría «Arpegios de Cuatríadas y novenas»).
 - **Cromático descendente:** se escribe con sostenidos (G♯ G F♯…). Lo convencional al bajar es usar bemoles (A♭ G G♭…).
 - **Armadura de la menor melódica:** Do menor melódica se escribe con armadura de Do mayor y un Mi♭ accidental. Las dos opciones son válidas, pero la convención académica es la armadura de Do menor (3♭) con La y Si naturales. Se podría preferir la tonalidad propia en escalas menores.
-- ~~**Tensiones opcionales del acompañamiento:** `♯11` en lidio dominante y en lidio `♯2`; `♭9` en frigio (descartado por disonante).~~ **[RESUELTO en Spec 016, etapa 1/2]** (`7#11` en lidio dominante, `maj7#11` en lidio `♯2` y frigio se mantiene `m7`).
+- ~~**Tensiones opcionales del acompañamiento:** `♯11` en lidio dominante y en lidio `♯2`; `♭9` en frigio (descartado por disonante).~~ **[RESUELTO en Spec 016]** (`7#11` en lidio dominante, `maj7#11` en lidio `♯2` y frigio se mantiene `m7`).
 - **Agrupaciones de 5/4 y 6/4:** 5/4 suele marcarse 3+2 o 2+3 («Take Five»). Hoy los compases de negra no admiten agrupación (ver M1).
 
 **T6. Notación (Baja)**
@@ -111,24 +111,15 @@ Implementado en [`ScaleNeckMap.tsx`](./src/components/tabs/ScaleNeckMap.tsx), [`
 - **Modos de etiqueta y vistas:** conmutador **Grado / Nota / Intervalo**, marcas simples (`3, 5, 7, 9, 15, 17, 19, 21`) y dobles (`12, 24`) con números siempre visibles, **Mástil vertical** opcional (cejuela arriba y cabecera fija de cuerdas) y modo para **Zurdos** compartido con [Spec 012](./docs/specs/012-herramientas-practica-integradas.md).
 - **Modo «Recorrido por el mástil» y «Escala diagonal (3NPS)»:** patrón `neck-tour` que conecta todas las posiciones de ida y vuelta sin repetir el tramo compartido y opción `diagonal3nps` en una sola pasada de graves a agudos cambiando en cada cuerda, válidos en `PPQ = 960` y resaltados sobre el diapasón.
 
-### P3. Acorde de cada grado de la escala (Media, pedido)
+### P3. Acorde de cada grado de la escala (Media, pedido) — [RESUELTO en Spec 016]
 
-Hoy la ficha muestra la fórmula, las notas escritas y las notas características, pero no la armonía. Propuesta: una tabla «Acordes de la escala» con, para cada grado:
+Implementado en [`src/core/music/harmony.ts`](./src/core/music/harmony.ts), [`ScaleGym.tsx`](./src/components/tabs/ScaleGym.tsx), [`reference-tone.ts`](./src/audio/reference-tone.ts) y [`routes.ts`](./src/navigation/routes.ts):
 
-- el número romano (I, ii, iii, IV, V, vi, vii°);
-- la tríada y la cuatríada (Do jónico: Cmaj7, Dm7, Em7, Fmaj7, G7, Am7, Bm7♭5);
-- la función (tónica, subdominante, dominante).
-
-Se puede tocar cada acorde para verlo en el diccionario y escuchar cómo suena.
-
-Para implementarlo:
-
-- **Escalas de 7 notas:** el barrido muestra que con el catálogo actual se nombran 119 de las 133 cuatríadas de las 19 escalas de 7 notas. Las 14 restantes son maj7♯5 y 7♭5, que aparecen en la menor armónica, la menor melódica y sus modos. Hay que sumarlas (ver T4).
-- **Ortografía:** el nombre del acorde se debe construir desde la nota de la escala, no con el identificador, que no conoce el contexto. Si no, Do locrio daría «D♯m7» en vez de «E♭m7» y la alterada «C♯m(maj7)» en vez de «D♭m(maj7)».
-- **Pentatónicas, blues y hexatónicas:** apilar terceras no funciona. Conviene mostrar «acordes que suenan bien» (por ejemplo, con La menor pentatónica: Am7, C6, Dm7sus4…) o nada.
-- **Simétricas:** en las disminuidas, mostrar el acorde de cada grado con la nota sobre su simetría (los 4 dominantes o °7 que comparten la escala).
-- **Arpegios:** no aplica.
-- **Extra muy útil:** «escalas relativas», es decir, de qué escala mayor es modo (Re dórico = notas de Do mayor) y qué otros modos comparten esas notas.
+- **Escalas de 7 notas (19 escalas × 12 tónicas):** tabla «Acordes de la escala» con grado romano, tríada o cuatríada (conmutables) y función tonal (`T / S / D` en los 7 modos diatónicos), construida con la ortografía de `spellScale` (p. ej. Do locrio → `E♭m7`, Do alterada → `D♭m(maj7)`).
+- **Pentatónicas, blues y hexatónicas:** panel «Acordes compatibles» con acordes cuyos tonos están contenidos en la escala (p. ej. La menor pentatónica: `Am`, `Am7`, `C`, `C6`, `Asus4`, `Dsus2`, `Em7`, `G6`, con `—` en funciones no compatibles).
+- **Simétricas (disminuidas T–S y S–T):** acorde sobre sus 4 centros simétricos. Arpegios: sin sección de armonía.
+- **Escucha y enlace al diccionario:** cada acorde se rasguea con `ReferenceToneEngine.playChord()` respetando `AudioArbitrator`, y «Ver en el diccionario» navega a `#/acordes/diccionario?raiz=&tipo=&afinacion=`.
+- **Escalas relativas («Mismas notas que…»):** enlaces tocables a los modos que comparten el mismo conjunto de notas (cerrado por defecto en móvil y abierto en escritorio). Verificado en `harmony.test.ts` y `ScaleGym.test.tsx`.
 
 ---
 
@@ -215,12 +206,12 @@ Para implementarlo:
 - Formas «movibles» marcadas (forma de Mi, forma de La).
 - Botón para escuchar el acorde.
 
-**F3. Gimnasio (Media):**
+**F3. Gimnasio (Media) — [RESUELTO en Specs 015 y 016]:**
 
-- P1, P2 y P3.
-- Mostrar el nombre CAGED de cada caja.
-- Progresiones de acompañamiento por modo en vez de un solo acorde pedal: dórico i–IV, mixolidio I–♭VII, frigio i–♭II, lidio I–II.
-- Ejercicios de intervalos y modos relativos.
+- ~~P1, P2 y P3.~~ **P1, P2** en [Spec 015](./docs/specs/015-diapason-completo-y-posiciones.md) y **P3** en [Spec 016](./docs/specs/016-armonia-de-escalas-y-acordes-ampliados.md).
+- ~~Mostrar el nombre CAGED de cada caja.~~ Implementado en [Spec 015](./docs/specs/015-diapason-completo-y-posiciones.md).
+- ~~Progresiones de acompañamiento por modo en vez de un solo acorde pedal: dórico i–IV, mixolidio I–♭VII, frigio i–♭II, lidio I–II.~~ Selector **Sin acorde / Acorde pedal / Progresión del modo** en `scale-generator.ts` y `ScaleGym.tsx` ([Spec 016](./docs/specs/016-armonia-de-escalas-y-acordes-ampliados.md)).
+- ~~Modos relativos~~ («Mismas notas que…» navegables en [Spec 016](./docs/specs/016-armonia-de-escalas-y-acordes-ampliados.md)) y etiquetas **Grado / Nota / Intervalo** en el diapasón ([Spec 015](./docs/specs/015-diapason-completo-y-posiciones.md); nuevos estudios de fábrica en [Spec 020](./docs/specs/020-contenido-de-fabrica-y-notacion.md)).
 
 **F4. Más ejercicios de fábrica (Media):**
 

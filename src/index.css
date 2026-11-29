@@ -1765,6 +1765,175 @@ select {
   margin-bottom: 6px;
 }
 
+/* Spec 016 §2.3–2.6: Acordes de la escala, compatibles y escalas relativas */
+.harmony-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(11, 8, 18, 0.45);
+  border: 1px solid var(--border-subtle);
+}
+
+.harmony-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.harmony-size-switch {
+  display: flex;
+  gap: 6px;
+}
+
+.harmony-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.harmony-chord-btn {
+  display: grid;
+  grid-template-columns: 32px minmax(64px, auto) 1fr auto;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: 9px;
+  border: 1px solid var(--border-chassis);
+  background: var(--bg-panel);
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+}
+
+.harmony-chord-btn:hover {
+  border-color: var(--select);
+}
+
+.harmony-chord-btn.is-active {
+  border-color: var(--select);
+  background: rgba(201, 160, 234, 0.16);
+}
+
+.harmony-deg {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--text-muted);
+}
+
+.harmony-roman {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.harmony-sym {
+  font-size: 0.86rem;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.harmony-fn {
+  font-size: 0.68rem;
+  font-weight: 900;
+  padding: 2px 6px;
+  border-radius: 999px;
+  text-align: center;
+}
+
+.harmony-fn.is-t {
+  background: rgba(224, 168, 63, 0.22);
+  color: var(--led-amber);
+}
+
+.harmony-fn.is-s {
+  background: rgba(201, 160, 234, 0.22);
+  color: var(--select);
+}
+
+.harmony-fn.is-d {
+  background: rgba(74, 222, 128, 0.2);
+  color: var(--led-green);
+}
+
+.harmony-compat-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.harmony-compat-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 0;
+  border-bottom: 1px dashed rgba(255, 255, 255, 0.08);
+}
+
+.harmony-compat-row:last-child {
+  border-bottom: none;
+}
+
+.harmony-compat-deg {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--text-secondary);
+  min-width: 72px;
+}
+
+.harmony-compat-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.harmony-action-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: rgba(201, 160, 234, 0.1);
+  border: 1px solid rgba(201, 160, 234, 0.35);
+}
+
+.harmony-action-info {
+  font-size: 0.82rem;
+}
+
+.harmony-action-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.harmony-relatives {
+  border-top: 1px solid var(--border-subtle);
+  padding-top: 8px;
+}
+
+.harmony-relatives-summary {
+  cursor: pointer;
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+.harmony-relatives-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
 .gym-legend {
   display: flex;
   flex-wrap: wrap;
@@ -2409,6 +2578,31 @@ select {
 
   .neck-nav-next {
     order: 2;
+  }
+
+  .harmony-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .harmony-chord-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 3px;
+    padding: 8px 4px;
+    text-align: center;
+  }
+
+  .harmony-roman {
+    font-size: 0.72rem;
+  }
+
+  .harmony-sym {
+    font-size: 0.8rem;
+    overflow-wrap: anywhere;
   }
 
   .editor-workspace {

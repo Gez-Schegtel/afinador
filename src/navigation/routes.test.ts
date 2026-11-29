@@ -70,4 +70,23 @@ describe('Rutas por hash (Specs 006 y 008)', () => {
       expect(sectionRoute(section).section).toBe(section);
     }
   });
+
+  it('parsea y serializa parámetros opcionales en la ruta del diccionario (Spec 016 §3)', () => {
+    const parsed = parseRoute('#/acordes/diccionario?raiz=E%E2%99%AD&tipo=m7&afinacion=guitar6-drop-d');
+    expect(parsed).toEqual({
+      section: 'chords',
+      tab: 'dictionary',
+      params: { root: 'E♭', qualityId: 'm7', tuningId: 'guitar6-drop-d' },
+    });
+
+    const roundTrip = parseRoute(routeToHash(parsed));
+    expect(roundTrip).toEqual(parsed);
+
+    const encodedType = parseRoute('#/acordes/diccionario?raiz=C&tipo=maj7%235');
+    expect(encodedType).toEqual({
+      section: 'chords',
+      tab: 'dictionary',
+      params: { root: 'C', qualityId: 'maj7#5' },
+    });
+  });
 });

@@ -7,9 +7,19 @@
 export type ChordsTab = 'dictionary' | 'identify';
 export type TabsSubRoute = 'library' | 'practice' | 'editor' | 'scales' | 'catalogs';
 
+export interface ChordDictionaryParams {
+  readonly root?: string;
+  readonly qualityId?: string;
+  readonly tuningId?: string;
+}
+
 export type AppRoute =
   | { readonly section: 'tuner' }
-  | { readonly section: 'chords'; readonly tab: ChordsTab }
+  | {
+      readonly section: 'chords';
+      readonly tab: ChordsTab;
+      readonly params?: ChordDictionaryParams;
+    }
   | { readonly section: 'metronome' }
   | { readonly section: 'tabs'; readonly subRoute: TabsSubRoute };
 
@@ -75,18 +85,37 @@ function normalizeSegment(segment: string): string {
 }
 
 export function parseRoute(hash: string | null | undefined): AppRoute {
-  const parts = (hash ?? '')
-    .replace(/^#/, '')
+  const clean = (hash ?? '').replace(/^#/, '');
+  const qIdx = clean.indexOf('?');
+  const pathPart = qIdx >= 0 ? clean.slice(0, qIdx) : clean;
+  const queryPart = qIdx >= 0 ? clean.slice(qIdx + 1) : '';
+  const parts = pathPart
     .split('/')
     .map(normalizeSegment)
     .filter((p) => p.length > 0);
 
   switch (parts[0]) {
-    case 'acordes':
-      return {
-        section: 'chords',
-        tab: parts[1] === 'identificar' ? 'identify' : 'dictionary',
-      };
+    case 'acordes': {
+      const tab: ChordsTab = parts[1] === 'identificar' ? 'identify' : 'dictionary';
+      if (tab === 'dictionary' && queryPart.length > 0) {
+        const sp = new URLSearchParams(queryPart);
+        const root = sp.get('raiz')?.trim() || undefined;
+        const qualityId = sp.get('tipo')?.trim() || undefined;
+        const tuningId = sp.get('afinacion')?.trim() || undefined;
+        if (root || qualityId || tuningId) {
+          return {
+            section: 'chords',
+            tab,
+            params: {
+              ...(root ? { root } : {}),
+              ...(qualityId ? { qualityId } : {}),
+              ...(tuningId ? { tuningId } : {}),
+            },
+          };
+        }
+      }
+      return { section: 'chords', tab };
+    }
     case 'metronomo':
       return { section: 'metronome' };
     case 'tablaturas': {
@@ -104,10 +133,18 @@ export function parseRoute(hash: string | null | undefined): AppRoute {
 
 export function routeToHash(route: AppRoute): string {
   switch (route.section) {
-    case 'chords':
-      return route.tab === 'identify'
-        ? '#/acordes/identificar'
-        : '#/acordes/diccionario';
+    case 'chords': {
+      if (route.tab === 'identify') return '#/acordes/identificar';
+      const p = route.params;
+      if (p && (p.root || p.qualityId || p.tuningId)) {
+        const sp = new URLSearchParams();
+        if (p.root) sp.set('raiz', p.root);
+        if (p.qualityId) sp.set('tipo', p.qualityId);
+        if (p.tuningId) sp.set('afinacion', p.tuningId);
+        return `#/acordes/diccionario?${sp.toString()}`;
+      }
+      return '#/acordes/diccionario';
+    }
     case 'metronome':
       return '#/metronomo';
     case 'tabs':

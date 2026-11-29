@@ -4,7 +4,8 @@
  * formato `ScoreDocument` (Spec 010). Usa aritmética exacta PPQ = 960 y cero IA.
  */
 
-import { findQuality, spellChord } from '../music/chords';
+import { findQuality, spellChord, type ChordQuality } from '../music/chords';
+import { modalProgression } from '../music/harmony';
 import { interval, transpose } from '../music/intervals';
 import { keySignatureForScale } from '../music/key-signature';
 import { type ScaleDefinition } from '../music/scales';
@@ -104,6 +105,14 @@ export const DRUM_BACKING_LABELS: Readonly<Record<DrumBackingStyle, string>> = {
   hihat: 'Clic de Hi-Hat',
 };
 
+export type ScaleBackingMode = 'none' | 'pedal' | 'progression';
+
+export const SCALE_BACKING_LABELS: Readonly<Record<ScaleBackingMode, string>> = {
+  none: 'Sin acompañamiento',
+  pedal: 'Acorde pedal',
+  progression: 'Progresión del modo',
+};
+
 export interface ScaleExerciseOptions {
   readonly id?: string;
   readonly title?: string;
@@ -134,6 +143,8 @@ export interface ScaleExerciseOptions {
   readonly articulation: ScaleArticulation;
   readonly drumStyle?: DrumBackingStyle;
   readonly modalDrone?: boolean;
+  /** Modo de acompañamiento armónico: `'none'`, `'pedal'` o `'progression'` (Spec 016 §2.5). */
+  readonly backing?: ScaleBackingMode;
   readonly origin?: ScoreOrigin;
   readonly tags?: readonly string[];
   readonly difficulty?: 'beginner' | 'intermediate' | 'advanced';
@@ -877,23 +888,20 @@ function buildDrumBar(
   };
 }
 
-function buildDroneTrack(
-  barCount: number,
-  root: PitchName,
-  scale: ScaleDefinition
-): ScoreTrack {
-  return buildDroneTrackForBars(Array.from({ length: barCount }, () => ({ root, scale })));
+interface PadChordSpec {
+  readonly root: PitchName;
+  readonly quality: ChordQuality;
+  readonly tensions: readonly string[];
 }
 
-/** Pista de acompañamiento con un acorde por compás (p. ej. una progresión II–V–I). */
-export function buildDroneTrackForBars(
-  chords: readonly { readonly root: PitchName; readonly scale: ScaleDefinition }[]
+function buildPadTrackFromSpecs(
+  specs: readonly PadChordSpec[],
+  trackName: string = 'Acompañamiento Modal'
 ): ScoreTrack {
   const bars: ScoreBar[] = [];
-  for (let b = 0; b < chords.length; b++) {
-    const { root, scale } = chords[b]!;
+  for (let b = 0; b < specs.length; b++) {
+    const { root, quality, tensions: extraTensions } = specs[b]!;
     const rootPc = pitchClassOf(root);
-    const quality = findQuality(scale.droneQualityId) ?? findQuality('maj')!;
     const chordPitches = spellChord(root, quality);
     const bass = { midi: 36 + rootPc, accidental: root.accidental }; // C2..B2
     const pad = chordPitches.map((p, idx) => ({
@@ -902,15 +910,11 @@ export function buildDroneTrackForBars(
     }));
     // Bajo + todas las notas del acorde (extensiones 9, 11, 13 una octava arriba) y las
     // tensiones características adicionales del modo (p. ej. ♯11 en Lidio/Lidio Aumentado, ♭9 en Frigio Dominante).
-    const tensions = scale.droneTensions.map((tok) => {
+    const tensions = extraTensions.map((tok) => {
       const p = transpose(root, interval(tok));
       return { midi: 60 + rootPc + mod12(pitchClassOf(p) - rootPc), accidental: p.accidental };
     });
-    const allNotes: { midi: number; accidental: Accidental }[] = [
-      bass,
-      ...pad,
-      ...tensions,
-    ];
+    const allNotes: { midi: number; accidental: Accidental }[] = [bass, ...pad, ...tensions];
     const barId = `drone-b-${b + 1}`;
     const beatId = `${barId}-bt1`;
     bars.push({
@@ -954,7 +958,7 @@ export function buildDroneTrackForBars(
 
   return {
     id: 'track-drone',
-    name: 'Acompañamiento Modal',
+    name: trackName,
     shortName: 'Pad',
     family: 'keyboard',
     midiProgram: 89, // Pad 2 (warm)
@@ -964,6 +968,46 @@ export function buildDroneTrackForBars(
     mix: { volume: 0.65, pan: 0, mute: false, solo: false },
     bars,
   };
+}
+
+function buildDroneTrack(
+  barCount: number,
+  root: PitchName,
+  scale: ScaleDefinition
+): ScoreTrack {
+  return buildDroneTrackForBars(Array.from({ length: barCount }, () => ({ root, scale })));
+}
+
+/** Pista de acompañamiento con un acorde por compás (p. ej. una progresión II–V–I). */
+export function buildDroneTrackForBars(
+  chords: readonly { readonly root: PitchName; readonly scale: ScaleDefinition }[]
+): ScoreTrack {
+  const specs: PadChordSpec[] = chords.map(({ root, scale }) => ({
+    root,
+    quality: findQuality(scale.droneQualityId) ?? findQuality('maj')!,
+    tensions: scale.droneTensions,
+  }));
+  return buildPadTrackFromSpecs(specs, 'Acompañamiento Modal');
+}
+
+function buildProgressionTrack(
+  barCount: number,
+  root: PitchName,
+  scale: ScaleDefinition
+): ScoreTrack {
+  const prog = modalProgression(root, scale);
+  const specs: PadChordSpec[] = Array.from({ length: barCount }, (_, b) => {
+    const entry = b === barCount - 1 ? prog[0]! : prog[b % prog.length]!;
+    return {
+      root: entry.root,
+      quality: entry.quality,
+      tensions: entry.tensions,
+    };
+  });
+  return buildPadTrackFromSpecs(
+    specs,
+    prog.length > 1 ? 'Progresión del Modo' : 'Acompañamiento Modal'
+  );
 }
 
 /** Genera un `ScoreDocument` rítmicamente exacto (`PPQ = 960`) listo para Práctica o Edición. */
@@ -1181,7 +1225,10 @@ export function generateScaleExercise(options: ScaleExerciseOptions): ScoreDocum
     });
   }
 
-  if (options.modalDrone) {
+  const backing: ScaleBackingMode = options.backing ?? (options.modalDrone ? 'pedal' : 'none');
+  if (backing === 'progression') {
+    tracks.push(buildProgressionTrack(bars.length, options.root, options.scale));
+  } else if (backing === 'pedal') {
     tracks.push(buildDroneTrack(bars.length, options.root, options.scale));
   }
 

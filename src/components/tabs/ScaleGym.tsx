@@ -1,14 +1,25 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ReferenceToneEngine } from '../../audio/reference-tone';
 import {
   loadPracticePreferences,
   savePracticePreferences,
 } from '../../audio/tab-audio-engine';
 import {
   DICTIONARY_ROOTS,
+  chordNameEs,
   chordPitchClasses,
   findQuality,
 } from '../../core/music/chords';
+import {
+  chordStrumMidis,
+  compatibleChords,
+  harmonizeScale,
+  modalProgression,
+  relativeScales,
+  type HarmonicFunction,
+} from '../../core/music/harmony';
+import { clampA4 } from '../../core/music/notes';
 import {
   SCALES_CATALOG,
   SCALE_CATEGORY_LABELS,
@@ -21,6 +32,7 @@ import {
 import {
   defaultSharpPitchName,
   formatPitchName,
+  latinPitchName,
   mod12,
   pitchClassOf,
   spelledToMidi,
@@ -50,6 +62,7 @@ import {
   DRUM_BACKING_LABELS,
   MELODIC_PATTERN_LABELS,
   SCALE_ARTICULATION_LABELS,
+  SCALE_BACKING_LABELS,
   SCALE_RHYTHM_LABELS,
   buildDiagonal3npsSequence,
   buildNeckTourSequence,
@@ -57,12 +70,26 @@ import {
   type DrumBackingStyle,
   type MelodicPatternId,
   type ScaleArticulation,
+  type ScaleBackingMode,
   type ScaleRhythmFigure,
 } from '../../core/tabs/scale-generator';
+import { routeToHash, type ChordDictionaryParams } from '../../navigation/routes';
 import { TuningPicker } from '../TuningPicker';
 import { ScaleNeckMap, type NeckLabelMode } from './ScaleNeckMap';
 
 const STORAGE_SCALE_GYM_KEY = 'endurend_scale_gym';
+const STORAGE_A4_KEY = 'afinador_a4_hz';
+
+function loadConfiguredA4Hz(): number {
+  try {
+    const raw = localStorage.getItem(STORAGE_A4_KEY);
+    if (!raw) return 440;
+    const n = Number.parseFloat(raw);
+    return Number.isFinite(n) ? clampA4(n) : 440;
+  } catch {
+    return 440;
+  }
+}
 
 interface ScaleGymState {
   category: ScaleCategory;
@@ -80,9 +107,11 @@ interface ScaleGymState {
   rhythm: ScaleRhythmFigure;
   articulation: ScaleArticulation;
   drumStyle: DrumBackingStyle;
-  modalDrone: boolean;
+  backing: ScaleBackingMode;
+  modalDrone?: boolean;
   fromRoot: boolean;
   bpm: number;
+  harmonyMode: 'triads' | 'sevenths';
   labelMode: 'degree' | 'note' | 'interval';
   verticalNeck: boolean;
 }
@@ -103,9 +132,10 @@ const DEFAULT_GYM_STATE: ScaleGymState = {
   rhythm: 'eighth',
   articulation: 'alternate',
   drumStyle: 'rock',
-  modalDrone: true,
+  backing: 'pedal',
   fromRoot: true,
   bpm: 100,
+  harmonyMode: 'sevenths',
   labelMode: 'degree',
   verticalNeck: false,
 };
@@ -180,6 +210,12 @@ function loadInitialGymState(): ScaleGymState {
       typeof parsed.pattern === 'string' && parsed.pattern in MELODIC_PATTERN_LABELS
         ? (parsed.pattern as MelodicPatternId)
         : DEFAULT_GYM_STATE.pattern;
+    const backing: ScaleBackingMode =
+      parsed.backing === 'none' || parsed.backing === 'pedal' || parsed.backing === 'progression'
+        ? parsed.backing
+        : parsed.modalDrone === false
+          ? 'none'
+          : DEFAULT_GYM_STATE.backing;
 
     return {
       ...DEFAULT_GYM_STATE,
@@ -195,6 +231,8 @@ function loadInitialGymState(): ScaleGymState {
       position,
       pattern: validPattern,
       diagonal3nps: parsed.diagonal3nps === true,
+      backing,
+      harmonyMode: parsed.harmonyMode === 'triads' ? 'triads' : 'sevenths',
       labelMode:
         parsed.labelMode === 'note' || parsed.labelMode === 'interval' ? parsed.labelMode : 'degree',
       verticalNeck: parsed.verticalNeck === true,
@@ -212,12 +250,46 @@ interface ScaleGymProps {
   onPracticeDocument: (doc: ScoreDocument) => void;
   onSaveDocument: (doc: ScoreDocument) => Promise<void>;
   onEditDocument?: (doc: ScoreDocument) => void;
+  onOpenInDictionary?: (params: ChordDictionaryParams) => void;
 }
 
-export function ScaleGym({ onPracticeDocument, onSaveDocument, onEditDocument }: ScaleGymProps) {
+interface SelectedHarmonyChord {
+  readonly key: string;
+  readonly symbol: string;
+  readonly nameEs: string;
+  readonly notes: readonly PitchName[];
+  readonly midis: readonly number[];
+  readonly dictionaryParams: ChordDictionaryParams | null;
+}
+
+const HARMONIC_FUNCTION_NAMES: Readonly<Record<HarmonicFunction, string>> = {
+  T: 'Tónica',
+  S: 'Subdominante',
+  D: 'Dominante',
+};
+
+export function ScaleGym({
+  onPracticeDocument,
+  onSaveDocument,
+  onEditDocument,
+  onOpenInDictionary,
+}: ScaleGymProps) {
   const [state, setState] = useState<ScaleGymState>(loadInitialGymState);
   const [leftHanded, setLeftHanded] = useState<boolean>(() => loadPracticePreferences().leftHanded);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const [selectedChordKey, setSelectedChordKey] = useState<string | null>(null);
+  const [relativesOpen, setRelativesOpen] = useState<boolean>(
+    () => typeof window !== 'undefined' && window.innerWidth >= 900
+  );
+  const toneEngineRef = useRef<ReferenceToneEngine | null>(null);
+
+  useEffect(() => {
+    toneEngineRef.current = new ReferenceToneEngine();
+    return () => {
+      toneEngineRef.current?.dispose();
+      toneEngineRef.current = null;
+    };
+  }, []);
 
   useEffect(() => {
     try {
@@ -317,6 +389,85 @@ export function ScaleGym({ onPracticeDocument, onSaveDocument, onEditDocument }:
     return q ? new Set(chordPitchClasses(rootPitch, q)) : new Set<number>();
   }, [scaleDef, rootPitch]);
 
+  const harmonyEnabled = !scaleDef.isArpeggio && scaleDef.id !== 'chromatic';
+  const isHeptatonic = harmonyEnabled && scaleDef.intervals.length === 7;
+  const harmonizedChords = useMemo(
+    () =>
+      isHeptatonic
+        ? harmonizeScale(rootPitch, scaleDef, state.harmonyMode === 'triads' ? 3 : 4)
+        : [],
+    [isHeptatonic, rootPitch, scaleDef, state.harmonyMode]
+  );
+  const compatibleRows = useMemo(
+    () =>
+      harmonyEnabled && !isHeptatonic
+        ? scaleDef.intervals.map((_, degIdx) => ({
+            degreeIndex: degIdx,
+            degreeLabel: scaleDef.degreeLabels[degIdx]!,
+            root: spelledNotes[degIdx]!,
+            chords: compatibleChords(rootPitch, scaleDef, degIdx, 3),
+          }))
+        : [],
+    [harmonyEnabled, isHeptatonic, scaleDef, spelledNotes, rootPitch]
+  );
+  const relativesInfo = useMemo(
+    () => relativeScales(rootPitch, scaleDef),
+    [rootPitch, scaleDef]
+  );
+  const progressionChords = useMemo(
+    () => modalProgression(rootPitch, scaleDef),
+    [rootPitch, scaleDef]
+  );
+
+  const selectedChord = useMemo<SelectedHarmonyChord | null>(() => {
+    if (!selectedChordKey || !harmonyEnabled) return null;
+    if (isHeptatonic && selectedChordKey.startsWith('deg-')) {
+      const idx = Number(selectedChordKey.slice(4));
+      const ch = harmonizedChords[idx];
+      if (!ch) return null;
+      return {
+        key: selectedChordKey,
+        symbol: ch.symbol,
+        nameEs: ch.quality
+          ? chordNameEs(ch.root, ch.quality)
+          : `${latinPitchName(ch.root)} (${ch.roman})`,
+        notes: ch.notes,
+        midis: chordStrumMidis(ch.root, ch.quality?.intervals ?? [], ch.notes),
+        dictionaryParams: ch.quality
+          ? {
+              root: formatPitchName(ch.dictionaryRoot),
+              qualityId: ch.quality.id,
+              tuningId: tuningDef.id,
+            }
+          : null,
+      };
+    }
+    if (!isHeptatonic && selectedChordKey.startsWith('compat-')) {
+      const parts = selectedChordKey.split('-');
+      const rowIdx = Number(parts[1]);
+      const chordIdx = Number(parts[2]);
+      const ch = compatibleRows[rowIdx]?.chords[chordIdx];
+      if (!ch) return null;
+      return {
+        key: selectedChordKey,
+        symbol: ch.symbol,
+        nameEs: chordNameEs(ch.root, ch.quality),
+        notes: ch.notes,
+        midis: chordStrumMidis(ch.root, ch.quality.intervals, ch.notes),
+        dictionaryParams: {
+          root: formatPitchName(ch.dictionaryRoot),
+          qualityId: ch.quality.id,
+          tuningId: tuningDef.id,
+        },
+      };
+    }
+    return null;
+  }, [selectedChordKey, harmonyEnabled, isHeptatonic, harmonizedChords, compatibleRows, tuningDef.id]);
+
+  const strumChord = (midis: readonly number[]) => {
+    void toneEngineRef.current?.playChord(midis, loadConfiguredA4Hz(), { strumMs: 30 });
+  };
+
   const handleToggleLeftHanded = (next: boolean) => {
     setLeftHanded(next);
     const currentPrefs = loadPracticePreferences();
@@ -347,7 +498,8 @@ export function ScaleGym({ onPracticeDocument, onSaveDocument, onEditDocument }:
       rhythm: state.rhythm,
       articulation: state.articulation,
       drumStyle: state.drumStyle,
-      modalDrone: state.modalDrone,
+      backing: state.backing,
+      modalDrone: state.backing !== 'none',
       fromRoot: state.fromRoot,
       origin: { kind: 'studio', sourceName: 'Gimnasio de Escalas' },
     });
@@ -642,28 +794,44 @@ export function ScaleGym({ onPracticeDocument, onSaveDocument, onEditDocument }:
             </select>
           </label>
 
-          <label className="toggle-row">
-            <input
-              type="checkbox"
-              checked={state.modalDrone}
-              onChange={(e) => setState((prev) => ({ ...prev, modalDrone: e.target.checked }))}
-            />
-            <span>Acorde pedal / bajo modal</span>
-          </label>
-
-          <label className="toggle-row">
-            <input
-              type="checkbox"
-              checked={system === 'sweep' ? false : state.fromRoot}
-              disabled={system === 'sweep'}
-              onChange={(e) => setState((prev) => ({ ...prev, fromRoot: e.target.checked }))}
-            />
-            <span>
-              Empezar y terminar en la tónica
-              {system === 'sweep' ? ' (en sweep manda la inversión elegida)' : ''}
-            </span>
+          <label className="gym-field">
+            <span>Acompañamiento</span>
+            <select
+              className="target-select"
+              value={state.backing}
+              onChange={(e) =>
+                setState((prev) => ({ ...prev, backing: e.target.value as ScaleBackingMode }))
+              }
+            >
+              {(Object.keys(SCALE_BACKING_LABELS) as ScaleBackingMode[]).map((bm) => (
+                <option key={bm} value={bm}>
+                  {SCALE_BACKING_LABELS[bm]}
+                </option>
+              ))}
+            </select>
           </label>
         </div>
+
+        {state.backing === 'progression' && (
+          <p className="tuning-changes">
+            {progressionChords.length > 1
+              ? `Progresión: ${progressionChords.map((c) => c.symbol).join(' – ')}`
+              : `Esta escala mantiene acorde pedal (${progressionChords[0]?.symbol ?? ''}).`}
+          </p>
+        )}
+
+        <label className="toggle-row">
+          <input
+            type="checkbox"
+            checked={system === 'sweep' ? false : state.fromRoot}
+            disabled={system === 'sweep'}
+            onChange={(e) => setState((prev) => ({ ...prev, fromRoot: e.target.checked }))}
+          />
+          <span>
+            Empezar y terminar en la tónica
+            {system === 'sweep' ? ' (en sweep manda la inversión elegida)' : ''}
+          </span>
+        </label>
 
         <div className="gym-actions">
           <button
@@ -718,6 +886,195 @@ export function ScaleGym({ onPracticeDocument, onSaveDocument, onEditDocument }:
             </p>
           )}
         </div>
+
+        {(harmonyEnabled || relativesInfo) && (
+          <div className="harmony-panel">
+            {harmonyEnabled && (
+              <>
+                <div className="harmony-header">
+                  <span className="calibration-label">
+                    {isHeptatonic ? 'ACORDES DE LA ESCALA' : 'ACORDES COMPATIBLES'}
+                  </span>
+                  {isHeptatonic && (
+                    <div
+                      className="harmony-size-switch"
+                      role="group"
+                      aria-label="Tipo de acordes de la escala"
+                    >
+                      <button
+                        type="button"
+                        className={state.harmonyMode === 'triads' ? 'chip-btn is-active' : 'chip-btn'}
+                        aria-pressed={state.harmonyMode === 'triads'}
+                        onClick={() => setState((prev) => ({ ...prev, harmonyMode: 'triads' }))}
+                      >
+                        Tríadas
+                      </button>
+                      <button
+                        type="button"
+                        className={
+                          state.harmonyMode === 'sevenths' ? 'chip-btn is-active' : 'chip-btn'
+                        }
+                        aria-pressed={state.harmonyMode === 'sevenths'}
+                        onClick={() => setState((prev) => ({ ...prev, harmonyMode: 'sevenths' }))}
+                      >
+                        Cuatríadas
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                {isHeptatonic ? (
+                  <div className="harmony-grid" role="list" aria-label="Acordes de cada grado">
+                    {harmonizedChords.map((ch) => {
+                      const key = `deg-${ch.degreeIndex}`;
+                      const isSel = selectedChord?.key === key;
+                      return (
+                        <button
+                          key={ch.degreeIndex}
+                          type="button"
+                          role="listitem"
+                          data-harmony-chord={ch.degreeIndex}
+                          className={isSel ? 'harmony-chord-btn is-active' : 'harmony-chord-btn'}
+                          aria-pressed={isSel}
+                          onClick={() => {
+                            setSelectedChordKey(key);
+                            strumChord(
+                              chordStrumMidis(ch.root, ch.quality?.intervals ?? [], ch.notes)
+                            );
+                          }}
+                        >
+                          <span className="harmony-deg">{ch.degreeLabel}</span>
+                          <span className="harmony-roman">{ch.roman}</span>
+                          <strong className="harmony-sym">{ch.symbol}</strong>
+                          {ch.harmonicFunction && (
+                            <span
+                              className={`harmony-fn is-${ch.harmonicFunction.toLowerCase()}`}
+                              title={HARMONIC_FUNCTION_NAMES[ch.harmonicFunction]}
+                            >
+                              {ch.harmonicFunction}
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="harmony-compat-list" aria-label="Acordes compatibles por grado">
+                    {compatibleRows.map((row) => (
+                      <div key={row.degreeIndex} className="harmony-compat-row">
+                        <span className="harmony-compat-deg">
+                          {row.degreeLabel} · {formatPitchName(row.root)}
+                        </span>
+                        <div className="harmony-compat-chips">
+                          {row.chords.length === 0 ? (
+                            <span className="chord-alt">—</span>
+                          ) : (
+                            row.chords.map((ch, ci) => {
+                              const key = `compat-${row.degreeIndex}-${ci}`;
+                              const isSel = selectedChord?.key === key;
+                              return (
+                                <button
+                                  key={key}
+                                  type="button"
+                                  data-harmony-chord={`${row.degreeIndex}-${ci}`}
+                                  className={isSel ? 'chip-btn is-active' : 'chip-btn'}
+                                  aria-pressed={isSel}
+                                  onClick={() => {
+                                    setSelectedChordKey(key);
+                                    strumChord(
+                                      chordStrumMidis(ch.root, ch.quality.intervals, ch.notes)
+                                    );
+                                  }}
+                                >
+                                  {ch.symbol}
+                                </button>
+                              );
+                            })
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {selectedChord && (
+                  <div className="harmony-action-bar" role="region" aria-label="Detalle del acorde">
+                    <div className="harmony-action-info">
+                      <strong>{selectedChord.symbol}</strong>{' '}
+                      <span className="chord-alt">
+                        {selectedChord.nameEs} · {selectedChord.notes.map(formatPitchName).join(' ')}
+                      </span>
+                    </div>
+                    <div className="harmony-action-btns">
+                      <button
+                        type="button"
+                        className="chip-btn"
+                        onClick={() => strumChord(selectedChord.midis)}
+                      >
+                        Escuchar
+                      </button>
+                      {selectedChord.dictionaryParams && (
+                        <a
+                          href={routeToHash({
+                            section: 'chords',
+                            tab: 'dictionary',
+                            params: selectedChord.dictionaryParams,
+                          })}
+                          data-open-dictionary="true"
+                          className="chip-btn is-active"
+                          onClick={(e) => {
+                            if (onOpenInDictionary) {
+                              e.preventDefault();
+                              onOpenInDictionary(selectedChord.dictionaryParams!);
+                            }
+                          }}
+                        >
+                          Ver en el diccionario
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </>
+            )}
+
+            {relativesInfo && (
+              <details
+                className="harmony-relatives"
+                open={relativesOpen}
+                onToggle={(e) => setRelativesOpen(e.currentTarget.open)}
+              >
+                <summary className="harmony-relatives-summary">
+                  <span className="chord-alt">Mismas notas que…</span>{' '}
+                  <strong>{relativesInfo.summary}</strong>
+                </summary>
+                <div className="harmony-relatives-chips">
+                  {relativesInfo.entries.map((entry, idx) => (
+                    <button
+                      key={`${entry.scaleId}-${entry.rootPc}-${idx}`}
+                      type="button"
+                      data-relative-scale={entry.scaleId}
+                      className={entry.isCurrent ? 'chip-btn is-active' : 'chip-btn'}
+                      aria-pressed={entry.isCurrent}
+                      onClick={() => {
+                        const targetScale = findScale(entry.scaleId);
+                        setSelectedChordKey(null);
+                        setState((prev) => ({
+                          ...prev,
+                          scaleId: entry.scaleId,
+                          category: targetScale?.category ?? prev.category,
+                          rootPc: entry.rootPc,
+                        }));
+                      }}
+                    >
+                      {entry.label}
+                    </button>
+                  ))}
+                </div>
+              </details>
+            )}
+          </div>
+        )}
 
         <div className="gym-legend">
           <span className="legend-pill is-root">1 Tónica</span>

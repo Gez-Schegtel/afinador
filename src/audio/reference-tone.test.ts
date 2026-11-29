@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { describe, expect, it, vi } from 'vitest';
 import { AudioArbitrator } from '../shell/audio-arbitrator';
-import { computePluckedStringHarmonics } from './reference-tone';
+import { ReferenceToneEngine, computePluckedStringHarmonics } from './reference-tone';
 
 describe('Tono de referencia audible y exclusión en AudioArbitrator (Spec 012)', () => {
   it('calcula frecuencias exactas según A4 (432, 440 y 442 Hz)', () => {
@@ -32,5 +32,19 @@ describe('Tono de referencia audible y exclusión en AudioArbitrator (Spec 012)'
     arb.setActive('tone', true);
     arb.stopConflictsSync('tuner');
     expect(stopTone).toHaveBeenCalledTimes(1);
+  });
+
+  it('playChord respeta el micrófono activo (no suena si el afinador está escuchando)', async () => {
+    const arb = new AudioArbitrator({ onBusyChange: () => {} });
+    const stopTuner = vi.fn();
+    arb.register('tuner', { stop: stopTuner });
+    arb.setActive('tuner', true);
+
+    const engine = new ReferenceToneEngine(arb);
+    await engine.playChord([48, 52, 55, 59], 440);
+    expect(stopTuner).not.toHaveBeenCalled();
+    expect(arb.isActive('tuner')).toBe(true);
+    expect(arb.isActive('tone')).toBe(false);
+    engine.dispose();
   });
 });

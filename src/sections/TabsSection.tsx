@@ -322,6 +322,9 @@ export function TabsSection({ subRoute }: TabsSectionProps) {
             setIsTemporary(false);
             navigate({ section: 'tabs', subRoute: 'editor' });
           }}
+          onOpenInDictionary={(params) =>
+            navigate({ section: 'chords', tab: 'dictionary', params })
+          }
         />
       )}
 
