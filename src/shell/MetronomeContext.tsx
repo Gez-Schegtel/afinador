@@ -118,7 +118,7 @@ export function MetronomeProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const toggle = useCallback(() => {
-    if (engineRef.current?.isRunning()) {
+    if (engineRef.current?.isActive()) {
       void engineRef.current.stop();
     } else {
       start();

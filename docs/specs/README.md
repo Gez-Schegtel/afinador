@@ -47,7 +47,7 @@ Este directorio centraliza el diseño de nuevas funcionalidades y mejoras del pr
 | `014` | [Edición Avanzada, Exportadores Universales (.gp / MusicXML / MIDI), Beat-Mapper Manual y Revisiones Diff A/B](./014-edicion-avanzada-exportacion-y-beat-mapper.md) | `Implementado` | Traduce §5–§6 y Fase 6 del informe maestro |
 | `015` | [Diapasón Completo y Posiciones de Escala a lo Largo de Todo el Mástil](./015-diapason-completo-y-posiciones.md) | `Implementado` | [Auditoría](../../AUDITORIA.md) P1, P2, T2 |
 | `016` | [Armonía de las Escalas: Acordes de Cada Grado, Escalas Relativas, Acompañamientos Correctos y Catálogo de Acordes Ampliado](./016-armonia-de-escalas-y-acordes-ampliados.md) | `Implementado` | Auditoría T1, T4, T5, P3, F3; catálogo de 20 a 45 tipos |
-| `017` | [Metrónomo Configurable: Cualquier Compás, Acentos por Pulso, Subdivisiones y Herramientas de Práctica](./017-metronomo-configurable.md) | `Aprobado` | Auditoría M1, M2; amplía el Spec 004 |
+| `017` | [Metrónomo Configurable: Cualquier Compás, Acentos por Pulso, Subdivisiones y Herramientas de Práctica](./017-metronomo-configurable.md) | `En progreso` | Auditoría M1, M2; amplía el Spec 004 |
 | `018` | [Sección Acordes: Mástil Horizontal en el Identificador, Cuerdas al Aire Visibles, Orden de Digitaciones e Inversiones](./018-acordes-mastil-horizontal-inversiones-y-orden.md) | `Implementado` | Auditoría T3, F2 y pedido del identificador |
 | `019` | [Afinaciones Personalizadas y Recientes](./019-afinaciones-personalizadas.md) | `Aprobado` | Auditoría F1, F6 |
 | `020` | [Ejercicios de Fábrica Nuevos y Corregidos, Notación y Catálogo de Ejemplo](./020-contenido-de-fabrica-y-notacion.md) | `Aprobado` | Auditoría T5, T6, T7, F4, F5 |

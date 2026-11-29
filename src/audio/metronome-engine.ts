@@ -2,8 +2,10 @@
 import MetronomeTimerWorker from './metronome-timer.worker.ts?worker';
 import {
   MetronomeTimeline,
+  clampVolume,
   type ClickKind,
   type MetronomeSettings,
+  type MetronomeSound,
   type ScheduledClick,
 } from '../core/rhythm/meters';
 import { ScreenWakeLocker } from './wake-lock';
@@ -12,11 +14,39 @@ import { ScreenWakeLocker } from './wake-lock';
 const LOOKAHEAD_S = 0.12;
 const TICK_FALLBACK_MS = 25;
 const START_DELAY_S = 0.08;
+const WOOD_NOISE_SECONDS = 0.04;
 
-const CLICK_SOUNDS: Readonly<Record<ClickKind, { freq: number; gain: number }>> = {
-  accent: { freq: 1600, gain: 0.9 },
-  beat: { freq: 1050, gain: 0.6 },
-  subdivision: { freq: 760, gain: 0.28 },
+interface ToneLevelSpec {
+  readonly freq: number;
+  readonly gain: number;
+  readonly scale?: number;
+}
+
+const TIMBRE_PARAMS: Readonly<Record<MetronomeSound, Readonly<Record<ClickKind, ToneLevelSpec>>>> = {
+  classic: {
+    accent: { freq: 1600, gain: 0.9 },
+    group: { freq: 1320, gain: 0.74 },
+    beat: { freq: 1050, gain: 0.6 },
+    subdivision: { freq: 760, gain: 0.28 },
+  },
+  wood: {
+    accent: { freq: 2200, gain: 1.0 },
+    group: { freq: 1950, gain: 0.82 },
+    beat: { freq: 1800, gain: 0.68 },
+    subdivision: { freq: 1450, gain: 0.34 },
+  },
+  cowbell: {
+    accent: { freq: 780, gain: 0.55, scale: 1.12 },
+    group: { freq: 740, gain: 0.44, scale: 1.05 },
+    beat: { freq: 700, gain: 0.36, scale: 1.0 },
+    subdivision: { freq: 640, gain: 0.18, scale: 0.92 },
+  },
+  beep: {
+    accent: { freq: 1760, gain: 0.85 },
+    group: { freq: 1320, gain: 0.68 },
+    beat: { freq: 880, gain: 0.55 },
+    subdivision: { freq: 660, gain: 0.26 },
+  },
 };
 
 export interface MetronomeEngineCallbacks {
@@ -25,21 +55,27 @@ export interface MetronomeEngineCallbacks {
   onError?: (message: string) => void;
 }
 
+type EngineState = 'idle' | 'starting' | 'running';
+
 /**
- * Metrónomo con programación sobre `AudioContext.currentTime` (Spec 004).
- * Los instantes los calcula `MetronomeTimeline` (sin deriva); este motor solo sintetiza los clics
- * y lleva la cola de eventos para sincronizar la interfaz.
+ * Metrónomo con programación sobre `AudioContext.currentTime` (Specs 004 y 017).
+ * Los instantes los calcula `MetronomeTimeline` (sin deriva); este motor sintetiza los 4 timbres,
+ * controla el volumen maestro, evita la carrera al iniciar y encola eventos visuales (incluso en
+ * pulsos o compases mudos).
  */
 export class MetronomeEngine {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
+  private woodNoiseBuffer: AudioBuffer | null = null;
   private worker: Worker | null = null;
   private fallbackTimer: ReturnType<typeof setInterval> | null = null;
   private timeline: MetronomeTimeline | null = null;
   private settings: MetronomeSettings;
   private readonly visualQueue: ScheduledClick[] = [];
   private lastVisual: ScheduledClick | null = null;
-  private running = false;
+  private state: EngineState = 'idle';
+  private startPromise: Promise<void> | null = null;
+  private startGeneration = 0;
   private readonly wakeLocker: ScreenWakeLocker;
   private readonly callbacks: MetronomeEngineCallbacks;
 
@@ -51,48 +87,90 @@ export class MetronomeEngine {
   }
 
   public isRunning(): boolean {
-    return this.running;
+    return this.state === 'running';
   }
 
-  public async start(): Promise<void> {
-    if (this.running) return;
+  /** True mientras está arrancando o en ejecución; evita doble start() por toques rápidos. */
+  public isActive(): boolean {
+    return this.state !== 'idle';
+  }
+
+  public start(): Promise<void> {
+    if (this.state === 'running') return Promise.resolve();
+    if (this.state === 'starting' && this.startPromise) {
+      return this.startPromise;
+    }
+
+    this.state = 'starting';
+    const generation = ++this.startGeneration;
+
+    const promise = this.runStart(generation).finally(() => {
+      if (this.startPromise === promise) {
+        this.startPromise = null;
+      }
+    });
+
+    this.startPromise = promise;
+    return promise;
+  }
+
+  private async runStart(generation: number): Promise<void> {
+    let ctx: AudioContext | null = null;
     try {
-      const ctx = new AudioContext({ latencyHint: 'interactive' });
+      ctx = new AudioContext({ latencyHint: 'interactive' });
       if (ctx.state !== 'running') {
         await ctx.resume();
       }
+      // Si stop() se ejecutó mientras resume() esperaba, abortar y cerrar este AudioContext.
+      if (generation !== this.startGeneration || this.state !== 'starting') {
+        await ctx.close().catch(() => undefined);
+        return;
+      }
+
       const master = ctx.createGain();
-      master.gain.value = 0.8;
+      master.gain.value = clampVolume(this.settings.volume) / 100;
       master.connect(ctx.destination);
+
       this.ctx = ctx;
       this.master = master;
-
+      this.woodNoiseBuffer = null;
       this.timeline = new MetronomeTimeline(
         this.settings,
         ctx.currentTime + START_DELAY_S
       );
       this.visualQueue.length = 0;
       this.lastVisual = null;
-      this.running = true;
+      this.state = 'running';
       this.startTimer();
       this.tick();
       void this.wakeLocker.enable();
       this.callbacks.onRunningChange?.(true);
     } catch (err) {
-      this.running = false;
-      this.callbacks.onError?.(
-        `No se pudo iniciar el metrónomo: ${(err as Error | undefined)?.message ?? 'error desconocido'}`
-      );
+      if (ctx) {
+        await ctx.close().catch(() => undefined);
+      }
+      if (generation === this.startGeneration) {
+        this.state = 'idle';
+        this.ctx = null;
+        this.master = null;
+        this.callbacks.onError?.(
+          `No se pudo iniciar el metrónomo: ${(err as Error | undefined)?.message ?? 'error desconocido'}`
+        );
+      }
     }
   }
 
   public async stop(): Promise<void> {
-    if (!this.running) return;
-    this.running = false;
+    if (this.state === 'idle') return;
+    const wasRunning = this.state === 'running';
+    this.startGeneration++;
+    this.state = 'idle';
+    this.startPromise = null;
     this.stopTimer();
     this.timeline = null;
     this.visualQueue.length = 0;
     this.lastVisual = null;
+    this.woodNoiseBuffer = null;
 
     // Cerrar el contexto silencia también los clics ya programados en la ventana de look-ahead.
     const ctx = this.ctx;
@@ -102,20 +180,30 @@ export class MetronomeEngine {
       await ctx.close().catch(() => undefined);
     }
     await this.wakeLocker.disable();
-    this.callbacks.onRunningChange?.(false);
+    if (wasRunning) {
+      this.callbacks.onRunningChange?.(false);
+    }
   }
 
   public updateSettings(settings: MetronomeSettings): void {
     this.settings = settings;
-    if (this.running && this.timeline && this.ctx) {
+    if (this.master && this.ctx) {
+      const target = clampVolume(settings.volume) / 100;
+      if (typeof this.master.gain.setTargetAtTime === 'function') {
+        this.master.gain.setTargetAtTime(target, this.ctx.currentTime, 0.015);
+      } else {
+        this.master.gain.value = target;
+      }
+    }
+    if (this.state === 'running' && this.timeline && this.ctx) {
       this.timeline.update(settings, this.ctx.currentTime + 0.05);
     }
   }
 
-  /** Último clic que ya sonó (compensando la latencia de salida), para la interfaz. */
+  /** Último clic que ya sonó (o pulso visual mudo), compensando la latencia de salida. */
   public getVisualClick(): ScheduledClick | null {
     const ctx = this.ctx;
-    if (!ctx || !this.running) return null;
+    if (!ctx || this.state !== 'running') return null;
     const latency = ctx.outputLatency || ctx.baseLatency || 0;
     const heardTime = ctx.currentTime - latency;
     while (this.visualQueue.length > 0 && this.visualQueue[0]!.time <= heardTime) {
@@ -153,33 +241,112 @@ export class MetronomeEngine {
 
   private tick(): void {
     const ctx = this.ctx;
-    if (!this.running || !this.timeline || !ctx) return;
+    if (this.state !== 'running' || !this.timeline || !ctx) return;
     const clicks = this.timeline.collectUntil(ctx.currentTime + LOOKAHEAD_S);
     for (const click of clicks) {
-      this.scheduleClick(ctx, click);
+      if (click.audible && click.kind !== null) {
+        this.scheduleClick(ctx, click.time, click.kind);
+      }
       this.visualQueue.push(click);
     }
   }
 
-  private scheduleClick(ctx: AudioContext, click: ScheduledClick): void {
+  private getWoodNoiseBuffer(ctx: AudioContext): AudioBuffer {
+    if (!this.woodNoiseBuffer || this.woodNoiseBuffer.sampleRate !== ctx.sampleRate) {
+      const length = Math.max(1, Math.round(ctx.sampleRate * WOOD_NOISE_SECONDS));
+      const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < length; i++) {
+        const decay = Math.exp((-6 * i) / length);
+        data[i] = (Math.random() * 2 - 1) * decay;
+      }
+      this.woodNoiseBuffer = buffer;
+    }
+    return this.woodNoiseBuffer;
+  }
+
+  private scheduleClick(ctx: AudioContext, time: number, kind: ClickKind): void {
     const master = this.master;
     if (!master) return;
-    const { freq, gain } = CLICK_SOUNDS[click.kind];
-    const t = Math.max(click.time, ctx.currentTime);
+
+    const sound = this.settings.sound;
+    const spec = TIMBRE_PARAMS[sound][kind];
+    const t = Math.max(time, ctx.currentTime);
+
+    if (sound === 'wood') {
+      const src = ctx.createBufferSource();
+      src.buffer = this.getWoodNoiseBuffer(ctx);
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.value = spec.freq;
+      filter.Q.value = 5;
+      const env = ctx.createGain();
+      env.gain.setValueAtTime(0.0001, t);
+      env.gain.exponentialRampToValueAtTime(spec.gain, t + 0.0015);
+      env.gain.exponentialRampToValueAtTime(0.0001, t + 0.032);
+      src.connect(filter);
+      filter.connect(env);
+      env.connect(master);
+      src.start(t);
+      src.stop(t + WOOD_NOISE_SECONDS);
+      src.onended = () => {
+        src.disconnect();
+        filter.disconnect();
+        env.disconnect();
+      };
+      return;
+    }
+
+    if (sound === 'cowbell') {
+      const scale = spec.scale ?? 1;
+      const oscA = ctx.createOscillator();
+      const oscB = ctx.createOscillator();
+      oscA.type = 'square';
+      oscB.type = 'square';
+      oscA.frequency.value = 545 * scale;
+      oscB.frequency.value = 800 * scale;
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.value = spec.freq;
+      filter.Q.value = 2.5;
+
+      const env = ctx.createGain();
+      env.gain.setValueAtTime(0.0001, t);
+      env.gain.exponentialRampToValueAtTime(spec.gain, t + 0.002);
+      env.gain.exponentialRampToValueAtTime(0.0001, t + 0.075);
+
+      oscA.connect(filter);
+      oscB.connect(filter);
+      filter.connect(env);
+      env.connect(master);
+      oscA.start(t);
+      oscB.start(t);
+      oscA.stop(t + 0.085);
+      oscB.stop(t + 0.085);
+      oscA.onended = () => {
+        oscA.disconnect();
+        oscB.disconnect();
+        filter.disconnect();
+        env.disconnect();
+      };
+      return;
+    }
+
     const osc = ctx.createOscillator();
-    const envelope = ctx.createGain();
-    osc.type = 'triangle';
-    osc.frequency.value = freq;
-    envelope.gain.setValueAtTime(0.0001, t);
-    envelope.gain.exponentialRampToValueAtTime(gain, t + 0.002);
-    envelope.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
-    osc.connect(envelope);
-    envelope.connect(master);
+    const env = ctx.createGain();
+    osc.type = sound === 'beep' ? 'sine' : 'triangle';
+    osc.frequency.value = spec.freq;
+    env.gain.setValueAtTime(0.0001, t);
+    env.gain.exponentialRampToValueAtTime(spec.gain, t + 0.002);
+    env.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
+    osc.connect(env);
+    env.connect(master);
     osc.start(t);
     osc.stop(t + 0.06);
     osc.onended = () => {
       osc.disconnect();
-      envelope.disconnect();
+      env.disconnect();
     };
   }
 }

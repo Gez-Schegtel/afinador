@@ -1,7 +1,7 @@
 # Spec 017 — Metrónomo Configurable: Cualquier Compás, Acentos por Pulso, Subdivisiones y Herramientas de Práctica
 
 - **ID:** `017`
-- **Estado:** `Aprobado` <!-- Borrador | Aprobado | En progreso | Implementado -->
+- **Estado:** `En progreso` <!-- Borrador | Aprobado | En progreso | Implementado -->
 - **Fecha:** `2026-11-28`
 - **Áreas afectadas:**
   - Ritmo: `src/core/rhythm/meters.ts`
@@ -197,7 +197,7 @@ Fila de botones con los compases más usados: **2/4 · 3/4 · 4/4 · 5/4 · 6/4 
 
 ## 5. Criterios de Aceptación y Tests
 
-- [ ] `meters.test.ts`:
+- [x] `meters.test.ts`:
   - `classifyMeter` para todos los casos de §2.1 (7/4 simple ♩, 6/8 compuesto ♩., 11/8 irregular ♪, 2/2 simple 𝅗𝅥, 6/16 compuesto ♪., 3/8 compuesto);
   - `groupingsFor`: 5/8 → 2, 7/8 → 3, 11/8 → 9 y 13/8 → 16 agrupaciones, todas sumando el numerador;
   - agrupación propia `3+3+2+3` válida en 11/8 e inválida en 12/8;
@@ -206,11 +206,11 @@ Fila de botones con los compases más usados: **2/4 · 3/4 · 4/4 · 5/4 · 6/4 
   - un pulso en silencio no genera clic, pero sí evento visual;
   - subida progresiva 60 → 80, +5 cada 2 compases: los cambios caen exactos en los compases 3, 5, 7 y 9 y después se mantiene en 80;
   - compases mudos 2/1: el compás 3 no suena y el 4 sí.
-- [ ] Test de deriva del Spec 004, repetido con 7/4 y 11/8.
-- [ ] Migración: los 9 compases de la versión 1, con todas sus agrupaciones, se traducen sin cambio de sonido.
+- [x] Test de deriva del Spec 004, repetido con 7/4 y 11/8.
+- [x] Migración: los 9 compases de la versión 1, con todas sus agrupaciones, se traducen sin cambio de sonido.
 - [ ] Tap tempo: toques cada 500 ms → 120 BPM; una pausa de más de 2 s reinicia la cuenta.
 - [ ] Test de componente: tocar un LED rota fuerte → normal → silencio → fuerte; un acceso rápido carga el compás.
-- [ ] Prueba manual: con doble toque rápido en «Iniciar» se crea un solo contexto de audio.
+- [ ] Prueba manual: con doble toque rápido en «Iniciar» se crea un solo contexto de audio. *(Cubierto en mock con `metronome-engine.test.ts` en etapa 1; verificación en UI/navegador en etapa 2.)*
 - [ ] Verificación visual en `412×915` y `1440×900`, incluido 13/8 con 13 LEDs en dos filas.
 - [ ] Actualización de [Spec 004](./004-metrónomo.md) (remitir a este spec en §2.1–2.2), `README.md` y `ROADMAP.md`, y estado `Implementado`.
 

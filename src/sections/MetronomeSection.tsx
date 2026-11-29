@@ -1,19 +1,23 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BEAT_UNIT_NAMES,
   BEAT_UNIT_PLURALS,
   BEAT_UNIT_SYMBOLS,
+  LEGACY_V1_METERS,
   MAX_BPM,
-  METERS,
   MIN_BPM,
   buildBarPattern,
   clampBpm,
+  classifyMeter,
   formatGrouping,
-  getMeter,
-  supportsSubdivision,
-  type MeterId,
+  formatMeterId,
+  groupingsFor,
+  meterSpecFromSettings,
+  pulseCountFor,
+  type MeterDenominator,
   type MeterKind,
+  type PulseAccent,
 } from '../core/rhythm/meters';
 import {
   HeaderActions,
@@ -30,12 +34,33 @@ const KIND_GROUP_LABELS: Readonly<Record<MeterKind, string>> = {
 
 const KIND_ORDER: readonly MeterKind[] = ['simple', 'compound', 'irregular'];
 
-/** Sección Metrónomo (Spec 004). */
+function parseLegacyMeterValue(value: string): {
+  numerator: number;
+  denominator: MeterDenominator;
+} | null {
+  const found = LEGACY_V1_METERS.find((m) => m.id === value);
+  return found ? { numerator: found.numerator, denominator: found.denominator } : null;
+}
+
+/**
+ * Sección Metrónomo (Spec 004; conexión mínima etapa 1 de Spec 017 sobre el modelo v2).
+ * Los controles completos de compás libre, acentos por pulso, timbres y práctica llegan en etapa 2.
+ */
 export function MetronomeSection() {
   const metronome = useMetronome();
   const { settings, running, updateSettings, getVisualClick } = metronome;
-  const meter = getMeter(settings.meterId);
+  const spec = useMemo(() => meterSpecFromSettings(settings), [settings]);
+  const classification = useMemo(
+    () => classifyMeter(settings.numerator, settings.denominator, settings.countSmallUnit),
+    [settings.numerator, settings.denominator, settings.countSmallUnit]
+  );
   const pattern = useMemo(() => buildBarPattern(settings), [settings]);
+
+  // Recuerda el tilde de «Subdivisión» de compuestos/irregulares al pasar temporalmente por simples.
+  const compoundSubdivisionRef = useRef(
+    classification.kind === 'simple' ? true : settings.subdivision !== 'none'
+  );
+
   const [bpmInput, setBpmInput] = useState(String(settings.bpm));
   const [lit, setLit] = useState<number | null>(null);
 
@@ -69,22 +94,85 @@ export function MetronomeSection() {
   const commitBpm = () => {
     const parsed = Number.parseFloat(bpmInput.replace(',', '.'));
     if (Number.isFinite(parsed)) {
-      updateSettings({ bpm: clampBpm(parsed) });
-      setBpmInput(String(clampBpm(parsed)));
+      const nextBpm = clampBpm(parsed);
+      updateSettings({ bpm: nextBpm });
+      setBpmInput(String(nextBpm));
     } else {
       setBpmInput(String(settings.bpm));
     }
   };
 
-  const unitSymbol = BEAT_UNIT_SYMBOLS[meter.beatUnit];
-  const grouping = meter.groupings[settings.groupingIndex] ?? meter.groupings[0]!;
-  const pulseCount = grouping.length;
+  const meterId = formatMeterId(settings.numerator, settings.denominator);
+  const unitSymbol = BEAT_UNIT_SYMBOLS[classification.beatUnit];
+  const pulseCount = pulseCountFor(spec);
+  const irregularGroupings = useMemo(
+    () =>
+      classification.kind === 'irregular'
+        ? groupingsFor(settings.numerator, settings.denominator)
+        : [],
+    [classification.kind, settings.numerator, settings.denominator]
+  );
+  const currentGroupingKey = formatGrouping(settings.grouping);
+  const accentFirst = settings.accents[0] === 'strong';
+  const hasLegacyOption = LEGACY_V1_METERS.some((m) => m.id === meterId);
+
+  const handleMeterChange = (value: string) => {
+    const parsed = parseLegacyMeterValue(value);
+    if (!parsed) return;
+    const nextClass = classifyMeter(parsed.numerator, parsed.denominator, false);
+    const nextGroupings = groupingsFor(parsed.numerator, parsed.denominator);
+    const nextGrouping =
+      nextClass.kind === 'simple' ? [] : [...(nextGroupings[0] ?? [])];
+    const nextPulseCount =
+      nextClass.kind === 'simple'
+        ? parsed.numerator
+        : nextClass.kind === 'compound'
+          ? parsed.numerator / 3
+          : nextGrouping.length;
+    const nextAccents: PulseAccent[] = Array.from({ length: nextPulseCount }, (_, idx) =>
+      idx === 0 && accentFirst ? 'strong' : 'normal'
+    );
+    const nextSubdivision =
+      nextClass.kind === 'simple'
+        ? 'none'
+        : compoundSubdivisionRef.current
+          ? 'eighths'
+          : 'none';
+
+    updateSettings({
+      numerator: parsed.numerator,
+      denominator: parsed.denominator,
+      grouping: nextGrouping,
+      accents: nextAccents,
+      countSmallUnit: false,
+      subdivision: nextSubdivision,
+    });
+  };
+
+  const handleGroupingClick = (grouping: readonly number[]) => {
+    const nextAccents: PulseAccent[] = Array.from({ length: grouping.length }, (_, idx) =>
+      idx === 0 && accentFirst ? 'strong' : 'normal'
+    );
+    updateSettings({ grouping: [...grouping], accents: nextAccents });
+  };
+
+  const handleAccentFirstChange = (checked: boolean) => {
+    const nextAccents: PulseAccent[] = settings.accents.map((acc, idx) =>
+      idx === 0 ? (checked ? 'strong' : 'normal') : acc
+    );
+    updateSettings({ accents: nextAccents });
+  };
+
+  const handleSubdivisionChange = (checked: boolean) => {
+    compoundSubdivisionRef.current = checked;
+    updateSettings({ subdivision: checked ? 'eighths' : 'none' });
+  };
 
   return (
     <>
       <HeaderSubtitle>
         {running
-          ? `${meter.id} · ${unitSymbol} = ${settings.bpm}${metronome.wakeLocked ? ' · Pantalla activa' : ''}`
+          ? `${meterId} · ${unitSymbol} = ${settings.bpm}${metronome.wakeLocked ? ' · Pantalla activa' : ''}`
           : 'Compases simples, compuestos e irregulares'}
       </HeaderSubtitle>
       <HeaderActions>
@@ -105,10 +193,14 @@ export function MetronomeSection() {
             <span className="tempo-value">{settings.bpm}</span>
           </div>
           <p className="tempo-caption">
-            {settings.bpm} {BEAT_UNIT_PLURALS[meter.beatUnit]} por minuto
+            {settings.bpm} {BEAT_UNIT_PLURALS[classification.beatUnit]} por minuto
           </p>
 
-          <div className="beat-leds" role="img" aria-label={`Compás de ${meter.id}, ${pulseCount} pulsos`}>
+          <div
+            className="beat-leds"
+            role="img"
+            aria-label={`Compás de ${meterId}, ${pulseCount} pulsos`}
+          >
             {pattern.pulseLengths.map((_length, pulseIndex) => (
               <div key={pulseIndex} className="beat-group">
                 {pattern.slots
@@ -120,7 +212,7 @@ export function MetronomeSection() {
                         'beat-led',
                         indexInPulse === 0 ? 'is-pulse' : 'is-sub',
                         slot.kind === 'accent' ? 'is-accent' : '',
-                        slot.kind === null ? 'is-silent' : '',
+                        !slot.visual ? 'is-silent' : '',
                         lit === slot.unit ? 'is-lit' : '',
                       ].join(' ')}
                     />
@@ -131,8 +223,8 @@ export function MetronomeSection() {
           </div>
 
           <p className="meter-caption">
-            <strong>{meter.id}</strong> · {meter.description} · {pulseCount} pulsos
-            {meter.kind === 'irregular' ? ` (${formatGrouping(grouping)})` : ''}
+            <strong>{meterId}</strong> · {classification.description} · {pulseCount} pulsos
+            {classification.kind === 'irregular' ? ` (${currentGroupingKey})` : ''}
           </p>
         </section>
 
@@ -142,12 +234,28 @@ export function MetronomeSection() {
               <div className="calibration-title-group">
                 <span className="calibration-label">TEMPO</span>
                 <span className="calibration-range">
-                  {MIN_BPM}–{MAX_BPM} · BPM de {BEAT_UNIT_NAMES[meter.beatUnit]} ({unitSymbol})
+                  {MIN_BPM}–{MAX_BPM} · BPM de {BEAT_UNIT_NAMES[classification.beatUnit]} ({unitSymbol})
                 </span>
               </div>
               <div className="calibration-stepper">
-                <button type="button" className="step-btn" onClick={() => updateSettings({ bpm: settings.bpm - 5 })} disabled={settings.bpm <= MIN_BPM} aria-label="Bajar 5 BPM">−5</button>
-                <button type="button" className="step-btn step-btn-fine" onClick={() => updateSettings({ bpm: settings.bpm - 1 })} disabled={settings.bpm <= MIN_BPM} aria-label="Bajar 1 BPM">−1</button>
+                <button
+                  type="button"
+                  className="step-btn"
+                  onClick={() => updateSettings({ bpm: settings.bpm - 5 })}
+                  disabled={settings.bpm <= MIN_BPM}
+                  aria-label="Bajar 5 BPM"
+                >
+                  −5
+                </button>
+                <button
+                  type="button"
+                  className="step-btn step-btn-fine"
+                  onClick={() => updateSettings({ bpm: settings.bpm - 1 })}
+                  disabled={settings.bpm <= MIN_BPM}
+                  aria-label="Bajar 1 BPM"
+                >
+                  −1
+                </button>
                 <label className="hz-input-wrap">
                   <span className="hz-prefix">{unitSymbol}</span>
                   <input
@@ -166,8 +274,24 @@ export function MetronomeSection() {
                   />
                   <span className="hz-suffix">BPM</span>
                 </label>
-                <button type="button" className="step-btn step-btn-fine" onClick={() => updateSettings({ bpm: settings.bpm + 1 })} disabled={settings.bpm >= MAX_BPM} aria-label="Subir 1 BPM">+1</button>
-                <button type="button" className="step-btn" onClick={() => updateSettings({ bpm: settings.bpm + 5 })} disabled={settings.bpm >= MAX_BPM} aria-label="Subir 5 BPM">+5</button>
+                <button
+                  type="button"
+                  className="step-btn step-btn-fine"
+                  onClick={() => updateSettings({ bpm: settings.bpm + 1 })}
+                  disabled={settings.bpm >= MAX_BPM}
+                  aria-label="Subir 1 BPM"
+                >
+                  +1
+                </button>
+                <button
+                  type="button"
+                  className="step-btn"
+                  onClick={() => updateSettings({ bpm: settings.bpm + 5 })}
+                  disabled={settings.bpm >= MAX_BPM}
+                  aria-label="Subir 5 BPM"
+                >
+                  +5
+                </button>
               </div>
             </div>
           </section>
@@ -176,21 +300,24 @@ export function MetronomeSection() {
             <div className="target-header">
               <div className="calibration-title-group">
                 <span className="calibration-label">COMPÁS</span>
-                <span className="calibration-range">{meter.description}</span>
+                <span className="calibration-range">{classification.description}</span>
               </div>
             </div>
 
             <select
               className="target-select"
-              value={settings.meterId}
-              onChange={(e) =>
-                updateSettings({ meterId: e.target.value as MeterId, groupingIndex: 0 })
-              }
+              value={meterId}
+              onChange={(e) => handleMeterChange(e.target.value)}
               aria-label="Compás"
             >
+              {!hasLegacyOption && (
+                <option value={meterId}>
+                  {meterId} — {classification.description}
+                </option>
+              )}
               {KIND_ORDER.map((kind) => (
                 <optgroup key={kind} label={KIND_GROUP_LABELS[kind]}>
-                  {METERS.filter((m) => m.kind === kind).map((m) => (
+                  {LEGACY_V1_METERS.filter((m) => m.kind === kind).map((m) => (
                     <option key={m.id} value={m.id}>
                       {m.id} — {m.description}
                     </option>
@@ -199,37 +326,41 @@ export function MetronomeSection() {
               ))}
             </select>
 
-            {meter.groupings.length > 1 && (
+            {irregularGroupings.length > 1 && (
               <div className="preset-chips" role="group" aria-label="Agrupación de corcheas">
-                {meter.groupings.map((g, index) => (
-                  <button
-                    key={formatGrouping(g)}
-                    type="button"
-                    className={`chip-btn ${index === settings.groupingIndex ? 'is-active' : ''}`}
-                    onClick={() => updateSettings({ groupingIndex: index })}
-                    aria-pressed={index === settings.groupingIndex}
-                  >
-                    {formatGrouping(g)}
-                  </button>
-                ))}
+                {irregularGroupings.map((g) => {
+                  const key = formatGrouping(g);
+                  const active = key === currentGroupingKey;
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      className={`chip-btn ${active ? 'is-active' : ''}`}
+                      onClick={() => handleGroupingClick(g)}
+                      aria-pressed={active}
+                    >
+                      {key}
+                    </button>
+                  );
+                })}
               </div>
             )}
 
             <label className="toggle-row">
               <input
                 type="checkbox"
-                checked={settings.accentFirst}
-                onChange={(e) => updateSettings({ accentFirst: e.target.checked })}
+                checked={accentFirst}
+                onChange={(e) => handleAccentFirstChange(e.target.checked)}
               />
               <span>Acentuar el primer tiempo</span>
             </label>
 
-            {supportsSubdivision(meter) && (
+            {classification.kind !== 'simple' && (
               <label className="toggle-row">
                 <input
                   type="checkbox"
-                  checked={settings.subdivision}
-                  onChange={(e) => updateSettings({ subdivision: e.target.checked })}
+                  checked={settings.subdivision !== 'none'}
+                  onChange={(e) => handleSubdivisionChange(e.target.checked)}
                 />
                 <span>Subdivisión (corcheas de cada pulso)</span>
               </label>

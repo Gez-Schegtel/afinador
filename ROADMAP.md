@@ -124,7 +124,7 @@ Registro cronológico de lo construido hasta el momento y próximos hitos planif
 - [ ] **Specs 015–026 (de la [auditoría del 28/11/2026](./AUDITORIA.md), aprobadas el 28/11/2026; orden y prompts en [`docs/prompts-implementacion.md`](./docs/prompts-implementacion.md)):**
   - ~~[Spec 015](./docs/specs/015-diapason-completo-y-posiciones.md)~~ — **Implementado** en **Fase 18** (posiciones por todo el mástil, CAGED, diapasón completo y recorrido);
   - ~~[Spec 016](./docs/specs/016-armonia-de-escalas-y-acordes-ampliados.md)~~ — **Implementado** en **Fase 19** (catálogo de 20 a 45 tipos, acompañamientos correctos, armonía por grado, acordes compatibles, relativas y progresiones modales);
-  - [Spec 017](./docs/specs/017-metronomo-configurable.md) — metrónomo configurable (cualquier compás, acentos, subdivisiones, *tap tempo*);
+  - [Spec 017](./docs/specs/017-metronomo-configurable.md) — metrónomo configurable (cualquier compás, acentos, subdivisiones, *tap tempo*) *(en progreso: etapa 1/2 — núcleo y motor)*;
   - ~~[Spec 018](./docs/specs/018-acordes-mastil-horizontal-inversiones-y-orden.md)~~ — **Implementado** en **Fase 20** (identificador horizontal con botones `○/×`, orden idiomático, inversiones y bajos en diccionario, forma movible, zona y rasgueo `▶ Escuchar`);
   - [Spec 019](./docs/specs/019-afinaciones-personalizadas.md) — afinaciones personalizadas;
   - [Spec 020](./docs/specs/020-contenido-de-fabrica-y-notacion.md) — 10 ejercicios de fábrica nuevos y notación;
