@@ -16,7 +16,9 @@ Practicar con un pulso estable sin depender de otra app, con el mismo criterio q
 
 ## 2. Propuesta Funcional y UX (Móvil y PC)
 
-### 2.1 Controles
+> **Ampliado por [Spec 017](./017-metronomo-configurable.md):** las secciones **§2.1 Controles** y **§2.2 Base teórica: compases** fueron reemplazadas por el modelo configurable (compás libre `1–32 / {2, 4, 8, 16}`, agrupaciones automáticas y propias, acentos por pulso, subdivisiones en simples, timbres/volumen, *tap tempo*, subida progresiva y compases mudos). Las secciones **§2.3 Precisión temporal** y **§2.4 Convivencia con el afinador** siguen vigentes.
+
+### 2.1 Controles *(ver [Spec 017](./017-metronomo-configurable.md) §2)*
 
 - **Tempo:**
   - lectura grande del BPM con su **figura de pulso** (`♩ = 120`, `♩. = 80`, `♪ = 210`), para que no haya ambigüedad;
@@ -33,7 +35,7 @@ Practicar con un pulso estable sin depender de otra app, con el mismo criterio q
 
 **Persistencia:** `afinador_metronome` en `localStorage` (BPM, compás, agrupación, acento y subdivisión). Valores por defecto: **4/4, ♩ = 100, acento activado y subdivisión activada**.
 
-### 2.2 Base teórica: compases
+### 2.2 Base teórica: compases *(ampliada en [Spec 017](./017-metronomo-configurable.md) §2.1–§2.2)*
 
 - **Simple:** el pulso se divide en **2** (negra = 2 corcheas). El BPM se refiere a la **negra** (`♩`).
 - **Compuesto:** numerador 6, 9 o 12 sobre 8. El pulso es la **negra con puntillo** (`♩.`) y se divide en **3** corcheas; hay 2, 3 o 4 pulsos por compás. El BPM se refiere a la negra con puntillo.

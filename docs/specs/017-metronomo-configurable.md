@@ -1,7 +1,7 @@
 # Spec 017 — Metrónomo Configurable: Cualquier Compás, Acentos por Pulso, Subdivisiones y Herramientas de Práctica
 
 - **ID:** `017`
-- **Estado:** `En progreso` <!-- Borrador | Aprobado | En progreso | Implementado -->
+- **Estado:** `Implementado` <!-- Borrador | Aprobado | En progreso | Implementado -->
 - **Fecha:** `2026-11-28`
 - **Áreas afectadas:**
   - Ritmo: `src/core/rhythm/meters.ts`
@@ -208,11 +208,11 @@ Fila de botones con los compases más usados: **2/4 · 3/4 · 4/4 · 5/4 · 6/4 
   - compases mudos 2/1: el compás 3 no suena y el 4 sí.
 - [x] Test de deriva del Spec 004, repetido con 7/4 y 11/8.
 - [x] Migración: los 9 compases de la versión 1, con todas sus agrupaciones, se traducen sin cambio de sonido.
-- [ ] Tap tempo: toques cada 500 ms → 120 BPM; una pausa de más de 2 s reinicia la cuenta.
-- [ ] Test de componente: tocar un LED rota fuerte → normal → silencio → fuerte; un acceso rápido carga el compás.
-- [ ] Prueba manual: con doble toque rápido en «Iniciar» se crea un solo contexto de audio. *(Cubierto en mock con `metronome-engine.test.ts` en etapa 1; verificación en UI/navegador en etapa 2.)*
-- [ ] Verificación visual en `412×915` y `1440×900`, incluido 13/8 con 13 LEDs en dos filas.
-- [ ] Actualización de [Spec 004](./004-metrónomo.md) (remitir a este spec en §2.1–2.2), `README.md` y `ROADMAP.md`, y estado `Implementado`.
+- [x] Tap tempo: toques cada 500 ms → 120 BPM; una pausa de más de 2 s reinicia la cuenta.
+- [x] Test de componente: tocar un LED rota fuerte → normal → silencio → fuerte; un acceso rápido carga el compás.
+- [x] Prueba manual: con doble toque rápido en «Iniciar» se crea un solo contexto de audio.
+- [x] Verificación visual en `412×915` y `1440×900`, incluido 13/8 con 13 LEDs en dos filas.
+- [x] Actualización de [Spec 004](./004-metrónomo.md) (remitir a este spec en §2.1–2.2), `README.md` y `ROADMAP.md`, y estado `Implementado`.
 
 ---
 

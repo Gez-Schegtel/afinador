@@ -6,6 +6,7 @@ import {
   BEAT_UNIT_SYMBOLS,
   DEFAULT_METRONOME_SETTINGS,
   DEFAULT_VOLUME,
+  INITIAL_TAP_TEMPO,
   LEGACY_V1_METERS,
   MAX_BPM,
   MIN_BPM,
@@ -13,9 +14,11 @@ import {
   buildBarPattern,
   clampBpm,
   classifyMeter,
+  cyclePulseAccent,
   defaultAccentsFor,
   groupingsFor,
   meterSpecFromSettings,
+  recordTap,
   resolveMetronomeSettings,
   subdivisionOptionsFor,
   unitSeconds,
@@ -515,5 +518,53 @@ describe('Validación y migración v1 → v2 (Spec 017)', () => {
         }
       }
     }
+  });
+});
+
+describe('Tap tempo y rotación de acentos (Spec 017, etapa 2)', () => {
+  it('toques cada 500 ms dan 120 BPM y una pausa > 2 s reinicia la cuenta', () => {
+    let tap = INITIAL_TAP_TEMPO;
+    tap = recordTap(tap, 0);
+    expect(tap.bpm).toBeNull();
+
+    tap = recordTap(tap, 500);
+    expect(tap.bpm).toBe(120);
+
+    tap = recordTap(tap, 1000);
+    expect(tap.bpm).toBe(120);
+
+    tap = recordTap(tap, 1500);
+    expect(tap.bpm).toBe(120);
+
+    // Cambia a 250 ms (240 BPM): al completar 4 intervalos nuevos, olvida los de 500 ms.
+    tap = recordTap(tap, 1750);
+    tap = recordTap(tap, 2000);
+    tap = recordTap(tap, 2250);
+    tap = recordTap(tap, 2500);
+    expect(tap.bpm).toBe(240);
+
+    // Pausa > 2000 ms reinicia el contador sin promediar contra el toque previo.
+    tap = recordTap(tap, 4501);
+    expect(tap.bpm).toBeNull();
+    expect(tap.timestamps).toEqual([4501]);
+
+    tap = recordTap(tap, 5101); // 600 ms -> 100 BPM
+    expect(tap.bpm).toBe(100);
+
+    // Recorta al rango 30-300 BPM.
+    let fast = recordTap(INITIAL_TAP_TEMPO, 0);
+    fast = recordTap(fast, 100); // 600 BPM -> 300
+    expect(fast.bpm).toBe(MAX_BPM);
+
+    let slow = recordTap(INITIAL_TAP_TEMPO, 0);
+    slow = recordTap(slow, 2000); // 30 BPM
+    expect(slow.bpm).toBe(MIN_BPM);
+  });
+
+  it('rota el acento de pulso fuerte → normal → silencio → fuerte (y group → normal)', () => {
+    expect(cyclePulseAccent('strong')).toBe('normal');
+    expect(cyclePulseAccent('normal')).toBe('mute');
+    expect(cyclePulseAccent('mute')).toBe('strong');
+    expect(cyclePulseAccent('group')).toBe('normal');
   });
 });

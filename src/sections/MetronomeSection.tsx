@@ -1,22 +1,38 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { BeatLedGrid } from '../components/metronome/BeatLedGrid';
+import { MetronomePracticeTools } from '../components/metronome/MetronomePracticeTools';
 import {
   BEAT_UNIT_NAMES,
   BEAT_UNIT_PLURALS,
   BEAT_UNIT_SYMBOLS,
-  LEGACY_V1_METERS,
+  DEFAULT_VOLUME,
+  INITIAL_TAP_TEMPO,
   MAX_BPM,
+  MAX_NUMERATOR,
   MIN_BPM,
+  MIN_NUMERATOR,
+  QUICK_METERS,
+  SOUND_LABELS,
+  VALID_DENOMINATORS,
+  applyMeterSelection,
   buildBarPattern,
   clampBpm,
+  clampNumerator,
   classifyMeter,
+  cyclePulseAccent,
+  defaultAccentsFor,
   formatGrouping,
   formatMeterId,
   groupingsFor,
   meterSpecFromSettings,
   pulseCountFor,
+  recordTap,
+  subdivisionLabel,
+  subdivisionOptionsFor,
+  validateCustomGrouping,
   type MeterDenominator,
-  type MeterKind,
+  type MetronomeSound,
   type PulseAccent,
 } from '../core/rhythm/meters';
 import {
@@ -26,29 +42,27 @@ import {
 } from '../shell/AppShell';
 import { useMetronome } from '../shell/MetronomeContext';
 
-const KIND_GROUP_LABELS: Readonly<Record<MeterKind, string>> = {
-  simple: 'Simples (pulso de negra)',
-  compound: 'Compuestos (pulso de negra con puntillo)',
-  irregular: 'Irregulares / amalgama (pulso de corchea)',
-};
+const GROUPING_PREVIEW_LIMIT = 6;
+const SOUND_ORDER: readonly MetronomeSound[] = ['classic', 'wood', 'cowbell', 'beep'];
+const IGNORED_KEY_TAGS = new Set(['INPUT', 'SELECT', 'TEXTAREA']);
 
-const KIND_ORDER: readonly MeterKind[] = ['simple', 'compound', 'irregular'];
-
-function parseLegacyMeterValue(value: string): {
-  numerator: number;
-  denominator: MeterDenominator;
-} | null {
-  const found = LEGACY_V1_METERS.find((m) => m.id === value);
-  return found ? { numerator: found.numerator, denominator: found.denominator } : null;
+interface LivePlaybackState {
+  readonly unitInBar: number | null;
+  readonly bpm: number | null;
+  readonly barMuted: boolean;
 }
 
-/**
- * Sección Metrónomo (Spec 004; conexión mínima etapa 1 de Spec 017 sobre el modelo v2).
- * Los controles completos de compás libre, acentos por pulso, timbres y práctica llegan en etapa 2.
- */
+const IDLE_PLAYBACK: LivePlaybackState = {
+  unitInBar: null,
+  bpm: null,
+  barMuted: false,
+};
+
+/** Sección Metrónomo configurable completo (Spec 017 §2.1–§2.8). */
 export function MetronomeSection() {
   const metronome = useMetronome();
   const { settings, running, updateSettings, getVisualClick } = metronome;
+
   const spec = useMemo(() => meterSpecFromSettings(settings), [settings]);
   const classification = useMemo(
     () => classifyMeter(settings.numerator, settings.denominator, settings.countSmallUnit),
@@ -56,13 +70,14 @@ export function MetronomeSection() {
   );
   const pattern = useMemo(() => buildBarPattern(settings), [settings]);
 
-  // Recuerda el tilde de «Subdivisión» de compuestos/irregulares al pasar temporalmente por simples.
-  const compoundSubdivisionRef = useRef(
-    classification.kind === 'simple' ? true : settings.subdivision !== 'none'
-  );
-
   const [bpmInput, setBpmInput] = useState(String(settings.bpm));
-  const [lit, setLit] = useState<number | null>(null);
+  const [numInput, setNumInput] = useState(String(settings.numerator));
+  const [customGroupingText, setCustomGroupingText] = useState(formatGrouping(settings.grouping));
+  const [groupingError, setGroupingError] = useState<string | null>(null);
+  const [showAllGroupings, setShowAllGroupings] = useState(false);
+  const [liveState, setLiveState] = useState<LivePlaybackState>(IDLE_PLAYBACK);
+
+  const tapStateRef = useRef(INITIAL_TAP_TEMPO);
 
   useSpaceShortcut(metronome.toggle);
 
@@ -70,26 +85,69 @@ export function MetronomeSection() {
     setBpmInput(String(settings.bpm));
   }, [settings.bpm]);
 
-  // Indicador visual sincronizado con el reloj de audio (sin re-renders salvo al cambiar el clic).
+  useEffect(() => {
+    setNumInput(String(settings.numerator));
+    setShowAllGroupings(false);
+  }, [settings.numerator, settings.denominator]);
+
+  useEffect(() => {
+    setCustomGroupingText(formatGrouping(settings.grouping));
+    setGroupingError(null);
+  }, [settings.grouping, settings.numerator, settings.denominator]);
+
+  // Indicador visual y seguimiento de entrenador/mudo sincronizados con el reloj de audio.
   useEffect(() => {
     if (!running) {
-      setLit(null);
+      setLiveState(IDLE_PLAYBACK);
       return;
     }
     let raf = 0;
     let lastKey = '';
     const loop = () => {
       const click = getVisualClick();
-      const key = click ? `${click.barIndex}:${click.unitInBar}` : '';
+      const key = click
+        ? `${click.barIndex}:${click.unitInBar}:${click.bpm}:${click.barMuted ? 1 : 0}`
+        : '';
       if (key !== lastKey) {
         lastKey = key;
-        setLit(click ? click.unitInBar : null);
+        setLiveState(
+          click
+            ? { unitInBar: click.unitInBar, bpm: click.bpm, barMuted: click.barMuted }
+            : IDLE_PLAYBACK
+        );
       }
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
   }, [running, getVisualClick]);
+
+  const handleTap = useCallback(() => {
+    const nextTap = recordTap(tapStateRef.current, performance.now());
+    tapStateRef.current = nextTap;
+    if (nextTap.bpm !== null) {
+      updateSettings({ bpm: nextTap.bpm });
+    }
+  }, [updateSettings]);
+
+  const handleTapRef = useRef(handleTap);
+  handleTapRef.current = handleTap;
+
+  // Atajo `T` para Tap tempo en escritorio sin dispararse dentro de campos editables.
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key !== 't' && e.key !== 'T' && e.code !== 'KeyT') return;
+      const target = e.target as HTMLElement | null;
+      if (target && (IGNORED_KEY_TAGS.has(target.tagName) || target.isContentEditable)) {
+        return;
+      }
+      e.preventDefault();
+      handleTapRef.current();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   const commitBpm = () => {
     const parsed = Number.parseFloat(bpmInput.replace(',', '.'));
@@ -102,81 +160,103 @@ export function MetronomeSection() {
     }
   };
 
+  const applyNewMeter = (numerator: number, denominator: MeterDenominator, countSmallUnit = false) => {
+    setGroupingError(null);
+    updateSettings(applyMeterSelection(settings, numerator, denominator, { countSmallUnit }));
+  };
+
+  const handleNumeratorChange = (raw: string) => {
+    setNumInput(raw);
+    if (!/^\d+$/.test(raw.trim())) return;
+    const val = Number.parseInt(raw, 10);
+    if (val >= MIN_NUMERATOR && val <= MAX_NUMERATOR && val !== settings.numerator) {
+      applyNewMeter(val, settings.denominator, settings.countSmallUnit);
+    }
+  };
+
+  const commitNumerator = () => {
+    const parsed = Number.parseInt(numInput, 10);
+    if (Number.isFinite(parsed)) {
+      const clamped = clampNumerator(parsed);
+      setNumInput(String(clamped));
+      if (clamped !== settings.numerator) {
+        applyNewMeter(clamped, settings.denominator, settings.countSmallUnit);
+      }
+    } else {
+      setNumInput(String(settings.numerator));
+    }
+  };
+
   const meterId = formatMeterId(settings.numerator, settings.denominator);
   const unitSymbol = BEAT_UNIT_SYMBOLS[classification.beatUnit];
   const pulseCount = pulseCountFor(spec);
-  const irregularGroupings = useMemo(
+  const displayBpm = running && liveState.bpm !== null ? liveState.bpm : settings.bpm;
+
+  const availableGroupings = useMemo(
     () =>
-      classification.kind === 'irregular'
-        ? groupingsFor(settings.numerator, settings.denominator)
-        : [],
+      classification.kind === 'compound'
+        ? []
+        : groupingsFor(settings.numerator, settings.denominator),
     [classification.kind, settings.numerator, settings.denominator]
   );
+  const visibleGroupings = showAllGroupings
+    ? availableGroupings
+    : availableGroupings.slice(0, GROUPING_PREVIEW_LIMIT);
   const currentGroupingKey = formatGrouping(settings.grouping);
-  const accentFirst = settings.accents[0] === 'strong';
-  const hasLegacyOption = LEGACY_V1_METERS.some((m) => m.id === meterId);
 
-  const handleMeterChange = (value: string) => {
-    const parsed = parseLegacyMeterValue(value);
-    if (!parsed) return;
-    const nextClass = classifyMeter(parsed.numerator, parsed.denominator, false);
-    const nextGroupings = groupingsFor(parsed.numerator, parsed.denominator);
-    const nextGrouping =
-      nextClass.kind === 'simple' ? [] : [...(nextGroupings[0] ?? [])];
-    const nextPulseCount =
-      nextClass.kind === 'simple'
-        ? parsed.numerator
-        : nextClass.kind === 'compound'
-          ? parsed.numerator / 3
-          : nextGrouping.length;
-    const nextAccents: PulseAccent[] = Array.from({ length: nextPulseCount }, (_, idx) =>
-      idx === 0 && accentFirst ? 'strong' : 'normal'
-    );
-    const nextSubdivision =
-      nextClass.kind === 'simple'
-        ? 'none'
-        : compoundSubdivisionRef.current
-          ? 'eighths'
-          : 'none';
+  const defaultAccents = useMemo(() => defaultAccentsFor(spec), [spec]);
+  const hasCustomAccents = settings.accents.some((a, idx) => a !== defaultAccents[idx]);
+  const subdivisionOptions = useMemo(() => subdivisionOptionsFor(spec), [spec]);
 
-    updateSettings({
-      numerator: parsed.numerator,
-      denominator: parsed.denominator,
-      grouping: nextGrouping,
-      accents: nextAccents,
-      countSmallUnit: false,
-      subdivision: nextSubdivision,
-    });
-  };
-
-  const handleGroupingClick = (grouping: readonly number[]) => {
-    const nextAccents: PulseAccent[] = Array.from({ length: grouping.length }, (_, idx) =>
-      idx === 0 && accentFirst ? 'strong' : 'normal'
-    );
-    updateSettings({ grouping: [...grouping], accents: nextAccents });
-  };
-
-  const handleAccentFirstChange = (checked: boolean) => {
+  const handleTogglePulse = (pulseIndex: number) => {
     const nextAccents: PulseAccent[] = settings.accents.map((acc, idx) =>
-      idx === 0 ? (checked ? 'strong' : 'normal') : acc
+      idx === pulseIndex ? cyclePulseAccent(acc) : acc
     );
     updateSettings({ accents: nextAccents });
   };
 
-  const handleSubdivisionChange = (checked: boolean) => {
-    compoundSubdivisionRef.current = checked;
-    updateSettings({ subdivision: checked ? 'eighths' : 'none' });
+  const handleSelectGrouping = (grouping: readonly number[]) => {
+    const nextSpec = { ...spec, grouping };
+    setGroupingError(null);
+    updateSettings({
+      grouping: [...grouping],
+      accents: defaultAccentsFor(nextSpec),
+    });
   };
+
+  const handleApplyCustomGrouping = () => {
+    const result = validateCustomGrouping(customGroupingText, settings.numerator);
+    if (!result.ok) {
+      setGroupingError(result.error);
+      return;
+    }
+    handleSelectGrouping(result.grouping);
+  };
+
+  const handleToggleSmallUnit = (checked: boolean) => {
+    const nextSpec = { ...spec, countSmallUnit: checked };
+    const allowedSubs = subdivisionOptionsFor(nextSpec);
+    updateSettings({
+      countSmallUnit: checked,
+      accents: defaultAccentsFor(nextSpec),
+      subdivision: allowedSubs.includes(settings.subdivision)
+        ? settings.subdivision
+        : 'none',
+    });
+  };
+
+  const smallUnitText =
+    settings.denominator === 16 ? 'Contar en semicorcheas (𝅘𝅥𝅯)' : 'Contar en corcheas (♪)';
 
   return (
     <>
       <HeaderSubtitle>
         {running
-          ? `${meterId} · ${unitSymbol} = ${settings.bpm}${metronome.wakeLocked ? ' · Pantalla activa' : ''}`
-          : 'Compases simples, compuestos e irregulares'}
+          ? `${meterId} · ${unitSymbol} = ${displayBpm}${metronome.wakeLocked ? ' · Pantalla activa' : ''}`
+          : 'Compás libre, acentos, subdivisiones y herramientas de práctica'}
       </HeaderSubtitle>
       <HeaderActions>
-        <span className="desktop-shortcut-hint">Espacio: Iniciar / Detener</span>
+        <span className="desktop-shortcut-hint">Espacio: Iniciar / Detener · T: Tap</span>
       </HeaderActions>
 
       {metronome.error && (
@@ -186,49 +266,38 @@ export function MetronomeSection() {
       )}
 
       <div className="pedal-workspace">
+        {/* En móvil (§2.8): 1. lectura de tempo + 2. LEDs-botones arriba (columna izquierda en escritorio). */}
         <section className="pedal-screen metronome-screen" aria-label="Visor del metrónomo">
           <div className="tempo-readout" aria-live="off">
             <span className="tempo-unit">{unitSymbol}</span>
             <span className="tempo-equals">=</span>
-            <span className="tempo-value">{settings.bpm}</span>
+            <span className="tempo-value">{displayBpm}</span>
           </div>
           <p className="tempo-caption">
-            {settings.bpm} {BEAT_UNIT_PLURALS[classification.beatUnit]} por minuto
+            {displayBpm} {BEAT_UNIT_PLURALS[classification.beatUnit]} por minuto
+            {liveState.barMuted && <span className="mute-bar-pill">Compás mudo</span>}
           </p>
 
-          <div
-            className="beat-leds"
-            role="img"
-            aria-label={`Compás de ${meterId}, ${pulseCount} pulsos`}
-          >
-            {pattern.pulseLengths.map((_length, pulseIndex) => (
-              <div key={pulseIndex} className="beat-group">
-                {pattern.slots
-                  .filter((slot) => slot.pulseIndex === pulseIndex)
-                  .map((slot, indexInPulse) => (
-                    <span
-                      key={slot.unit}
-                      className={[
-                        'beat-led',
-                        indexInPulse === 0 ? 'is-pulse' : 'is-sub',
-                        slot.kind === 'accent' ? 'is-accent' : '',
-                        !slot.visual ? 'is-silent' : '',
-                        lit === slot.unit ? 'is-lit' : '',
-                      ].join(' ')}
-                    />
-                  ))}
-                <span className="beat-group-label">{pulseIndex + 1}</span>
-              </div>
-            ))}
-          </div>
+          <BeatLedGrid
+            meterId={meterId}
+            pattern={pattern}
+            accents={settings.accents}
+            litUnit={liveState.unitInBar}
+            barMuted={liveState.barMuted}
+            hasCustomAccents={hasCustomAccents}
+            onTogglePulse={handleTogglePulse}
+            onResetAccents={() => updateSettings({ accents: defaultAccents })}
+          />
 
           <p className="meter-caption">
-            <strong>{meterId}</strong> · {classification.description} · {pulseCount} pulsos
-            {classification.kind === 'irregular' ? ` (${currentGroupingKey})` : ''}
+            <strong>{meterId}</strong> · {classification.description} · {pulseCount}{' '}
+            {pulseCount === 1 ? 'pulso' : 'pulsos'}
+            {currentGroupingKey ? ` (${currentGroupingKey})` : ''}
           </p>
         </section>
 
-        <div className="pedal-controls-col">
+        {/* Controles (§2.8): 3. tempo + Tap · 4. compás · 5. subdivisión/sonido · 6. práctica · 7. Iniciar/Detener */}
+        <div className="pedal-controls-col metronome-controls-col">
           <section className="calibration-card" aria-label="Tempo">
             <div className="calibration-header">
               <div className="calibration-title-group">
@@ -292,6 +361,14 @@ export function MetronomeSection() {
                 >
                   +5
                 </button>
+                <button
+                  type="button"
+                  className="step-btn tap-btn"
+                  onClick={handleTap}
+                  title="Marcar tempo manualmente (tecla T)"
+                >
+                  Tap
+                </button>
               </div>
             </div>
           </section>
@@ -304,68 +381,247 @@ export function MetronomeSection() {
               </div>
             </div>
 
-            <select
-              className="target-select"
-              value={meterId}
-              onChange={(e) => handleMeterChange(e.target.value)}
-              aria-label="Compás"
-            >
-              {!hasLegacyOption && (
-                <option value={meterId}>
-                  {meterId} — {classification.description}
-                </option>
-              )}
-              {KIND_ORDER.map((kind) => (
-                <optgroup key={kind} label={KIND_GROUP_LABELS[kind]}>
-                  {LEGACY_V1_METERS.filter((m) => m.kind === kind).map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.id} — {m.description}
-                    </option>
-                  ))}
-                </optgroup>
-              ))}
-            </select>
+            <div className="quick-meters-grid" role="group" aria-label="Accesos rápidos">
+              {QUICK_METERS.map((q) => {
+                const label = formatMeterId(q.numerator, q.denominator);
+                const active =
+                  settings.numerator === q.numerator && settings.denominator === q.denominator;
+                return (
+                  <button
+                    key={label}
+                    type="button"
+                    className={`chip-btn ${active ? 'is-active' : ''}`}
+                    aria-pressed={active}
+                    onClick={() => applyNewMeter(q.numerator, q.denominator)}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
 
-            {irregularGroupings.length > 1 && (
-              <div className="preset-chips" role="group" aria-label="Agrupación de corcheas">
-                {irregularGroupings.map((g) => {
-                  const key = formatGrouping(g);
-                  const active = key === currentGroupingKey;
-                  return (
-                    <button
-                      key={key}
-                      type="button"
-                      className={`chip-btn ${active ? 'is-active' : ''}`}
-                      onClick={() => handleGroupingClick(g)}
-                      aria-pressed={active}
-                    >
-                      {key}
-                    </button>
-                  );
-                })}
+            <div className="meter-free-row">
+              <div className="meter-num-control">
+                <span className="meter-sub-label">Pulsos</span>
+                <div className="meter-num-stepper">
+                  <button
+                    type="button"
+                    className="step-btn step-btn-fine"
+                    disabled={settings.numerator <= MIN_NUMERATOR}
+                    onClick={() =>
+                      applyNewMeter(
+                        Math.max(MIN_NUMERATOR, settings.numerator - 1),
+                        settings.denominator,
+                        settings.countSmallUnit
+                      )
+                    }
+                    aria-label="Bajar numerador"
+                  >
+                    −
+                  </button>
+                  <label className="hz-input-wrap meter-num-input-wrap">
+                    <input
+                      type="number"
+                      inputMode="numeric"
+                      min={MIN_NUMERATOR}
+                      max={MAX_NUMERATOR}
+                      value={numInput}
+                      onChange={(e) => handleNumeratorChange(e.target.value)}
+                      onBlur={commitNumerator}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') e.currentTarget.blur();
+                      }}
+                      aria-label="Numerador"
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    className="step-btn step-btn-fine"
+                    disabled={settings.numerator >= MAX_NUMERATOR}
+                    onClick={() =>
+                      applyNewMeter(
+                        Math.min(MAX_NUMERATOR, settings.numerator + 1),
+                        settings.denominator,
+                        settings.countSmallUnit
+                      )
+                    }
+                    aria-label="Subir numerador"
+                  >
+                    +
+                  </button>
+                </div>
               </div>
-            )}
 
-            <label className="toggle-row">
-              <input
-                type="checkbox"
-                checked={accentFirst}
-                onChange={(e) => handleAccentFirstChange(e.target.checked)}
-              />
-              <span>Acentuar el primer tiempo</span>
-            </label>
+              <div className="meter-den-control">
+                <span className="meter-sub-label">Figura</span>
+                <div className="denom-chips" role="group" aria-label="Denominador">
+                  {VALID_DENOMINATORS.map((den) => {
+                    const active = settings.denominator === den;
+                    return (
+                      <button
+                        key={den}
+                        type="button"
+                        className={`chip-btn ${active ? 'is-active' : ''}`}
+                        aria-pressed={active}
+                        onClick={() => applyNewMeter(settings.numerator, den, false)}
+                      >
+                        {den}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
 
             {classification.kind !== 'simple' && (
               <label className="toggle-row">
                 <input
                   type="checkbox"
-                  checked={settings.subdivision !== 'none'}
-                  onChange={(e) => handleSubdivisionChange(e.target.checked)}
+                  checked={settings.countSmallUnit}
+                  onChange={(e) => handleToggleSmallUnit(e.target.checked)}
                 />
-                <span>Subdivisión (corcheas de cada pulso)</span>
+                <span>{smallUnitText}</span>
               </label>
             )}
+
+            {classification.kind !== 'compound' && availableGroupings.length > 0 && (
+              <div className="grouping-section">
+                <div className="preset-chips" role="group" aria-label="Agrupaciones">
+                  {classification.kind === 'simple' && (
+                    <button
+                      type="button"
+                      className={`chip-btn grouping-chip ${settings.grouping.length === 0 ? 'is-active' : ''}`}
+                      aria-pressed={settings.grouping.length === 0}
+                      onClick={() => handleSelectGrouping([])}
+                    >
+                      Sin agrupar
+                    </button>
+                  )}
+                  {visibleGroupings.map((g) => {
+                    const key = formatGrouping(g);
+                    const active = key === currentGroupingKey;
+                    return (
+                      <button
+                        key={key}
+                        type="button"
+                        className={`chip-btn grouping-chip ${active ? 'is-active' : ''}`}
+                        aria-pressed={active}
+                        onClick={() => handleSelectGrouping(g)}
+                      >
+                        {key}
+                      </button>
+                    );
+                  })}
+                  {availableGroupings.length > GROUPING_PREVIEW_LIMIT && (
+                    <button
+                      type="button"
+                      className="chip-btn"
+                      onClick={() => setShowAllGroupings((prev) => !prev)}
+                      aria-expanded={showAllGroupings}
+                    >
+                      {showAllGroupings ? 'Menos' : `Más (${availableGroupings.length})`}
+                    </button>
+                  )}
+                </div>
+
+                <div className="grouping-custom-form">
+                  <input
+                    type="text"
+                    className="grouping-custom-input"
+                    value={customGroupingText}
+                    onChange={(e) => {
+                      setCustomGroupingText(e.target.value);
+                      if (groupingError) setGroupingError(null);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') handleApplyCustomGrouping();
+                    }}
+                    placeholder="Propia (ej. 3+3+2+3)"
+                    aria-label="Agrupación propia"
+                  />
+                  <button
+                    type="button"
+                    className="chip-btn grouping-apply-btn"
+                    onClick={handleApplyCustomGrouping}
+                  >
+                    Aplicar
+                  </button>
+                </div>
+
+                {groupingError && (
+                  <p className="grouping-error" role="alert">
+                    {groupingError}
+                  </p>
+                )}
+              </div>
+            )}
           </section>
+
+          <section className="target-card" aria-label="Subdivisión y sonido">
+            <div className="sub-sound-block">
+              <span className="meter-sub-label">Subdivisión</span>
+              <div className="preset-chips" role="group" aria-label="Subdivisión">
+                {subdivisionOptions.map((mode) => {
+                  const active = settings.subdivision === mode;
+                  return (
+                    <button
+                      key={mode}
+                      type="button"
+                      className={`chip-btn ${active ? 'is-active' : ''}`}
+                      aria-pressed={active}
+                      onClick={() => updateSettings({ subdivision: mode })}
+                    >
+                      {subdivisionLabel(mode, settings.denominator)}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="sub-sound-block">
+              <span className="meter-sub-label">Sonido</span>
+              <div className="preset-chips" role="group" aria-label="Sonido del clic">
+                {SOUND_ORDER.map((snd) => {
+                  const active = settings.sound === snd;
+                  return (
+                    <button
+                      key={snd}
+                      type="button"
+                      className={`chip-btn ${active ? 'is-active' : ''}`}
+                      aria-pressed={active}
+                      onClick={() => updateSettings({ sound: snd })}
+                    >
+                      {SOUND_LABELS[snd]}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <label className="volume-row">
+              <span className="meter-sub-label">Volumen</span>
+              <input
+                type="range"
+                min={0}
+                max={100}
+                value={settings.volume}
+                onChange={(e) =>
+                  updateSettings({
+                    volume: Number.parseInt(e.target.value, 10) || 0,
+                  })
+                }
+                aria-label="Volumen del clic"
+              />
+              <span className="volume-value">{settings.volume ?? DEFAULT_VOLUME}%</span>
+            </label>
+          </section>
+
+          <MetronomePracticeTools
+            trainer={settings.trainer}
+            gap={settings.gap}
+            onChangeTrainer={(trainer) => updateSettings({ trainer })}
+            onChangeGap={(gap) => updateSettings({ gap })}
+          />
 
           <footer className="pedal-footswitch-area">
             <button

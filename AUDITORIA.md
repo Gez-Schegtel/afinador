@@ -116,42 +116,16 @@ Implementado en [`src/core/music/harmony.ts`](./src/core/music/harmony.ts), [`Sc
 
 ## 3. Metrónomo
 
-### M1. Metrónomo configurable en vez de compases fijos (Media, pedido)
+### M1. Metrónomo configurable en vez de compases fijos (Media, pedido) — [RESUELTO en Spec 017]
 
-**¿Se puede? Sí.** El motor (`MetronomeTimeline` en `src/core/rhythm/meters.ts`) ya es genérico: trabaja con una unidad (negra o corchea) y una lista de agrupaciones (por ejemplo `[2,2,3]`), y calcula los tiempos sin deriva. Lo único fijo es el catálogo cerrado de 9 compases (`MeterId`), así que 7/4, 6/4, 3/8, 11/8 o 13/8 no existen aunque el motor podría tocarlos.
+`meters.ts`, `MetronomeContext.tsx`, `MetronomeSection.tsx`, `BeatLedGrid.tsx`: compás configurable (`1–32` sobre `2, 4, 8, 16`), 11 accesos rápidos (`2/4..12/8`), deducción automática de figura (`𝅗𝅥 / ♩ / ♩. / ♪ / ♪. / 𝅘𝅥𝅯` + opción `countSmallUnit`), agrupaciones automáticas en `{2, 3}` y `{2, 3, 4}` más entrada propia (`3+3+2+3`), LEDs-botón con rotación **fuerte / normal / silencio** + nivel `group` en dos filas desde `> 8` pulsos, subdivisiones en simples hasta seisillos y migración sin pérdida de los 9 compases v1 verificada en `meters.test.ts` (incluida deriva en `7/4` y `11/8`).
 
-**¿Conviene? Sí.** Es más práctico, cubre música real (7/4 en rock progresivo, 11/8 y 13/8 en metal progresivo, 6/4, 3/8, 2/2) y la complejidad que agrega es moderada.
+### M2. Otras mejoras del metrónomo (Media/Baja) — [RESUELTO en Spec 017]
 
-**Diseño propuesto:**
-
-1. **Numerador y denominador libres:** numerador 1–32 y denominador 2, 4, 8 o 16.
-2. **El tipo de compás se deduce solo:**
-
-   | Compás | Tipo | Pulso |
-   |---|---|---|
-   | x/4 y x/2 | simple | negra o blanca |
-   | 6/8, 9/8, 12/8 (numerador múltiplo de 3 y mayor que 3) | compuesto | negra con puntillo |
-   | resto de x/8 y x/16 | irregular | corchea o semicorchea |
-
-3. **Agrupaciones automáticas:** para los irregulares se generan todas las combinaciones de 2 y 3 (7/8 → 2+2+3, 2+3+2, 3+2+2; 11/8 → 9 combinaciones y 13/8 → 16), y además se puede escribir una a mano («3+3+2+3»). Los simples también aceptan agrupación de acentos: 7/4 = 4+3, 5/4 = 3+2.
-4. **Editor de acentos por pulso:** tocar cada luz del metrónomo cambia entre acentuado, normal y silencio. Es lo más pedido en metrónomos de práctica.
-5. **Subdivisión también en los compases simples:** corcheas, tresillos o semicorcheas. Hoy un 4/4 no puede marcar corcheas, porque `supportsSubdivision` excluye los simples.
-6. **Accesos rápidos:** mantener los compases actuales como botones de acceso rápido, más «Personalizado».
-7. **Migración:** el `meterId` guardado se traduce al formato nuevo, así nadie pierde su configuración.
-
-**Riesgos:**
-
-- Que el pulso de referencia quede claro: mostrar siempre «♩ =», «♩. =», «♪ =» o «𝅗𝅥 =», como hoy.
-- Validar las combinaciones raras: un numerador de 1, o 32/16.
-- Actualizar el spec 004 antes de tocar el código (GEMINI §1.2).
-
-### M2. Otras mejoras del metrónomo (Media/Baja)
-
-- **Tap tempo:** tocar el ritmo para fijar el BPM.
-- **Volumen y sonido del clic:** madera, cencerro o pitido.
-- **Entrenador de tempo:** sube N BPM cada X compases. Ya existe en Práctica; se puede reutilizar.
-- **Compases mudos:** suena X compases y calla Y, para medir el pulso interno.
-- **Carrera al iniciar (técnico, Baja):** dos toques rápidos en «Iniciar» pueden crear dos contextos de audio, porque `running` se marca después del `await`. Solución: marcar el estado «iniciando» antes del `await`.
+- **Tap tempo** en `meters.ts` (`recordTap`: últimos 4 intervalos, reinicio tras `2 s`, botón y tecla `T`).
+- **Volumen (`0–100 %`) y 4 sonidos sintetizados** (`Clásico`, `Madera` con buffer preasignado, `Cencerro` y `Pitido`) en `metronome-engine.ts`.
+- **Subida progresiva de tempo** (`trainer`) y **compases mudos** (`gap` manteniendo eventos visuales) en `MetronomeTimeline` y `MetronomePracticeTools.tsx`.
+- **Carrera al iniciar corregida:** máquina de estados `'idle' | 'starting' | 'running'` + `startPromise` compartido en `metronome-engine.ts` y `runningRef` en `MetronomeContext.tsx` (verificado en `metronome-engine.test.ts` y doble toque en Chromium con `1` solo `AudioContext`).
 
 ---
 

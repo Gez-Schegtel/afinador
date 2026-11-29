@@ -52,6 +52,8 @@ export function MetronomeProvider({ children }: { children: ReactNode }) {
   const [wakeLocked, setWakeLocked] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const settingsRef = useRef(settings);
+  const runningRef = useRef(running);
+  runningRef.current = running;
   const engineRef = useRef<MetronomeEngine | null>(null);
 
   const getEngine = useCallback((): MetronomeEngine => {
@@ -118,8 +120,8 @@ export function MetronomeProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const toggle = useCallback(() => {
-    if (engineRef.current?.isActive()) {
-      void engineRef.current.stop();
+    if (runningRef.current) {
+      void engineRef.current?.stop();
     } else {
       start();
     }

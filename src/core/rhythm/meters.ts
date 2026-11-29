@@ -127,6 +127,33 @@ export const BEAT_UNIT_PLURALS: Readonly<Record<BeatUnit, string>> = {
   sixteenth: 'semicorcheas',
 };
 
+export const PULSE_ACCENT_LABELS: Readonly<Record<PulseAccent, string>> = {
+  strong: 'fuerte',
+  group: 'fuerte suave',
+  normal: 'normal',
+  mute: 'silencio',
+};
+
+export const SOUND_LABELS: Readonly<Record<MetronomeSound, string>> = {
+  classic: 'Clásico',
+  wood: 'Madera',
+  cowbell: 'Cencerro',
+  beep: 'Pitido',
+};
+
+export const TAP_TEMPO_RESET_MS = 2000;
+export const TAP_TEMPO_MAX_INTERVALS = 4;
+
+export interface TapTempoState {
+  readonly timestamps: readonly number[];
+  readonly bpm: number | null;
+}
+
+export const INITIAL_TAP_TEMPO: TapTempoState = {
+  timestamps: [],
+  bpm: null,
+};
+
 /** Accesos rápidos de compás (Spec 017 §2.7). */
 export const QUICK_METERS: readonly {
   readonly numerator: number;
@@ -450,6 +477,50 @@ export function subdivisionOptionsFor(spec: MeterSpec): readonly SubdivisionMode
     return ['none', 'sixteenths'];
   }
   return ['none', 'eighths'];
+}
+
+export function subdivisionLabel(
+  mode: SubdivisionMode,
+  denominator: MeterDenominator
+): string {
+  switch (mode) {
+    case 'none':
+      return 'Ninguna';
+    case 'eighths':
+      return denominator === 16 ? 'Semicorcheas' : 'Corcheas';
+    case 'triplets':
+      return 'Tresillos';
+    case 'sixteenths':
+      return 'Semicorcheas';
+    case 'sextuplets':
+      return 'Seisillos';
+  }
+}
+
+/** Rotación al tocar un LED-botón: fuerte → normal → silencio → fuerte (Spec 017 §2.3). */
+export function cyclePulseAccent(current: PulseAccent): PulseAccent {
+  if (current === 'strong' || current === 'group') return 'normal';
+  if (current === 'normal') return 'mute';
+  return 'strong';
+}
+
+/**
+ * Registra un toque de Tap tempo en milisegundos (Spec 017 §2.5):
+ * promedia los últimos 4 intervalos, reinicia si pasaron más de 2 s y recorta a 30–300 BPM.
+ */
+export function recordTap(state: TapTempoState, nowMs: number): TapTempoState {
+  if (!Number.isFinite(nowMs)) return state;
+  const last = state.timestamps[state.timestamps.length - 1];
+  if (last === undefined || nowMs - last > TAP_TEMPO_RESET_MS || nowMs <= last) {
+    return { timestamps: [nowMs], bpm: null };
+  }
+  const timestamps = [...state.timestamps, nowMs].slice(-(TAP_TEMPO_MAX_INTERVALS + 1));
+  const avgIntervalMs =
+    (timestamps[timestamps.length - 1]! - timestamps[0]!) / (timestamps.length - 1);
+  return {
+    timestamps,
+    bpm: clampBpm(60000 / avgIntervalMs),
+  };
 }
 
 export function meterSpecFromSettings(settings: MetronomeSettings): MeterSpec {
