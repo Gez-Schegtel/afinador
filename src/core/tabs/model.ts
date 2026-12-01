@@ -119,6 +119,8 @@ export interface ScoreNote {
    * MIDI 63 con `-1` se escribe E♭ y con `+1`, D♯. Ausente = la elige el renderizador.
    */
   readonly spelledAccidental?: Accidental;
+  /** Marca notas de aproximación cromática ajenas al acorde/escala del compás (Spec 020 §2.2). */
+  readonly chromaticApproach?: boolean;
   readonly percussionArticulation?: number;
   readonly tieDestination: boolean;
   readonly hammerOrPull: boolean;

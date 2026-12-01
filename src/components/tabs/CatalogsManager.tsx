@@ -6,7 +6,12 @@
  */
 
 import { useRef, useState } from 'react';
-import { buildCatalogPackageZip } from '../../core/tabs/catalog-export';
+import {
+  buildCatalogPackageZip,
+  buildExampleCatalogPackage,
+  EXAMPLE_CATALOG_ID,
+} from '../../core/tabs/catalog-export';
+import { getFactoryExamples } from '../../core/tabs/factory-examples';
 import { isValidHttpsUrl } from '../../core/tabs/catalog-manifest';
 import type {
   CatalogSourceRecord,
@@ -92,6 +97,24 @@ export function CatalogsManager({
       );
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'No se pudo leer el paquete .zip.');
+    } finally {
+      setBusyMsg(null);
+    }
+  };
+
+  const handleAddExampleCatalog = async () => {
+    setErrorMsg(null);
+    setStatusMsg(null);
+    setBusyMsg('Generando catálogo «Ejemplos Endurend» sin red…');
+    try {
+      const { zipBytes } = buildExampleCatalogPackage(getFactoryExamples());
+      const record = await libraryService.importCatalogZipPackage(zipBytes);
+      await onRefresh();
+      setStatusMsg(
+        `Catálogo de ejemplo «${record.manifest.catalog.name}» agregado en memoria (${record.manifest.songs.length} temas offline).`
+      );
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'No se pudo generar el catálogo de ejemplo.');
     } finally {
       setBusyMsg(null);
     }
@@ -208,6 +231,15 @@ export function CatalogsManager({
           >
             Importar paquete .zip offline
           </button>
+
+          <button
+            type="button"
+            className="chip-btn"
+            disabled={Boolean(busyMsg)}
+            onClick={() => void handleAddExampleCatalog()}
+          >
+            Agregar catálogo de ejemplo
+          </button>
         </div>
 
         {busyMsg && <p className="info-banner tabs-subroute-note">{busyMsg}</p>}
@@ -283,6 +315,18 @@ export function CatalogsManager({
                       </button>
                     </>
                   )}
+                  {src.id === EXAMPLE_CATALOG_ID && (
+                    <button
+                      type="button"
+                      className="chip-btn"
+                      onClick={() => {
+                        const { zipBytes } = buildExampleCatalogPackage(getFactoryExamples());
+                        downloadZip(zipBytes, 'ejemplos-endurend.zip');
+                      }}
+                    >
+                      Descargar .zip
+                    </button>
+                  )}
                   <button
                     type="button"
                     className="chip-btn"
@@ -336,7 +380,7 @@ export function CatalogsManager({
         </label>
 
         <div className="preset-chips">
-          {exportableEntries.slice(0, 24).map((e) => {
+          {exportableEntries.slice(0, 32).map((e) => {
             const picked = selectedExportIds.has(e.id);
             return (
               <button

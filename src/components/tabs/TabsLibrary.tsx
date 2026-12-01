@@ -410,29 +410,34 @@ export function TabsLibrary({
 
       {/* Sub-vistas y Filtros */}
       <div className="panel-card library-controls-bar">
-        <div className="preset-chips" role="tablist" aria-label="Vista de biblioteca">
-          {(
-            [
-              ['all', `Todos (${entries.length})`],
-              ['factory', 'Fábrica (16)'],
-              ['user', 'Mis Tabs'],
-              ['favorites', 'Favoritos'],
-              ['setlists', `Setlists (${setlists.length})`],
-              ['history', `Historial (${history.length})`],
-            ] as const
-          ).map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              aria-selected={view === id}
-              className={`chip-btn ${view === id ? 'is-active' : ''}`}
-              onClick={() => setView(id)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        {(() => {
+          const factoryCount = entries.filter((e) => e.originKind === 'factory').length;
+          return (
+            <div className="preset-chips" role="tablist" aria-label="Vista de biblioteca">
+              {(
+                [
+                  ['all', `Todos (${entries.length})`],
+                  ['factory', `Fábrica (${factoryCount})`],
+                  ['user', 'Mis Tabs'],
+                  ['favorites', 'Favoritos'],
+                  ['setlists', `Setlists (${setlists.length})`],
+                  ['history', `Historial (${history.length})`],
+                ] as const
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  aria-selected={view === id}
+                  className={`chip-btn ${view === id ? 'is-active' : ''}`}
+                  onClick={() => setView(id)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          );
+        })()}
 
         {view !== 'setlists' && view !== 'history' && (
           <div className="library-filter-row">
@@ -482,7 +487,9 @@ export function TabsLibrary({
                   }
                 >
                   <option value="all">Todos los orígenes</option>
-                  <option value="factory">Fábrica (16)</option>
+                  <option value="factory">
+                    Fábrica ({entries.filter((e) => e.originKind === 'factory').length})
+                  </option>
                   <option value="byot">Mi Biblioteca BYOT</option>
                   <option value="studio">Creaciones Estudio</option>
                   {catalogSources.map((src) => (

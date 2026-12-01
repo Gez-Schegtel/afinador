@@ -30,6 +30,11 @@ import {
   type TupletRatio,
 } from './rhythm';
 import {
+  type AccentType,
+  type BrushType,
+  type DynamicLevel,
+  type KeySignature,
+  type MasterBar,
   type PickStroke,
   type ScoreBar,
   type ScoreBeat,
@@ -989,16 +994,37 @@ function buildDroneTrack(
   return buildDroneTrackForBars(Array.from({ length: barCount }, () => ({ root, scale })));
 }
 
+export interface PadChordInput {
+  readonly root: PitchName;
+  readonly qualityId: string;
+  readonly tensions?: readonly string[];
+}
+
+/** Genera la pista de acompañamiento modal o progresión a partir de cifrados explícitos por compás. */
+export function buildPadTrackFromChords(
+  chords: readonly PadChordInput[],
+  trackName: string = 'Acompañamiento Modal'
+): ScoreTrack {
+  const specs: PadChordSpec[] = chords.map(({ root, qualityId, tensions }) => ({
+    root,
+    quality: findQuality(qualityId) ?? findQuality('maj')!,
+    tensions: tensions ?? [],
+  }));
+  return buildPadTrackFromSpecs(specs, trackName);
+}
+
 /** Pista de acompañamiento con un acorde por compás (p. ej. una progresión II–V–I). */
 export function buildDroneTrackForBars(
   chords: readonly { readonly root: PitchName; readonly scale: ScaleDefinition }[]
 ): ScoreTrack {
-  const specs: PadChordSpec[] = chords.map(({ root, scale }) => ({
-    root,
-    quality: findQuality(scale.droneQualityId) ?? findQuality('maj')!,
-    tensions: scale.droneTensions,
-  }));
-  return buildPadTrackFromSpecs(specs, 'Acompañamiento Modal');
+  return buildPadTrackFromChords(
+    chords.map(({ root, scale }) => ({
+      root,
+      qualityId: scale.droneQualityId,
+      tensions: scale.droneTensions,
+    })),
+    'Acompañamiento Modal'
+  );
 }
 
 function buildProgressionTrack(
@@ -1255,18 +1281,7 @@ export function generateScaleExercise(options: ScaleExerciseOptions): ScoreDocum
 
   const drumStyle = options.drumStyle;
   if (drumStyle && drumStyle !== 'none') {
-    tracks.push({
-      id: 'track-drums',
-      name: 'Batería',
-      shortName: 'Bat',
-      family: 'drums',
-      midiProgram: 0,
-      isPercussion: true,
-      tuning: [],
-      capo: 0,
-      mix: { volume: 0.78, pan: 0, mute: false, solo: false },
-      bars: bars.map((_, bi) => buildDrumBar(bi, drumStyle, feel)),
-    });
+    tracks.push(buildDrumTrack(bars.length, drumStyle, feel));
   }
 
   const backing: ScaleBackingMode = options.backing ?? (options.modalDrone ? 'pedal' : 'none');
@@ -1290,6 +1305,244 @@ export function generateScaleExercise(options: ScaleExerciseOptions): ScoreDocum
     ...(options.difficulty ? { difficulty: options.difficulty } : {}),
     tags: options.tags ?? ['escala', 'fábrica', options.scale.category],
     origin: options.origin ?? { kind: 'factory', sourceId: options.scale.id, sourceName: 'Fábrica' },
+    masterBars,
+    tracks,
+    scaleContext: {
+      rootMidi: baseRootMidi,
+      intervals: options.scale.intervals,
+      degreeLabels: options.scale.degreeLabels,
+      characteristicDegrees: options.scale.characteristicDegrees,
+    },
+  };
+}
+
+export interface CustomNoteSpec {
+  readonly stringIndex: number;
+  readonly fret: number;
+  readonly pitch?: PitchName;
+  readonly accent?: AccentType;
+  readonly palmMute?: boolean;
+  readonly letRing?: boolean;
+  readonly chromaticApproach?: boolean;
+}
+
+export interface CustomBeatSpec {
+  readonly duration: BaseDuration;
+  readonly dots?: DotCount;
+  readonly tuplet?: TupletRatio;
+  readonly isRest?: boolean;
+  readonly pickStroke?: PickStroke;
+  readonly brush?: BrushType;
+  readonly dynamic?: DynamicLevel;
+  readonly palmMute?: boolean;
+  readonly letRing?: boolean;
+  readonly chordSymbol?: string;
+  readonly notes?: readonly CustomNoteSpec[];
+}
+
+export interface CustomBarSpec {
+  readonly section?: string;
+  readonly keySignature?: KeySignature;
+  readonly tripletFeel?: TripletFeel;
+  readonly beats: readonly CustomBeatSpec[];
+}
+
+export interface CustomExerciseOptions {
+  readonly id: string;
+  readonly title: string;
+  readonly subtitle: string;
+  readonly bpm: number;
+  readonly tuning: readonly SpelledNote[];
+  readonly instrumentFamily?: TrackFamily;
+  readonly root: PitchName;
+  readonly scale: ScaleDefinition;
+  readonly keySignature?: KeySignature;
+  readonly tripletFeel?: TripletFeel;
+  readonly drumStyle?: DrumBackingStyle;
+  readonly bars: readonly CustomBarSpec[];
+  readonly accompanimentChords?: readonly PadChordInput[];
+  readonly accompanimentName?: string;
+  readonly difficulty?: 'beginner' | 'intermediate' | 'advanced';
+  readonly tags?: readonly string[];
+  readonly origin?: ScoreOrigin;
+}
+
+/** Construye un pulso completo de galope (corchea + 2 semicorcheas = 960 ticks). */
+export function buildGallopBeatGroup(
+  notes: readonly CustomNoteSpec[],
+  options: {
+    readonly palmMute?: boolean;
+    readonly accent?: AccentType;
+    readonly dynamic?: DynamicLevel;
+  } = {}
+): CustomBeatSpec[] {
+  const { palmMute = false, accent, dynamic } = options;
+  const beatNotes: CustomNoteSpec[] = accent
+    ? notes.map((n) => ({ ...n, accent: n.accent ?? accent, palmMute: n.palmMute ?? palmMute }))
+    : notes.map((n) => ({ ...n, palmMute: n.palmMute ?? palmMute }));
+
+  const strokes: readonly PickStroke[] = ['down', 'down', 'up'];
+  const durations: readonly BaseDuration[] = [8, 16, 16];
+  return durations.map((duration, i) => ({
+    duration,
+    pickStroke: strokes[i]!,
+    ...(palmMute ? { palmMute: true } : {}),
+    ...(dynamic ? { dynamic } : {}),
+    notes: beatNotes,
+  }));
+}
+
+function resolveFamily(
+  tuning: readonly SpelledNote[],
+  explicit?: TrackFamily
+): TrackFamily {
+  return (
+    explicit ??
+    (tuning.length > 0 && spelledToMidi(tuning[0]!) <= 31 ? 'bass' : 'guitar')
+  );
+}
+
+function buildDrumTrack(
+  barCount: number,
+  drumStyle: Exclude<DrumBackingStyle, 'none'>,
+  feel?: TripletFeel
+): ScoreTrack {
+  return {
+    id: 'track-drums',
+    name: 'Batería',
+    shortName: 'Bat',
+    family: 'drums',
+    midiProgram: 0,
+    isPercussion: true,
+    tuning: [],
+    capo: 0,
+    mix: { volume: 0.78, pan: 0, mute: false, solo: false },
+    bars: Array.from({ length: barCount }, (_, bi) => buildDrumBar(bi, drumStyle, feel)),
+  };
+}
+
+/** Genera un estudio curado o rítmico multipista en `PPQ = 960` (rasgueos, galopes, blues, walking). */
+export function generateCustomExercise(options: CustomExerciseOptions): ScoreDocument {
+  const family = resolveFamily(options.tuning, options.instrumentFamily);
+  const baseKeySig = options.keySignature ?? keySignatureForScale(options.root, options.scale);
+  const defaultFeel = options.tripletFeel;
+
+  const bars: ScoreBar[] = options.bars.map((barSpec, bi) => {
+    const barId = `t1-b-${bi + 1}`;
+    const beats: ScoreBeat[] = barSpec.beats.map((bt, btIdx) => {
+      const beatId = `${barId}-bt${btIdx + 1}`;
+      const rawNotes = bt.isRest ? [] : (bt.notes ?? []);
+      const notes: ScoreNote[] = rawNotes.map((n, nIdx) => {
+        const openNote = options.tuning[n.stringIndex];
+        if (!openNote) {
+          throw new Error(`Índice de cuerda fuera de rango en ${options.id}: ${n.stringIndex}`);
+        }
+        const midi = spelledToMidi(openNote) + n.fret;
+        const palmMute = Boolean(n.palmMute ?? bt.palmMute);
+        const letRing = Boolean(n.letRing ?? bt.letRing);
+        return {
+          id: `${beatId}-n${nIdx + 1}`,
+          stringIndex: n.stringIndex,
+          fret: n.fret,
+          midi,
+          ...(n.pitch ? { spelledAccidental: n.pitch.accidental } : {}),
+          ...(n.chromaticApproach ? { chromaticApproach: true } : {}),
+          tieDestination: false,
+          hammerOrPull: false,
+          bendPoints: [],
+          vibrato: 'none',
+          palmMute,
+          letRing,
+          deadNote: false,
+          ghostNote: false,
+          leftHandTapped: false,
+          slap: false,
+          pop: false,
+          staccato: false,
+          accent: n.accent ?? 'none',
+        };
+      });
+
+      return {
+        id: beatId,
+        duration: bt.duration,
+        dots: bt.dots ?? 0,
+        ...(bt.tuplet ? { tuplet: bt.tuplet } : {}),
+        isRest: Boolean(bt.isRest || notes.length === 0),
+        ...(bt.pickStroke ? { pickStroke: bt.pickStroke } : {}),
+        ...(bt.brush ? { brush: bt.brush } : {}),
+        ...(bt.dynamic ? { dynamic: bt.dynamic } : {}),
+        ...(bt.palmMute ? { palmMute: true } : {}),
+        ...(bt.letRing ? { letRing: true } : {}),
+        ...(bt.chordSymbol ? { chordSymbol: bt.chordSymbol } : {}),
+        notes,
+      };
+    });
+    return {
+      id: barId,
+      voices: [{ id: `${barId}-v1`, beats }],
+    };
+  });
+
+  const masterBars: MasterBar[] = options.bars.map((barSpec, bi) => {
+    const feel = barSpec.tripletFeel ?? defaultFeel;
+    return {
+      id: `mb-${bi + 1}`,
+      timeSignature: { numerator: 4, denominator: 4 },
+      tempoChanges: bi === 0 ? [{ tickOffset: 0, bpm: options.bpm }] : [],
+      keySignature: barSpec.keySignature ?? baseKeySig,
+      ...(feel ? { tripletFeel: feel } : {}),
+      repeatStart: false,
+      repeatEndCount: 0,
+      alternateEndings: [],
+      ...(barSpec.section ? { section: { text: barSpec.section } } : {}),
+    };
+  });
+
+  const leadTrack: ScoreTrack = {
+    id: 'track-1',
+    name: family === 'bass' ? 'Bajo' : 'Guitarra',
+    shortName: family === 'bass' ? 'Bajo' : 'Gtr',
+    family,
+    midiProgram: family === 'bass' ? 34 : 29,
+    isPercussion: false,
+    tuning: options.tuning,
+    capo: 0,
+    mix: { volume: 1, pan: 0, mute: false, solo: false },
+    bars,
+  };
+
+  const tracks: ScoreTrack[] = [leadTrack];
+  if (options.drumStyle && options.drumStyle !== 'none') {
+    tracks.push(buildDrumTrack(bars.length, options.drumStyle, defaultFeel));
+  }
+  if (options.accompanimentChords && options.accompanimentChords.length === bars.length) {
+    tracks.push(
+      buildPadTrackFromChords(
+        options.accompanimentChords,
+        options.accompanimentName ?? 'Acompañamiento Modal'
+      )
+    );
+  }
+
+  const rootPc = mod12(pitchClassOf(options.root));
+  const openMidis = options.tuning.map(spelledToMidi);
+  const firstRootFret = openMidis.length > 0 ? mod12(rootPc - mod12(openMidis[0]!)) : 0;
+  const baseRootMidi =
+    openMidis.length > 0 ? openMidis[0]! + firstRootFret : 48 + rootPc;
+
+  return {
+    schemaVersion: 1,
+    id: options.id,
+    title: options.title,
+    artist: 'Gimnasio Endurend',
+    album: 'Fábrica / Práctica',
+    subtitle: options.subtitle,
+    copyright: '',
+    license: 'GPL-3.0-or-later',
+    ...(options.difficulty ? { difficulty: options.difficulty } : {}),
+    tags: options.tags ?? ['fábrica', options.scale.category],
+    origin: options.origin ?? { kind: 'factory', sourceId: options.id, sourceName: 'Fábrica' },
     masterBars,
     tracks,
     scaleContext: {

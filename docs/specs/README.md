@@ -50,7 +50,7 @@ Este directorio centraliza el diseño de nuevas funcionalidades y mejoras del pr
 | `017` | [Metrónomo Configurable: Cualquier Compás, Acentos por Pulso, Subdivisiones y Herramientas de Práctica](./017-metronomo-configurable.md) | `Implementado` | Auditoría M1, M2; amplía el Spec 004 |
 | `018` | [Sección Acordes: Mástil Horizontal en el Identificador, Cuerdas al Aire Visibles, Orden de Digitaciones e Inversiones](./018-acordes-mastil-horizontal-inversiones-y-orden.md) | `Implementado` | Auditoría T3, F2 y pedido del identificador |
 | `019` | [Afinaciones Personalizadas y Recientes](./019-afinaciones-personalizadas.md) | `Aprobado` | Auditoría F1, F6 |
-| `020` | [Ejercicios de Fábrica Nuevos y Corregidos, Notación y Catálogo de Ejemplo](./020-contenido-de-fabrica-y-notacion.md) | `En progreso` | Auditoría T5, T6, T7, F4, F5 |
+| `020` | [Ejercicios de Fábrica Nuevos y Corregidos, Notación y Catálogo de Ejemplo](./020-contenido-de-fabrica-y-notacion.md) | `Implementado` | Auditoría T5, T6, T7, F4, F5 |
 | `021` | [Exportación MIDI y MusicXML Fiel a la Partitura y Micrófono Desconectado](./021-exportadores-fieles-y-microfono.md) | `Aprobado` | Auditoría X1, X2, X3 |
 | `022` | [Calidad del Código: División de Módulos Grandes, Cobertura de Tests y Reglas de Lint](./022-calidad-de-codigo-y-tests.md) | `Aprobado` | Auditoría X4 (y Q2) |
 | `023` | [Datos Seguros y Actualizaciones sin Pérdidas: Almacenamiento Persistente, Cuota, Migraciones y Recarga Protegida](./023-datos-seguros-y-actualizaciones.md) | `Aprobado` | Auditoría Q1, Q3 y X4 (`npm audit`) |

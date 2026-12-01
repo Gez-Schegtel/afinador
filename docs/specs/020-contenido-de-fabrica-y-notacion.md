@@ -1,7 +1,7 @@
 # Spec 020 — Ejercicios de Fábrica Nuevos y Corregidos, Notación y Catálogo de Ejemplo
 
 - **ID:** `020`
-- **Estado:** `En progreso` <!-- Borrador | Aprobado | En progreso | Implementado -->
+- **Estado:** `Implementado` <!-- Borrador | Aprobado | En progreso | Implementado -->
 - **Fecha:** `2026-11-28`
 - **Áreas afectadas:**
   - Tablaturas: `src/core/tabs/factory-examples.ts`, `scale-generator.ts`, `alphatab-bridge.ts`
@@ -106,7 +106,7 @@ En **Catálogos**, el botón **«Agregar catálogo de ejemplo»** genera en memo
   - la pista de acompañamiento se arma con dos pentagramas (`staves`) y reparte las notas por altura.
   - La exportación MusicXML y GP mantiene ambos pentagramas.
 - **`CatalogsManager.tsx`:** botón del catálogo de ejemplo, con `catalog-export.ts` en memoria.
-- **Tamaño:** cada ejercicio nuevo agrega aproximadamente 0,5 KB de código minificado. Se mide con `esbuild` y el número se anota en el Spec 010.
+- **Tamaño:** se midió el módulo `factory-examples.ts` con el minificador de Vite 8 / Oxc (antes `12.439 B` minificado / `3.682 B` gzip para 16 ejercicios; después `26.396 B` minificado / `7.003 B` gzip para los 26 ejercicios: `+13.957 B` minificados / `+1,36 KB` y `+3.321 B` gzip / `+0,32 KB` por cada ejercicio nuevo), anotado en el [Spec 010](./010-generador-escalas-modos-arpegios.md).
 
 ---
 
@@ -121,18 +121,18 @@ En **Catálogos**, el botón **«Agregar catálogo de ejemplo»** genera en memo
 
 ## 5. Criterios de Aceptación y Tests
 
-- [ ] `scale-generator.test.ts` / `factory-examples.test.ts`:
-  - los 26 ejercicios generan compases válidos y se convierten a alphaTab; *(etapa 1: los 16 actuales verificados)*
+- [x] `scale-generator.test.ts` / `factory-examples.test.ts`:
+  - los 26 ejercicios generan compases válidos y se convierten a alphaTab;
   - las reglas musicales de §2.2 se cumplen en todos;
-  - los IDs 01 a 16 no cambian; *(verificado en etapa 1)*
-  - el 15 no tiene cuerdas al aire ni saltos de más de una 6.ª entre arpegios; *(verificado en etapa 1)*
+  - los IDs 01 a 16 no cambian;
+  - el 15 no tiene cuerdas al aire ni saltos de más de una 6.ª entre arpegios;
   - el 20 tiene exactamente una aproximación cromática por compás.
 - [x] `key-signature.test.ts`: Do menor melódica → −3; La lidio dominante sigue la regla actual.
 - [x] Cromática: subiendo, el ejercicio 01 usa sostenidos; bajando, bemoles.
 - [x] Puente: las pistas de guitarra tienen `clefOttava` de 8vb; la de acompañamiento tiene 2 pentagramas.
-- [ ] Catálogo de ejemplo: se agrega sin pedidos de red y pasa `validateCatalogManifest`.
-- [ ] Verificación visual en `412×915` y `1440×900` de los ejercicios 17, 21, 22, 24 y 26 en el reproductor (partitura y tablatura).
-- [ ] Actualización de [Spec 010](./010-generador-escalas-modos-arpegios.md) (lista de ejercicios), `README.md` («16 ejercicios» → 26) y `ROADMAP.md`, y estado `Implementado`.
+- [x] Catálogo de ejemplo: se agrega sin pedidos de red y pasa `validateCatalogManifest`.
+- [x] Verificación visual en `412×915` y `1440×900` de los ejercicios 17, 21, 22, 24 y 26 en el reproductor (partitura y tablatura) y del catálogo de ejemplo en `CatalogsManager`.
+- [x] Actualización de [Spec 010](./010-generador-escalas-modos-arpegios.md) (lista de ejercicios), `README.md` («16 ejercicios» → 26) y `ROADMAP.md`, y estado `Implementado`.
 
 ---
 

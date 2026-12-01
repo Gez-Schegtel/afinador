@@ -458,7 +458,7 @@ export class TabsLibraryService {
     await this.backend.put('meta', META_FAVORITES, [...set]);
   }
 
-  /** Lista todos los índices (16 ejemplos curados de fábrica, piezas locales y catálogos activos). */
+  /** Lista todos los índices (26 ejemplos curados de fábrica, piezas locales y catálogos activos). */
   public async listLibraryEntries(): Promise<TabIndexEntry[]> {
     const [stored, favorites, catalogSources] = await Promise.all([
       this.backend.getAll<TabIndexEntry>('indices'),

@@ -20,7 +20,7 @@
 
 ### 2.1 Flujo y dos puntos de acceso
 
-1. **Ejemplos Curados de Fábrica (16 ítems en la Biblioteca):** disponibles desde el primer segundo, generados al vuelo desde definiciones declarativas (`factory-examples.ts`: `8,2 KB` minificado y `2,7 KB` con gzip, medido con `esbuild`; cero archivos binarios estáticos) y etiquetados como `Fábrica / Práctica`:
+1. **Ejemplos Curados de Fábrica (26 ítems en la Biblioteca):** disponibles desde el primer segundo, generados al vuelo desde definiciones declarativas (`factory-examples.ts`: `26,4 KB` (`26.396 B`) minificado y `7,0 KB` (`7.003 B`) con gzip medido con el minificador de Vite 8 / Oxc, `+13.957 B` minificados / `+3.321 B` gzip por los 10 ejercicios nuevos de [Spec 020](./020-contenido-de-fabrica-y-notacion.md); cero archivos binarios estáticos) y etiquetados como `Fábrica / Práctica`:
    1. Calentamiento Cromático `1-2-3-4` (un dedo por traste: trastes 1–4 de la 6.ª a la 1.ª cuerda y vuelta 4–1; Púa alterna + Batería, `4/4 · 90 BPM`)
    2. Pentatónica Menor de La (Caja 1 + Backing Rock, `4/4 · 100 BPM`)
    3. Escala de Blues de Mi Menor (Con Bends y Slides, `4/4 · 95 BPM`)
@@ -37,6 +37,16 @@
    14. Arpegios de Tríadas Mayor/Menor (*Sweep Picking* 3 y 5 cuerdas desde la fundamental en el traste 12, `4/4 · 100 BPM`)
    15. Progresión de Arpegios Cuatríadas II–V–I (`Dm7 → G7 → Cmaj7`, `1-3-5-7-8-7-5-3` con conducción de voces en trastes `2–8` sin cuerdas al aire, corcheas con *swing* y resolución en Do, `4/4 · 100 BPM`)
    16. **Modo Dórico en Mi para Bajo de 4 Cuerdas (2 Octavas)** (`4/4 · 100 BPM`) — permite probar el filtro *Bajo* desde el día uno.
+   17. Blues de 12 Compases en La (`Shuffle Boogie`: `A7–D7–E7` en power chords de dos notas `5.ª–6.ª–♭7.ª–6.ª` con *swing*, `4/4 · 105 BPM`)
+   18. **Línea de Bajo Shuffle sobre Blues en La** (`Bajo 4`, línea `1-3-5-6-♭7-6-5-3` + acompañamiento de acordes de la forma, `4/4 · 105 BPM`)
+   19. **Bajo: Tónica, Quinta y Octava sobre I–V–vi–IV** (`Bajo 4`, `C – G – Am – F` en negras `1-5-8-5` + batería rock + acompañamiento, `4/4 · 105 BPM`)
+   20. **Walking Bass sobre II–V–I en Do** (`Bajo 4`, `Dm7 – G7 – Cmaj7` en negras con *swing* y aproximación cromática al pulso 1 en el tiempo 4 + batería *shuffle* + acompañamiento, `4/4 · 105 BPM`)
+   21. Rasgueo Pop: I–V–vi–IV en Sol (`G – D – Em – C` abierto con direcciones `↓ · ↓↑ · ↑↓↑` sobre `1, 2, 2y, 3y, 4, 4y` + batería balada, `4/4 · 92 BPM`)
+   22. Galope en Drop D (`Palm Mute`, corchea + 2 semicorcheas sobre `D5` con cortes acentuados en `F5` y `G5` + batería rock, `4/4 · 120 BPM`)
+   23. Riff de 7 Cuerdas en Si Estándar (semicorcheas *palm mute* en `Si` grave + `C5`, `D5` y `B5` acentuados + batería rock, `4/4 · 110 BPM`)
+   24. Arpegio de Do Mayor en las 5 Formas CAGED (`Do → La → Sol → Mi → Re` en tresillos con cierre en `Do`, `4/4 · 95 BPM`)
+   25. Pentatónica Menor de La por Todo el Mástil (`neck-tour` por las 5 cajas en ida y vuelta + acompañamiento `Am7`, `4/4 · 105 BPM`)
+   26. Cadencia Andaluza con Frigio Dominante (`Am – G – F` arpegiados en semicorcheas → `E` frigio dominante abierto + acompañamiento con los acordes, `4/4 · 85 BPM`)
 2. **Sección «Gimnasio de Escalas y Arpegios» (`#/tablaturas/escalas`):**
    - Selectores de **Categoría**, **Escala/Arpegio**, **Tonalidad**, **Instrumento/Afinación** (`Spec 002`), **Sistema de Digitación**, **Posición** (solo las que existen para esa escala y sistema), **Cuerdas del sweep** (3, 4 o 5), **Patrón melódico**, **Figura rítmica**, **Articulación**, **Tempo (BPM)** y **Acompañamiento opcional**.
    - Vista previa interactiva del diapasón completo (`ScaleNeckMap.tsx`, trastes `0` al tope del instrumento `20/21/22/24` según `Spec 015`): notas coloreadas por función, franjas de posición tocables, conmutador de etiquetas (**Grado** `1, ♭3…` / **Nota** con ortografía de escala / **Intervalo** `T, 3m…`), marcas simples/dobles con números de traste siempre visibles, modo para zurdos compartido con [Spec 012](./012-herramientas-practica-integradas.md), botones `◀ Posición anterior` / `Posición siguiente ▶`, flechas `← / →` en escritorio y opción de **Mástil vertical**. Ficha con fórmula escrita (`1 2 ♭3 4 5 6 ♭7`) y notas reales vía `intervals.ts` y `spelling.ts`, panel de **Armonía de la escala** (acordes por grado con tríadas/cuatríadas y función tonal `T/S/D`, **acordes compatibles** en pentatónicas/blues/hexatónicas, rasgueo con `ReferenceToneEngine` y enlace directo `#/acordes/diccionario?raiz=&tipo=&afinacion=`) y plegable **«Mismas notas que…»** con escalas relativas navegables ([Spec 016](./016-armonia-de-escalas-y-acordes-ampliados.md)).
@@ -84,8 +94,8 @@
 ## 3. Impacto Técnico (DSP / Audio / UI)
 
 - **`src/core/music/scales.ts` y `src/core/music/harmony.ts` (puros):** catálogo completo, grados característicos, cálculo ortográfico usando `intervals.ts` y `spelling.ts`, armonización por grado, acordes compatibles, escalas relativas y progresiones modales.
-- **`src/core/tabs/scale-generator.ts` y `factory-examples.ts` (puros):** generador de digitaciones, secuencias, cierre matemático de compás en `PPQ = 960`, pistas de acorde pedal / progresión y generación de los 16 ejemplos de fábrica.
-- **UI y Audio:** `src/components/tabs/ScaleGym.tsx`, `src/components/tabs/ScaleNeckMap.tsx` y `src/audio/reference-tone.ts` (rasgueo de acordes respetando `AudioArbitrator`), enlazado desde `#/tablaturas/escalas` y `#/acordes/diccionario?raiz=&tipo=&afinacion=`, con los 16 ejemplos precargados automáticamente al inicializar la Biblioteca ([Spec 009](./009-reproductor-practica-y-biblioteca-byot.md)).
+- **`src/core/tabs/scale-generator.ts` y `factory-examples.ts` (puros):** generador de digitaciones, secuencias, cierre matemático de compás en `PPQ = 960`, pistas de acorde pedal / progresión, constructores de galopes/rasgueos/aproximación cromática (`generateCustomExercise`) y generación de los 26 ejemplos de fábrica.
+- **UI y Audio:** `src/components/tabs/ScaleGym.tsx`, `src/components/tabs/ScaleNeckMap.tsx` y `src/audio/reference-tone.ts` (rasgueo de acordes respetando `AudioArbitrator`), enlazado desde `#/tablaturas/escalas` y `#/acordes/diccionario?raiz=&tipo=&afinacion=`, con los 26 ejemplos precargados automáticamente al inicializar la Biblioteca ([Spec 009](./009-reproductor-practica-y-biblioteca-byot.md)).
 
 ---
 
@@ -101,7 +111,7 @@
 - [x] `scales.test.ts`: verificación de vectores de semitonos, grados característicos y ortografía válida (sin triples alteraciones) en todo el catálogo sobre las 17 raíces.
 - [x] `scale-fingering.test.ts`: las notas digitadas corresponden exactamente a las clases de altura de la escala/arpegio; orden MIDI ascendente; apertura ergonómica respetada; pruebas en guitarra de 6/7/8 cuerdas (`Estándar`, `Drop D`, `E♭`) y bajo de 4/5 cuerdas. «2 Octavas» entra completa en las 42 escalas × 12 tónicas × 5 posiciones en guitarra de 6 y 7 cuerdas y bajo de 4 y 5, sin saltear cuerdas ni volver a una cuerda al aire desde el traste 5 o más; 3NPS/2NPS y posiciones de *sweep* (inversiones ordenadas, sin cuerdas al aire).
 - [x] `key-signature.test.ts`: armaduras de modos, menores, pentatónicas y blues.
-- [x] `scale-generator.test.ts`: todos los patrones y figuras rítmicas —incluidos los **16 ejemplos curados de fábrica**— producen compases 100% válidos (`validateBarRhythm === 'complete'` en `PPQ = 960`) y `scaleContext` coherente; ortografía (Mi♭) y armadura; *swing* con batería *shuffle*; *pedal tone* sin saltos de más de una octava y *string skipping* de tónica a tónica; púa económica en *sweep* y legato entre compases.
+- [x] `scale-generator.test.ts` / `factory-examples.test.ts`: todos los patrones y figuras rítmicas —incluidos los **26 ejemplos curados de fábrica**— producen compases 100% válidos (`validateBarRhythm === 'complete'` en `PPQ = 960`) y `scaleContext` coherente; ortografía (Mi♭) y armadura; *swing* con batería *shuffle*; *pedal tone* sin saltos de más de una octava y *string skipping* de tónica a tónica; púa económica en *sweep* y legato entre compases.
 - [x] Verificación visual en móvil (`412×915`) y escritorio (`1440×900`).
 - [x] Actualización de `README.md`, `ROADMAP.md` y cambio de estado de este spec a `Implementado`.
 
@@ -109,5 +119,5 @@
 
 ## 6. Decisiones Tomadas
 
-1. **Generación en memoria en lugar de binarios estáticos:** mantiene el tamaño del *bundle* mínimo (`8,2 KB` minificado, `2,7 KB` con gzip) y garantiza los 16 ejemplos disponibles *offline* desde el segundo cero.
+1. **Generación en memoria en lugar de binarios estáticos:** mantiene el tamaño del *bundle* mínimo (`26,4 KB` minificado y `7,0 KB` con gzip en `factory-examples.ts` para los 26 ejemplos) y garantiza todos los ejemplos disponibles *offline* desde el segundo cero.
 2. **Reutilización total de `spelling.ts`, `intervals.ts` y `tunings.ts`:** asegura coherencia teórica absoluta entre Afinador, Diccionario de Acordes y Gimnasio de Escalas en cualquier afinación.

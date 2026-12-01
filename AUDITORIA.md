@@ -61,25 +61,25 @@ Prioridad: **Alta** = el usuario recibe algo incorrecto o muy limitado. **Media*
 **T4. Faltan acordes de uso frecuente (Media) — [RESUELTO en Spec 016]**
 `chords.ts`, `voicings.ts`, `chord-identify.ts`: catálogo ampliado de 20 a 45 tipos (+25 tipos en 7 grupos, incluidos `Oncenas y trecenas` y `Dominantes alterados`), alias `add2` en `add9`, `omittable` por tipo (5.ª y, en `m11`/`13`, 9.ª) y orden de lecturas actualizado (fundamental en el bajo primero).
 
-**T5. Otros detalles de teoría (Baja)**
+**T5. Otros detalles de teoría (Baja) — [RESUELTO en Specs 016, 017 y 020]**
 
 - ~~**Arpegio dominante 9:** su 9.ª está etiquetada como «2» (`1 2 3 5 ♭7`); debería decir `1 3 5 ♭7 9`. Además, tiene 5 notas pero figura en la categoría «Cuatríadas».~~ **[RESUELTO en Spec 016]** (`arp-9` etiquetado `1 3 5 ♭7 9` y categoría «Arpegios de Cuatríadas y novenas»).
-- ~~**Cromático descendente:** se escribe con sostenidos (G♯ G F♯…). Lo convencional al bajar es usar bemoles (A♭ G G♭…).~~ **[RESUELTO en Spec 020 etapa 1]** (ortografía direccional en ejercicio 01 y Gimnasio, conservando tónica y naturales).
-- ~~**Armadura de la menor melódica:** Do menor melódica se escribe con armadura de Do mayor y un Mi♭ accidental. Las dos opciones son válidas, pero la convención académica es la armadura de Do menor (3♭) con La y Si naturales. Se podría preferir la tonalidad propia en escalas menores.~~ **[RESUELTO en Spec 020 etapa 1]** (`keySignatureForScale` usa la armadura de la menor paralela en `melodic-minor`, manteniendo la regla previa en sus modos).
+- ~~**Cromático descendente:** se escribe con sostenidos (G♯ G F♯…). Lo convencional al bajar es usar bemoles (A♭ G G♭…).~~ **[RESUELTO en Spec 020]** (ortografía direccional en ejercicio 01 y Gimnasio, conservando tónica y naturales).
+- ~~**Armadura de la menor melódica:** Do menor melódica se escribe con armadura de Do mayor y un Mi♭ accidental. Las dos opciones son válidas, pero la convención académica es la armadura de Do menor (3♭) con La y Si naturales. Se podría preferir la tonalidad propia en escalas menores.~~ **[RESUELTO en Spec 020]** (`keySignatureForScale` usa la armadura de la menor paralela en `melodic-minor`, manteniendo la regla previa en sus modos).
 - ~~**Tensiones opcionales del acompañamiento:** `♯11` en lidio dominante y en lidio `♯2`; `♭9` en frigio (descartado por disonante).~~ **[RESUELTO en Spec 016]** (`7#11` en lidio dominante, `maj7#11` en lidio `♯2` y frigio se mantiene `m7`).
-- **Agrupaciones de 5/4 y 6/4:** 5/4 suele marcarse 3+2 o 2+3 («Take Five»). Hoy los compases de negra no admiten agrupación (ver M1).
+- ~~**Agrupaciones de 5/4 y 6/4:** 5/4 suele marcarse 3+2 o 2+3 («Take Five»). Hoy los compases de negra no admiten agrupación (ver M1).~~ **[RESUELTO en Spec 017]** (agrupaciones configurables para compases simples y compuestos en `meters.ts`).
 
-**T6. Notación (Baja) — [RESUELTO en Spec 020 etapa 1]**
+**T6. Notación (Baja) — [RESUELTO en Spec 020]**
 
-- ~~Falta el «8» debajo de la clave de Sol de la guitarra (`clefOttava`).~~ **[RESUELTO en Spec 020 etapa 1]** (`Ottavia._8vb` con `displayTranspositionPitch = 0` y `<clef-octave-change>-1</clef-octave-change>` en MusicXML).
-- ~~La pista de acompañamiento usa clave de Sol para notas que bajan hasta Do2: muchas líneas adicionales. Conviene clave de Fa o un sistema de dos pentagramas.~~ **[RESUELTO en Spec 020 etapa 1]** (sistema de 2 pentagramas `G2` `>= 60` / `F4` `< 60` en el puente alphaTab y exportaciones GP/MusicXML).
+- ~~Falta el «8» debajo de la clave de Sol de la guitarra (`clefOttava`).~~ **[RESUELTO en Spec 020]** (`Ottavia._8vb` con `displayTranspositionPitch = 0` y `<clef-octave-change>-1</clef-octave-change>` en MusicXML).
+- ~~La pista de acompañamiento usa clave de Sol para notas que bajan hasta Do2: muchas líneas adicionales. Conviene clave de Fa o un sistema de dos pentagramas.~~ **[RESUELTO en Spec 020]** (sistema de 2 pentagramas `G2` `>= 60` / `F4` `< 60` en el puente alphaTab y exportaciones GP/MusicXML).
 
-**T7. Ejercicios de fábrica: contenido (Baja)**
+**T7. Ejercicios de fábrica: contenido (Baja) — [RESUELTO en Spec 020]**
 
-- ~~**Títulos que prometen de más:** el 12 («Estudio Flamenco / Metal») y el 13 («Estudio Jazz») son una escala ascendente y descendente y una escala por terceras.~~ **[Renombrados en Spec 020 etapa 1; estudio flamenco real pendiente como ejercicio 26 en etapa 2]**
-- ~~**Nota repetida en el giro:** en las secuencias (05 grupos de 3, 06 terceras, 08 grupos de 4, 13 terceras) la nota más aguda se repite al empezar a bajar (Re5–Re5, Mi4–Mi4). Es habitual en métodos, pero se puede ofrecer el giro sin repetir.~~ **[RESUELTO en Spec 020 etapa 1]** (casilla «Repetir la nota del giro» activada por defecto).
-- ~~**II–V–I (15):** el arpegio de G7 arranca en Sol2 después de un Fa3 (salto de 10 semitonos hacia abajo) y usa la 4.ª y la 3.ª al aire. Con conducción de voces (G7 desde el Si o el Re más cercano) sería más musical y más fiel a «la misma zona del mástil».~~ **[RESUELTO en Spec 020 etapa 1]** (conducción de voces en trastes `2–8` sin cuerdas al aire).
-- **Poco contenido para bajo:** hay un solo ejercicio de bajo de 16 (ver F4).
+- ~~**Títulos que prometen de más:** el 12 («Estudio Flamenco / Metal») y el 13 («Estudio Jazz») son una escala ascendente y descendente y una escala por terceras.~~ **[RESUELTO en Spec 020]** (renombrados el 12 y el 13; estudio andaluz real incorporado como ejercicio 26).
+- ~~**Nota repetida en el giro:** en las secuencias (05 grupos de 3, 06 terceras, 08 grupos de 4, 13 terceras) la nota más aguda se repite al empezar a bajar (Re5–Re5, Mi4–Mi4). Es habitual en métodos, pero se puede ofrecer el giro sin repetir.~~ **[RESUELTO en Spec 020]** (casilla «Repetir la nota del giro» activada por defecto).
+- ~~**II–V–I (15):** el arpegio de G7 arranca en Sol2 después de un Fa3 (salto de 10 semitonos hacia abajo) y usa la 4.ª y la 3.ª al aire. Con conducción de voces (G7 desde el Si o el Re más cercano) sería más musical y más fiel a «la misma zona del mástil».~~ **[RESUELTO en Spec 020]** (conducción de voces en trastes `2–8` sin cuerdas al aire).
+- ~~**Poco contenido para bajo:** hay un solo ejercicio de bajo de 16 (ver F4).~~ **[RESUELTO en Spec 020]** (3 ejercicios nuevos de bajo en 18, 19 y 20: total 4 de 26).
 
 ---
 
@@ -178,15 +178,15 @@ Implementado en [`src/core/music/harmony.ts`](./src/core/music/harmony.ts), [`Sc
 - ~~Progresiones de acompañamiento por modo en vez de un solo acorde pedal: dórico i–IV, mixolidio I–♭VII, frigio i–♭II, lidio I–II.~~ Selector **Sin acorde / Acorde pedal / Progresión del modo** en `scale-generator.ts` y `ScaleGym.tsx` ([Spec 016](./docs/specs/016-armonia-de-escalas-y-acordes-ampliados.md)).
 - ~~Modos relativos~~ («Mismas notas que…» navegables en [Spec 016](./docs/specs/016-armonia-de-escalas-y-acordes-ampliados.md)) y etiquetas **Grado / Nota / Intervalo** en el diapasón ([Spec 015](./docs/specs/015-diapason-completo-y-posiciones.md); nuevos estudios de fábrica en [Spec 020](./docs/specs/020-contenido-de-fabrica-y-notacion.md)).
 
-**F4. Más ejercicios de fábrica (Media):**
+**F4. Más ejercicios de fábrica (Media) — [RESUELTO en Spec 020]:**
 
-- **Bajo:** líneas de tónica-quinta, walking bass sobre II–V–I, octavas.
-- **Ritmo:** rasgueos y palm mute en corcheas y semicorcheas, un shuffle de blues de 12 compases (que hoy no existe, aunque está la escala de blues).
-- **7 cuerdas / Drop:** riffs en Drop D o 7 cuerdas.
-- **Arpegios:** arpegios CAGED de un acorde a lo largo del mástil.
-- **Progresiones:** I–IV–V, I–V–vi–IV.
+- ~~**Bajo:** líneas de tónica-quinta, walking bass sobre II–V–I, octavas.~~ Ejercicios 18 (*shuffle blues* 12 compases), 19 (tónica-quinta-octava `I–V–vi–IV`) y 20 (*walking bass* con aproximaciones cromáticas marcadas).
+- ~~**Ritmo:** rasgueos y palm mute en corcheas y semicorcheas, un shuffle de blues de 12 compases (que hoy no existe, aunque está la escala de blues).~~ Ejercicios 17 (blues *shuffle boogie* 12 compases), 21 (rasgueo pop `I–V–vi–IV`) y 22 (galope Drop D *palm mute*).
+- ~~**7 cuerdas / Drop:** riffs en Drop D o 7 cuerdas.~~ Ejercicios 22 (Drop D) y 23 (guitarra 7 cuerdas en Si estándar).
+- ~~**Arpegios:** arpegios CAGED de un acorde a lo largo del mástil.~~ Ejercicio 24 (tríada de Do en las 5 formas CAGED) y ejercicio 25 (recorrido pentatónico en La).
+- ~~**Progresiones:** I–IV–V, I–V–vi–IV.~~ Cubierto en los ejercicios 17, 18, 19, 21 y 26 (cadencia andaluza `Am–G–F–E`).
 
-**F5. Catálogo de ejemplo (Baja).** No hay ningún catálogo incluido para probar la función. Se puede incluir un `.zip` de ejemplo con los ejercicios de fábrica, que no depende de la red.
+**F5. Catálogo de ejemplo (Baja) — [RESUELTO en Spec 020].** Botón **«Agregar catálogo de ejemplo»** en `CatalogsManager.tsx` usando `buildExampleCatalogPackage` (`CatalogManifestV1`, *Ejemplos Endurend*, 26 temas generados 100 % en memoria sin red).
 
 **F6. Afinador (Baja):**
 

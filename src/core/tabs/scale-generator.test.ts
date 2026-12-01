@@ -12,21 +12,24 @@ import {
   applyMelodicPattern,
   buildDiagonal3npsSequence,
   buildDroneTrackForBars,
+  buildGallopBeatGroup,
   buildNeckTourSegments,
+  buildPadTrackFromChords,
   economyPickStrokes,
+  generateCustomExercise,
   generateScaleExercise,
   type MelodicPatternId,
   type ScaleArticulation,
   type ScaleRhythmFigure,
 } from './scale-generator';
 
-describe('Generador procedimental de escalas y 16 ejemplos de fábrica (Spec 010)', () => {
-  it('genera los 16 ejemplos curados de fábrica con compases 100% válidos en PPQ = 960', () => {
+describe('Generador procedimental de escalas y 26 ejemplos de fábrica (Specs 010 y 020)', () => {
+  it('genera los 26 ejemplos curados de fábrica con compases 100% válidos en PPQ = 960', () => {
     const examples = getFactoryExamples();
-    expect(examples).toHaveLength(16);
+    expect(examples).toHaveLength(26);
 
     const bassExamples = examples.filter((ex) => ex.tracks[0]?.family === 'bass');
-    expect(bassExamples.length).toBeGreaterThanOrEqual(1);
+    expect(bassExamples.length).toBeGreaterThanOrEqual(4);
 
     for (const ex of examples) {
       const report = validateScoreDocument(ex);
@@ -171,10 +174,26 @@ describe('Generador procedimental de escalas y 16 ejemplos de fábrica (Spec 010
   it('los ejercicios de fábrica arrancan en la tónica y el 1-2-3-4 es un dedo por traste', () => {
     const examples = getFactoryExamples();
     for (const ex of examples) {
-      if (ex.id === 'factory-01-chromatic' || ex.id === 'factory-15-ii-v-i') continue;
+      if (
+        ex.id === 'factory-01-chromatic' ||
+        ex.id === 'factory-15-ii-v-i' ||
+        ex.id === 'factory-20-bass-walking-ii-v-i' ||
+        ex.id === 'factory-26-andalusian-phrygian'
+      ) {
+        continue;
+      }
       const first = leadNotes(ex)[0]!;
       expect((first.midi - ex.scaleContext!.rootMidi) % 12, ex.id).toBe(0);
     }
+
+    const walking = examples.find((e) => e.id === 'factory-20-bass-walking-ii-v-i')!;
+    expect(walking.tracks[0]!.bars.map((b) => b.voices[0]!.beats[0]!.notes[0]!.midi % 12)).toEqual([
+      2, 7, 0, 0,
+    ]);
+    const andalusian = examples.find((e) => e.id === 'factory-26-andalusian-phrygian')!;
+    expect(andalusian.tracks[0]!.bars.map((b) => b.voices[0]!.beats[0]!.notes[0]!.midi % 12)).toEqual([
+      9, 7, 5, 4, 4,
+    ]);
 
     const chrom = leadNotes(examples.find((e) => e.id === 'factory-01-chromatic')!);
     expect(chrom).toHaveLength(48);
@@ -648,5 +667,56 @@ describe('Generador procedimental de escalas y 16 ejemplos de fábrica (Spec 010
     expect(nonRootAsc.every((n) => n.spelledAccidental === 0 || n.spelledAccidental === 1)).toBe(true);
     const rootAsc = ascNotes.filter((n) => mod12(n.midi) === 10);
     expect(rootAsc.every((n) => n.spelledAccidental === -1)).toBe(true);
+  });
+
+  it('genera galopes exactos en PPQ = 960 y ejercicios personalizados multipista con acordes y aproximación cromática (Spec 020)', () => {
+    const gallop = buildGallopBeatGroup([{ stringIndex: 0, fret: 0 }, { stringIndex: 1, fret: 0 }], {
+      palmMute: true,
+    });
+    expect(gallop.map((b) => b.duration)).toEqual([8, 16, 16]);
+    expect(gallop.map((b) => b.pickStroke)).toEqual(['down', 'down', 'up']);
+    expect(gallop.every((b) => b.palmMute)).toBe(true);
+
+    const dropD = findTuning('guitar6-drop-d')!.notes;
+    const dAeolian = findScale('aeolian')!;
+    const pad = buildPadTrackFromChords([{ root: parsePitchName('D'), qualityId: 'm7' }]);
+    expect(pad.bars[0]!.voices[0]!.beats[0]!.notes.map((n) => n.midi % 12)).toEqual([2, 2, 5, 9, 0]);
+
+    const custom = generateCustomExercise({
+      id: 'custom-test',
+      title: 'Prueba Galope y Aproximación',
+      subtitle: 'Spec 020',
+      bpm: 120,
+      tuning: dropD,
+      instrumentFamily: 'guitar',
+      root: parsePitchName('D'),
+      scale: dAeolian,
+      drumStyle: 'rock',
+      bars: [
+        {
+          section: 'Dm',
+          beats: [
+            ...gallop,
+            ...gallop,
+            {
+              duration: 2,
+              pickStroke: 'down',
+              brush: 'brushDown',
+              notes: [
+                { stringIndex: 0, fret: 0, accent: 'heavy' },
+                { stringIndex: 1, fret: 0, chromaticApproach: true },
+              ],
+            },
+          ],
+        },
+      ],
+      accompanimentChords: [{ root: parsePitchName('D'), qualityId: 'm' }],
+    });
+
+    expect(validateScoreDocument(custom).valid).toBe(true);
+    expect(custom.tracks).toHaveLength(3);
+    const lastBeat = custom.tracks[0]!.bars[0]!.voices[0]!.beats.at(-1)!;
+    expect(lastBeat.brush).toBe('brushDown');
+    expect(lastBeat.notes[1]!.chromaticApproach).toBe(true);
   });
 });

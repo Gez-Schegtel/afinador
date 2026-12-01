@@ -127,6 +127,32 @@ export function buildCatalogPackageZip(options: BuildCatalogPackageOptions): {
   return { zipBytes: zipSync(archive), manifest };
 }
 
+export const EXAMPLE_CATALOG_ID = 'ejemplos-endurend';
+
+/** Empaqueta los ejercicios curados de fábrica como catálogo `CatalogManifestV1` en memoria (Spec 020 §2.4). */
+export function buildExampleCatalogPackage(
+  examples: readonly ScoreDocument[]
+): {
+  zipBytes: Uint8Array;
+  manifest: CatalogManifestV1;
+} {
+  return buildCatalogPackageZip({
+    catalog: {
+      id: EXAMPLE_CATALOG_ID,
+      name: 'Ejemplos Endurend',
+      description: '26 ejercicios curados de fábrica listos para probar y descargar offline.',
+      maintainer: 'Endurend Musical Gadgets',
+      homepage: '',
+      license: 'GPL-3.0-or-later',
+      baseUrl: '',
+    },
+    items: examples.map((doc) => ({
+      document: doc,
+      ...(doc.difficulty ? { difficulty: doc.difficulty } : {}),
+    })),
+  });
+}
+
 function findZipEntryNormalized(
   files: Record<string, Uint8Array>,
   relOrResolved: string
