@@ -10,7 +10,6 @@ import { defaultFretCount, findTuning } from '../music/tunings';
 import { type ScoreDocument, type ScoreNote } from './model';
 import {
   buildFretboardScaleMap,
-  computeScaleFingering,
   listScalePositions,
   listSweepForms,
   type FingeringSystem,
@@ -188,32 +187,85 @@ function buildScalePreset(spec: {
 }
 
 /**
- * II–V–I en Do mayor con arpegios de cuatríada 1-3-5-7-8-7-5-3 (una corchea por nota), cada uno
- * desde su fundamental y en la misma zona del mástil (trastes 2–7), y resolución en Do.
+ * Elige un arpegio compacto de 5 notas (1-3-5-7-8) entre `minFret` y `maxFret` sin cuerdas al aire,
+ * partiendo de la fundamental más cercana a `prevEndMidi` para cuidar la conducción de voces.
+ */
+function buildCompactChordArpeggio(
+  tuning: readonly SpelledNote[],
+  chord: { readonly root: PitchName; readonly scale: ScaleDefinition },
+  prevEndMidi: number | undefined,
+  initialRootMidi: number,
+  minFret: number = 2,
+  maxFret: number = 8
+): FrettedScaleNote[] {
+  const map = buildFretboardScaleMap(tuning, chord.root, chord.scale, maxFret).filter(
+    (n) => n.fret >= minFret && n.fret <= maxFret
+  );
+  const roots = map.filter((n) => n.role === 'root');
+  const uniqueRootMidis = [...new Set(roots.map((n) => n.midi))];
+  const startMidi =
+    prevEndMidi === undefined
+      ? initialRootMidi
+      : uniqueRootMidis
+          .filter((m) => m !== prevEndMidi)
+          .sort((a, b) => Math.abs(a - prevEndMidi) - Math.abs(b - prevEndMidi) || a - b)[0] ??
+        initialRootMidi;
+
+  const intervals = [...chord.scale.intervals, 12];
+  const targetMidis = intervals.slice(0, 5).map((st) => startMidi + st);
+  const pools = targetMidis.map((midi) => map.filter((n) => n.midi === midi));
+
+  let best: FrettedScaleNote[] | undefined;
+  let bestScore = Number.POSITIVE_INFINITY;
+
+  const search = (idx: number, minStr: number, acc: FrettedScaleNote[]): void => {
+    if (idx === pools.length) {
+      const frets = acc.map((n) => n.fret);
+      const span = Math.max(...frets) - Math.min(...frets);
+      const lowFret = Math.min(...frets);
+      const score = span * 100 + lowFret;
+      if (score < bestScore) {
+        bestScore = score;
+        best = [...acc];
+      }
+      return;
+    }
+    for (const cand of pools[idx]!) {
+      if (cand.stringIndex < minStr) continue;
+      acc.push(cand);
+      search(idx + 1, cand.stringIndex, acc);
+      acc.pop();
+    }
+  };
+  search(0, 0, []);
+
+  if (!best || best.length < 5) {
+    throw new Error(`No se encontró arpegio compacto en trastes ${minFret}-${maxFret}`);
+  }
+  return [best[0]!, best[1]!, best[2]!, best[3]!, best[4]!, best[3]!, best[2]!, best[1]!];
+}
+
+/**
+ * II–V–I en Do mayor con arpegios de cuatríada 1-3-5-7-8-7-5-3 (una corchea por nota), con
+ * conducción de voces en la zona central (trastes 2–8, sin cuerdas al aire) y resolución en Do.
  */
 function buildIiViProgression(): ScoreDocument {
   const gtr = findTuning('guitar6-standard')!;
-  const maxFret = defaultFretCount(gtr.instrument);
   const chords = [
-    { root: parsePitchName('D'), scale: findScale('arp-m7')!, name: 'Dm7', match: { startString: 1, startFret: 5 } },
-    { root: parsePitchName('G'), scale: findScale('arp-7')!, name: 'G7', match: { startString: 0, startFret: 3 } },
-    { root: parsePitchName('C'), scale: findScale('arp-maj7')!, name: 'Cmaj7', match: { startString: 1, startFret: 3 } },
+    { root: parsePitchName('D'), scale: findScale('arp-m7')!, name: 'Dm7' },
+    { root: parsePitchName('G'), scale: findScale('arp-7')!, name: 'G7' },
+    { root: parsePitchName('C'), scale: findScale('arp-maj7')!, name: 'Cmaj7' },
   ];
   const sequence: FrettedScaleNote[] = [];
-  for (const chord of chords) {
-    const position = selectPositionIndex(gtr.notes, chord.root, chord.scale, 'two-octaves', maxFret, chord.match);
-    const f = computeScaleFingering({
-      tuning: gtr.notes,
-      root: chord.root,
-      scale: chord.scale,
-      system: 'two-octaves',
-      position,
-      maxFret,
-    });
-    sequence.push(f[0]!, f[1]!, f[2]!, f[3]!, f[4]!, f[3]!, f[2]!, f[1]!);
+  let lastChordRoot: FrettedScaleNote | undefined;
+  for (let i = 0; i < chords.length; i++) {
+    const chord = chords[i]!;
+    const prevEnd = sequence.length > 0 ? sequence[sequence.length - 1]!.midi : undefined;
+    const arp = buildCompactChordArpeggio(gtr.notes, chord, prevEnd, 50);
+    if (i === 2) lastChordRoot = arp[0];
+    sequence.push(...arp);
   }
-  const lastChordRoot = sequence[16]!;
-  sequence.push(lastChordRoot); // resolución: se alarga como redonda en el compás 4
+  sequence.push(lastChordRoot!); // resolución: se alarga como redonda en el compás 4
 
   const cMajor = findScale('ionian')!;
   const doc = generateScaleExercise({
@@ -245,7 +297,7 @@ function buildIiViProgression(): ScoreDocument {
     })),
     tracks: [...doc.tracks, buildDroneTrackForBars(barChords)],
     // Contexto tonal: Do mayor (todas las notas de la progresión son diatónicas).
-    scaleContext: { ...doc.scaleContext!, rootMidi: lastChordRoot.midi },
+    scaleContext: { ...doc.scaleContext!, rootMidi: lastChordRoot!.midi },
   };
 }
 
@@ -476,7 +528,7 @@ export function getFactoryExamples(): readonly ScoreDocument[] {
     }),
     buildScalePreset({
       id: 'factory-12-phrygian-dominant-e',
-      title: 'Frigio Dominante en Mi (Estudio Flamenco / Metal)',
+      title: 'Frigio Dominante en Mi (Posición Abierta)',
       subtitle: '5º modo menor armónica (V7♭9)',
       scaleId: 'phrygian-dominant',
       root: 'E',
@@ -493,7 +545,7 @@ export function getFactoryExamples(): readonly ScoreDocument[] {
     }),
     buildScalePreset({
       id: 'factory-13-melodic-minor-c',
-      title: 'Menor Melódica en Do (Estudio Jazz Corcheas)',
+      title: 'Menor Melódica en Do por Terceras (Swing)',
       subtitle: 'Menor melódica de jazz: 6ª y 7ª mayores al subir y al bajar',
       scaleId: 'melodic-minor',
       root: 'C',

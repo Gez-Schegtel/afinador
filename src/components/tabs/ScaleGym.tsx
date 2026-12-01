@@ -97,6 +97,7 @@ interface ScaleGymState {
   backing: ScaleBackingMode;
   modalDrone?: boolean;
   fromRoot: boolean;
+  repeatTurn: boolean;
   bpm: number;
   harmonyMode: 'triads' | 'sevenths';
   labelMode: 'degree' | 'note' | 'interval';
@@ -121,6 +122,7 @@ const DEFAULT_GYM_STATE: ScaleGymState = {
   drumStyle: 'rock',
   backing: 'pedal',
   fromRoot: true,
+  repeatTurn: true,
   bpm: 100,
   harmonyMode: 'sevenths',
   labelMode: 'degree',
@@ -218,6 +220,7 @@ function loadInitialGymState(): ScaleGymState {
       position,
       pattern: validPattern,
       diagonal3nps: parsed.diagonal3nps === true,
+      repeatTurn: parsed.repeatTurn !== false,
       backing,
       harmonyMode: parsed.harmonyMode === 'triads' ? 'triads' : 'sevenths',
       labelMode:
@@ -488,6 +491,7 @@ export function ScaleGym({
       backing: state.backing,
       modalDrone: state.backing !== 'none',
       fromRoot: state.fromRoot,
+      repeatTurn: state.repeatTurn,
       origin: { kind: 'studio', sourceName: 'Gimnasio de Escalas' },
     });
 
@@ -819,6 +823,20 @@ export function ScaleGym({
             {system === 'sweep' ? ' (en sweep manda la inversión elegida)' : ''}
           </span>
         </label>
+
+        {!useDiagonal &&
+          (state.pattern === 'thirds' ||
+            state.pattern === 'groups-3' ||
+            state.pattern === 'groups-4') && (
+            <label className="toggle-row">
+              <input
+                type="checkbox"
+                checked={state.repeatTurn}
+                onChange={(e) => setState((prev) => ({ ...prev, repeatTurn: e.target.checked }))}
+              />
+              <span>Repetir la nota del giro (arriba al empezar a bajar)</span>
+            </label>
+          )}
 
         <div className="gym-actions">
           <button

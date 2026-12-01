@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+import * as alphaTab from '@coderline/alphatab';
 import { strToU8, zipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
+import { getFactoryExamples } from './factory-examples';
 import {
   alphaTabScoreToDocument,
   documentToAlphaTabScore,
@@ -202,5 +204,56 @@ describe('Puente bidireccional alphaTab <-> ScoreDocument (Spec 008)', () => {
     expect(tr.bars[0]!.voices[0]!.beats[1]!.notes.map((n) => n.percussionArticulation)).toEqual([
       38, 42,
     ]);
+  });
+
+  it('usa clefOttava 8vb en guitarra sin doble transposición y 2 pentagramas en acompañamiento (Spec 020 §2.3)', () => {
+    const examples = getFactoryExamples();
+    const gtrDoc = examples.find((e) => e.id === 'factory-02-penta-am')!;
+    const abGtr = documentToAlphaTabScore(gtrDoc);
+    const gtrStaff = abGtr.tracks[0]!.staves[0]!;
+    expect(gtrStaff.displayTranspositionPitch).toBe(0);
+    expect(gtrStaff.bars.every((b) => b.clef === alphaTab.model.Clef.G2)).toBe(true);
+    expect(gtrStaff.bars.every((b) => b.clefOttava === alphaTab.model.Ottavia._8vb)).toBe(true);
+    const firstGtrNote = gtrStaff.bars[0]!.voices[0]!.beats[0]!.notes[0]!;
+    expect(firstGtrNote.realValue).toBe(45);
+    expect(firstGtrNote.displayValue).toBe(57);
+
+    // Bajo mantiene clave de Fa sin octava agregada.
+    const bassDoc = examples.find((e) => e.id === 'factory-16-bass-dorian')!;
+    const abBass = documentToAlphaTabScore(bassDoc);
+    expect(abBass.tracks[0]!.staves[0]!.bars[0]!.clef).toBe(alphaTab.model.Clef.F4);
+    expect(abBass.tracks[0]!.staves[0]!.bars[0]!.clefOttava).toBe(alphaTab.model.Ottavia.Regular);
+
+    // Pista de acompañamiento (keyboard): 2 pentagramas (G2 >= 60, F4 < 60) con octava real exacta.
+    const iiViDoc = examples.find((e) => e.id === 'factory-15-ii-v-i')!;
+    const abIiVi = documentToAlphaTabScore(iiViDoc);
+    const padAbTrack = abIiVi.tracks.find((t) => t.staves.length === 2)!;
+    expect(padAbTrack).toBeDefined();
+    expect(padAbTrack.staves).toHaveLength(2);
+    expect(padAbTrack.staves[0]!.bars[0]!.clef).toBe(alphaTab.model.Clef.G2);
+    expect(padAbTrack.staves[1]!.bars[0]!.clef).toBe(alphaTab.model.Clef.F4);
+
+    const bar0TrebleMidis = padAbTrack.staves[0]!.bars[0]!.voices[0]!.beats[0]!.notes.map(
+      (n) => n.realValue
+    );
+    const bar0BassMidis = padAbTrack.staves[1]!.bars[0]!.voices[0]!.beats[0]!.notes.map(
+      (n) => n.realValue
+    );
+    expect(bar0TrebleMidis.length).toBeGreaterThan(0);
+    expect(bar0BassMidis.length).toBeGreaterThan(0);
+    expect(bar0TrebleMidis.every((m) => m >= 60)).toBe(true);
+    expect(bar0BassMidis.every((m) => m < 60)).toBe(true);
+
+    // Round-trip de alphaTabScoreToDocument reúne todas las notas de ambos pentagramas.
+    const origPad = iiViDoc.tracks.find((t) => t.family === 'keyboard')!;
+    const restored = alphaTabScoreToDocument(abIiVi);
+    const restoredPad = restored.tracks.find((t) => t.family === 'keyboard')!;
+    const origMidis = origPad.bars.map((b) =>
+      b.voices[0]!.beats[0]!.notes.map((n) => n.midi).sort((a, b) => a - b)
+    );
+    const restoredMidis = restoredPad.bars.map((b) =>
+      b.voices[0]!.beats[0]!.notes.map((n) => n.midi).sort((a, b) => a - b)
+    );
+    expect(restoredMidis).toEqual(origMidis);
   });
 });

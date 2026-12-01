@@ -64,21 +64,21 @@ Prioridad: **Alta** = el usuario recibe algo incorrecto o muy limitado. **Media*
 **T5. Otros detalles de teoría (Baja)**
 
 - ~~**Arpegio dominante 9:** su 9.ª está etiquetada como «2» (`1 2 3 5 ♭7`); debería decir `1 3 5 ♭7 9`. Además, tiene 5 notas pero figura en la categoría «Cuatríadas».~~ **[RESUELTO en Spec 016]** (`arp-9` etiquetado `1 3 5 ♭7 9` y categoría «Arpegios de Cuatríadas y novenas»).
-- **Cromático descendente:** se escribe con sostenidos (G♯ G F♯…). Lo convencional al bajar es usar bemoles (A♭ G G♭…).
-- **Armadura de la menor melódica:** Do menor melódica se escribe con armadura de Do mayor y un Mi♭ accidental. Las dos opciones son válidas, pero la convención académica es la armadura de Do menor (3♭) con La y Si naturales. Se podría preferir la tonalidad propia en escalas menores.
+- ~~**Cromático descendente:** se escribe con sostenidos (G♯ G F♯…). Lo convencional al bajar es usar bemoles (A♭ G G♭…).~~ **[RESUELTO en Spec 020 etapa 1]** (ortografía direccional en ejercicio 01 y Gimnasio, conservando tónica y naturales).
+- ~~**Armadura de la menor melódica:** Do menor melódica se escribe con armadura de Do mayor y un Mi♭ accidental. Las dos opciones son válidas, pero la convención académica es la armadura de Do menor (3♭) con La y Si naturales. Se podría preferir la tonalidad propia en escalas menores.~~ **[RESUELTO en Spec 020 etapa 1]** (`keySignatureForScale` usa la armadura de la menor paralela en `melodic-minor`, manteniendo la regla previa en sus modos).
 - ~~**Tensiones opcionales del acompañamiento:** `♯11` en lidio dominante y en lidio `♯2`; `♭9` en frigio (descartado por disonante).~~ **[RESUELTO en Spec 016]** (`7#11` en lidio dominante, `maj7#11` en lidio `♯2` y frigio se mantiene `m7`).
 - **Agrupaciones de 5/4 y 6/4:** 5/4 suele marcarse 3+2 o 2+3 («Take Five»). Hoy los compases de negra no admiten agrupación (ver M1).
 
-**T6. Notación (Baja)**
+**T6. Notación (Baja) — [RESUELTO en Spec 020 etapa 1]**
 
-- Falta el «8» debajo de la clave de Sol de la guitarra (`clefOttava`).
-- La pista de acompañamiento usa clave de Sol para notas que bajan hasta Do2: muchas líneas adicionales. Conviene clave de Fa o un sistema de dos pentagramas.
+- ~~Falta el «8» debajo de la clave de Sol de la guitarra (`clefOttava`).~~ **[RESUELTO en Spec 020 etapa 1]** (`Ottavia._8vb` con `displayTranspositionPitch = 0` y `<clef-octave-change>-1</clef-octave-change>` en MusicXML).
+- ~~La pista de acompañamiento usa clave de Sol para notas que bajan hasta Do2: muchas líneas adicionales. Conviene clave de Fa o un sistema de dos pentagramas.~~ **[RESUELTO en Spec 020 etapa 1]** (sistema de 2 pentagramas `G2` `>= 60` / `F4` `< 60` en el puente alphaTab y exportaciones GP/MusicXML).
 
 **T7. Ejercicios de fábrica: contenido (Baja)**
 
-- **Títulos que prometen de más:** el 12 («Estudio Flamenco / Metal») y el 13 («Estudio Jazz») son una escala ascendente y descendente y una escala por terceras. O se renombran, o se convierten en estudios de verdad: el 12 con el cadencial andaluz Am–G–F–E, el 13 con una línea sobre Cm(maj7).
-- **Nota repetida en el giro:** en las secuencias (05 grupos de 3, 06 terceras, 08 grupos de 4, 13 terceras) la nota más aguda se repite al empezar a bajar (Re5–Re5, Mi4–Mi4). Es habitual en métodos, pero se puede ofrecer el giro sin repetir.
-- **II–V–I (15):** el arpegio de G7 arranca en Sol2 después de un Fa3 (salto de 10 semitonos hacia abajo) y usa la 4.ª y la 3.ª al aire. Con conducción de voces (G7 desde el Si o el Re más cercano) sería más musical y más fiel a «la misma zona del mástil».
+- ~~**Títulos que prometen de más:** el 12 («Estudio Flamenco / Metal») y el 13 («Estudio Jazz») son una escala ascendente y descendente y una escala por terceras.~~ **[Renombrados en Spec 020 etapa 1; estudio flamenco real pendiente como ejercicio 26 en etapa 2]**
+- ~~**Nota repetida en el giro:** en las secuencias (05 grupos de 3, 06 terceras, 08 grupos de 4, 13 terceras) la nota más aguda se repite al empezar a bajar (Re5–Re5, Mi4–Mi4). Es habitual en métodos, pero se puede ofrecer el giro sin repetir.~~ **[RESUELTO en Spec 020 etapa 1]** (casilla «Repetir la nota del giro» activada por defecto).
+- ~~**II–V–I (15):** el arpegio de G7 arranca en Sol2 después de un Fa3 (salto de 10 semitonos hacia abajo) y usa la 4.ª y la 3.ª al aire. Con conducción de voces (G7 desde el Si o el Re más cercano) sería más musical y más fiel a «la misma zona del mástil».~~ **[RESUELTO en Spec 020 etapa 1]** (conducción de voces en trastes `2–8` sin cuerdas al aire).
 - **Poco contenido para bajo:** hay un solo ejercicio de bajo de 16 (ver F4).
 
 ---

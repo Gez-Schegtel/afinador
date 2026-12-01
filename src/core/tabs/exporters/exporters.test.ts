@@ -1,13 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+import * as alphaTab from '@coderline/alphatab';
 import { describe, expect, it } from 'vitest';
 import { parseScoreBytes } from '../alphatab-bridge';
 import { createBendPresetCurve } from '../bend-curve';
+import { getFactoryExamples } from '../factory-examples';
 import {
   exportAlphaTexBytes,
   exportChordProString,
   exportGpBytes,
   exportMidiBytes,
   exportMusicXmlBytes,
+  exportMusicXmlString,
   exportMxlBytes,
 } from './index';
 import { createEmptyScoreDocument, computeNoteMidi } from '../model';
@@ -264,5 +267,48 @@ describe('Exportadores universales round-trip (.gp, .musicxml, .mxl, .alphatex, 
     const choStr = exportChordProString(sample);
     expect(choStr).toContain('[Em]');
     expect(choStr).toContain('Sol');
+  });
+
+  it('conserva clefOttava 8vb de guitarra y los 2 pentagramas del acompañamiento en MusicXML y GP (Spec 020 §2.3)', () => {
+    const iiVi = getFactoryExamples().find((e) => e.id === 'factory-15-ii-v-i')!;
+    const xml = exportMusicXmlString(iiVi);
+    expect(xml).toContain('<clef-octave-change>-1</clef-octave-change>');
+    expect(xml).toContain('<staves>2</staves>');
+    expect(xml).toContain('<clef number="1"><sign>G</sign><line>2</line></clef>');
+    expect(xml).toContain('<clef number="2"><sign>F</sign><line>4</line></clef>');
+    expect(xml).toContain('<staff>1</staff>');
+    expect(xml).toContain('<staff>2</staff>');
+
+    const settings = new alphaTab.Settings();
+    const reXmlScore = alphaTab.importer.ScoreLoader.loadScoreFromBytes(
+      exportMusicXmlBytes(iiVi),
+      settings
+    );
+    expect(reXmlScore.tracks[0]!.staves[0]!.bars[0]!.clefOttava).toBe(
+      alphaTab.model.Ottavia._8vb
+    );
+    const xmlPad = reXmlScore.tracks.find((t) => t.staves.length === 2)!;
+    expect(xmlPad).toBeDefined();
+    expect(xmlPad.staves[0]!.bars[0]!.clef).toBe(alphaTab.model.Clef.G2);
+    expect(xmlPad.staves[1]!.bars[0]!.clef).toBe(alphaTab.model.Clef.F4);
+    expect(xmlPad.staves[0]!.bars[0]!.voices[0]!.beats[0]!.notes.every((n) => n.realValue >= 60)).toBe(
+      true
+    );
+    expect(xmlPad.staves[1]!.bars[0]!.voices[0]!.beats[0]!.notes.every((n) => n.realValue < 60)).toBe(
+      true
+    );
+
+    const reGpScore = alphaTab.importer.ScoreLoader.loadScoreFromBytes(exportGpBytes(iiVi), settings);
+    expect(reGpScore.tracks[0]!.staves[0]!.bars[0]!.clefOttava).toBe(alphaTab.model.Ottavia._8vb);
+    const gpPad = reGpScore.tracks.find((t) => t.staves.length === 2)!;
+    expect(gpPad).toBeDefined();
+    expect(gpPad.staves[0]!.bars[0]!.clef).toBe(alphaTab.model.Clef.G2);
+    expect(gpPad.staves[1]!.bars[0]!.clef).toBe(alphaTab.model.Clef.F4);
+    expect(gpPad.staves[0]!.bars[0]!.voices[0]!.beats[0]!.notes.every((n) => n.realValue >= 60)).toBe(
+      true
+    );
+    expect(gpPad.staves[1]!.bars[0]!.voices[0]!.beats[0]!.notes.every((n) => n.realValue < 60)).toBe(
+      true
+    );
   });
 });

@@ -36,7 +36,7 @@ const EXPECTED_FACTORY_NOTES: Readonly<Record<string, string>> = {
   'factory-14-sweep-triads':
     '1:12:57 1:15:60 2:14:64 3:14:69 4:13:72 5:12:76 5:17:81 5:12:76 4:13:72 3:14:69 2:14:64 1:15:60 1:12:57 1:16:61 2:14:64 3:14:69 4:14:73 5:12:76 5:17:81 5:12:76 4:14:73 3:14:69 2:14:64 1:16:61 3:14:69 4:13:72 5:12:76 5:17:81 5:12:76 4:13:72 3:14:69 4:13:72 5:12:76 5:17:81 5:12:76 4:13:72 3:14:69 4:14:73 5:12:76 5:17:81 5:12:76 4:14:73 3:14:69 4:14:73 5:12:76 5:17:81 5:12:76 4:14:73 3:14:69',
   'factory-15-ii-v-i':
-    '1:5:50 2:3:53 2:7:57 3:5:60 3:7:62 3:5:60 2:7:57 2:3:53 0:3:43 1:2:47 2:0:50 2:3:53 3:0:55 2:3:53 2:0:50 1:2:47 1:3:48 2:2:52 3:0:55 4:0:59 4:1:60 4:0:59 3:0:55 2:2:52 1:3:48',
+    '1:5:50 2:3:53 3:2:57 3:5:60 4:3:62 3:5:60 3:2:57 2:3:53 2:5:55 3:4:59 4:3:62 4:6:65 5:3:67 4:6:65 4:3:62 3:4:59 3:5:60 4:5:64 4:8:67 5:7:71 5:8:72 5:7:71 4:8:67 4:5:64 3:5:60',
   'factory-16-bass-dorian':
     '0:0:28 0:2:30 0:3:31 1:0:33 1:2:35 1:4:37 2:0:38 2:2:40 2:4:42 3:0:43 3:2:45 3:4:47 3:6:49 3:7:50 3:9:52 3:7:50 3:6:49 3:4:47 3:2:45 3:0:43 2:4:42 2:2:40 2:0:38 1:4:37 1:2:35 1:0:33 0:3:31 0:2:30 0:0:28',
 };
@@ -53,5 +53,41 @@ describe('Ejercicios curados de fábrica (invariancia de notas, Spec 015)', () =
         .join(' ');
       expect(notes, ex.id).toBe(EXPECTED_FACTORY_NOTES[ex.id]);
     }
+  });
+
+  it('aplica las correcciones de Spec 020 etapa 1 (títulos 12/13, II–V–I sin cuerdas al aire y cromática direccional)', () => {
+    const examples = getFactoryExamples();
+    const byId = new Map(examples.map((ex) => [ex.id, ex]));
+
+    expect(byId.get('factory-12-phrygian-dominant-e')?.title).toBe(
+      'Frigio Dominante en Mi (Posición Abierta)'
+    );
+    expect(byId.get('factory-13-melodic-minor-c')?.title).toBe(
+      'Menor Melódica en Do por Terceras (Swing)'
+    );
+
+    const iiVI = byId.get('factory-15-ii-v-i')!;
+    const leadBars = iiVI.tracks[0]!.bars;
+    const allNotes = leadBars.flatMap((b) => b.voices[0]!.beats.flatMap((bt) => bt.notes));
+    expect(allNotes.every((n) => n.fret >= 2 && n.fret <= 8)).toBe(true);
+    for (let i = 1; i < leadBars.length; i++) {
+      const prevBarNotes = leadBars[i - 1]!.voices[0]!.beats.flatMap((bt) => bt.notes);
+      const currBarNotes = leadBars[i]!.voices[0]!.beats.flatMap((bt) => bt.notes);
+      const lastPrev = prevBarNotes[prevBarNotes.length - 1]!;
+      const firstCurr = currBarNotes[0]!;
+      expect(Math.abs(firstCurr.midi - lastPrev.midi)).toBeLessThanOrEqual(9);
+    }
+
+    const chrom = byId.get('factory-01-chromatic')!;
+    const chromNotes = chrom.tracks[0]!.bars.flatMap((b) => b.voices[0]!.beats.flatMap((bt) => bt.notes));
+    expect(chromNotes).toHaveLength(48);
+    // Primera mitad ascendente: sostenidos (1) o naturales (0); sin bemoles.
+    const up = chromNotes.slice(0, 24);
+    expect(up.every((n) => n.spelledAccidental === 0 || n.spelledAccidental === 1)).toBe(true);
+    expect(up.some((n) => n.spelledAccidental === 1)).toBe(true);
+    // Segunda mitad descendente: bemoles (-1) o naturales (0); sin sostenidos.
+    const down = chromNotes.slice(24);
+    expect(down.every((n) => n.spelledAccidental === 0 || n.spelledAccidental === -1)).toBe(true);
+    expect(down.some((n) => n.spelledAccidental === -1)).toBe(true);
   });
 });

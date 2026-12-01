@@ -59,6 +59,12 @@ export function keySignatureForScale(root: PitchName, scale: ScaleDefinition): S
   const spelledRoot = spelled[0] ?? root;
   const home = majorKeyFifths(spelledRoot) - (isMinor ? 3 : 0);
 
+  // Spec 020 §2.3.2: la menor melódica usa la armadura de su tonalidad menor paralela
+  // (p. ej. Do menor melódica → 3♭ con La♮ y Si♮); sus modos siguen la regla de menos alteraciones.
+  if (scale.id === 'melodic-minor' && home >= -7 && home <= 7) {
+    return { fifths: home, mode: 'minor' };
+  }
+
   let best = 0;
   let bestScore = -1;
   for (let ks = -7; ks <= 7; ks++) {

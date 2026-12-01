@@ -191,12 +191,15 @@ describe('Generador procedimental de escalas y 16 ejemplos de fábrica (Spec 010
 
   const gtr = () => findTuning('guitar6-standard')!.notes;
 
-  it('escribe la armadura de la escala y la ortografía de cada nota (Do menor melódica → Mi♭)', () => {
+  it('escribe la armadura de la escala y la ortografía de cada nota (Do menor melódica → −3 con Mi♭, La♮ y Si♮)', () => {
     const doc = getFactoryExamples().find((e) => e.id === 'factory-13-melodic-minor-c')!;
-    expect(doc.masterBars[0]!.keySignature.fifths).toBe(0);
+    expect(doc.masterBars[0]!.keySignature).toEqual({ fifths: -3, mode: 'minor' });
     const eFlats = leadNotes(doc).filter((n) => n.midi % 12 === 3);
     expect(eFlats.length).toBeGreaterThan(0);
     expect(eFlats.every((n) => n.spelledAccidental === -1)).toBe(true);
+    const naturalsAB = leadNotes(doc).filter((n) => n.midi % 12 === 9 || n.midi % 12 === 11);
+    expect(naturalsAB.length).toBeGreaterThan(0);
+    expect(naturalsAB.every((n) => n.spelledAccidental === 0)).toBe(true);
     // El puente se lo pasa a alphaTab como ortografía forzada (bemol).
     const ab = documentToAlphaTabScore(doc);
     const abNotes = ab.tracks[0]!.staves[0]!.bars.flatMap((b) =>
@@ -570,5 +573,80 @@ describe('Generador procedimental de escalas y 16 ejemplos de fábrica (Spec 010
         expect(mod12(lastBarNotes[0]!.midi), `${tag} final chord root`).toBe(rootPc);
       }
     }
+  });
+
+  it('«Repetir la nota del giro» controla si la nota más aguda se repite en terceras, grupos de 3 y grupos de 4 (Spec 020 §2.1)', () => {
+    const tuning = gtr();
+    const scale = findScale('dorian')!;
+    const root = parsePitchName('D');
+
+    for (const pattern of ['thirds', 'groups-3', 'groups-4'] as const) {
+      const withRepeat = generateScaleExercise({
+        tuning,
+        root,
+        scale,
+        system: 'caged',
+        position: 1,
+        pattern,
+        repeatTurn: true,
+        rhythm: pattern === 'groups-3' ? 'triplet-eighth' : pattern === 'groups-4' ? 'sixteenth' : 'eighth',
+        articulation: 'alternate',
+      });
+      const noRepeat = generateScaleExercise({
+        tuning,
+        root,
+        scale,
+        system: 'caged',
+        position: 1,
+        pattern,
+        repeatTurn: false,
+        rhythm: pattern === 'groups-3' ? 'triplet-eighth' : pattern === 'groups-4' ? 'sixteenth' : 'eighth',
+        articulation: 'alternate',
+      });
+      expect(validateScoreDocument(withRepeat).valid, `${pattern} repeat`).toBe(true);
+      expect(validateScoreDocument(noRepeat).valid, `${pattern} no-repeat`).toBe(true);
+
+      const notesRep = leadNotes(withRepeat);
+      const notesNoRep = leadNotes(noRepeat);
+      const peakMidi = Math.max(...notesRep.map((n) => n.midi));
+      const peakIdxRep = notesRep.findIndex((n) => n.midi === peakMidi);
+      // Con repeatTurn = true, el pico se repite consecutivamente; sin repeatTurn, aparece una vez en el giro.
+      expect(notesRep[peakIdxRep + 1]?.midi, `${pattern} rep`).toBe(peakMidi);
+      expect(notesNoRep.filter((n) => n.midi === peakMidi), `${pattern} noRep count`).toHaveLength(1);
+    }
+  });
+
+  it('escribe la cromática con sostenidos al subir y bemoles al bajar preservando la tónica y notas naturales (Spec 020 §2.3)', () => {
+    const tuning = gtr();
+    const chromatic = findScale('chromatic')!;
+    const doc = generateScaleExercise({
+      tuning,
+      root: parsePitchName('Bb'),
+      scale: chromatic,
+      system: 'single-string',
+      position: 1,
+      pattern: 'desc',
+      rhythm: 'eighth',
+      articulation: 'alternate',
+    });
+    const notes = leadNotes(doc);
+    // Descendente: alteraciones -1 o 0 (nunca +1); y las notas Si♭ (pc 10) conservan bemol (-1) incluso al subir.
+    expect(notes.every((n) => n.spelledAccidental === 0 || n.spelledAccidental === -1)).toBe(true);
+
+    const ascDoc = generateScaleExercise({
+      tuning,
+      root: parsePitchName('Bb'),
+      scale: chromatic,
+      system: 'single-string',
+      position: 1,
+      pattern: 'asc',
+      rhythm: 'eighth',
+      articulation: 'alternate',
+    });
+    const ascNotes = leadNotes(ascDoc);
+    const nonRootAsc = ascNotes.filter((n) => mod12(n.midi) !== 10);
+    expect(nonRootAsc.every((n) => n.spelledAccidental === 0 || n.spelledAccidental === 1)).toBe(true);
+    const rootAsc = ascNotes.filter((n) => mod12(n.midi) === 10);
+    expect(rootAsc.every((n) => n.spelledAccidental === -1)).toBe(true);
   });
 });

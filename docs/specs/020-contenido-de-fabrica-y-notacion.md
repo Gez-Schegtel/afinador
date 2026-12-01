@@ -1,7 +1,7 @@
 # Spec 020 — Ejercicios de Fábrica Nuevos y Corregidos, Notación y Catálogo de Ejemplo
 
 - **ID:** `020`
-- **Estado:** `Aprobado` <!-- Borrador | Aprobado | En progreso | Implementado -->
+- **Estado:** `En progreso` <!-- Borrador | Aprobado | En progreso | Implementado -->
 - **Fecha:** `2026-11-28`
 - **Áreas afectadas:**
   - Tablaturas: `src/core/tabs/factory-examples.ts`, `scale-generator.ts`, `alphatab-bridge.ts`
@@ -122,14 +122,14 @@ En **Catálogos**, el botón **«Agregar catálogo de ejemplo»** genera en memo
 ## 5. Criterios de Aceptación y Tests
 
 - [ ] `scale-generator.test.ts` / `factory-examples.test.ts`:
-  - los 26 ejercicios generan compases válidos y se convierten a alphaTab;
+  - los 26 ejercicios generan compases válidos y se convierten a alphaTab; *(etapa 1: los 16 actuales verificados)*
   - las reglas musicales de §2.2 se cumplen en todos;
-  - los IDs 01 a 16 no cambian;
-  - el 15 no tiene cuerdas al aire ni saltos de más de una 6.ª entre arpegios;
+  - los IDs 01 a 16 no cambian; *(verificado en etapa 1)*
+  - el 15 no tiene cuerdas al aire ni saltos de más de una 6.ª entre arpegios; *(verificado en etapa 1)*
   - el 20 tiene exactamente una aproximación cromática por compás.
-- [ ] `key-signature.test.ts`: Do menor melódica → −3; La lidio dominante sigue la regla actual.
-- [ ] Cromática: subiendo, el ejercicio 01 usa sostenidos; bajando, bemoles.
-- [ ] Puente: las pistas de guitarra tienen `clefOttava` de 8vb; la de acompañamiento tiene 2 pentagramas.
+- [x] `key-signature.test.ts`: Do menor melódica → −3; La lidio dominante sigue la regla actual.
+- [x] Cromática: subiendo, el ejercicio 01 usa sostenidos; bajando, bemoles.
+- [x] Puente: las pistas de guitarra tienen `clefOttava` de 8vb; la de acompañamiento tiene 2 pentagramas.
 - [ ] Catálogo de ejemplo: se agrega sin pedidos de red y pasa `validateCatalogManifest`.
 - [ ] Verificación visual en `412×915` y `1440×900` de los ejercicios 17, 21, 22, 24 y 26 en el reproductor (partitura y tablatura).
 - [ ] Actualización de [Spec 010](./010-generador-escalas-modos-arpegios.md) (lista de ejercicios), `README.md` («16 ejercicios» → 26) y `ROADMAP.md`, y estado `Implementado`.

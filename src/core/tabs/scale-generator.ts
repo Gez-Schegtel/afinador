@@ -10,6 +10,8 @@ import { interval, transpose } from '../music/intervals';
 import { keySignatureForScale } from '../music/key-signature';
 import { type ScaleDefinition } from '../music/scales';
 import {
+  defaultFlatPitchName,
+  defaultSharpPitchName,
   mod12,
   pitchClassOf,
   spelledToMidi,
@@ -137,6 +139,11 @@ export interface ScaleExerciseOptions {
   readonly fromRoot?: boolean;
   /** Secuencia ya digitada (omite digitación y patrón): estudios de fábrica hechos a medida. */
   readonly sequence?: readonly FrettedScaleNote[];
+  /**
+   * Repite la nota más aguda en el cambio de dirección para terceras, grupos de 3 y grupos de 4.
+   * Por defecto `true`; con `false` la bajada empieza en la nota siguiente (Spec 020 §2.1).
+   */
+  readonly repeatTurn?: boolean;
   /** Cierra con una nota larga en la tónica (por defecto `true`). */
   readonly closeOnRoot?: boolean;
   readonly rhythm: ScaleRhythmFigure;
@@ -188,7 +195,8 @@ function makeNote(
 export function applyMelodicPattern(
   notes: readonly FrettedScaleNote[],
   pattern: MelodicPatternId,
-  fromRoot: boolean = false
+  fromRoot: boolean = false,
+  repeatTurn: boolean = true
 ): FrettedScaleNote[] {
   if (notes.length === 0) return [];
 
@@ -234,7 +242,8 @@ export function applyMelodicPattern(
       for (let i = 0; i + 2 < k; i++) {
         out.push(notes[i]!, notes[i + 2]!);
       }
-      for (let i = k - 1; i >= 2; i--) {
+      const descStart = repeatTurn ? k - 1 : k - 2;
+      for (let i = descStart; i >= 2; i--) {
         out.push(notes[i]!, notes[i - 2]!);
       }
       return out;
@@ -245,7 +254,8 @@ export function applyMelodicPattern(
       for (let i = 0; i + 2 < k; i++) {
         out.push(notes[i]!, notes[i + 1]!, notes[i + 2]!);
       }
-      for (let i = k - 1; i >= 2; i--) {
+      const descStart = repeatTurn ? k - 1 : k - 2;
+      for (let i = descStart; i >= 2; i--) {
         out.push(notes[i]!, notes[i - 1]!, notes[i - 2]!);
       }
       return out;
@@ -256,7 +266,8 @@ export function applyMelodicPattern(
       for (let i = 0; i + 3 < k; i++) {
         out.push(notes[i]!, notes[i + 1]!, notes[i + 2]!, notes[i + 3]!);
       }
-      for (let i = k - 1; i >= 3; i--) {
+      const descStart = repeatTurn ? k - 1 : k - 2;
+      for (let i = descStart; i >= 3; i--) {
         out.push(notes[i]!, notes[i - 1]!, notes[i - 2]!, notes[i - 3]!);
       }
       return out;
@@ -1010,6 +1021,36 @@ function buildProgressionTrack(
   );
 }
 
+/**
+ * Ortografía cromática direccional (Spec 020 §2.3): sostenidos al subir, bemoles al bajar,
+ * preservando la tónica y las notas naturales.
+ */
+function applyChromaticSpelling(
+  sequence: readonly FrettedScaleNote[],
+  root: PitchName
+): FrettedScaleNote[] {
+  const rootPc = pitchClassOf(root);
+  return sequence.map((note, idx) => {
+    const pc = mod12(note.midi);
+    if (pc === rootPc) {
+      return { ...note, pitch: root };
+    }
+    const sharp = defaultSharpPitchName(pc);
+    if (sharp.accidental === 0) {
+      return { ...note, pitch: sharp };
+    }
+    const prev = idx > 0 ? sequence[idx - 1]! : undefined;
+    const next = idx + 1 < sequence.length ? sequence[idx + 1]! : undefined;
+    const descending = prev
+      ? note.midi < prev.midi || (note.midi === prev.midi && next !== undefined && next.midi < note.midi)
+      : next !== undefined && next.midi < note.midi;
+    return {
+      ...note,
+      pitch: descending ? defaultFlatPitchName(pc) : sharp,
+    };
+  });
+}
+
 /** Genera un `ScoreDocument` rítmicamente exacto (`PPQ = 960`) listo para Práctica o Edición. */
 export function generateScaleExercise(options: ScaleExerciseOptions): ScoreDocument {
   const family: TrackFamily =
@@ -1060,7 +1101,10 @@ export function generateScaleExercise(options: ScaleExerciseOptions): ScoreDocum
       stringIndex: options.stringIndex,
       sweepStrings: options.sweepStrings,
     });
-    sequence = applyMelodicPattern(fretted, options.pattern, fromRoot);
+    sequence = applyMelodicPattern(fretted, options.pattern, fromRoot, options.repeatTurn ?? true);
+  }
+  if (options.scale.id === 'chromatic') {
+    sequence = applyChromaticSpelling(sequence, options.root);
   }
   const rootAnchor = sequence.find((n) => n.role === 'root') ?? sequence[0];
   const isTriplet = options.rhythm === 'triplet-eighth';

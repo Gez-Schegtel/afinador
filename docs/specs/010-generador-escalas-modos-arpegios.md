@@ -32,10 +32,10 @@
    9. Modo Eólico en La Menor (Legato 3NPS, `4/4 · 120 BPM`)
    10. Modo Locrio en Si (Posición fija + Drone Bm7♭5, `4/4 · 95 BPM`)
    11. Menor Armónica en La (Secuencia neoclásica *Pedal Tone*, `4/4 · 125 BPM`)
-   12. Frigio Dominante en Mi (Estudio Flamenco / Metal, `4/4 · 115 BPM`)
-   13. Menor Melódica en Do (Estudio Jazz en corcheas con *swing*; menor melódica de jazz, igual al subir y al bajar, `4/4 · 110 BPM`)
+   12. Frigio Dominante en Mi (Posición Abierta, `4/4 · 115 BPM`)
+   13. Menor Melódica en Do por Terceras (Swing; menor melódica de jazz, igual al subir y al bajar, armadura `-3`, `4/4 · 110 BPM`)
    14. Arpegios de Tríadas Mayor/Menor (*Sweep Picking* 3 y 5 cuerdas desde la fundamental en el traste 12, `4/4 · 100 BPM`)
-   15. Progresión de Arpegios Cuatríadas II–V–I (`Dm7 → G7 → Cmaj7`, `1-3-5-7-8-7-5-3` desde cada fundamental en la misma zona del mástil, corcheas con *swing* y resolución en Do, `4/4 · 100 BPM`)
+   15. Progresión de Arpegios Cuatríadas II–V–I (`Dm7 → G7 → Cmaj7`, `1-3-5-7-8-7-5-3` con conducción de voces en trastes `2–8` sin cuerdas al aire, corcheas con *swing* y resolución en Do, `4/4 · 100 BPM`)
    16. **Modo Dórico en Mi para Bajo de 4 Cuerdas (2 Octavas)** (`4/4 · 100 BPM`) — permite probar el filtro *Bajo* desde el día uno.
 2. **Sección «Gimnasio de Escalas y Arpegios» (`#/tablaturas/escalas`):**
    - Selectores de **Categoría**, **Escala/Arpegio**, **Tonalidad**, **Instrumento/Afinación** (`Spec 002`), **Sistema de Digitación**, **Posición** (solo las que existen para esa escala y sistema), **Cuerdas del sweep** (3, 4 o 5), **Patrón melódico**, **Figura rítmica**, **Articulación**, **Tempo (BPM)** y **Acompañamiento opcional**.
@@ -44,7 +44,7 @@
 
 - **Comportamiento en celular (`< 900px`):** vista vertical con diagrama previo compacto arriba y selectores debajo.
 - **Comportamiento en escritorio (`>= 900px`):** consola de configuración a la izquierda y vista previa interactiva del diapasón + ficha teórica a la derecha.
-- **Persistencia / Estado:** `localStorage` (`endurend_scale_gym`) guarda última escala/arpegio, tonalidad, instrumento/afinación, sistema, posición, cuerdas del sweep, figura, tempo, acompañamiento (`none` / `pedal` / `progression`, con migración de `modalDrone`), vista de armonía (tríadas/cuatríadas), plegado de relativas y la opción de empezar en la tónica. Si la posición o el sistema guardados no existen para la escala elegida (p. ej. 3NPS con la cromática), se usa el más cercano. Por defecto: Guitarra 6 · Estándar, La menor pentatónica, Caja Posición 1, `100 BPM`.
+- **Persistencia / Estado:** `localStorage` (`endurend_scale_gym`) guarda última escala/arpegio, tonalidad, instrumento/afinación, sistema, posición, cuerdas del sweep, figura, tempo, acompañamiento (`none` / `pedal` / `progression`, con migración de `modalDrone`), vista de armonía (tríadas/cuatríadas), plegado de relativas, la opción de empezar en la tónica y **«Repetir la nota del giro»** (`repeatTurn`, activada por defecto). Si la posición o el sistema guardados no existen para la escala elegida (p. ej. 3NPS con la cromática), se usa el más cercano. Por defecto: Guitarra 6 · Estándar, La menor pentatónica, Caja Posición 1, `100 BPM`.
 
 ### 2.2 Base teórica exacta y algoritmos determinísticos (Cero IA)
 

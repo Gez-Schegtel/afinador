@@ -131,7 +131,7 @@ Registro cronológico de lo construido hasta el momento y próximos hitos planif
   - ~~[Spec 017](./docs/specs/017-metronomo-configurable.md)~~ — **Implementado** en **Fase 21** (cualquier compás, acentos por pulso, subdivisiones en simples, timbres/volumen, *tap tempo*, subida progresiva y compases mudos);
   - ~~[Spec 018](./docs/specs/018-acordes-mastil-horizontal-inversiones-y-orden.md)~~ — **Implementado** en **Fase 20** (identificador horizontal con botones `○/×`, orden idiomático, inversiones y bajos en diccionario, forma movible, zona y rasgueo `▶ Escuchar`);
   - [Spec 019](./docs/specs/019-afinaciones-personalizadas.md) — afinaciones personalizadas;
-  - [Spec 020](./docs/specs/020-contenido-de-fabrica-y-notacion.md) — 10 ejercicios de fábrica nuevos y notación;
+  - [Spec 020](./docs/specs/020-contenido-de-fabrica-y-notacion.md) *(en progreso: etapa 1/2 — correcciones de ejercicios 12, 13 y 15, giro opcional y notación: cromática direccional, armadura de menor melódica, clave 8vb y acompañamiento en 2 pentagramas)* — faltan los 10 ejercicios nuevos y el catálogo de ejemplo;
   - [Spec 021](./docs/specs/021-exportadores-fieles-y-microfono.md) — exportadores MIDI/MusicXML fieles y micrófono desconectado.
   - [Spec 022](./docs/specs/022-calidad-de-codigo-y-tests.md) — división de módulos grandes, cobertura de tests y reglas de lint;
   - [Spec 023](./docs/specs/023-datos-seguros-y-actualizaciones.md) — almacenamiento persistente, cuota, migraciones y actualizaciones que no cortan la edición;

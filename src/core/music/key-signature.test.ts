@@ -34,8 +34,12 @@ describe('Armaduras para partituras generadas (Spec 010)', () => {
     expect(ks('A', 'pentatonic-minor')).toEqual({ fifths: 0, mode: 'minor' });
     expect(ks('E', 'blues-minor')).toEqual({ fifths: 1, mode: 'minor' });
     expect(ks('C', 'arp-maj')).toEqual({ fifths: 0, mode: 'major' });
-    // Do menor melódica: 6 de 7 notas sin alteraciones en Do mayor (solo el Mi♭).
-    expect(ks('C', 'melodic-minor').fifths).toBe(0);
+    // Spec 020 §2.3.2: menor melódica usa la armadura de su tonalidad menor paralela.
+    expect(ks('C', 'melodic-minor')).toEqual({ fifths: -3, mode: 'minor' });
+    expect(ks('A', 'melodic-minor')).toEqual({ fifths: 0, mode: 'minor' });
+    expect(ks('G', 'melodic-minor')).toEqual({ fifths: -2, mode: 'minor' });
+    // Los modos de la menor melódica conservan la regla de menos alteraciones.
+    expect(ks('A', 'lydian-dominant')).toEqual({ fifths: 2, mode: 'major' });
     // La cromática no tiene tonalidad.
     expect(ks('E', 'chromatic')).toEqual({ fifths: 0, mode: 'major' });
   });

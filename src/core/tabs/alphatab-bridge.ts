@@ -702,12 +702,14 @@ function inferTrackFamily(
   program: number,
   primaryChannel: number,
   tuningMidis: readonly number[],
-  trackName: string
+  trackName: string,
+  staffCount: number = 1
 ): TrackFamily {
   if (staff?.isPercussion || primaryChannel === 9) return 'drums';
   if (program >= 32 && program <= 39) return 'bass';
   if (program >= 24 && program <= 31) return 'guitar';
   if (program >= 0 && program <= 23) return 'keyboard';
+  if (staffCount >= 2 && tuningMidis.length === 0) return 'keyboard';
   if (tuningMidis.length >= 4 && tuningMidis.length <= 8) {
     const lowest = Math.min(...tuningMidis);
     if (lowest <= 33 && tuningMidis.length <= 6 && /bass|bajo/i.test(trackName)) {
@@ -717,7 +719,9 @@ function inferTrackFamily(
   }
   if (/bass|bajo/i.test(trackName)) return 'bass';
   if (/drum|bat|perc/i.test(trackName)) return 'drums';
-  if (/piano|key|teclad|synth|organ/i.test(trackName)) return 'keyboard';
+  if (/piano|key|teclad|synth|organ|pad|acompa/i.test(trackName) || (program >= 88 && program <= 95)) {
+    return 'keyboard';
+  }
   return 'other';
 }
 
@@ -807,23 +811,102 @@ export function alphaTabScoreToDocument(
   const keyFifths = masterBars[0]?.keySignature.fifths ?? 0;
 
   const tracks: ScoreTrack[] = score.tracks.map((abTrack, trackIdx) => {
-    const staff = abTrack.staves[0];
-    const isPercussion = Boolean(staff?.isPercussion || abTrack.playbackInfo.primaryChannel === 9);
+    const primaryStaff = abTrack.staves[0];
+    const isPercussion = Boolean(
+      primaryStaff?.isPercussion || abTrack.playbackInfo.primaryChannel === 9
+    );
     // alphaTab almacena `staff.tuning` de cuerda aguda (1ª) a grave (Nª). Nuestra convención es grave -> aguda.
-    const alphaTuningHighToLow = staff ? [...staff.tuning] : [];
+    const alphaTuningHighToLow = primaryStaff ? [...primaryStaff.tuning] : [];
     const tuningLowToHighMidis = isPercussion ? [] : [...alphaTuningHighToLow].reverse();
     const tuning: SpelledNote[] = tuningLowToHighMidis.map((midi) =>
       spellOpenMidiForKey(midi, keyFifths)
     );
     const family = inferTrackFamily(
-      staff,
+      primaryStaff,
       abTrack.playbackInfo.program,
       abTrack.playbackInfo.primaryChannel,
       tuningLowToHighMidis,
-      abTrack.name
+      abTrack.name,
+      abTrack.staves.length
     );
 
-    const bars: ScoreBar[] = (staff?.bars ?? []).map((abBar, barIdx) => {
+    const extraStaves =
+      !isPercussion && tuning.length === 0 && abTrack.staves.length > 1
+        ? abTrack.staves.slice(1)
+        : [];
+
+    const readStaffBeatNotes = (
+      abBeat: alphaTab.model.Beat,
+      staff: alphaTab.model.Staff | undefined,
+      barIdx: number,
+      voiceIdx: number,
+      beatIdx: number,
+      noteIdxOffset: number
+    ): ScoreNote[] =>
+      abBeat.notes.map((abNote, localIdx) => {
+        const noteIdx = noteIdxOffset + localIdx;
+        // En alphaTab, `note.string` es 1-based desde el final de `staff.tuning` (1 = más grave).
+        const rawStringIndex =
+          !isPercussion && tuning.length > 0
+            ? Math.max(0, Math.min(tuning.length - 1, abNote.string - 1))
+            : 0;
+        const fallbackMidi = isPercussion
+          ? abNote.percussionArticulation >= 0
+            ? abNote.percussionArticulation
+            : 38
+          : tuning[rawStringIndex] !== undefined
+            ? spelledToMidi(tuning[rawStringIndex]!) + (staff?.capo ?? 0) + abNote.fret
+            : abNote.realValue;
+        const midi = abNote.realValue > 0 ? abNote.realValue : fallbackMidi;
+        const percArt = isPercussion && midi >= 0 ? midi : undefined;
+
+        const harmonic = mapHarmonicFromAlphaTab(abNote.harmonicType);
+        const slideIn = mapSlideInFromAlphaTab(abNote.slideInType);
+        const slideOut = mapSlideOutFromAlphaTab(abNote.slideOutType);
+        const crescendo: BeatCrescendo | undefined = undefined;
+        void crescendo;
+        const spelledAccidental = isPercussion
+          ? undefined
+          : mapAccidentalModeFromAlphaTab(Number(abNote.accidentalMode) || 0);
+
+        return {
+          id: `t${trackIdx + 1}-b${barIdx + 1}-v${voiceIdx + 1}-bt${beatIdx + 1}-n${noteIdx + 1}`,
+          stringIndex: rawStringIndex,
+          fret: isPercussion || tuning.length === 0 || !Number.isFinite(abNote.fret) ? 0 : abNote.fret,
+          midi,
+          ...(spelledAccidental !== undefined ? { spelledAccidental } : {}),
+          ...(percArt !== undefined ? { percussionArticulation: percArt } : {}),
+          tieDestination: Boolean(abNote.isTieDestination),
+          hammerOrPull: Boolean(abNote.isHammerPullOrigin),
+          ...(slideIn ? { slideIn } : {}),
+          ...(slideOut ? { slideOut } : {}),
+          bendPoints: mapBendPointsFromAlphaTab(abNote.bendPoints),
+          vibrato: mapVibratoFromAlphaTab(abNote.vibrato),
+          palmMute: Boolean(abNote.isPalmMute || abBeat.isPalmMute),
+          letRing: Boolean(abNote.isLetRing || abBeat.isLetRing),
+          deadNote: Boolean(abNote.isDead),
+          ghostNote: Boolean(abNote.isGhost),
+          ...(harmonic ? { harmonic, harmonicValue: abNote.harmonicValue } : {}),
+          leftHandTapped: Boolean(abNote.isLeftHandTapped),
+          slap: Boolean(abBeat.slap),
+          pop: Boolean(abBeat.pop),
+          staccato: Boolean(abNote.isStaccato),
+          accent: mapAccentFromAlphaTab(abNote.accentuated),
+          ...(abBeat.isTremolo
+            ? { tremoloPicking: clampBaseDuration(abBeat.duration) }
+            : {}),
+          ...(abNote.isTrill
+            ? {
+                trill: {
+                  fret: abNote.trillFret,
+                  duration: clampBaseDuration(abNote.trillSpeed),
+                },
+              }
+            : {}),
+        };
+      });
+
+    const bars: ScoreBar[] = (primaryStaff?.bars ?? []).map((abBar, barIdx) => {
       const voices: ScoreVoice[] = abBar.voices
         .filter((v, vIdx) => vIdx === 0 || !v.isEmpty)
         .slice(0, 2)
@@ -834,74 +917,42 @@ export function alphaTabScoreToDocument(
             const hasTuplet = abBeat.tupletNumerator > 0 && abBeat.tupletDenominator > 0;
 
             const chordObj =
-              abBeat.chordId && staff ? staff.getChord(abBeat.chordId) : null;
+              abBeat.chordId && primaryStaff ? primaryStaff.getChord(abBeat.chordId) : null;
             const lyricsText =
               abBeat.lyrics && abBeat.lyrics.length > 0
                 ? abBeat.lyrics.filter(Boolean).join(' ')
                 : undefined;
 
-            const notes: ScoreNote[] = abBeat.notes.map((abNote, noteIdx) => {
-              // En alphaTab, `note.string` es 1-based desde el final de `staff.tuning` (1 = más grave).
-              const rawStringIndex =
-                !isPercussion && tuning.length > 0
-                  ? Math.max(0, Math.min(tuning.length - 1, abNote.string - 1))
-                  : 0;
-              const fallbackMidi = isPercussion
-                ? abNote.percussionArticulation >= 0
-                  ? abNote.percussionArticulation
-                  : 38
-                : tuning[rawStringIndex] !== undefined
-                  ? spelledToMidi(tuning[rawStringIndex]!) + (staff?.capo ?? 0) + abNote.fret
-                  : abNote.realValue;
-              const midi = abNote.realValue > 0 ? abNote.realValue : fallbackMidi;
-              const percArt =
-                isPercussion && midi >= 0 ? midi : undefined;
-
-              const harmonic = mapHarmonicFromAlphaTab(abNote.harmonicType);
-              const slideIn = mapSlideInFromAlphaTab(abNote.slideInType);
-              const slideOut = mapSlideOutFromAlphaTab(abNote.slideOutType);
-              const crescendo: BeatCrescendo | undefined = undefined;
-              void crescendo;
-              const spelledAccidental = isPercussion
-                ? undefined
-                : mapAccidentalModeFromAlphaTab(Number(abNote.accidentalMode) || 0);
-
-              return {
-                id: `t${trackIdx + 1}-b${barIdx + 1}-v${voiceIdx + 1}-bt${beatIdx + 1}-n${noteIdx + 1}`,
-                stringIndex: rawStringIndex,
-                fret: isPercussion ? 0 : abNote.fret,
-                midi,
-                ...(spelledAccidental !== undefined ? { spelledAccidental } : {}),
-                ...(percArt !== undefined ? { percussionArticulation: percArt } : {}),
-                tieDestination: Boolean(abNote.isTieDestination),
-                hammerOrPull: Boolean(abNote.isHammerPullOrigin),
-                ...(slideIn ? { slideIn } : {}),
-                ...(slideOut ? { slideOut } : {}),
-                bendPoints: mapBendPointsFromAlphaTab(abNote.bendPoints),
-                vibrato: mapVibratoFromAlphaTab(abNote.vibrato),
-                palmMute: Boolean(abNote.isPalmMute || abBeat.isPalmMute),
-                letRing: Boolean(abNote.isLetRing || abBeat.isLetRing),
-                deadNote: Boolean(abNote.isDead),
-                ghostNote: Boolean(abNote.isGhost),
-                ...(harmonic ? { harmonic, harmonicValue: abNote.harmonicValue } : {}),
-                leftHandTapped: Boolean(abNote.isLeftHandTapped),
-                slap: Boolean(abBeat.slap),
-                pop: Boolean(abBeat.pop),
-                staccato: Boolean(abNote.isStaccato),
-                accent: mapAccentFromAlphaTab(abNote.accentuated),
-                ...(abBeat.isTremolo
-                  ? { tremoloPicking: clampBaseDuration(abBeat.duration) }
-                  : {}),
-                ...(abNote.isTrill
-                  ? {
-                      trill: {
-                        fret: abNote.trillFret,
-                        duration: clampBaseDuration(abNote.trillSpeed),
-                      },
-                    }
-                  : {}),
-              };
-            });
+            const notes: ScoreNote[] = readStaffBeatNotes(
+              abBeat,
+              primaryStaff,
+              barIdx,
+              voiceIdx,
+              beatIdx,
+              0
+            );
+            for (const extraStaff of extraStaves) {
+              const extraVoice = extraStaff.bars[barIdx]?.voices[voiceIdx];
+              if (!extraVoice) continue;
+              const extraBeat =
+                extraVoice.beats[beatIdx] ??
+                extraVoice.beats.find((eb) => eb.playbackStart === abBeat.playbackStart);
+              if (extraBeat && !extraBeat.isRest && extraBeat.notes.length > 0) {
+                notes.push(
+                  ...readStaffBeatNotes(
+                    extraBeat,
+                    extraStaff,
+                    barIdx,
+                    voiceIdx,
+                    beatIdx,
+                    notes.length
+                  )
+                );
+              }
+            }
+            if (extraStaves.length > 0 && notes.length > 1) {
+              notes.sort((a, b) => a.midi - b.midi);
+            }
 
             const brush = mapBrushFromAlphaTab(abBeat.brushType);
             const pickStroke = mapPickFromAlphaTab(abBeat.pickStroke);
@@ -922,7 +973,7 @@ export function alphaTabScoreToDocument(
                     },
                   }
                 : {}),
-              isRest: Boolean(abBeat.isRest || notes.length === 0),
+              isRest: notes.length === 0,
               ...(chordObj?.name ? { chordSymbol: chordObj.name } : {}),
               ...(lyricsText ? { lyrics: lyricsText } : {}),
               ...(pickStroke ? { pickStroke } : {}),
@@ -967,7 +1018,7 @@ export function alphaTabScoreToDocument(
       midiProgram: abTrack.playbackInfo.program,
       isPercussion,
       tuning,
-      capo: staff?.capo ?? 0,
+      capo: primaryStaff?.capo ?? 0,
       mix: {
         volume,
         pan: balance,
@@ -1055,39 +1106,57 @@ export function documentToAlphaTabScore(doc: ScoreDocument): alphaTab.model.Scor
       abTrack.playbackInfo.secondaryChannel = ch + 1;
     }
 
-    const staff = new m.Staff();
-    staff.isPercussion = trackDoc.isPercussion;
-    staff.capo = trackDoc.capo;
-    if (trackDoc.isPercussion) {
-      staff.showTablature = false;
-      staff.showStandardNotation = true;
-      staff.displayTranspositionPitch = 0;
-    } else if (trackDoc.family === 'keyboard' || trackDoc.tuning.length === 0) {
-      staff.showTablature = false;
-      staff.showStandardNotation = true;
-      staff.displayTranspositionPitch = 0;
-    } else {
-      staff.showTablature = true;
-      staff.showStandardNotation = true;
-      staff.displayTranspositionPitch = -12;
-      // Nuestra afinación es grave -> aguda; alphaTab exige aguda (1ª) -> grave (Nª).
-      staff.stringTuning.tunings = [...trackDoc.tuning].reverse().map(spelledToMidi);
-    }
+    const isGuitar8vb =
+      !trackDoc.isPercussion && trackDoc.family === 'guitar' && trackDoc.tuning.length > 0;
+    const isGrandStaff =
+      !trackDoc.isPercussion && trackDoc.family === 'keyboard' && trackDoc.tuning.length === 0;
+
+    const createUntabbedStaff = (): alphaTab.model.Staff => {
+      const s = new m.Staff();
+      s.isPercussion = trackDoc.isPercussion;
+      s.capo = trackDoc.capo;
+      s.showTablature = false;
+      s.showStandardNotation = true;
+      s.displayTranspositionPitch = 0;
+      return s;
+    };
+
+    const staff =
+      trackDoc.isPercussion || trackDoc.family === 'keyboard' || trackDoc.tuning.length === 0
+        ? createUntabbedStaff()
+        : (() => {
+            const s = new m.Staff();
+            s.isPercussion = false;
+            s.capo = trackDoc.capo;
+            s.showTablature = true;
+            s.showStandardNotation = true;
+            // Guitarra usa clefOttava 8vb (en lugar de displayTranspositionPitch -12) para evitar doble octava.
+            s.displayTranspositionPitch = isGuitar8vb ? 0 : -12;
+            // Nuestra afinación es grave -> aguda; alphaTab exige aguda (1ª) -> grave (Nª).
+            s.stringTuning.tunings = [...trackDoc.tuning].reverse().map(spelledToMidi);
+            return s;
+          })();
+    const bassStaff = isGrandStaff ? createUntabbedStaff() : undefined;
 
     abTrack.addStaff(staff);
+    if (bassStaff) {
+      abTrack.addStaff(bassStaff);
+    }
     score.addTrack(abTrack);
 
     const registeredChords = new Set<string>();
 
-    trackDoc.bars.forEach((barDoc) => {
+    const populateStaffBar = (
+      targetStaff: alphaTab.model.Staff,
+      barDoc: ScoreDocument['tracks'][number]['bars'][number],
+      barClef: alphaTab.model.Clef,
+      barOttava: alphaTab.model.Ottavia,
+      isPrimaryStaff: boolean,
+      noteFilter?: (midi: number) => boolean
+    ): void => {
       const abBar = new m.Bar();
-      if (trackDoc.isPercussion) {
-        abBar.clef = m.Clef.Neutral;
-      } else if (trackDoc.family === 'bass') {
-        abBar.clef = m.Clef.F4;
-      } else {
-        abBar.clef = m.Clef.G2;
-      }
+      abBar.clef = barClef;
+      abBar.clefOttava = barOttava;
 
       barDoc.voices.forEach((voiceDoc) => {
         const abVoice = new m.Voice();
@@ -1110,71 +1179,77 @@ export function documentToAlphaTabScore(doc: ScoreDocument): alphaTab.model.Scor
           if (beatDoc.dynamic) abBeat.dynamics = mapDynamicToAlphaTab(beatDoc.dynamic);
           if (beatDoc.grace) abBeat.graceType = mapGraceToAlphaTab(beatDoc.grace);
           if (beatDoc.vibrato) abBeat.vibrato = mapVibratoToAlphaTab(beatDoc.vibrato);
-          if (beatDoc.lyrics !== undefined) abBeat.lyrics = [beatDoc.lyrics];
+          if (isPrimaryStaff) {
+            if (beatDoc.lyrics !== undefined) abBeat.lyrics = [beatDoc.lyrics];
 
-          if (beatDoc.chordSymbol) {
-            if (!registeredChords.has(beatDoc.chordSymbol)) {
-              const chord = new m.Chord();
-              chord.name = beatDoc.chordSymbol;
-              chord.showDiagram = true;
-              chord.showName = true;
-              staff.addChord(beatDoc.chordSymbol, chord);
-              registeredChords.add(beatDoc.chordSymbol);
+            if (beatDoc.chordSymbol) {
+              if (!registeredChords.has(beatDoc.chordSymbol)) {
+                const chord = new m.Chord();
+                chord.name = beatDoc.chordSymbol;
+                chord.showDiagram = true;
+                chord.showName = true;
+                targetStaff.addChord(beatDoc.chordSymbol, chord);
+                registeredChords.add(beatDoc.chordSymbol);
+              }
+              abBeat.chordId = beatDoc.chordSymbol;
             }
-            abBeat.chordId = beatDoc.chordSymbol;
+
+            for (const wp of beatDoc.whammyBarPoints ?? []) {
+              abBeat.addWhammyBarPoint(
+                new m.BendPoint(Math.round((wp.offset / 100) * 60), wp.value)
+              );
+            }
           }
 
-          for (const wp of beatDoc.whammyBarPoints ?? []) {
-            abBeat.addWhammyBarPoint(
-              new m.BendPoint(Math.round((wp.offset / 100) * 60), wp.value)
-            );
-          }
+          const selectedNotes = beatDoc.isRest
+            ? []
+            : noteFilter
+              ? beatDoc.notes.filter((n) => noteFilter(n.midi))
+              : beatDoc.notes;
+          abBeat.isEmpty = selectedNotes.length === 0;
 
-          if (!beatDoc.isRest) {
-            beatDoc.notes.forEach((noteDoc) => {
-              const abNote = new m.Note();
-              if (trackDoc.isPercussion) {
-                abNote.percussionArticulation =
-                  noteDoc.percussionArticulation ?? noteDoc.midi;
-              } else {
-                abNote.fret = noteDoc.fret;
-                abNote.string = noteDoc.stringIndex + 1;
-                if (trackDoc.tuning.length === 0) {
-                  abNote.tone = noteDoc.midi % 12;
-                  abNote.octave = Math.floor(noteDoc.midi / 12) - 1;
-                }
-              }
-              if (!trackDoc.isPercussion && noteDoc.spelledAccidental !== undefined) {
-                abNote.accidentalMode = ACCIDENTAL_TO_MODE[
-                  noteDoc.spelledAccidental
-                ] as alphaTab.model.NoteAccidentalMode;
-              }
-              abNote.isTieDestination = noteDoc.tieDestination;
-              abNote.isHammerPullOrigin = noteDoc.hammerOrPull;
-              abNote.slideInType = mapSlideInToAlphaTab(noteDoc.slideIn);
-              abNote.slideOutType = mapSlideOutToAlphaTab(noteDoc.slideOut);
-              abNote.vibrato = mapVibratoToAlphaTab(noteDoc.vibrato);
-              abNote.isPalmMute = noteDoc.palmMute;
-              abNote.isLetRing = noteDoc.letRing;
-              abNote.isDead = noteDoc.deadNote;
-              abNote.isGhost = noteDoc.ghostNote;
-              abNote.harmonicType = mapHarmonicToAlphaTab(noteDoc.harmonic);
-              if (noteDoc.harmonicValue !== undefined) {
-                abNote.harmonicValue = noteDoc.harmonicValue;
-              }
-              abNote.isLeftHandTapped = noteDoc.leftHandTapped;
-              abNote.isStaccato = noteDoc.staccato;
-              abNote.accentuated = mapAccentToAlphaTab(noteDoc.accent);
+          selectedNotes.forEach((noteDoc) => {
+            const abNote = new m.Note();
+            if (trackDoc.isPercussion) {
+              abNote.percussionArticulation = noteDoc.percussionArticulation ?? noteDoc.midi;
+            } else if (trackDoc.tuning.length === 0) {
+              abNote.tone = noteDoc.midi % 12;
+              // En pentagramas sin afinación, alphaTab calcula realValue = octave * 12 + tone.
+              abNote.octave = Math.floor(noteDoc.midi / 12);
+            } else {
+              abNote.fret = noteDoc.fret;
+              abNote.string = noteDoc.stringIndex + 1;
+            }
+            if (!trackDoc.isPercussion && noteDoc.spelledAccidental !== undefined) {
+              abNote.accidentalMode = ACCIDENTAL_TO_MODE[
+                noteDoc.spelledAccidental
+              ] as alphaTab.model.NoteAccidentalMode;
+            }
+            abNote.isTieDestination = noteDoc.tieDestination;
+            abNote.isHammerPullOrigin = noteDoc.hammerOrPull;
+            abNote.slideInType = mapSlideInToAlphaTab(noteDoc.slideIn);
+            abNote.slideOutType = mapSlideOutToAlphaTab(noteDoc.slideOut);
+            abNote.vibrato = mapVibratoToAlphaTab(noteDoc.vibrato);
+            abNote.isPalmMute = noteDoc.palmMute;
+            abNote.isLetRing = noteDoc.letRing;
+            abNote.isDead = noteDoc.deadNote;
+            abNote.isGhost = noteDoc.ghostNote;
+            abNote.harmonicType = mapHarmonicToAlphaTab(noteDoc.harmonic);
+            if (noteDoc.harmonicValue !== undefined) {
+              abNote.harmonicValue = noteDoc.harmonicValue;
+            }
+            abNote.isLeftHandTapped = noteDoc.leftHandTapped;
+            abNote.isStaccato = noteDoc.staccato;
+            abNote.accentuated = mapAccentToAlphaTab(noteDoc.accent);
 
-              for (const bp of noteDoc.bendPoints) {
-                abNote.addBendPoint(
-                  new m.BendPoint(Math.round((bp.offset / 100) * 60), bp.value)
-                );
-              }
+            for (const bp of noteDoc.bendPoints) {
+              abNote.addBendPoint(
+                new m.BendPoint(Math.round((bp.offset / 100) * 60), bp.value)
+              );
+            }
 
-              abBeat.addNote(abNote);
-            });
-          }
+            abBeat.addNote(abNote);
+          });
 
           abVoice.addBeat(abBeat);
         });
@@ -1182,7 +1257,30 @@ export function documentToAlphaTabScore(doc: ScoreDocument): alphaTab.model.Scor
         abBar.addVoice(abVoice);
       });
 
-      staff.addBar(abBar);
+      targetStaff.addBar(abBar);
+    };
+
+    const primaryClef = trackDoc.isPercussion
+      ? m.Clef.Neutral
+      : trackDoc.family === 'bass'
+        ? m.Clef.F4
+        : m.Clef.G2;
+    const primaryOttava = isGuitar8vb ? m.Ottavia._8vb : m.Ottavia.Regular;
+
+    trackDoc.bars.forEach((barDoc) => {
+      if (isGrandStaff && bassStaff) {
+        populateStaffBar(staff, barDoc, m.Clef.G2, m.Ottavia.Regular, true, (midi) => midi >= 60);
+        populateStaffBar(
+          bassStaff,
+          barDoc,
+          m.Clef.F4,
+          m.Ottavia.Regular,
+          false,
+          (midi) => midi < 60
+        );
+      } else {
+        populateStaffBar(staff, barDoc, primaryClef, primaryOttava, true);
+      }
     });
   });
 

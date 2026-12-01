@@ -74,20 +74,33 @@ export function exportMusicXmlString(doc: ScoreDocument): string {
       const den = mb?.timeSignature.denominator ?? 4;
       const barCap = ticksToNumberFloor(barCapacityTicks(num, den));
 
+      const isGrandStaff =
+        !track.isPercussion && track.family === 'keyboard' && track.tuning.length === 0;
+      const isGuitar8vb =
+        !track.isPercussion && track.family === 'guitar' && track.tuning.length > 0;
+
       out.push(`    <measure number="${bi + 1}">`);
       if (bi === 0) {
         out.push('      <attributes>');
         out.push(`        <divisions>${PPQ}</divisions>`);
         out.push(`        <key><fifths>${mb?.keySignature.fifths ?? 0}</fifths></key>`);
         out.push(`        <time><beats>${num}</beats><beat-type>${den}</beat-type></time>`);
-        if (track.isPercussion) {
+        if (isGrandStaff) {
+          out.push('        <staves>2</staves>');
+          out.push('        <clef number="1"><sign>G</sign><line>2</line></clef>');
+          out.push('        <clef number="2"><sign>F</sign><line>4</line></clef>');
+        } else if (track.isPercussion) {
           out.push('        <clef><sign>percussion</sign><line>2</line></clef>');
         } else {
-          out.push(
-            track.family === 'bass'
-              ? '        <clef><sign>F</sign><line>4</line></clef>'
-              : '        <clef><sign>G</sign><line>2</line></clef>'
-          );
+          if (track.family === 'bass') {
+            out.push('        <clef><sign>F</sign><line>4</line></clef>');
+          } else if (isGuitar8vb) {
+            out.push(
+              '        <clef><sign>G</sign><line>2</line><clef-octave-change>-1</clef-octave-change></clef>'
+            );
+          } else {
+            out.push('        <clef><sign>G</sign><line>2</line></clef>');
+          }
           if (track.tuning.length > 0) {
             out.push('        <staff-details>');
             out.push(`          <staff-lines>${track.tuning.length}</staff-lines>`);
@@ -114,12 +127,13 @@ export function exportMusicXmlString(doc: ScoreDocument): string {
         out.push(`      <sound tempo="${tempo}"/>`);
       }
 
-      bar.voices.forEach((voice, vi) => {
-        if (voice.beats.length === 0) return;
-        if (vi > 0) {
-          out.push(`      <backup><duration>${barCap}</duration></backup>`);
-        }
-
+      const emitVoiceNotes = (
+        voice: (typeof bar.voices)[number],
+        xmlVoice: number,
+        staffNumber?: 1 | 2,
+        noteFilter?: (midi: number) => boolean
+      ) => {
+        const staffXml = staffNumber !== undefined ? `<staff>${staffNumber}</staff>` : '';
         for (const beat of voice.beats) {
           const dur = Math.max(1, ticksToNumberFloor(scoreBeatTicks(beat)));
           const typeName = durationTypeName(beat.duration);
@@ -128,18 +142,27 @@ export function exportMusicXmlString(doc: ScoreDocument): string {
             ? `<time-modification><actual-notes>${beat.tuplet.enter}</actual-notes><normal-notes>${beat.tuplet.in}</normal-notes></time-modification>`
             : '';
 
-          if (beat.isRest || beat.notes.length === 0) {
+          const notesToEmit =
+            beat.isRest || beat.notes.length === 0
+              ? []
+              : noteFilter
+                ? beat.notes.filter((n) => noteFilter(n.midi))
+                : beat.notes;
+
+          if (notesToEmit.length === 0) {
             out.push(
-              `      <note><rest/><duration>${dur}</duration><voice>${vi + 1}</voice><type>${typeName}</type>${dotsXml}${tupletXml}</note>`
+              `      <note><rest/><duration>${dur}</duration><voice>${xmlVoice}</voice><type>${typeName}</type>${dotsXml}${tupletXml}${staffXml}</note>`
             );
             continue;
           }
 
-          beat.notes.forEach((note, ni) => {
+          notesToEmit.forEach((note, ni) => {
             out.push('      <note>');
             if (ni > 0) out.push('        <chord/>');
             if (track.isPercussion) {
-              out.push('        <unpitched><display-step>C</display-step><display-octave>5</display-octave></unpitched>');
+              out.push(
+                '        <unpitched><display-step>C</display-step><display-octave>5</display-octave></unpitched>'
+              );
             } else {
               const written =
                 note.spelledAccidental !== undefined
@@ -159,10 +182,11 @@ export function exportMusicXmlString(doc: ScoreDocument): string {
               out.push('        </pitch>');
             }
             out.push(`        <duration>${dur}</duration>`);
-            out.push(`        <voice>${vi + 1}</voice>`);
+            out.push(`        <voice>${xmlVoice}</voice>`);
             out.push(`        <type>${typeName}</type>`);
             if (dotsXml) out.push(`        ${dotsXml}`);
             if (tupletXml) out.push(`        ${tupletXml}`);
+            if (staffXml) out.push(`        ${staffXml}`);
             if (!track.isPercussion && track.tuning.length > 0) {
               const xmlStr = Math.max(1, track.tuning.length - note.stringIndex);
               out.push('        <notations><technical>');
@@ -179,6 +203,20 @@ export function exportMusicXmlString(doc: ScoreDocument): string {
             }
             out.push('      </note>');
           });
+        }
+      };
+
+      bar.voices.forEach((voice, vi) => {
+        if (voice.beats.length === 0) return;
+        if (vi > 0) {
+          out.push(`      <backup><duration>${barCap}</duration></backup>`);
+        }
+        if (isGrandStaff) {
+          emitVoiceNotes(voice, vi + 1, 1, (midi) => midi >= 60);
+          out.push(`      <backup><duration>${barCap}</duration></backup>`);
+          emitVoiceNotes(voice, bar.voices.length + vi + 1, 2, (midi) => midi < 60);
+        } else {
+          emitVoiceNotes(voice, vi + 1);
         }
       });
 

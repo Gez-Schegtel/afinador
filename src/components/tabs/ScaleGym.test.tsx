@@ -302,4 +302,51 @@ describe('Gimnasio de Escalas (Specs 010 y 015)', () => {
     const doc = onPractice.mock.calls[0]![0];
     expect(doc.tracks.some((t) => t.id === 'track-drone')).toBe(true);
   });
+
+  it('ofrece «Repetir la nota del giro» por defecto activada en terceras/grupos y la aplica al desmarcarla (Spec 020 §2.1)', () => {
+    const onPractice = renderGym({
+      scaleId: 'dorian',
+      rootPc: 2,
+      system: 'caged',
+      position: 1,
+      pattern: 'thirds',
+    });
+
+    const repeatLabel = [...container.querySelectorAll('label.toggle-row')].find((l) =>
+      l.textContent?.includes('Repetir la nota del giro')
+    );
+    expect(repeatLabel).toBeDefined();
+    const repeatCheckbox = repeatLabel!.querySelector('input')!;
+    expect(repeatCheckbox.checked).toBe(true);
+
+    const practiceBtn = [...container.querySelectorAll('button')].find(
+      (b) => b.textContent === 'Practicar ahora'
+    )!;
+    act(() => practiceBtn.click());
+    const docWithRepeat = onPractice.mock.calls[0]![0];
+
+    act(() => repeatCheckbox.click());
+    expect(repeatCheckbox.checked).toBe(false);
+    const savedGym = JSON.parse(localStorage.getItem('endurend_scale_gym') ?? '{}') as Record<string, unknown>;
+    expect(savedGym.repeatTurn).toBe(false);
+
+    act(() => practiceBtn.click());
+    const docNoRepeat = onPractice.mock.calls[1]![0];
+    const peakCount = (doc: typeof docWithRepeat) => {
+      const midis = doc.tracks[0]!.bars.flatMap((b) =>
+        b.voices[0]!.beats.filter((bt) => !bt.isRest).flatMap((bt) => bt.notes.map((n) => n.midi))
+      );
+      const maxMidi = Math.max(...midis);
+      return midis.filter((m) => m === maxMidi).length;
+    };
+    expect(peakCount(docWithRepeat)).toBeGreaterThan(peakCount(docNoRepeat));
+    expect(peakCount(docNoRepeat)).toBe(1);
+
+    // No se muestra en patrones que no tienen giro con nota duplicada (p. ej. asc-desc).
+    choose(field('Patrón melódico'), 'asc-desc');
+    const hiddenRepeat = [...container.querySelectorAll('label.toggle-row')].find((l) =>
+      l.textContent?.includes('Repetir la nota del giro')
+    );
+    expect(hiddenRepeat).toBeUndefined();
+  });
 });
