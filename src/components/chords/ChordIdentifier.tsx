@@ -16,11 +16,14 @@ import {
 } from '../../core/music/spelling';
 import {
   defaultFretCount,
+  findTuning,
   resolveTuningSelection,
   tuningMidis,
   type InstrumentId,
+  type TuningDefinition,
 } from '../../core/music/tunings';
 import { voicingTab } from '../../core/music/voicings';
+import { getCurrentCustomTunings, useCustomTunings } from '../../shell/useCustomTunings';
 import { TuningPicker } from '../TuningPicker';
 import { FRETBOARD_FRETS, Fretboard, type FretboardNoteInfo } from './Fretboard';
 
@@ -28,15 +31,17 @@ const STORAGE_IDENTIFY_KEY = 'afinador_chords_identify';
 const STORAGE_IDENTIFY_HINT_KEY = 'afinador_chords_identify_hint';
 const MAX_ALTERNATIVES = 3;
 
-function loadTuningId(): string {
+function loadTuningId(customTunings: readonly TuningDefinition[]): string {
   try {
     const raw = localStorage.getItem(STORAGE_IDENTIFY_KEY);
     const parsed = raw ? (JSON.parse(raw) as { tuningId?: unknown }) : null;
     const id = typeof parsed?.tuningId === 'string' ? parsed.tuningId : null;
-    const instrument = id ? id.split('-')[0] : null;
-    return resolveTuningSelection(instrument, id).tuning.id;
+    const instrument = id
+      ? findTuning(id, customTunings)?.instrument ?? id.split('-')[0]
+      : null;
+    return resolveTuningSelection(instrument, id, customTunings).tuning.id;
   } catch {
-    return resolveTuningSelection(null, null).tuning.id;
+    return resolveTuningSelection(null, null, customTunings).tuning.id;
   }
 }
 
@@ -60,14 +65,22 @@ interface ChordIdentifierProps {
   onOpenInDictionary: (reading: ChordReading, tuningId: string) => void;
 }
 
-/** Identificador de acordes desde el mástil horizontal (Specs 005 y 018). */
+/** Identificador de acordes desde el mástil horizontal (Specs 005, 018 y 019). */
 export function ChordIdentifier({ onOpenInDictionary }: ChordIdentifierProps) {
-  const [tuningId, setTuningId] = useState(loadTuningId);
+  const { customTunings } = useCustomTunings();
+  const [tuningId, setTuningId] = useState(() => loadTuningId(getCurrentCustomTunings()));
   const [fullNeck, setFullNeck] = useState(false);
   const [leftHanded, setLeftHanded] = useState(() => loadPracticePreferences().leftHanded);
   const [showHint, setShowHint] = useState(() => !hasSeenIdentifyHint());
 
-  const { instrument, tuning } = resolveTuningSelection(tuningId.split('-')[0], tuningId);
+  const { instrument, tuning } = useMemo(() => {
+    const known = findTuning(tuningId, customTunings);
+    return resolveTuningSelection(
+      known?.instrument ?? tuningId.split('-')[0],
+      tuningId,
+      customTunings
+    );
+  }, [tuningId, customTunings]);
   const midis = useMemo(() => tuningMidis(tuning), [tuning]);
   const maxFret = fullNeck ? defaultFretCount(tuning.instrument) : FRETBOARD_FRETS;
   const [selection, setSelection] = useState<(number | null)[]>(() =>

@@ -38,6 +38,7 @@ import {
   useSpaceShortcut,
 } from '../shell/AppShell';
 import { audioArbitrator } from '../shell/audio-arbitrator';
+import { getCurrentCustomTunings, useCustomTunings } from '../shell/useCustomTunings';
 
 const STORAGE_A4_KEY = 'afinador_a4_hz';
 const STORAGE_TARGET_MIDI_KEY = 'afinador_target_midi';
@@ -81,7 +82,8 @@ function loadInitialTuning(): {
   try {
     return resolveTuningSelection(
       localStorage.getItem(STORAGE_INSTRUMENT_KEY),
-      localStorage.getItem(STORAGE_TUNING_KEY)
+      localStorage.getItem(STORAGE_TUNING_KEY),
+      getCurrentCustomTunings()
     );
   } catch {
     return resolveTuningSelection(null, null);
@@ -115,7 +117,23 @@ export function TunerSection() {
     const g = getActiveGuidedSession();
     return g ? effectiveGuidedStringMidi(g, g.activeStringIndex) : loadInitialTargetMidi();
   });
-  const [tuningSelection, setTuningSelection] = useState(loadInitialTuning);
+  const { customTunings } = useCustomTunings();
+  const [tuningSelectionIds, setTuningSelectionIds] = useState<{
+    instrument: InstrumentId;
+    tuningId: string;
+  }>(() => {
+    const initial = loadInitialTuning();
+    return { instrument: initial.instrument, tuningId: initial.tuning.id };
+  });
+  const tuningSelection = useMemo(
+    () =>
+      resolveTuningSelection(
+        tuningSelectionIds.instrument,
+        tuningSelectionIds.tuningId,
+        customTunings
+      ),
+    [tuningSelectionIds.instrument, tuningSelectionIds.tuningId, customTunings]
+  );
   const tuning = tuningSelection.tuning;
 
   const toneEngineRef = useRef<ReferenceToneEngine | null>(null);
@@ -372,8 +390,8 @@ export function TunerSection() {
 
   const handleSelectTuning = useCallback(
     (instrument: InstrumentId, tuningId: string) => {
-      const next = resolveTuningSelection(instrument, tuningId);
-      setTuningSelection(next);
+      const next = resolveTuningSelection(instrument, tuningId, getCurrentCustomTunings());
+      setTuningSelectionIds({ instrument: next.instrument, tuningId: next.tuning.id });
       // Conservar la nota objetivo si pertenece a la nueva afinación; si no, ir a la cuerda más grave.
       setTargetMidi((current) =>
         tuningMidis(next.tuning).includes(current)

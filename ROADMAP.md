@@ -118,6 +118,11 @@ Registro cronológico de lo construido hasta el momento y próximos hitos planif
 - Notación: ortografía cromática direccional (`♯` subiendo / `♭` bajando, conservando tónica y naturales), armadura de tonalidad menor paralela en `melodic-minor` (`key-signature.ts`), `clefOttava` `8vb` sin doble transposición en guitarra y acompañamiento en **gran pentagrama** (`G2` / `F4`) en [`alphatab-bridge.ts`](./src/core/tabs/alphatab-bridge.ts) y [`musicxml-exporter.ts`](./src/core/tabs/exporters/musicxml-exporter.ts).
 - **Catálogo de ejemplo sin red:** botón **«Agregar catálogo de ejemplo»** en [`CatalogsManager.tsx`](./src/components/tabs/CatalogsManager.tsx) con `buildExampleCatalogPackage` (`Ejemplos Endurend`, 26 temas en memoria validados con `CatalogManifestV1`).
 
+### Fase 23 — Afinaciones Personalizadas y Recientes (`Spec 019`)
+- Núcleo puro [`custom-tunings.ts`](./src/core/music/custom-tunings.ts) + [`tunings.ts`](./src/core/music/tunings.ts) (grupo `'custom'` y parámetros inyectados en `tuningsForInstrument`, `findTuning` y `resolveTuningSelection` sin tocar `localStorage`): validación por instrumento (`F♯0–E5` en guitarra, `F♯0–C4` en bajo), avisos no bloqueantes si las cuerdas no van ordenadas o si coincide en alturas con otra afinación del catálogo, desplazamiento `−1 st`/`+1 st` con grafía según sentido, lectura de frecuencia con `A4` vigente, parseo resiliente de entradas corruptas, hasta 3 recientes por instrumento y fusión sin duplicados (`mergeCustomTunings`).
+- Único dueño de `localStorage` en [`useCustomTunings.ts`](./src/shell/useCustomTunings.ts) (`afinador_custom_tunings` y `afinador_recent_tunings`, sincronización inmediata entre secciones vía `useSyncExternalStore`) y editor responsivo [`TuningEditor.tsx`](./src/components/TuningEditor.tsx) conectado en [`TuningPicker.tsx`](./src/components/TuningPicker.tsx) (pantalla completa en `< 900px` con botones de `≥ 44 px`, modal `480 px` en escritorio, «Partir de…» y borrado con confirmación) disponible en Afinador, Diccionario, Identificador, Gimnasio, Inspector multipista y Estudio.
+- Respaldo completo en [`tabs-db.ts`](./src/storage/tabs-db.ts) y [`TabsLibrary.tsx`](./src/components/tabs/TabsLibrary.tsx) que exporta e importa afinaciones propias sin duplicarlas y mantiene intactas las partituras guardadas cuando se borra una afinación ([Spec 019](./docs/specs/019-afinaciones-personalizadas.md)).
+
 ---
 
 ## 📋 Próximos Hitos y Backlog
@@ -135,7 +140,7 @@ Registro cronológico de lo construido hasta el momento y próximos hitos planif
   - ~~[Spec 016](./docs/specs/016-armonia-de-escalas-y-acordes-ampliados.md)~~ — **Implementado** en **Fase 19** (catálogo de 20 a 45 tipos, acompañamientos correctos, armonía por grado, acordes compatibles, relativas y progresiones modales);
   - ~~[Spec 017](./docs/specs/017-metronomo-configurable.md)~~ — **Implementado** en **Fase 21** (cualquier compás, acentos por pulso, subdivisiones en simples, timbres/volumen, *tap tempo*, subida progresiva y compases mudos);
   - ~~[Spec 018](./docs/specs/018-acordes-mastil-horizontal-inversiones-y-orden.md)~~ — **Implementado** en **Fase 20** (identificador horizontal con botones `○/×`, orden idiomático, inversiones y bajos en diccionario, forma movible, zona y rasgueo `▶ Escuchar`);
-  - [Spec 019](./docs/specs/019-afinaciones-personalizadas.md) — afinaciones personalizadas;
+  - ~~[Spec 019](./docs/specs/019-afinaciones-personalizadas.md)~~ — **Implementado** en **Fase 23** (editor cuerda por cuerda, «Mis afinaciones», últimas 3 recientes por instrumento y backup completo sin duplicados);
   - ~~[Spec 020](./docs/specs/020-contenido-de-fabrica-y-notacion.md)~~ — **Implementado** en **Fase 22** (ejercicios 17–26, correcciones 12/13/15, giro opcional, notación cromática/menor melódica/8vb/2 pentagramas y catálogo «Ejemplos Endurend»);
   - [Spec 021](./docs/specs/021-exportadores-fieles-y-microfono.md) — exportadores MIDI/MusicXML fieles y micrófono desconectado.
   - [Spec 022](./docs/specs/022-calidad-de-codigo-y-tests.md) — división de módulos grandes, cobertura de tests y reglas de lint;

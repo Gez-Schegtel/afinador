@@ -7,6 +7,7 @@ import {
   type LibrarySourceFilter,
 } from '../../core/tabs/library-filters';
 import type { DifficultyLevel, ScoreDocument, TrackFamily } from '../../core/tabs/model';
+import { useCustomTunings } from '../../shell/useCustomTunings';
 import {
   TabsLibraryService,
   type BatchImportSummary,
@@ -83,6 +84,7 @@ export function TabsLibrary({
   onOpenDocument,
   onRefreshLibrary,
 }: TabsLibraryProps) {
+  const { customTunings, importCustomTunings } = useCustomTunings();
   const [view, setView] = useState<LibraryTabView>('all');
   const query = searchQuery;
   const setQuery = onChangeSearchQuery;
@@ -269,7 +271,7 @@ export function TabsLibrary({
   };
 
   const handleExportBackup = async () => {
-    const zipBytes = await libraryService.exportFullBackupZip();
+    const zipBytes = await libraryService.exportFullBackupZip({ customTunings });
     downloadUint8(zipBytes, `endurend-backup-${new Date().toISOString().slice(0, 10)}.zip`);
   };
 
@@ -277,9 +279,21 @@ export function TabsLibrary({
     if (!file) return;
     try {
       const bytes = new Uint8Array(await file.arrayBuffer());
-      const { restoredCount } = await libraryService.importFullBackupZip(bytes);
+      const { restoredCount, customTunings: backupTunings, ignoredCustomTunings } =
+        await libraryService.importFullBackupZip(bytes);
+      const merged =
+        backupTunings.length > 0
+          ? importCustomTunings(backupTunings)
+          : { addedCount: 0, skippedDuplicates: 0 };
       await onRefreshLibrary();
-      setStatusMsg(`Backup restaurado (${restoredCount} partituras).`);
+      const parts = [`${restoredCount} partituras`];
+      if (merged.addedCount > 0) {
+        parts.push(`${merged.addedCount} afinaciones propias nuevas`);
+      }
+      if (ignoredCustomTunings > 0) {
+        parts.push(`${ignoredCustomTunings} afinaciones inválidas omitidas`);
+      }
+      setStatusMsg(`Backup restaurado (${parts.join(', ')}).`);
     } catch (err) {
       setStatusMsg(err instanceof Error ? err.message : 'Backup inválido.');
     }

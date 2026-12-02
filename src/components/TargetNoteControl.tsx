@@ -138,6 +138,7 @@ export function TargetNoteControl({
           <TuningPicker
             instrumentId={instrumentId}
             tuningId={tuning.id}
+            a4Hz={a4Hz}
             onChange={onSelectTuning}
           />
 

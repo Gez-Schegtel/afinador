@@ -33,6 +33,7 @@ import {
   tuningMidis,
   type InstrumentFamily,
   type InstrumentId,
+  type TuningDefinition,
 } from '../../core/music/tunings';
 import {
   VOICING_ZONE_LABELS,
@@ -43,6 +44,7 @@ import {
   type Voicing,
   type VoicingZone,
 } from '../../core/music/voicings';
+import { useCustomTunings } from '../../shell/useCustomTunings';
 import { TuningPicker } from '../TuningPicker';
 import { ChordDiagram } from './ChordDiagram';
 
@@ -103,9 +105,13 @@ function resolveZone(rawZone: unknown): VoicingZone {
 }
 
 /** Valida el estado persistido: solo afinaciones de guitarra, raíz, tipo, bajo y zona existentes. */
-export function resolveDictionaryState(raw: unknown): DictionaryState {
+export function resolveDictionaryState(
+  raw: unknown,
+  customTunings: readonly TuningDefinition[] = []
+): DictionaryState {
   const obj = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>;
-  const tuning = typeof obj.tuningId === 'string' ? findTuning(obj.tuningId) : undefined;
+  const tuning =
+    typeof obj.tuningId === 'string' ? findTuning(obj.tuningId, customTunings) : undefined;
   const rootIndex =
     typeof obj.rootIndex === 'number' &&
     Number.isInteger(obj.rootIndex) &&
@@ -132,7 +138,8 @@ export function resolveDictionaryState(raw: unknown): DictionaryState {
 /** Aplica parámetros opcionales de la URL (`?raiz=&tipo=&bajo=&afinacion=`) sobre un estado del diccionario. */
 export function applyDictionaryRouteParams(
   base: DictionaryState,
-  params?: ChordDictionaryParams
+  params?: ChordDictionaryParams,
+  customTunings: readonly TuningDefinition[] = []
 ): DictionaryState {
   if (!params) return base;
   const quality = (params.qualityId ? findQuality(params.qualityId) : undefined) ??
@@ -181,15 +188,18 @@ export function applyDictionaryRouteParams(
     }
   }
 
-  const tuning = params.tuningId ? findTuning(params.tuningId) : undefined;
-  return resolveDictionaryState({
-    ...base,
-    rootIndex: nextRootIndex,
-    qualityId: quality.id,
-    bass: nextBass,
-    zone: 'all',
-    ...(tuning && tuning.instrument.startsWith('guitar') ? { tuningId: tuning.id } : {}),
-  });
+  const tuning = params.tuningId ? findTuning(params.tuningId, customTunings) : undefined;
+  return resolveDictionaryState(
+    {
+      ...base,
+      rootIndex: nextRootIndex,
+      qualityId: quality.id,
+      bass: nextBass,
+      zone: 'all',
+      ...(tuning && tuning.instrument.startsWith('guitar') ? { tuningId: tuning.id } : {}),
+    },
+    customTunings
+  );
 }
 
 function defaultCustomBassValue(root: PitchName, quality: ChordQuality): string {
@@ -213,9 +223,10 @@ interface ChordDictionaryProps {
   onChange: (patch: Partial<DictionaryState>) => void;
 }
 
-/** Diccionario de acordes (Specs 003 y 018). */
+/** Diccionario de acordes (Specs 003, 018 y 019). */
 export function ChordDictionary({ state, onChange }: ChordDictionaryProps) {
-  const tuning = findTuning(state.tuningId) ?? standardTuningFor('guitar6');
+  const { customTunings } = useCustomTunings();
+  const tuning = findTuning(state.tuningId, customTunings) ?? standardTuningFor('guitar6');
   const root = DICTIONARY_ROOTS[state.rootIndex] ?? DICTIONARY_ROOTS[0]!;
   const quality = findQuality(state.qualityId) ?? CHORD_QUALITIES[0]!;
 

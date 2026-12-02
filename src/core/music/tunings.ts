@@ -59,9 +59,10 @@ export function isNeckFretCount(value: unknown): value is NeckFretCount {
   );
 }
 
-export type TuningGroup = 'standard' | 'drop' | 'open' | 'other';
+export type TuningGroup = 'custom' | 'standard' | 'drop' | 'open' | 'other';
 
 export const TUNING_GROUP_ORDER: readonly TuningGroup[] = [
+  'custom',
   'standard',
   'drop',
   'open',
@@ -69,6 +70,7 @@ export const TUNING_GROUP_ORDER: readonly TuningGroup[] = [
 ];
 
 export const TUNING_GROUP_LABELS: Readonly<Record<TuningGroup, string>> = {
+  custom: 'Mis afinaciones',
   standard: 'Estándar y bajadas',
   drop: 'Drop (cuerda grave un tono abajo)',
   open: 'Abiertas (acorde al aire)',
@@ -160,12 +162,22 @@ export function getInstrument(id: InstrumentId): InstrumentDefinition {
   return INSTRUMENTS.find((inst) => inst.id === id)!;
 }
 
-export function tuningsForInstrument(id: InstrumentId): TuningDefinition[] {
-  return TUNINGS.filter((t) => t.instrument === id);
+export function tuningsForInstrument(
+  id: InstrumentId,
+  customTunings: readonly TuningDefinition[] = []
+): TuningDefinition[] {
+  return [
+    ...TUNINGS.filter((t) => t.instrument === id),
+    ...customTunings.filter((t) => t.instrument === id),
+  ];
 }
 
-export function findTuning(id: string | null | undefined): TuningDefinition | undefined {
-  return TUNINGS.find((t) => t.id === id);
+export function findTuning(
+  id: string | null | undefined,
+  customTunings: readonly TuningDefinition[] = []
+): TuningDefinition | undefined {
+  if (!id) return undefined;
+  return TUNINGS.find((t) => t.id === id) ?? customTunings.find((t) => t.id === id);
 }
 
 export function standardTuningFor(id: InstrumentId): TuningDefinition {
@@ -246,13 +258,14 @@ export function spellingForMidi(
 /** Valida valores persistidos y cae a la afinación estándar del instrumento si son inválidos. */
 export function resolveTuningSelection(
   instrumentRaw: unknown,
-  tuningRaw: unknown
+  tuningRaw: unknown,
+  customTunings: readonly TuningDefinition[] = []
 ): { instrument: InstrumentId; tuning: TuningDefinition } {
   const instrument = isInstrumentId(instrumentRaw)
     ? instrumentRaw
     : DEFAULT_INSTRUMENT_ID;
   const found =
-    typeof tuningRaw === 'string' ? findTuning(tuningRaw) : undefined;
+    typeof tuningRaw === 'string' ? findTuning(tuningRaw, customTunings) : undefined;
   const tuningDef =
     found && found.instrument === instrument
       ? found

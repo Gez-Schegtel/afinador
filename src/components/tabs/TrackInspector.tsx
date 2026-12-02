@@ -16,10 +16,13 @@ import {
 import {
   findTuning,
   resolveTuningSelection,
+  tuningMidis,
+  tuningsForInstrument,
   type InstrumentId,
   type TuningDefinition,
 } from '../../core/music/tunings';
 import type { ScoreTrack, TrackFamily } from '../../core/tabs/model';
+import { getCurrentCustomTunings, useCustomTunings } from '../../shell/useCustomTunings';
 import { TuningPicker } from '../TuningPicker';
 
 export const GM_PROGRAM_PRESETS: ReadonlyArray<{ program: number; label: string }> = [
@@ -54,7 +57,10 @@ interface TrackInspectorProps {
   ) => void;
 }
 
-function guessCatalogSelection(tuning: readonly SpelledNote[]): {
+function guessCatalogSelection(
+  tuning: readonly SpelledNote[],
+  customTunings: readonly TuningDefinition[]
+): {
   instrument: InstrumentId;
   tuning: TuningDefinition;
 } {
@@ -68,7 +74,14 @@ function guessCatalogSelection(tuning: readonly SpelledNote[]): {
           : tuning.length === 8
             ? 'guitar8'
             : 'guitar6';
-  return resolveTuningSelection(defaultInst, null);
+  const targetMidis = tuning.map(spelledToMidi);
+  const matching = tuningsForInstrument(defaultInst, customTunings).find((cand) => {
+    const candMidis = tuningMidis(cand);
+    return candMidis.length === targetMidis.length && candMidis.every((m, i) => m === targetMidis[i]);
+  });
+  return matching
+    ? { instrument: defaultInst, tuning: matching }
+    : resolveTuningSelection(defaultInst, null, customTunings);
 }
 
 export function TrackInspector({
@@ -81,10 +94,11 @@ export function TrackInspector({
   onReorderTrack,
   onUpdateTrack,
 }: TrackInspectorProps) {
+  const { customTunings } = useCustomTunings();
   const active = tracks[activeTrackIndex] ?? tracks[0];
   if (!active) return null;
 
-  const catalogGuess = guessCatalogSelection(active.tuning);
+  const catalogGuess = guessCatalogSelection(active.tuning, customTunings);
 
   const handleStringCountChange = (count: number) => {
     const nextCount = Math.max(4, Math.min(8, count));
@@ -286,7 +300,7 @@ export function TrackInspector({
               instrumentId={catalogGuess.instrument}
               tuningId={catalogGuess.tuning.id}
               onChange={(inst, tid) => {
-                const def = findTuning(tid);
+                const def = findTuning(tid, getCurrentCustomTunings());
                 if (!def) return;
                 onUpdateTrack(activeTrackIndex, {
                   family: inst.startsWith('bass') ? 'bass' : 'guitar',

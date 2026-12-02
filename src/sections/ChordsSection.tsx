@@ -17,16 +17,26 @@ import type { ChordReading } from '../core/music/chord-identify';
 import { formatPitchName, pitchClassOf } from '../core/music/spelling';
 import { findTuning } from '../core/music/tunings';
 import { HeaderSubtitle, useAppShell } from '../shell/AppShell';
+import { getCurrentCustomTunings } from '../shell/useCustomTunings';
 
 const STORAGE_DICTIONARY_KEY = 'afinador_chords_dictionary';
 const TABS: readonly ChordsTab[] = ['dictionary', 'identify'];
 
 function loadDictionaryState(params?: ChordDictionaryParams): DictionaryState {
+  const customTunings = getCurrentCustomTunings();
   try {
     const raw = localStorage.getItem(STORAGE_DICTIONARY_KEY);
-    return applyDictionaryRouteParams(resolveDictionaryState(raw ? JSON.parse(raw) : null), params);
+    return applyDictionaryRouteParams(
+      resolveDictionaryState(raw ? JSON.parse(raw) : null, customTunings),
+      params,
+      customTunings
+    );
   } catch {
-    return applyDictionaryRouteParams(resolveDictionaryState(null), params);
+    return applyDictionaryRouteParams(
+      resolveDictionaryState(null, customTunings),
+      params,
+      customTunings
+    );
   }
 }
 
@@ -45,7 +55,9 @@ export function ChordsSection({ tab, dictionaryParams }: ChordsSectionProps) {
   useEffect(() => {
     if (!dictionaryParams || dictionaryParams === appliedParamsRef.current) return;
     appliedParamsRef.current = dictionaryParams;
-    setDictionary((prev) => applyDictionaryRouteParams(prev, dictionaryParams));
+    setDictionary((prev) =>
+      applyDictionaryRouteParams(prev, dictionaryParams, getCurrentCustomTunings())
+    );
   }, [dictionaryParams]);
 
   useEffect(() => {
@@ -57,13 +69,16 @@ export function ChordsSection({ tab, dictionaryParams }: ChordsSectionProps) {
   }, [dictionary]);
 
   const updateDictionary = useCallback((patch: Partial<DictionaryState>) => {
-    setDictionary((prev) => resolveDictionaryState({ ...prev, ...patch }));
+    setDictionary((prev) =>
+      resolveDictionaryState({ ...prev, ...patch }, getCurrentCustomTunings())
+    );
   }, []);
 
   const { navigate } = useAppShell();
   const openInDictionary = useCallback(
     (reading: ChordReading, tuningId: string) => {
-      const isGuitar = findTuning(tuningId)?.instrument.startsWith('guitar') ?? false;
+      const customTunings = getCurrentCustomTunings();
+      const isGuitar = findTuning(tuningId, customTunings)?.instrument.startsWith('guitar') ?? false;
       const hasAlternateBass = pitchClassOf(reading.bass) !== pitchClassOf(reading.root);
       const nextParams: ChordDictionaryParams = {
         root: formatPitchName(reading.root),
@@ -72,7 +87,7 @@ export function ChordsSection({ tab, dictionaryParams }: ChordsSectionProps) {
         ...(isGuitar ? { tuningId } : {}),
       };
       appliedParamsRef.current = undefined;
-      setDictionary((prev) => applyDictionaryRouteParams(prev, nextParams));
+      setDictionary((prev) => applyDictionaryRouteParams(prev, nextParams, customTunings));
       navigate({ section: 'chords', tab: 'dictionary', params: nextParams });
     },
     [navigate]

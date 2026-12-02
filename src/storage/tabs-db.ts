@@ -6,9 +6,15 @@
  */
 
 import { strFromU8, strToU8, zipSync } from 'fflate';
+import {
+  parseCustomTunings,
+  serializeCustomTunings,
+  type StoredCustomTuning,
+} from '../core/music/custom-tunings';
 import { unzipWithLimits } from '../core/tabs/safe-zip';
 import { sha256Hex } from '../core/tabs/sha256';
 import { formatPitchName, type SpelledNote } from '../core/music/spelling';
+import type { TuningDefinition } from '../core/music/tunings';
 import { parseScoreBytes } from '../core/tabs/alphatab-bridge';
 import type { BeatSyncMap } from '../core/tabs/beat-sync';
 import { parseCatalogPackageZip } from '../core/tabs/catalog-export';
@@ -287,6 +293,7 @@ export interface FullBackupManifest {
   readonly indices: readonly TabIndexEntry[];
   readonly hasSoundFont: boolean;
   readonly soundFontName?: string;
+  readonly customTunings?: readonly StoredCustomTuning[];
 }
 
 const SUPPORTED_EXT_RE = /\.(gp3|gp4|gp5|gpx|gp|tg|musicxml|xml|mxl|mid|midi|alphatex|atex|cho|chopro)$/i;
@@ -831,8 +838,10 @@ export class TabsLibraryService {
     await this.backend.delete('meta', META_SOUNDFONT);
   }
 
-  /** Exporta un Backup Portable completo de toda la biblioteca, favoritos, setlists, historial y bucles. */
-  public async exportFullBackupZip(): Promise<Uint8Array> {
+  /** Exporta un Backup Portable completo de toda la biblioteca, favoritos, setlists, historial, bucles y afinaciones propias. */
+  public async exportFullBackupZip(
+    options: { customTunings?: readonly TuningDefinition[] } = {}
+  ): Promise<Uint8Array> {
     const [indices, favorites, setlists, history, loopsByDoc, soundfont] = await Promise.all([
       this.backend.getAll<TabIndexEntry>('indices'),
       this.getFavoriteSet(),
@@ -853,6 +862,11 @@ export class TabsLibraryService {
       files['soundfont/custom.sf2'] = soundfont.bytes;
     }
 
+    const storedCustomTunings =
+      options.customTunings && options.customTunings.length > 0
+        ? serializeCustomTunings(options.customTunings)
+        : undefined;
+
     const manifest: FullBackupManifest = {
       backupVersion: 1,
       exportedAt: new Date().toISOString(),
@@ -863,12 +877,17 @@ export class TabsLibraryService {
       indices,
       hasSoundFont: Boolean(soundfont),
       ...(soundfont ? { soundFontName: soundfont.name } : {}),
+      ...(storedCustomTunings ? { customTunings: storedCustomTunings } : {}),
     };
     files['manifest.json'] = strToU8(JSON.stringify(manifest, null, 2));
     return zipSync(files);
   }
 
-  public async importFullBackupZip(zipBytes: Uint8Array): Promise<{ restoredCount: number }> {
+  public async importFullBackupZip(zipBytes: Uint8Array): Promise<{
+    restoredCount: number;
+    customTunings: readonly TuningDefinition[];
+    ignoredCustomTunings: number;
+  }> {
     const files = unzipWithLimits(zipBytes);
     const manifestBytes = files['manifest.json'];
     if (!manifestBytes) throw new Error('Backup inválido: falta manifest.json');
@@ -898,7 +917,12 @@ export class TabsLibraryService {
       );
     }
 
-    return { restoredCount };
+    const parsedCustom = parseCustomTunings(manifest.customTunings ?? []);
+    return {
+      restoredCount,
+      customTunings: parsedCustom.tunings,
+      ignoredCustomTunings: parsedCustom.ignoredCount,
+    };
   }
 
   // --- Catálogos Externos JSON / Offline .zip (Spec 011) ---

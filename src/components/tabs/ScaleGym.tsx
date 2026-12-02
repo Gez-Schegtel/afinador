@@ -47,6 +47,7 @@ import {
   stringLabel,
   type InstrumentId,
   type NeckFretCount,
+  type TuningDefinition,
 } from '../../core/music/tunings';
 import { type ScoreDocument } from '../../core/tabs/model';
 import {
@@ -73,6 +74,7 @@ import {
   type ScaleRhythmFigure,
 } from '../../core/tabs/scale-generator';
 import { routeToHash, type ChordDictionaryParams } from '../../navigation/routes';
+import { getCurrentCustomTunings, useCustomTunings } from '../../shell/useCustomTunings';
 import { TuningPicker } from '../TuningPicker';
 import { ScaleNeckMap, type NeckLabelMode } from './ScaleNeckMap';
 
@@ -157,12 +159,12 @@ function preferredRootForScale(rootPc: number, scale: ScaleDefinition): PitchNam
   return best;
 }
 
-function loadInitialGymState(): ScaleGymState {
+function loadInitialGymState(customTunings: readonly TuningDefinition[]): ScaleGymState {
   try {
     const raw = localStorage.getItem(STORAGE_SCALE_GYM_KEY);
     if (!raw) return DEFAULT_GYM_STATE;
     const parsed = JSON.parse(raw) as Partial<ScaleGymState>;
-    const resolved = resolveTuningSelection(parsed.instrument, parsed.tuningId);
+    const resolved = resolveTuningSelection(parsed.instrument, parsed.tuningId, customTunings);
     const scale = findScale(parsed.scaleId) ?? findScale(DEFAULT_GYM_STATE.scaleId)!;
     const rootPc = typeof parsed.rootPc === 'number' ? mod12(parsed.rootPc) : DEFAULT_GYM_STATE.rootPc;
     const system: FingeringSystem =
@@ -264,7 +266,10 @@ export function ScaleGym({
   onEditDocument,
   onOpenInDictionary,
 }: ScaleGymProps) {
-  const [state, setState] = useState<ScaleGymState>(loadInitialGymState);
+  const { customTunings } = useCustomTunings();
+  const [state, setState] = useState<ScaleGymState>(() =>
+    loadInitialGymState(getCurrentCustomTunings())
+  );
   const [leftHanded, setLeftHanded] = useState<boolean>(() => loadPracticePreferences().leftHanded);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [selectedChordKey, setSelectedChordKey] = useState<string | null>(null);
@@ -289,7 +294,12 @@ export function ScaleGym({
     }
   }, [state]);
 
-  const tuningDef = findTuning(state.tuningId) ?? resolveTuningSelection(state.instrument, state.tuningId).tuning;
+  const tuningDef = useMemo(
+    () =>
+      findTuning(state.tuningId, customTunings) ??
+      resolveTuningSelection(state.instrument, state.tuningId, customTunings).tuning,
+    [state.tuningId, state.instrument, customTunings]
+  );
   const scaleDef = findScale(state.scaleId) ?? SCALES_CATALOG[0]!;
   // Entre los nombres enarmónicos de la tónica (A♯ / B♭), el que escribe la escala con menos
   // alteraciones: Si♭ mayor (2 ♭) y no La♯ mayor (con dobles sostenidos); Do♯ menor y no Re♭ menor.

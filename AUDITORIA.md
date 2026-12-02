@@ -162,7 +162,7 @@ Implementado en [`src/core/music/harmony.ts`](./src/core/music/harmony.ts), [`Sc
 
 ## 5. Funcionalidades y contenido
 
-**F1. Afinaciones personalizadas (Media).** Hoy hay 34 fijas. Permitir crear y guardar una propia (cuerda por cuerda, con ortografía), para afinaciones como Open C6, Nashville o «Drop A♯ en 7 cuerdas». Las usarían el afinador, el diccionario, el gimnasio y el editor.
+**F1. Afinaciones personalizadas (Media) — [RESUELTO en Spec 019].** Editor [`TuningEditor.tsx`](./src/components/TuningEditor.tsx) conectado desde [`TuningPicker.tsx`](./src/components/TuningPicker.tsx) con núcleo puro [`custom-tunings.ts`](./src/core/music/custom-tunings.ts) y hook único [`useCustomTunings.ts`](./src/shell/useCustomTunings.ts): creación, edición y borrado con confirmación, «Partir de…», las 17 grafías, octavas `0–5`, `−1 st`/`+1 st`, frecuencia con `A4`, validación por instrumento (`F♯0–E5` guitarra / `F♯0–C4` bajo), avisos no bloqueantes si queda reentrante o ya existe en el catálogo, disponibilidad inmediata en afinador, diccionario, identificador, gimnasio, inspector y estudio, e inclusión sin duplicados en el backup completo (`tabs-db.ts`, verificado con Open C6 `C2 A2 C3 G3 C4 E4`).
 
 **F2. Diccionario de acordes (Media) — [RESUELTO en Spec 018]:**
 
@@ -190,7 +190,7 @@ Implementado en [`src/core/music/harmony.ts`](./src/core/music/harmony.ts), [`Sc
 
 **F6. Afinador (Baja):**
 
-- Guardar las afinaciones usadas recientemente.
+- ~~Guardar las afinaciones usadas recientemente.~~ **[RESUELTO en Spec 019]** (`afinador_recent_tunings`, últimas 3 por instrumento — catálogo o propias — mostradas arriba en `TuningPicker.tsx`).
 - Avisar cuando el navegador no respeta los filtros de voz pedidos (`track.getSettings()`).
 - Un modo «octavación», ya anotado en el ROADMAP.
 

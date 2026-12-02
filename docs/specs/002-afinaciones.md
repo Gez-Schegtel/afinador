@@ -5,6 +5,7 @@
 - **Fecha:** `2026-11-27`
 - **Áreas afectadas:** Música (`src/core/music/`), UI Móvil/PC (`TargetNoteControl.tsx`, `TunerGauge.tsx`, `App.tsx`, `index.css`), Persistencia (`localStorage`)
 - **Depende de:** [Spec 001](./001-modo-manual-y-consola-desktop.md) (modo Manual con nota objetivo `forcedMidi`)
+- **Ampliado por:** [Spec 019](./019-afinaciones-personalizadas.md) (afinaciones personalizadas y últimas 3 recientes por instrumento)
 - **Revisa:** la exclusión «Presets de afinaciones alternativas completas» de Spec 001 §4.
 
 > **Pedido original:** «Quiero que el programa tenga una gran colección de [afinaciones]. Afinaciones estándar, dropeadas, abiertas, etc. La idea es que puedas seleccionar una afinación y que te diga a qué nota tenés que llegar con cada cuerda para alcanzarla. Acordate que tiene que funcionar para bajo y podemos agregar compatibilidad con guitarras de 7 y 8 cuerdas. Todo lo que hagas tiene que estar respaldado con teoría musical.»
@@ -103,7 +104,7 @@ Notas de grave a agudo. MIDI y desplazamientos verificados por script y luego po
 ## 4. Fuera de Alcance
 
 - Detectar automáticamente qué cuerda se está tocando dentro de la afinación.
-- Editor de afinaciones personalizadas.
+- ~~Editor de afinaciones personalizadas.~~ Incorporado en [Spec 019](./019-afinaciones-personalizadas.md) (con validación de rango `F♯0–E5` en guitarra / `F♯0–C4` en bajo, avisos no bloqueantes y las últimas 3 recientes por instrumento).
 - Otros instrumentos (ukelele, violín…), guitarras de 12 cuerdas y afinación *Nashville* (cuerdas octavadas).
 - Cuerdas por debajo de A0 (p. ej. F♯0 en bajos extendidos).
 - Tablas de calibres o tensiones en kg (solo hay un aviso cualitativo).

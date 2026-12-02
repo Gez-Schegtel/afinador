@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { strToU8, zipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
+import { mergeCustomTunings } from '../core/music/custom-tunings';
+import { formatSpelledNote, parseSpelledNote } from '../core/music/spelling';
+import type { TuningDefinition } from '../core/music/tunings';
 import { TabsLibraryService, createMemoryTabsBackend } from './tabs-db';
 
 describe('Biblioteca BYOT y almacenamiento local (Spec 009)', () => {
@@ -85,7 +88,47 @@ describe('Biblioteca BYOT y almacenamiento local (Spec 009)', () => {
     const dbC = new TabsLibraryService(createMemoryTabsBackend());
     const backupRes = await dbC.importFullBackupZip(backupZip);
     expect(backupRes.restoredCount).toBe(1);
+    expect(backupRes.customTunings).toEqual([]);
     expect((await dbC.listLibraryEntries()).find((e) => e.id === idA)?.favorite).toBe(true);
     expect((await dbC.getHistory())[0]?.speedPct).toBe(80);
+  });
+
+  it('exporta e importa afinaciones propias en el backup completo sin duplicarlas (Spec 019)', async () => {
+    const dbA = new TabsLibraryService(createMemoryTabsBackend());
+    await dbA.importFileBytes(strToU8(sampleTexA), 'tema-a.alphatex');
+
+    const openC6: TuningDefinition = {
+      id: 'custom-open-c6',
+      instrument: 'guitar6',
+      name: 'Open C6',
+      description: '',
+      group: 'custom',
+      notes: ['C2', 'A2', 'C3', 'G3', 'C4', 'E4'].map(parseSpelledNote),
+      requiresDedicatedStrings: false,
+    };
+
+    const backupZip = await dbA.exportFullBackupZip({ customTunings: [openC6] });
+
+    const dbClean = new TabsLibraryService(createMemoryTabsBackend());
+    const firstRestore = await dbClean.importFullBackupZip(backupZip);
+    expect(firstRestore.restoredCount).toBe(1);
+    expect(firstRestore.customTunings).toHaveLength(1);
+    expect(firstRestore.customTunings[0]!.name).toBe('Open C6');
+    expect(firstRestore.customTunings[0]!.notes.map(formatSpelledNote)).toEqual([
+      'C2',
+      'A2',
+      'C3',
+      'G3',
+      'C4',
+      'E4',
+    ]);
+
+    // Reimportar sobre una colección que ya tiene Open C6 no genera duplicados
+    const mergedFirst = mergeCustomTunings([], firstRestore.customTunings);
+    expect(mergedFirst.addedCount).toBe(1);
+    const mergedAgain = mergeCustomTunings(mergedFirst.tunings, firstRestore.customTunings);
+    expect(mergedAgain.addedCount).toBe(0);
+    expect(mergedAgain.skippedDuplicates).toBe(1);
+    expect(mergedAgain.tunings).toHaveLength(1);
   });
 });

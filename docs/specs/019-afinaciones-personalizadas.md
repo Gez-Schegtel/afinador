@@ -1,7 +1,7 @@
 # Spec 019 — Afinaciones Personalizadas y Recientes
 
 - **ID:** `019`
-- **Estado:** `Aprobado` <!-- Borrador | Aprobado | En progreso | Implementado -->
+- **Estado:** `Implementado` <!-- Borrador | Aprobado | En progreso | Implementado -->
 - **Fecha:** `2026-11-28`
 - **Áreas afectadas:**
   - Música: `src/core/music/tunings.ts` y nuevo `custom-tunings.ts`
@@ -101,20 +101,20 @@ El selector muestra arriba **«Recientes»** con las últimas 3 afinaciones usad
 
 ## 5. Criterios de Aceptación y Tests
 
-- [ ] `custom-tunings.test.ts`:
+- [x] `custom-tunings.test.ts`:
   - validación de rango por instrumento;
   - aviso de cuerdas no ordenadas;
   - detección de equivalencia con el catálogo (Open G escrita a mano → «ya existe: Open G»);
   - una entrada corrupta se ignora sin romper el resto.
-- [ ] Una afinación propia (Open C6: C2 A2 C3 G3 C4 E4) funciona en:
+- [x] Una afinación propia (Open C6: C2 A2 C3 G3 C4 E4) funciona en:
   - el afinador (notas objetivo correctas);
   - el diccionario (C6 al aire `000000`);
   - el identificador;
   - el gimnasio.
-- [ ] Borrar una afinación propia no altera una partitura que la usaba.
-- [ ] El backup completo exporta e importa las afinaciones propias sin duplicarlas.
-- [ ] Verificación visual del editor en `412×915` y `1440×900`.
-- [ ] Actualización de [Spec 002](./002-afinaciones.md), `README.md` y `ROADMAP.md`, y estado `Implementado`.
+- [x] Borrar una afinación propia no altera una partitura que la usaba.
+- [x] El backup completo exporta e importa las afinaciones propias sin duplicarlas.
+- [x] Verificación visual del editor en `412×915` y `1440×900`.
+- [x] Actualización de [Spec 002](./002-afinaciones.md), `README.md` y `ROADMAP.md`, y estado `Implementado`.
 
 ---
 

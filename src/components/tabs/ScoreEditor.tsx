@@ -73,6 +73,7 @@ import { inspectVoiceRhythm } from '../../core/tabs/rest-completion';
 import { type BaseDuration, type DotCount, type TupletRatio } from '../../core/tabs/rhythm';
 import { HeaderActions, HeaderSubtitle, useSpaceShortcut } from '../../shell/AppShell';
 import { audioArbitrator } from '../../shell/audio-arbitrator';
+import { getCurrentCustomTunings } from '../../shell/useCustomTunings';
 import type { ScoreRevisionRecord } from '../../storage/tabs-db';
 import { TuningPicker } from '../TuningPicker';
 import { BeatMapperView } from './BeatMapperView';
@@ -701,7 +702,7 @@ export function ScoreEditor({
   ]);
 
   const handleCreateNewDoc = () => {
-    const tDef = findTuning(newTuningId);
+    const tDef = findTuning(newTuningId, getCurrentCustomTunings());
     const created = createEmptyScoreDocument({
       id: `studio-${Date.now().toString(36)}`,
       title: newTitle.trim() || 'Nueva Composición',
