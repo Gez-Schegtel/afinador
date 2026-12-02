@@ -123,6 +123,12 @@ Registro cronológico de lo construido hasta el momento y próximos hitos planif
 - Único dueño de `localStorage` en [`useCustomTunings.ts`](./src/shell/useCustomTunings.ts) (`afinador_custom_tunings` y `afinador_recent_tunings`, sincronización inmediata entre secciones vía `useSyncExternalStore`) y editor responsivo [`TuningEditor.tsx`](./src/components/TuningEditor.tsx) conectado en [`TuningPicker.tsx`](./src/components/TuningPicker.tsx) (pantalla completa en `< 900px` con botones de `≥ 44 px`, modal `480 px` en escritorio, «Partir de…» y borrado con confirmación) disponible en Afinador, Diccionario, Identificador, Gimnasio, Inspector multipista y Estudio.
 - Respaldo completo en [`tabs-db.ts`](./src/storage/tabs-db.ts) y [`TabsLibrary.tsx`](./src/components/tabs/TabsLibrary.tsx) que exporta e importa afinaciones propias sin duplicarlas y mantiene intactas las partituras guardadas cuando se borra una afinación ([Spec 019](./docs/specs/019-afinaciones-personalizadas.md)).
 
+### Fase 24 — Exportadores MIDI / MusicXML 4.0 Fieles y Micrófono Desconectado (`Spec 021`)
+- Orden de ejecución compartida `playbackOrder` (repeticiones `×N`, casillas 1.ª/2.ª, `D.C.`/`D.S.` al `Fine`/`Coda`, tope de 8 pasadas por repetición) en [`practice-state.ts`](./src/core/tabs/practice-state.ts).
+- Exportador MIDI SMF Tipo 1 fiel en [`midi-exporter.ts`](./src/core/tabs/exporters/midi-exporter.ts): desarrollo en `playbackOrder`, fusión de ligaduras (`tieDestination`), *swing* `2:1` / con puntillo / *scottish* equivalente a `alphaTab` sin alterar tresillos reales, RPN 0 (`±12` semitonos para bends amplios), velocidades por dinámica (`30–120`), acento (`+15`), fantasma (`−40`) y muerta (`25`, `1/32`), más CC7/CC10 iniciales de volumen y paneo.
+- Exportador MusicXML `4.0` en [`musicxml-exporter.ts`](./src/core/tabs/exporters/musicxml-exporter.ts): `<attributes>` en cada cambio de armadura o compás, `<sound tempo>` en cada cambio, `<tie>`/`<tied>`, `<barline><repeat>`/`<ending>`, `<tuplet>` + `<time-modification>`, `<hammer-on>`/`<pull-off>`, `<slide>`, `<bend>` + `<release>`, `<palm-mute>` + `<play><mute>palm</mute>`, `<harmonic>`, `<staccato>`, `<accent>`, `<fingering>`, `<dynamics>`, `<harmony>`, `<lyric>` y `<sound><swing>`, validado *round-trip* con `alphaTab`.
+- Resiliencia de captura en [`tuner-engine.ts`](./src/audio/tuner-engine.ts): listeners `ended` en pistas de micrófono y `statechange` en `AudioContext` (con intento de `resume()` si la app está visible) removidos al detener manualmente, que liberan recursos y notifican el aviso por `onError` si se pierde el micrófono ([Spec 021](./docs/specs/021-exportadores-fieles-y-microfono.md); resta prueba manual en dispositivo Android).
+
 ---
 
 ## 📋 Próximos Hitos y Backlog
@@ -142,7 +148,7 @@ Registro cronológico de lo construido hasta el momento y próximos hitos planif
   - ~~[Spec 018](./docs/specs/018-acordes-mastil-horizontal-inversiones-y-orden.md)~~ — **Implementado** en **Fase 20** (identificador horizontal con botones `○/×`, orden idiomático, inversiones y bajos en diccionario, forma movible, zona y rasgueo `▶ Escuchar`);
   - ~~[Spec 019](./docs/specs/019-afinaciones-personalizadas.md)~~ — **Implementado** en **Fase 23** (editor cuerda por cuerda, «Mis afinaciones», últimas 3 recientes por instrumento y backup completo sin duplicados);
   - ~~[Spec 020](./docs/specs/020-contenido-de-fabrica-y-notacion.md)~~ — **Implementado** en **Fase 22** (ejercicios 17–26, correcciones 12/13/15, giro opcional, notación cromática/menor melódica/8vb/2 pentagramas y catálogo «Ejemplos Endurend»);
-  - [Spec 021](./docs/specs/021-exportadores-fieles-y-microfono.md) — exportadores MIDI/MusicXML fieles y micrófono desconectado.
+  - ~~[Spec 021](./docs/specs/021-exportadores-fieles-y-microfono.md)~~ — **Implementado** en **Fase 24** (exportadores MIDI/MusicXML 4.0 fieles y detección de micrófono desconectado; resta prueba manual en Android);
   - [Spec 022](./docs/specs/022-calidad-de-codigo-y-tests.md) — división de módulos grandes, cobertura de tests y reglas de lint;
   - [Spec 023](./docs/specs/023-datos-seguros-y-actualizaciones.md) — almacenamiento persistente, cuota, migraciones y actualizaciones que no cortan la edición;
   - [Spec 024](./docs/specs/024-accesibilidad.md) — accesibilidad (WCAG 2.2 AA);

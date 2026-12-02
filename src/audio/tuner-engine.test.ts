@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('./pitch-worklet.ts?worker&url', () => ({ default: 'pitch-worklet.js' }));
 
-import { TunerEngine, type TunerEngineStatus } from './tuner-engine';
+import { MIC_LOST_MESSAGE, TunerEngine, type TunerEngineStatus } from './tuner-engine';
 
 interface Deferred<T> {
   promise: Promise<T>;
@@ -23,8 +23,36 @@ function deferred<T>(): Deferred<T> {
 
 class FakeTrack {
   stopped = false;
+  readyState: MediaStreamTrackState = 'live';
+  private listeners = new Map<string, Set<EventListener>>();
+
+  addEventListener(type: string, fn: EventListener) {
+    let set = this.listeners.get(type);
+    if (!set) {
+      set = new Set();
+      this.listeners.set(type, set);
+    }
+    set.add(fn);
+  }
+
+  removeEventListener(type: string, fn: EventListener) {
+    this.listeners.get(type)?.delete(fn);
+  }
+
+  listenerCount(type: string): number {
+    return this.listeners.get(type)?.size ?? 0;
+  }
+
+  emit(type: string) {
+    if (type === 'ended') this.readyState = 'ended';
+    for (const fn of Array.from(this.listeners.get(type) ?? [])) {
+      fn(new Event(type));
+    }
+  }
+
   stop() {
     this.stopped = true;
+    this.readyState = 'ended';
   }
 }
 
@@ -42,10 +70,14 @@ let addModuleGate: Deferred<void> | null = null;
 let addModuleError: Error | null = null;
 
 class FakeAudioContext {
-  state = 'running';
+  state: AudioContextState | 'interrupted' = 'running';
   sampleRate = 48000;
   closed = false;
   destination = {};
+  private listeners = new Map<string, Set<EventListener>>();
+  resumeImpl: (() => Promise<void>) | null = null;
+  resumeCalls = 0;
+
   audioWorklet = {
     addModule: async () => {
       if (addModuleGate) await addModuleGate.promise;
@@ -55,11 +87,36 @@ class FakeAudioContext {
   constructor() {
     contexts.push(this);
   }
+  addEventListener(type: string, fn: EventListener) {
+    let set = this.listeners.get(type);
+    if (!set) {
+      set = new Set();
+      this.listeners.set(type, set);
+    }
+    set.add(fn);
+  }
+  removeEventListener(type: string, fn: EventListener) {
+    this.listeners.get(type)?.delete(fn);
+  }
+  listenerCount(type: string): number {
+    return this.listeners.get(type)?.size ?? 0;
+  }
+  emit(type: string) {
+    for (const fn of Array.from(this.listeners.get(type) ?? [])) {
+      fn(new Event(type));
+    }
+  }
   async resume() {
+    this.resumeCalls++;
+    if (this.resumeImpl) {
+      await this.resumeImpl();
+      return;
+    }
     this.state = 'running';
   }
   async close() {
     this.closed = true;
+    this.state = 'closed';
   }
   createMediaStreamSource() {
     return fakeNode();
@@ -181,5 +238,71 @@ describe('TunerEngine — arranque y detención robustos (Spec 006)', () => {
     expect(engine.getStatus()).toBe('running');
     expect(streams).toHaveLength(2);
     await engine.stop();
+  });
+
+  it('si la pista del micrófono emite ended, detiene el motor, libera recursos y muestra el aviso (Spec 021)', async () => {
+    const stateChanges: Array<{ running: boolean; sampleRate: number | null }> = [];
+    const errors: string[] = [];
+    const engine = new TunerEngine({
+      onPitch: () => undefined,
+      onStateChange: (running, sampleRate) => stateChanges.push({ running, sampleRate }),
+      onError: (m) => errors.push(m),
+    });
+
+    await engine.start();
+    const track = streams[0]!.tracks[0]!;
+    const ctx = contexts[0]!;
+    expect(track.listenerCount('ended')).toBe(1);
+    expect(ctx.listenerCount('statechange')).toBe(1);
+
+    track.emit('ended');
+
+    await vi.waitFor(() => expect(engine.getStatus()).toBe('idle'));
+    expect(track.stopped).toBe(true);
+    expect(ctx.closed).toBe(true);
+    expect(track.listenerCount('ended')).toBe(0);
+    expect(ctx.listenerCount('statechange')).toBe(0);
+    expect(stateChanges[stateChanges.length - 1]).toEqual({ running: false, sampleRate: null });
+    expect(errors).toEqual([MIC_LOST_MESSAGE]);
+  });
+
+  it('stop() manual quita los listeners sin disparar falsos avisos', async () => {
+    const { engine, errors } = createEngine();
+    await engine.start();
+    const track = streams[0]!.tracks[0]!;
+    const ctx = contexts[0]!;
+
+    await engine.stop();
+    expect(track.listenerCount('ended')).toBe(0);
+    expect(ctx.listenerCount('statechange')).toBe(0);
+
+    track.emit('ended');
+    ctx.state = 'suspended';
+    ctx.emit('statechange');
+    expect(errors).toEqual([]);
+  });
+
+  it('si AudioContext queda interrumpido con la app visible, intenta resume() y si falla avisa y detiene', async () => {
+    const { engine, errors } = createEngine();
+    await engine.start();
+    const ctx = contexts[0]!;
+
+    // Caso 1: resume() logra recuperar el contexto sin cortar el afinador
+    ctx.state = 'interrupted';
+    ctx.emit('statechange');
+    await vi.waitFor(() => expect(ctx.resumeCalls).toBe(1));
+    expect(engine.getStatus()).toBe('running');
+    expect(errors).toEqual([]);
+
+    // Caso 2: resume() falla cuando otra app retiene el micrófono
+    ctx.resumeImpl = async () => {
+      throw new Error('interrumpido');
+    };
+    ctx.state = 'suspended';
+    ctx.emit('statechange');
+
+    await vi.waitFor(() => expect(engine.getStatus()).toBe('idle'));
+    expect(ctx.closed).toBe(true);
+    expect(errors).toEqual([MIC_LOST_MESSAGE]);
   });
 });

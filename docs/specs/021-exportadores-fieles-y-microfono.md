@@ -1,7 +1,7 @@
 # Spec 021 — Exportación MIDI y MusicXML Fiel a la Partitura y Micrófono Desconectado
 
 - **ID:** `021`
-- **Estado:** `Aprobado` <!-- Borrador | Aprobado | En progreso | Implementado -->
+- **Estado:** `Implementado` <!-- Borrador | Aprobado | En progreso | Implementado -->
 - **Fecha:** `2026-11-28`
 - **Áreas afectadas:**
   - Exportadores: `src/core/tabs/exporters/midi-exporter.ts`, `musicxml-exporter.ts`
@@ -102,20 +102,20 @@ Un archivo exportado tiene que sonar y leerse como la partitura en la app. Hoy p
 
 ## 5. Criterios de Aceptación y Tests
 
-- [ ] `exporters.test.ts` (MIDI):
+- [x] `exporters.test.ts` (MIDI):
   - dos negras ligadas producen un solo *note-on* de la duración total;
   - los ejercicios 13 y 15 tienen corcheas 2:1;
   - un compás con «×2» y casillas 1.ª/2.ª suena en el orden correcto;
   - un bend de 1½ tono llega a +3 semitonos;
   - un acento sube la velocidad 15;
   - CC7 y CC10 presentes.
-- [ ] `exporters.test.ts` (MusicXML):
+- [x] `exporters.test.ts` (MusicXML):
   - un cambio de 4/4 a 7/8 en el compás 5 queda escrito en el compás 5;
   - `<tie>`, `<repeat>`, `<ending>`, `<tuplet>`, `<hammer-on>` y `<harmony>` presentes;
   - *round-trip* con alphaTab sin pérdida de notas, ligaduras ni repeticiones.
-- [ ] `tuner-engine.test.ts`: el evento `ended` de la pista detiene el motor, libera recursos y llama a `onError` con el aviso.
-- [ ] Prueba manual en Android: con el afinador encendido, abrir otra app que use el micrófono y volver muestra el aviso.
-- [ ] Actualización de [Spec 014](./014-edicion-avanzada-exportacion-y-beat-mapper.md), `README.md` y `ROADMAP.md`, y estado `Implementado`.
+- [x] `tuner-engine.test.ts`: el evento `ended` de la pista detiene el motor, libera recursos y llama a `onError` con el aviso.
+- [ ] Prueba manual en Android: con el afinador encendido, abrir otra app que use el micrófono y volver muestra el aviso *(pendiente de verificación manual en dispositivo físico)*.
+- [x] Actualización de [Spec 014](./014-edicion-avanzada-exportacion-y-beat-mapper.md), `README.md` y `ROADMAP.md`, y estado `Implementado`.
 
 ---
 

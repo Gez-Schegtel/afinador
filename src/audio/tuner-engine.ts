@@ -7,6 +7,9 @@ import { ScreenWakeLocker } from './wake-lock';
 /** Estado del motor: el arranque y la detención son asíncronos (permiso de micrófono, worklet). */
 export type TunerEngineStatus = 'idle' | 'starting' | 'running' | 'stopping';
 
+export const MIC_LOST_MESSAGE =
+  'Se perdió el micrófono (desconectado o en uso por otra app). Tocá Encender para reintentar.';
+
 export interface TunerEngineCallbacks {
   onPitch: (reading: SmoothedPitch) => void;
   onStateChange?: (running: boolean, sampleRate: number | null) => void;
@@ -46,11 +49,15 @@ export class TunerEngine {
   private startPromise: Promise<void> | null = null;
   private stopPromise: Promise<void> | null = null;
   private targetHz: number | null = null;
+  private isResumingContext = false;
+  private micLostHandled = false;
 
   constructor(callbacks: TunerEngineCallbacks) {
     this.callbacks = callbacks;
     this.wakeLocker = new ScreenWakeLocker(callbacks.onWakeLockChange);
     this.handleVisibilityChange = this.handleVisibilityChange.bind(this);
+    this.handleTrackEnded = this.handleTrackEnded.bind(this);
+    this.handleContextStateChange = this.handleContextStateChange.bind(this);
   }
 
   public setTargetFrequency(
@@ -174,6 +181,8 @@ export class TunerEngine {
       this.sourceNode = source;
       this.workletNode = worklet;
       this.silentGainNode = silentGain;
+      this.isResumingContext = false;
+      this.micLostHandled = false;
       this.smoother.reset();
       this.smoother.setManualMode(this.targetHz !== null);
       if (this.targetHz !== null) {
@@ -183,13 +192,24 @@ export class TunerEngine {
         });
       }
 
-      document.addEventListener(
-        'visibilitychange',
-        this.handleVisibilityChange
-      );
+      for (const track of stream.getTracks()) {
+        track.addEventListener?.('ended', this.handleTrackEnded);
+      }
+      ctx.addEventListener?.('statechange', this.handleContextStateChange);
+
+      if (typeof document !== 'undefined') {
+        document.addEventListener(
+          'visibilitychange',
+          this.handleVisibilityChange
+        );
+      }
       this.setStatus('running');
       void this.wakeLocker.enable();
       this.callbacks.onStateChange?.(true, ctx.sampleRate);
+
+      if (stream.getTracks().some((t) => t.readyState === 'ended')) {
+        void this.handleMicLost();
+      }
     } catch (err) {
       // Liberar lo adquirido hasta el error: los campos de la instancia todavía no lo conocen.
       await releaseResources(stream, ctx);
@@ -265,6 +285,7 @@ export class TunerEngine {
     const ctx = this.audioContext;
     this.mediaStream = null;
     this.audioContext = null;
+    this.detachMediaListeners(stream, ctx);
     await releaseResources(stream, ctx);
 
     this.smoother.reset();
@@ -272,13 +293,73 @@ export class TunerEngine {
     this.callbacks.onStateChange?.(false, null);
   }
 
-  private handleVisibilityChange(): void {
-    if (this.status !== 'running' || !this.audioContext) return;
-    if (
-      document.visibilityState === 'visible' &&
-      this.audioContext.state === 'suspended'
-    ) {
-      void this.audioContext.resume();
+  private detachMediaListeners(
+    stream: MediaStream | null,
+    ctx: AudioContext | null
+  ): void {
+    if (stream) {
+      for (const track of stream.getTracks()) {
+        track.removeEventListener?.('ended', this.handleTrackEnded);
+      }
     }
+    ctx?.removeEventListener?.('statechange', this.handleContextStateChange);
+  }
+
+  private handleTrackEnded(): void {
+    if (this.status !== 'running') return;
+    void this.handleMicLost();
+  }
+
+  private handleContextStateChange(): void {
+    this.checkAudioContextHealth();
+  }
+
+  private handleVisibilityChange(): void {
+    this.checkAudioContextHealth();
+  }
+
+  private checkAudioContextHealth(): void {
+    if (this.status !== 'running' || !this.audioContext) return;
+    const state = this.audioContext.state as string;
+    if (state === 'closed') {
+      void this.handleMicLost();
+      return;
+    }
+    const isVisible =
+      typeof document === 'undefined' || document.visibilityState === 'visible';
+    if ((state === 'suspended' || state === 'interrupted') && isVisible) {
+      void this.tryResumeOrFail();
+    }
+  }
+
+  private async tryResumeOrFail(): Promise<void> {
+    if (this.isResumingContext || this.status !== 'running' || !this.audioContext) {
+      return;
+    }
+    this.isResumingContext = true;
+    const ctx = this.audioContext;
+    const stream = this.mediaStream;
+    try {
+      await ctx.resume();
+    } catch {
+      this.isResumingContext = false;
+      await this.handleMicLost();
+      return;
+    }
+    this.isResumingContext = false;
+
+    if (this.status !== 'running' || this.audioContext !== ctx) return;
+    const trackEnded =
+      stream?.getTracks().some((t) => t.readyState === 'ended') ?? false;
+    if (trackEnded || (ctx.state as string) !== 'running') {
+      await this.handleMicLost();
+    }
+  }
+
+  private async handleMicLost(): Promise<void> {
+    if (this.micLostHandled || this.status !== 'running') return;
+    this.micLostHandled = true;
+    await this.stop();
+    this.callbacks.onError?.(MIC_LOST_MESSAGE);
   }
 }

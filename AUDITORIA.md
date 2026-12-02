@@ -131,24 +131,21 @@ Implementado en [`src/core/music/harmony.ts`](./src/core/music/harmony.ts), [`Sc
 
 ## 4. Técnico
 
-**X1. Exportador MIDI con pérdidas (Media)**
-`exporters/midi-exporter.ts`:
+**X1. Exportador MIDI con pérdidas (Media) — [RESUELTO en Spec 021]**
+`practice-state.ts` (`playbackOrder`, tope 8 pasadas) y `exporters/midi-exporter.ts`:
 
-- Las notas ligadas (`tieDestination`) se vuelven a atacar en vez de prolongarse.
-- No aplica el *swing* (`tripletFeel`), así que los ejercicios 13 y 15 se exportan rectos.
-- No desarrolla repeticiones ni casillas: una canción con «×2» suena una sola vez.
-- Los bends de más de un tono se recortan (no fija el rango de *pitch bend*).
-- La velocidad es fija por pista: ignora dinámicas, acentos y notas fantasma.
-- No escribe el volumen ni el paneo de la pista (CC7 y CC10).
+- ~~Las notas ligadas (`tieDestination`) se vuelven a atacar en vez de prolongarse.~~ Prolonga el *note-off* de la nota de origen (`pendingTies`).
+- ~~No aplica el *swing* (`tripletFeel`), así que los ejercicios 13 y 15 se exportan rectos.~~ Pares 2:1 / puntillo / *scottish* equivalente a `alphaTab` dejando intactos los tresillos reales.
+- ~~No desarrolla repeticiones ni casillas: una canción con «×2» suena una sola vez.~~ Recorre `playbackOrder` con repeticiones, casillas 1.ª/2.ª y D.C./D.S. al Fine/Coda.
+- ~~Los bends de más de un tono se recortan (no fija el rango de *pitch bend*).~~ Emite RPN 0 en `±12` semitonos y escala los bends a ese rango.
+- ~~La velocidad es fija por pista: ignora dinámicas, acentos y notas fantasma.~~ Calcula por nota dinámica (`ppp=30`..`fff=120`), acento (`+15`), fantasma (`−40`) y muerta (`25`, `1/32`).
+- ~~No escribe el volumen ni el paneo de la pista (CC7 y CC10).~~ Emite CC7 y CC10 en `tick 0`.
 
-**X2. Exportador MusicXML con pérdidas (Media)**
-`exporters/musicxml-exporter.ts`:
+**X2. Exportador MusicXML con pérdidas (Media) — [RESUELTO en Spec 021]**
+`exporters/musicxml-exporter.ts`: elevado a MusicXML `4.0` con `<attributes>` en cada cambio de armadura o compás, `<direction><sound tempo>`, `<tie>`/`<tied>`, `<barline><repeat>`/`<ending>`, `<tuplet>`, técnicas (`<hammer-on>`, `<pull-off>`, `<slide>`, `<bend>` + `<release>`, `<palm-mute>` + `<play>`, `<harmonic>`, `<staccato>`, `<accent>`, `<fingering>`), `<dynamics>`, `<harmony>`, `<lyric>` y `<sound><swing>`, verificado *round-trip* con `alphaTab`.
 
-- Armadura, compás y clave se escriben **solo en el compás 1**: se pierden los cambios a mitad de canción.
-- No escribe ligaduras, repeticiones, casillas, el corchete de los tresillos (`<tuplet>`), técnicas (hammer-on, slide, palm mute), dinámicas, cifrados ni letras.
-
-**X3. Micrófono desconectado (Baja)**
-`tuner-engine.ts`: si la pista del micrófono termina (se desconecta, el sistema lo revoca u otra app lo toma en Android), el afinador sigue «encendido» sin datos. **Solución:** escuchar `track.onended` y detener el afinador con un aviso.
+**X3. Micrófono desconectado (Baja) — [RESUELTO en Spec 021; resta prueba manual Android]**
+`tuner-engine.ts`: escucha `ended` en las pistas de `MediaStream` y `statechange` (`suspended`/`interrupted`/`closed`) en `AudioContext`; con app visible intenta un `resume()` y si falla o la pista terminó, detiene el motor, quita los listeners, libera recursos y emite `MIC_LOST_MESSAGE` vía `onError`. Verificado con motor simulado en `tuner-engine.test.ts`; falta la prueba manual en dispositivo Android.
 
 **X4. Pendientes de la auditoría anterior**
 

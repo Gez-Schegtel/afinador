@@ -5,6 +5,7 @@
 - **Fecha:** `2026-11-27`
 - **Áreas afectadas:** Núcleo Tablaturas (`src/core/tabs/bend-curve.ts`, `score-diff.ts`, `beat-sync.ts`, `src/core/tabs/exporters/`), Audio/DSP (`src/core/dsp/wsola.ts`, `src/audio/sync-audio-player.ts`), Almacenamiento (`src/storage/tabs-db.ts`), UI (`BendEditorModal.tsx`, `DrumPalette.tsx`, `BeatMapperView.tsx`, `DiffViewer.tsx`)
 - **Depende de:** [Spec 008](./008-motor-tablaturas-y-modelo-canonico.md), [Spec 009](./009-reproductor-practica-y-biblioteca-byot.md) y [Spec 013](./013-editor-tablaturas-nucleo.md)
+- **Ampliado por:** [Spec 021](./021-exportadores-fieles-y-microfono.md) (fidelidad completa en exportadores MIDI y MusicXML 4.0)
 - **Origen:** traduce las secciones **§5.1–§5.2 (editores especializados), §6 y Fase 6** del informe de producto inicial (retirado el 28/11/2026; su contenido vive en este spec).
 
 ---
@@ -31,9 +32,9 @@
 
 Todos funcionan 100% *offline* en el cliente sin servidores ni marcas de agua:
 - **Guitar Pro moderno (`.gp` — formato GP7/GP8):** contenedor `.zip` generado con `fflate` incluyendo `VERSION` y `Content/score.gpif` XML válido compatible con Guitar Pro 7/8, TuxGuitar y MuseScore.
-- **`MusicXML` (`.musicxml` y `.mxl` comprimido)**.
+- **`MusicXML` 4.0 (`.musicxml` y `.mxl` comprimido):** cambios de armadura y compás en cualquier compás, cambios de tempo, ligaduras (`<tie>`/`<tied>`), repeticiones y casillas, corchetes `<tuplet>`, técnicas, dinámicas, cifrados (`<harmony>`), letras y `<swing>` ([Spec 021](./021-exportadores-fieles-y-microfono.md)).
 - **`alphaTex` (`.alphatex`)**.
-- **`MIDI` estándar (`.mid` SMF Tipo 1):** codifica divisiones por PPQ, mapa de tempo, cifras de compás, canales por pista y *pitch-bend* derivado de `bendPoints`.
+- **`MIDI` estándar (`.mid` SMF Tipo 1):** codifica divisiones en `PPQ = 960`, mapa de tempo y compases en orden de ejecución (desarrollando repeticiones, casillas y D.C./D.S. con tope de 8 pasadas), fusión de ligaduras, *swing* 2:1 (`tripletFeel`), RPN 0 (±12 semitonos para *pitch-bend*), velocidades por dinámica/acento/fantasma/muerta y CC7/CC10 de mezcla ([Spec 021](./021-exportadores-fieles-y-microfono.md)).
 - **`ChordPro` (`.cho`)** y **`.sync.json`**.
 
 ### 2.3 Sincronizador Manual de Audio Local (*Beat-Mapper*, Cero IA)

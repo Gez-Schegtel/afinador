@@ -20,6 +20,126 @@ import { barCapacityTicks, ticksToNumberFloor } from './rhythm';
 
 export const MIN_TRANSPOSITION_ST = -12;
 export const MAX_TRANSPOSITION_ST = 12;
+export const MAX_REPEAT_PASSES = 8;
+
+/**
+ * Orden de ejecución lineal (índices 0-based en `masterBars`), desarrollando barras de repetición,
+ * casillas 1.ª/2.ª y saltos estructurales (`D.C.` / `D.S.` al `Fine` o a la `Coda`) con tope
+ * de pasadas por repetición para evitar archivos infinitos (Spec 021 §2.1 y §6).
+ */
+export function playbackOrder(
+  masterBars: readonly MasterBar[],
+  maxPassesPerRepeat: number = MAX_REPEAT_PASSES
+): number[] {
+  const n = masterBars.length;
+  if (n === 0) return [];
+  const capPasses = Math.max(1, Math.trunc(maxPassesPerRepeat));
+
+  const groupStartForBar: number[] = Array(n).fill(0);
+  let openIdx = 0;
+  for (let i = 0; i < n; i++) {
+    const mb = masterBars[i]!;
+    if (mb.repeatStart) {
+      openIdx = i;
+    } else if (i > 0) {
+      const prev = masterBars[i - 1]!;
+      if (
+        (prev.repeatEndCount > 1 || prev.alternateEndings.length > 0) &&
+        mb.alternateEndings.length === 0
+      ) {
+        openIdx = i;
+      }
+    }
+    groupStartForBar[i] = openIdx;
+  }
+
+  const groupMaxEnding = new Map<number, number>();
+  for (let i = 0; i < n; i++) {
+    const g = groupStartForBar[i]!;
+    const mb = masterBars[i]!;
+    const prevMax = groupMaxEnding.get(g) ?? 1;
+    let nextMax = Math.max(prevMax, mb.repeatEndCount > 1 ? mb.repeatEndCount : 1);
+    for (const endNum of mb.alternateEndings) {
+      if (endNum > nextMax) nextMax = endNum;
+    }
+    groupMaxEnding.set(g, nextMax);
+  }
+
+  const repeatLoopsCompleted = new Map<number, number>();
+  const takenJumps = new Set<number>();
+  let activeJump: 'dc' | 'ds' | null = null;
+  const order: number[] = [];
+  const maxSteps = Math.max(64, n * capPasses * 4);
+  let idx = 0;
+
+  for (let step = 0; step < maxSteps && idx >= 0 && idx < n; step++) {
+    const mb = masterBars[idx]!;
+    const groupId = groupStartForBar[idx]!;
+    const currentPass = (repeatLoopsCompleted.get(groupId) ?? 0) + 1;
+    const finalPassForGroup = groupMaxEnding.get(groupId) ?? 1;
+
+    const shouldPlay =
+      mb.alternateEndings.length === 0
+        ? true
+        : activeJump !== null
+          ? mb.alternateEndings.includes(finalPassForGroup)
+          : mb.alternateEndings.includes(currentPass);
+
+    if (shouldPlay) {
+      order.push(idx);
+    }
+
+    const dirs = mb.directions ?? [];
+    if (shouldPlay && activeJump !== null) {
+      if (dirs.includes('fine')) {
+        break;
+      }
+      if (dirs.includes('coda')) {
+        const codaTarget = masterBars.findIndex(
+          (cand, ci) => ci > idx && Boolean(cand.directions?.includes('coda'))
+        );
+        if (codaTarget >= 0) {
+          activeJump = null;
+          idx = codaTarget;
+          continue;
+        }
+      }
+    }
+
+    const repeatTarget = mb.repeatEndCount > 1 ? Math.min(capPasses, mb.repeatEndCount) : 0;
+    const willRepeat = shouldPlay && activeJump === null && repeatTarget > 1 && currentPass < repeatTarget;
+
+    if (willRepeat) {
+      repeatLoopsCompleted.set(groupId, currentPass);
+      idx = groupId;
+      continue;
+    }
+
+    if (shouldPlay && activeJump === null && !takenJumps.has(idx)) {
+      if (dirs.includes('dc')) {
+        takenJumps.add(idx);
+        activeJump = 'dc';
+        repeatLoopsCompleted.clear();
+        idx = 0;
+        continue;
+      }
+      if (dirs.includes('ds')) {
+        const segnoIdx = masterBars.findIndex((cand) => Boolean(cand.directions?.includes('segno')));
+        if (segnoIdx >= 0) {
+          takenJumps.add(idx);
+          activeJump = 'ds';
+          repeatLoopsCompleted.clear();
+          idx = segnoIdx;
+          continue;
+        }
+      }
+    }
+
+    idx++;
+  }
+
+  return order;
+}
 
 export function clampTranspositionSemitones(st: number): number {
   if (!Number.isFinite(st)) return 0;
