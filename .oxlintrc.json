@@ -12,8 +12,8 @@
   "rules": {
     "react-hooks/rules-of-hooks": "error",
     "react-hooks/exhaustive-deps": "error",
-    "react/set-state-in-effect": "off",
-    "react/refs": "off"
+    "react/set-state-in-effect": "error",
+    "react/refs": "error"
   },
   "ignorePatterns": [
     "dist/**",

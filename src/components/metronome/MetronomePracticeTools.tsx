@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
   MAX_BPM,
   MAX_GAP_BARS,
@@ -35,20 +35,15 @@ function NumericInput({
   readonly max: number;
   readonly onCommit: (next: number) => void;
 }) {
-  const [text, setText] = useState(String(value));
-
-  useEffect(() => {
-    setText(String(value));
-  }, [value]);
+  const [draft, setDraft] = useState<string | null>(null);
+  const text = draft ?? String(value);
 
   const commit = () => {
     const parsed = Number.parseInt(text, 10);
+    setDraft(null);
     if (Number.isFinite(parsed)) {
       const clamped = Math.min(max, Math.max(min, parsed));
-      setText(String(clamped));
       onCommit(clamped);
-    } else {
-      setText(String(value));
     }
   };
 
@@ -64,7 +59,7 @@ function NumericInput({
         aria-label={ariaLabel}
         onChange={(e) => {
           const raw = e.target.value;
-          setText(raw);
+          setDraft(raw);
           if (/^\d+$/.test(raw.trim())) {
             const parsed = Number.parseInt(raw, 10);
             if (parsed >= min && parsed <= max) {

@@ -108,10 +108,13 @@ Por seguridad estándar de los navegadores modernos (Chrome en Android, Firefox,
 # Instalar dependencias
 npm install
 
-# Ejecutar la suite automatizada de tests DSP y musicales
+# Ejecutar la suite automatizada completa de tests
 npm test -- --run
 
-# Revisar el código con oxlint (reglas de hooks de React y errores comunes)
+# Medir cobertura de líneas y verificar umbrales mínimos (90/70/50/40 %)
+npm run coverage
+
+# Revisar el código con oxlint (reglas de hooks/React y errores comunes)
 npm run lint
 
 # Medir el costo de un análisis del detector (referencia, no bloqueante)

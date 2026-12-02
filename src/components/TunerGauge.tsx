@@ -54,7 +54,10 @@ export function TunerGauge({
   const strobeCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const arcCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const isManualRef = useRef(isManual);
-  isManualRef.current = isManual;
+
+  useEffect(() => {
+    isManualRef.current = isManual;
+  }, [isManual]);
 
   useEffect(() => {
     const strobeCanvas = strobeCanvasRef.current;

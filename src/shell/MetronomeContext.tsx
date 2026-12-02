@@ -53,13 +53,15 @@ export function MetronomeProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState<string | null>(null);
   const settingsRef = useRef(settings);
   const runningRef = useRef(running);
-  runningRef.current = running;
   const engineRef = useRef<MetronomeEngine | null>(null);
 
   const getEngine = useCallback((): MetronomeEngine => {
     if (!engineRef.current) {
       engineRef.current = new MetronomeEngine(settingsRef.current, {
-        onRunningChange: setRunning,
+        onRunningChange: (nextRunning) => {
+          runningRef.current = nextRunning;
+          setRunning(nextRunning);
+        },
         onWakeLockChange: setWakeLocked,
         onError: setError,
       });
@@ -78,6 +80,7 @@ export function MetronomeProvider({ children }: { children: ReactNode }) {
   }, [settings]);
 
   useEffect(() => {
+    runningRef.current = running;
     audioArbitrator.setActive('metronome', running);
   }, [running]);
 

@@ -90,7 +90,24 @@ export default defineConfig(({ mode }) => {
       format: 'iife',
     },
     test: {
-      testTimeout: 15000,
+      testTimeout: 30000,
+      coverage: {
+        provider: 'v8',
+        reporter: ['text', 'json-summary'],
+        include: ['src/**/*.{ts,tsx}'],
+        exclude: [
+          'src/**/*.test.{ts,tsx}',
+          'src/**/*.perf.test.{ts,tsx}',
+          'src/vite-env.d.ts',
+          'src/main.tsx',
+        ],
+        thresholds: {
+          'src/core/**': { lines: 90 },
+          'src/storage/**': { lines: 70 },
+          'src/audio/**': { lines: 50 },
+          'src/{components,sections}/**': { lines: 40 },
+        },
+      },
     },
     plugins: [
       react(),

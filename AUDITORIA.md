@@ -147,11 +147,11 @@ Implementado en [`src/core/music/harmony.ts`](./src/core/music/harmony.ts), [`Sc
 **X3. Micrófono desconectado (Baja) — [RESUELTO en Spec 021; resta prueba manual Android]**
 `tuner-engine.ts`: escucha `ended` en las pistas de `MediaStream` y `statechange` (`suspended`/`interrupted`/`closed`) en `AudioContext`; con app visible intenta un `resume()` y si falla o la pista terminó, detiene el motor, quita los listeners, libera recursos y emite `MIC_LOST_MESSAGE` vía `onError`. Verificado con motor simulado en `tuner-engine.test.ts`; falta la prueba manual en dispositivo Android.
 
-**X4. Pendientes de la auditoría anterior**
+**X4. Pendientes de la auditoría anterior (en curso en Spec 022)**
 
-- `ScoreEditor.tsx` (1542 líneas), `alphatab-bridge.ts` (~1260), `tabs-db.ts` (~1200) y `TabsLibrary.tsx` (923) siguen sin dividir.
-- `history.ts` (deshacer/rehacer del editor) no tiene tests propios.
-- oxlint tiene desactivados 12 avisos de estilo del React Compiler (9 `set-state-in-effect` y 3 `refs`).
+- `ScoreEditor.tsx` (1546 líneas), `alphatab-bridge.ts` (~1360), `tabs-db.ts` (1223) y `TabsLibrary.tsx` (944) siguen sin dividir (etapa 2 de Spec 022).
+- ~~`history.ts` (deshacer/rehacer del editor) no tiene tests propios.~~ **[RESUELTO en Spec 022, etapa 1]** (`history.test.ts` cubre límite de 150 pasos, reinicio de *redo*, batch vacío e ida/vuelta profunda; `100 %` de cobertura).
+- ~~oxlint tiene desactivados 12 avisos de estilo del React Compiler (9 `set-state-in-effect` y 3 `refs`).~~ **[RESUELTO en Spec 022, etapa 1]** (`react/set-state-in-effect` y `react/refs` activadas como `error`; los 17 avisos corregidos sin excepciones nuevas).
 - alphaTab se empaqueta 3 veces (~4 MB). Ya no entra en el precache, pero se descarga al abrir Tablaturas.
 - `npm audit`: 4 vulnerabilidades moderadas en `minimatch`, que el plugin de PWA usa solo al compilar. La corrección automática obliga a bajar el plugin a una versión vieja; hay que esperar una actualización.
 
@@ -214,12 +214,11 @@ Hallazgos de una segunda pasada por el código, después de escribir las specs 0
 - Tampoco se maneja `QuotaExceededError` ni se muestra cuánto espacio se usa.
 - Lo resuelve el [Spec 023](./docs/specs/023-datos-seguros-y-actualizaciones.md).
 
-**Q2. Sin tests en la interfaz (Media).**
+**Q2. Sin tests en la interfaz (Media) — [RESUELTO en Spec 022, etapa 1].**
 
-- `src/components/` y `src/sections/` (10 componentes) no tienen ningún test.
-- En `src/audio/` hay tests para 3 de 12 módulos.
-- `history.ts` no tiene tests propios y no se mide la cobertura.
-- Lo resuelve el [Spec 022](./docs/specs/022-calidad-de-codigo-y-tests.md).
+- Cubiertos `history.ts` (`100 %`), los módulos de `src/audio/` (`tab-audio-engine`, `sync-audio-player` + `wsola.worklet`, `reference-tone`, `alphatab-runtime`, alcanzando **`87,78 %`** en `src/audio/`), `src/storage/` (`tabs-db.ts`, **`71,43 %`**), núcleo (`src/core/`, **`91,35 %`**) e interfaz/secciones (`TunerSection`, `MetronomeSection`, `ChordDictionary`, `TabsLibrary`, `ChordProView`, `TabsSection`, `AppShell`, alcanzando **`40,38 %`** en `src/components/` + `src/sections/`).
+- Agregado `@vitest/coverage-v8` (`5.1.1`) con `npm run coverage` y umbrales mínimos (`90 / 70 / 50 / 40 %`) en `vite.config.ts` y `.github/workflows/tests.yml` (9 archivos de test nuevos y 4 ampliados; la suite completa corre `70` archivos activos / `296` tests más `2` benchmarks omitidos).
+- Ver [Spec 022](./docs/specs/022-calidad-de-codigo-y-tests.md) (queda la etapa 2 para dividir los módulos grandes y sumar el tope de 600 líneas).
 
 **Q3. La actualización automática puede cortar una edición (Media).**
 

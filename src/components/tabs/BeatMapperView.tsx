@@ -33,8 +33,34 @@ export function BeatMapperView({
   onSaveSyncMap,
   onSynthControl,
 }: BeatMapperViewProps) {
-  const [syncMap, setSyncMap] = useState<BeatSyncMap>(
-    () => initialSyncMap ?? createEmptyBeatSyncMap(doc.id)
+  const [syncState, setSyncState] = useState<{
+    docId: string;
+    initial: BeatSyncMap | null;
+    map: BeatSyncMap;
+  }>(() => ({
+    docId: doc.id,
+    initial: initialSyncMap,
+    map: initialSyncMap ?? createEmptyBeatSyncMap(doc.id),
+  }));
+  const syncMap = useMemo(
+    () =>
+      syncState.docId === doc.id && syncState.initial === initialSyncMap
+        ? syncState.map
+        : initialSyncMap ?? createEmptyBeatSyncMap(doc.id),
+    [syncState, doc.id, initialSyncMap]
+  );
+  const setSyncMap = useCallback(
+    (updater: BeatSyncMap | ((prev: BeatSyncMap) => BeatSyncMap)) => {
+      setSyncState((prev) => {
+        const base =
+          prev.docId === doc.id && prev.initial === initialSyncMap
+            ? prev.map
+            : initialSyncMap ?? createEmptyBeatSyncMap(doc.id);
+        const next = typeof updater === 'function' ? updater(base) : updater;
+        return { docId: doc.id, initial: initialSyncMap, map: next };
+      });
+    },
+    [doc.id, initialSyncMap]
   );
   const [audioInfo, setAudioInfo] = useState<DecodedAudioInfo | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -51,11 +77,10 @@ export function BeatMapperView({
   const syncInputRef = useRef<HTMLInputElement | null>(null);
   const currentTimeRef = useRef(0);
   const selectedBarRef = useRef(selectedBar);
-  selectedBarRef.current = selectedBar;
 
   useEffect(() => {
-    setSyncMap(initialSyncMap ?? createEmptyBeatSyncMap(doc.id));
-  }, [doc.id, initialSyncMap]);
+    selectedBarRef.current = selectedBar;
+  }, [selectedBar]);
 
   useEffect(() => {
     const player = new SyncAudioPlayer({
@@ -167,10 +192,12 @@ export function BeatMapperView({
   const tapMarkBeat = useCallback(() => {
     const barIdx = selectedBarRef.current;
     const t = currentTimeRef.current;
+    const nextBar = Math.min(Math.max(0, doc.masterBars.length - 1), barIdx + 1);
+    selectedBarRef.current = nextBar;
     setSyncMap((prev) => addOrMoveSyncAnchor(prev, barIdx, t));
-    setSelectedBar((prev) => Math.min(Math.max(0, doc.masterBars.length - 1), prev + 1));
+    setSelectedBar(nextBar);
     setStatusMsg(`Anclado Compás ${barIdx + 1} en ${t.toFixed(2)} s.`);
-  }, [doc.masterBars.length]);
+  }, [doc.masterBars.length, setSyncMap]);
 
   // Atajo rápido `B` para Tap-Sync en vivo
   useEffect(() => {

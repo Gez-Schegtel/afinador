@@ -371,4 +371,43 @@ describe('MetronomeSection (Spec 017, etapa 2)', () => {
     expect(grid?.classList.contains('is-two-rows')).toBe(true);
     expect(container.querySelectorAll('.beat-led-btn')).toHaveLength(13);
   });
+
+  it('permite editar parámetros numéricos en herramientas de práctica y acota valores fuera de rango (Spec 022 §2.2)', () => {
+    renderMetronome();
+
+    const details = container.querySelector('details.practice-tools-card') as HTMLDetailsElement;
+    act(() => {
+      details.open = true;
+    });
+
+    const fromInput = getInputByLabel('BPM inicial');
+    const playBarsInput = getInputByLabel('Compases que suenan');
+    act(() => {
+      fromInput.focus();
+      setInputValue(fromInput, '95');
+    });
+    act(() => {
+      fromInput.blur();
+    });
+    act(() => {
+      playBarsInput.focus();
+      setInputValue(playBarsInput, '99');
+    });
+    act(() => {
+      playBarsInput.blur();
+    });
+
+    expect(fromInput.value).toBe('95');
+    expect(playBarsInput.value).toBe('8');
+
+    // Borrar texto y salir restaura el valor anterior válido
+    act(() => {
+      fromInput.focus();
+      setInputValue(fromInput, '');
+    });
+    act(() => {
+      fromInput.blur();
+    });
+    expect(fromInput.value).toBe('95');
+  });
 });

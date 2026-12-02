@@ -50,17 +50,17 @@ export function ChordProView({
   onChangeLeftHanded,
 }: ChordProViewProps) {
   const [transposeSt, setTransposeSt] = useState(0);
-  const [capo, setCapo] = useState(chordProDoc.capo);
+  const [capoOverride, setCapoOverride] = useState<{ base: number; value: number } | null>(null);
+  const capo =
+    capoOverride && capoOverride.base === chordProDoc.capo
+      ? capoOverride.value
+      : chordProDoc.capo;
   const [preferFlats, setPreferFlats] = useState(false);
   const [columns, setColumns] = useState<1 | 2>(loadColsPref);
   const [autoScrollPx, setAutoScrollPx] = useState(0); // 0 = detenido
   const [voicingIndices, setVoicingIndices] = useState<Record<string, number>>({});
 
   const lyricsBoxRef = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    setCapo(chordProDoc.capo);
-  }, [chordProDoc.capo]);
 
   useEffect(() => {
     try {
@@ -130,7 +130,9 @@ export function ChordProView({
             <select
               className="target-select tabs-theme-select"
               value={capo}
-              onChange={(e) => setCapo(Number(e.target.value))}
+              onChange={(e) =>
+                setCapoOverride({ base: chordProDoc.capo, value: Number(e.target.value) })
+              }
               aria-label="Cejilla Capo"
             >
               {Array.from({ length: 13 }, (_, c) => (

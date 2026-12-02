@@ -64,6 +64,23 @@ const SUBROUTE_DESCRIPTIONS: Readonly<Record<TabsSubRoute, string>> = {
   catalogs: 'Catálogos Externos JSON y Enlaces Seguros (Spec 011)',
 };
 
+async function fetchLibrarySnapshot() {
+  const [nextEntries, nextSetlists, nextHistory, sf, nextCatalogs] = await Promise.all([
+    defaultTabsLibrary.listLibraryEntries(),
+    defaultTabsLibrary.listSetlists(),
+    defaultTabsLibrary.getHistory(),
+    defaultTabsLibrary.loadUserSoundFont(),
+    defaultTabsLibrary.listCatalogSources(),
+  ]);
+  return {
+    nextEntries,
+    nextSetlists,
+    nextHistory,
+    userSf: sf ? { name: sf.name, bytes: sf.bytes } : null,
+    nextCatalogs,
+  };
+}
+
 export function TabsSection({ subRoute }: TabsSectionProps) {
   const { navigate } = useAppShell();
 
@@ -88,23 +105,28 @@ export function TabsSection({ subRoute }: TabsSectionProps) {
   const [userSf, setUserSf] = useState<{ name: string; bytes: Uint8Array } | null>(null);
 
   const refreshLibrary = useCallback(async () => {
-    const [nextEntries, nextSetlists, nextHistory, sf, nextCatalogs] = await Promise.all([
-      defaultTabsLibrary.listLibraryEntries(),
-      defaultTabsLibrary.listSetlists(),
-      defaultTabsLibrary.getHistory(),
-      defaultTabsLibrary.loadUserSoundFont(),
-      defaultTabsLibrary.listCatalogSources(),
-    ]);
-    setEntries(nextEntries);
-    setSetlists(nextSetlists);
-    setHistory(nextHistory);
-    setUserSf(sf ? { name: sf.name, bytes: sf.bytes } : null);
-    setCatalogSources(nextCatalogs);
+    const snap = await fetchLibrarySnapshot();
+    setEntries(snap.nextEntries);
+    setSetlists(snap.nextSetlists);
+    setHistory(snap.nextHistory);
+    setUserSf(snap.userSf);
+    setCatalogSources(snap.nextCatalogs);
   }, []);
 
   useEffect(() => {
-    void refreshLibrary();
-  }, [refreshLibrary]);
+    let cancelled = false;
+    void fetchLibrarySnapshot().then((snap) => {
+      if (cancelled) return;
+      setEntries(snap.nextEntries);
+      setSetlists(snap.nextSetlists);
+      setHistory(snap.nextHistory);
+      setUserSf(snap.userSf);
+      setCatalogSources(snap.nextCatalogs);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Deja alphaTab, el SoundFont y la fuente guardados para usar Tablaturas sin conexión.
   useEffect(() => {

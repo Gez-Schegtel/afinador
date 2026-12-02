@@ -149,7 +149,7 @@ Registro cronológico de lo construido hasta el momento y próximos hitos planif
   - ~~[Spec 019](./docs/specs/019-afinaciones-personalizadas.md)~~ — **Implementado** en **Fase 23** (editor cuerda por cuerda, «Mis afinaciones», últimas 3 recientes por instrumento y backup completo sin duplicados);
   - ~~[Spec 020](./docs/specs/020-contenido-de-fabrica-y-notacion.md)~~ — **Implementado** en **Fase 22** (ejercicios 17–26, correcciones 12/13/15, giro opcional, notación cromática/menor melódica/8vb/2 pentagramas y catálogo «Ejemplos Endurend»);
   - ~~[Spec 021](./docs/specs/021-exportadores-fieles-y-microfono.md)~~ — **Implementado** en **Fase 24** (exportadores MIDI/MusicXML 4.0 fieles y detección de micrófono desconectado; resta prueba manual en Android);
-  - [Spec 022](./docs/specs/022-calidad-de-codigo-y-tests.md) — división de módulos grandes, cobertura de tests y reglas de lint;
+  - [Spec 022](./docs/specs/022-calidad-de-codigo-y-tests.md) — **En progreso** (etapa 1 completa: tests §2.2, `npm run coverage` en CI con umbrales `90/70/50/40 %` y `react/set-state-in-effect` + `react/refs` activadas en `oxlint`; resta etapa 2: división de módulos grandes y límite de 600 líneas);
   - [Spec 023](./docs/specs/023-datos-seguros-y-actualizaciones.md) — almacenamiento persistente, cuota, migraciones y actualizaciones que no cortan la edición;
   - [Spec 024](./docs/specs/024-accesibilidad.md) — accesibilidad (WCAG 2.2 AA);
   - [Spec 025](./docs/specs/025-android-y-publicacion.md) — verificación en Android, variante sin internet, F-Droid y `v0.1.0` firmada (agrupa los tres ítems siguientes);

@@ -138,7 +138,10 @@ export function TunerSection() {
 
   const toneEngineRef = useRef<ReferenceToneEngine | null>(null);
   const guidedSessionRef = useRef<GuidedTuningSession | null>(guidedSession);
-  guidedSessionRef.current = guidedSession;
+
+  useEffect(() => {
+    guidedSessionRef.current = guidedSession;
+  }, [guidedSession]);
 
   // La nota objetivo se escribe con la ortografía de la afinación si es una de sus cuerdas.
   const targetSpelling = useMemo(
@@ -151,6 +154,11 @@ export function TunerSection() {
     [guidedSession, isManual, tuning, targetMidi]
   );
 
+  const manualConfigKey = `${isManual ? 1 : 0}:${targetMidi}:${
+    targetSpelling ? `${targetSpelling.letter}${targetSpelling.accidental}` : ''
+  }`;
+  const manualConfigKeyRef = useRef(manualConfigKey);
+
   const [isListening, setIsListening] = useState(false);
   const [engineStatus, setEngineStatus] = useState<TunerEngineStatus>('idle');
   const [sampleRate, setSampleRate] = useState<number | null>(null);
@@ -158,8 +166,13 @@ export function TunerSection() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  const [displayMatch, setDisplayMatch] = useState<ChromaticMatch | null>(null);
-  const [isHolding, setIsHolding] = useState(false);
+  const [readout, setReadout] = useState<{
+    configKey: string;
+    match: ChromaticMatch | null;
+    isHolding: boolean;
+  }>(() => ({ configKey: manualConfigKey, match: null, isHolding: false }));
+  const displayMatch = readout.configKey === manualConfigKey ? readout.match : null;
+  const isHolding = readout.configKey === manualConfigKey ? readout.isHolding : false;
   const [inputLevel, setInputLevel] = useState(0);
 
   const a4Ref = useRef<number>(a4Hz);
@@ -190,17 +203,14 @@ export function TunerSection() {
 
   const engineRef = useRef<TunerEngine | null>(null);
 
-  useEffect(() => {
-    a4Ref.current = a4Hz;
-    try {
-      localStorage.setItem(STORAGE_A4_KEY, String(a4Hz));
-    } catch {
-      // Ignorar si el almacenamiento está restringido
-    }
+  const handleChangeA4 = useCallback((nextA4Hz: number) => {
+    a4Ref.current = nextA4Hz;
+    setA4Hz(nextA4Hz);
+    saveToStorage(STORAGE_A4_KEY, String(nextA4Hz));
 
     if (manualConfigRef.current.isManual) {
       engineRef.current?.setTargetFrequency(
-        midiToFrequency(manualConfigRef.current.targetMidi, a4Hz),
+        midiToFrequency(manualConfigRef.current.targetMidi, nextA4Hz),
         false
       );
     }
@@ -211,7 +221,7 @@ export function TunerSection() {
         : null;
       const updated = resolveChromaticNote(
         lastFrequencyRef.current,
-        a4Hz,
+        nextA4Hz,
         hysteresisRef.current,
         forcedMidi,
         manualConfigRef.current.spelling
@@ -221,9 +231,24 @@ export function TunerSection() {
         previousDirection: updated.direction,
       };
       gaugeFrameRef.current.match = updated;
-      setDisplayMatch(updated);
+      setReadout((prev) => {
+        const guided = guidedSessionRef.current;
+        if (guided) {
+          const nextGuided = applyGuidedTuneReading(guided, updated, prev.isHolding);
+          if (nextGuided !== guided) {
+            guidedSessionRef.current = nextGuided;
+            setGuidedSession(nextGuided);
+            setActiveGuidedSession(nextGuided);
+          }
+        }
+        return {
+          configKey: manualConfigKeyRef.current,
+          match: updated,
+          isHolding: prev.isHolding,
+        };
+      });
     }
-  }, [a4Hz]);
+  }, []);
 
   useEffect(() => {
     saveToStorage(STORAGE_INSTRUMENT_KEY, tuningSelection.instrument);
@@ -231,6 +256,7 @@ export function TunerSection() {
   }, [tuningSelection]);
 
   useEffect(() => {
+    manualConfigKeyRef.current = manualConfigKey;
     manualConfigRef.current = { isManual, targetMidi, spelling: targetSpelling };
     // En Modo Guiado desde tablatura no sobrescribimos las preferencias permanentes de Spec 002.
     if (!guidedSessionRef.current) {
@@ -245,14 +271,12 @@ export function TunerSection() {
     };
     gaugeFrameRef.current.match = null;
     gaugeFrameRef.current.isHolding = false;
-    setDisplayMatch(null);
-    setIsHolding(false);
 
     engineRef.current?.setTargetFrequency(
       isManual ? midiToFrequency(targetMidi, a4Ref.current) : null,
       true
     );
-  }, [isManual, targetMidi, targetSpelling]);
+  }, [isManual, targetMidi, targetSpelling, manualConfigKey]);
 
   useEffect(() => {
     const engine = new TunerEngine({
@@ -295,9 +319,21 @@ export function TunerSection() {
             now - lastUiUpdateTimeRef.current >= UI_READOUT_INTERVAL_MS
           ) {
             lastUiUpdateTimeRef.current = now;
-            setDisplayMatch(match);
-            setIsHolding(reading.isHolding);
+            setReadout({
+              configKey: manualConfigKeyRef.current,
+              match,
+              isHolding: reading.isHolding,
+            });
             setInputLevel(level);
+            const guided = guidedSessionRef.current;
+            if (guided) {
+              const nextGuided = applyGuidedTuneReading(guided, match, reading.isHolding);
+              if (nextGuided !== guided) {
+                guidedSessionRef.current = nextGuided;
+                setGuidedSession(nextGuided);
+                setActiveGuidedSession(nextGuided);
+              }
+            }
           }
         } else {
           lastFrequencyRef.current = null;
@@ -311,8 +347,11 @@ export function TunerSection() {
             rms: reading.rms,
             isListening: true,
           };
-          setDisplayMatch(null);
-          setIsHolding(false);
+          setReadout({
+            configKey: manualConfigKeyRef.current,
+            match: null,
+            isHolding: false,
+          });
           if (now - lastUiUpdateTimeRef.current >= UI_READOUT_INTERVAL_MS) {
             lastUiUpdateTimeRef.current = now;
             setInputLevel(level);
@@ -334,8 +373,11 @@ export function TunerSection() {
             rms: 0,
             isListening: false,
           };
-          setDisplayMatch(null);
-          setIsHolding(false);
+          setReadout({
+            configKey: manualConfigKeyRef.current,
+            match: null,
+            isHolding: false,
+          });
           setInputLevel(0);
         }
       },
@@ -370,15 +412,6 @@ export function TunerSection() {
       toneEngineRef.current = null;
     };
   }, []);
-
-  useEffect(() => {
-    if (!guidedSession) return;
-    const next = applyGuidedTuneReading(guidedSession, displayMatch, isHolding);
-    if (next !== guidedSession) {
-      setGuidedSession(next);
-      setActiveGuidedSession(next);
-    }
-  }, [displayMatch, isHolding, guidedSession]);
 
   const handlePlayReferenceTone = useCallback(
     (midi: number) => {
@@ -506,6 +539,7 @@ export function TunerSection() {
                 type="button"
                 className="chip-btn"
                 onClick={() => {
+                  guidedSessionRef.current = null;
                   setActiveGuidedSession(null);
                   setGuidedSession(null);
                 }}
@@ -526,6 +560,7 @@ export function TunerSection() {
                   className={`chip-btn guided-string-btn ${active ? 'is-active' : ''} ${done ? 'is-done' : ''}`}
                   onClick={() => {
                     const updated = { ...guidedSession, activeStringIndex: idx };
+                    guidedSessionRef.current = updated;
                     setGuidedSession(updated);
                     setActiveGuidedSession(updated);
                     setIsManual(true);
@@ -565,7 +600,7 @@ export function TunerSection() {
             onSelectTuning={handleSelectTuning}
           />
 
-          <CalibrationControl a4Hz={a4Hz} onChange={setA4Hz} />
+          <CalibrationControl a4Hz={a4Hz} onChange={handleChangeA4} />
 
           {isManual && (
             <div className="tabs-toolbar-actions">

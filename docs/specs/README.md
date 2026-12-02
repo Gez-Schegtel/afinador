@@ -52,7 +52,7 @@ Este directorio centraliza el diseño de nuevas funcionalidades y mejoras del pr
 | `019` | [Afinaciones Personalizadas y Recientes](./019-afinaciones-personalizadas.md) | `Implementado` | Auditoría F1, F6 (recientes) |
 | `020` | [Ejercicios de Fábrica Nuevos y Corregidos, Notación y Catálogo de Ejemplo](./020-contenido-de-fabrica-y-notacion.md) | `Implementado` | Auditoría T5, T6, T7, F4, F5 |
 | `021` | [Exportación MIDI y MusicXML Fiel a la Partitura y Micrófono Desconectado](./021-exportadores-fieles-y-microfono.md) | `Implementado` | Auditoría X1, X2, X3 (resta prueba manual Android §5) |
-| `022` | [Calidad del Código: División de Módulos Grandes, Cobertura de Tests y Reglas de Lint](./022-calidad-de-codigo-y-tests.md) | `Aprobado` | Auditoría X4 (y Q2) |
+| `022` | [Calidad del Código: División de Módulos Grandes, Cobertura de Tests y Reglas de Lint](./022-calidad-de-codigo-y-tests.md) | `En progreso` | Auditoría X4 y Q2 (etapa 1: tests, cobertura y lint; resta etapa 2) |
 | `023` | [Datos Seguros y Actualizaciones sin Pérdidas: Almacenamiento Persistente, Cuota, Migraciones y Recarga Protegida](./023-datos-seguros-y-actualizaciones.md) | `Aprobado` | Auditoría Q1, Q3 y X4 (`npm audit`) |
 | `024` | [Accesibilidad: Lector de Pantalla, Teclado, Movimiento Reducido, Contraste y Áreas Táctiles](./024-accesibilidad.md) | `Aprobado` | Auditoría Q4, Q6 (atajo `F`) |
 | `025` | [Android y Publicación: Verificación en Dispositivo, Pantalla Encendida, Botón Atrás, Variante sin Internet, F-Droid y Versión Firmada](./025-android-y-publicacion.md) | `Aprobado` | Pendientes de «Próximos Hitos» del ROADMAP |

@@ -173,4 +173,52 @@ describe('ChordDictionary (Spec 018)', () => {
       unreg();
     }
   });
+
+  it('cambia raíz y tipo, verifica cantidad de diagramas y conmuta GRADOS ↔ NOTAS (Spec 022 §2.2)', () => {
+    act(() => {
+      root.render(<Harness initial={{ rootIndex: 0, qualityId: 'maj' }} />);
+    });
+
+    const rootSelect = container.querySelector('select[aria-label="Raíz"]') as HTMLSelectElement;
+    const typeSelect = container.querySelector(
+      'select[aria-label="Tipo de acorde"]'
+    ) as HTMLSelectElement;
+
+    const aIndex = DICTIONARY_ROOTS.findIndex((r) => samePitchName(r, parsePitchName('A')));
+    chooseSelect(rootSelect, String(aIndex));
+    chooseSelect(typeSelect, 'min');
+
+    expect(container.querySelector('.chord-symbol')?.textContent).toBe('Am');
+
+    const countHeader = [...container.querySelectorAll('.calibration-label')].find((el) =>
+      el.textContent?.startsWith('DIGITACIONES (')
+    );
+    const cards = [...container.querySelectorAll('.voicing-card')];
+    expect(cards.length).toBeGreaterThan(0);
+    expect(countHeader?.textContent).toBe(`DIGITACIONES (${cards.length})`);
+
+    // En Am (1 ♭3 5), en modo GRADOS la primera tarjeta muestra '♭3'
+    const firstCard = cards[0]!;
+    const readDotLabels = () =>
+      [...firstCard.querySelectorAll('.chord-diagram .cd-dot-label')].map((el) => el.textContent);
+    expect(readDotLabels()).toContain('♭3');
+
+    const notesBtn = [...container.querySelectorAll('button')].find(
+      (b) => b.textContent?.trim() === 'NOTAS'
+    )!;
+    const degreesBtn = [...container.querySelectorAll('button')].find(
+      (b) => b.textContent?.trim() === 'GRADOS'
+    )!;
+
+    act(() => {
+      notesBtn.click();
+    });
+    expect(readDotLabels()).toContain('C');
+    expect(readDotLabels()).not.toContain('♭3');
+
+    act(() => {
+      degreesBtn.click();
+    });
+    expect(readDotLabels()).toContain('♭3');
+  });
 });

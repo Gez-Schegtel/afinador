@@ -83,8 +83,14 @@ export function ChordIdentifier({ onOpenInDictionary }: ChordIdentifierProps) {
   }, [tuningId, customTunings]);
   const midis = useMemo(() => tuningMidis(tuning), [tuning]);
   const maxFret = fullNeck ? defaultFretCount(tuning.instrument) : FRETBOARD_FRETS;
-  const [selection, setSelection] = useState<(number | null)[]>(() =>
-    midis.map(() => null)
+  const tuningKey = midis.join(',');
+  const [selectionState, setSelectionState] = useState<{
+    key: string;
+    frets: (number | null)[];
+  }>(() => ({ key: tuningKey, frets: midis.map(() => null) }));
+  const selection = useMemo(
+    () => (selectionState.key === tuningKey ? selectionState.frets : midis.map(() => null)),
+    [selectionState, tuningKey, midis]
   );
   const toneEngineRef = useRef<ReferenceToneEngine | null>(null);
 
@@ -109,10 +115,15 @@ export function ChordIdentifier({ onOpenInDictionary }: ChordIdentifierProps) {
     }
   }, [tuningId]);
 
-  // Al cambiar de afinación (y quizá de cantidad de cuerdas) se limpia la selección.
-  useEffect(() => {
-    setSelection(midis.map(() => null));
-  }, [midis]);
+  const updateSelection = useCallback(
+    (updater: (prev: (number | null)[]) => (number | null)[]) => {
+      setSelectionState((prev) => {
+        const base = prev.key === tuningKey ? prev.frets : midis.map(() => null);
+        return { key: tuningKey, frets: updater(base) };
+      });
+    },
+    [tuningKey, midis]
+  );
 
   const sounding = useMemo(
     () =>
@@ -122,31 +133,35 @@ export function ChordIdentifier({ onOpenInDictionary }: ChordIdentifierProps) {
   const result = useMemo(() => identifyChord(sounding), [sounding]);
   const best = result.kind === 'chord' ? result.readings[0]! : null;
 
-  const toggle = useCallback((stringIndex: number, fret: number) => {
-    setSelection((prev) => prev.map((f, i) => (i === stringIndex ? (f === fret ? null : fret) : f)));
-  }, []);
+  const toggle = useCallback(
+    (stringIndex: number, fret: number) => {
+      updateSelection((prev) =>
+        prev.map((f, i) => (i === stringIndex ? (f === fret ? null : fret) : f))
+      );
+    },
+    [updateSelection]
+  );
 
-  const cycleStringState = useCallback((stringIndex: number) => {
-    setShowHint(false);
-    setSelection((prev) =>
-      prev.map((f, i) => {
-        if (i !== stringIndex) return f;
-        return f === null ? 0 : null;
-      })
-    );
-  }, []);
+  const cycleStringState = useCallback(
+    (stringIndex: number) => {
+      setShowHint(false);
+      updateSelection((prev) =>
+        prev.map((f, i) => {
+          if (i !== stringIndex) return f;
+          return f === null ? 0 : null;
+        })
+      );
+    },
+    [updateSelection]
+  );
 
   const toggleFullNeck = useCallback(() => {
-    setFullNeck((prev) => {
-      const next = !prev;
-      if (!next) {
-        setSelection((sel) =>
-          sel.map((f) => (f !== null && f > FRETBOARD_FRETS ? null : f))
-        );
-      }
-      return next;
-    });
-  }, []);
+    const next = !fullNeck;
+    setFullNeck(next);
+    if (!next) {
+      updateSelection((sel) => sel.map((f) => (f !== null && f > FRETBOARD_FRETS ? null : f)));
+    }
+  }, [fullNeck, updateSelection]);
 
   const toggleLeftHanded = useCallback(() => {
     setLeftHanded((prev) => {
@@ -287,7 +302,7 @@ export function ChordIdentifier({ onOpenInDictionary }: ChordIdentifierProps) {
           <button
             type="button"
             className="step-btn identify-clear-btn"
-            onClick={() => setSelection(midis.map(() => null))}
+            onClick={() => updateSelection(() => midis.map(() => null))}
             disabled={sounding.length === 0}
           >
             Limpiar

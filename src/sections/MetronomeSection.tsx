@@ -70,39 +70,38 @@ export function MetronomeSection() {
   );
   const pattern = useMemo(() => buildBarPattern(settings), [settings]);
 
-  const [bpmInput, setBpmInput] = useState(String(settings.bpm));
-  const [numInput, setNumInput] = useState(String(settings.numerator));
-  const [customGroupingText, setCustomGroupingText] = useState(formatGrouping(settings.grouping));
-  const [groupingError, setGroupingError] = useState<string | null>(null);
-  const [showAllGroupings, setShowAllGroupings] = useState(false);
+  const meterKey = `${settings.numerator}/${settings.denominator}`;
+  const defaultGroupingText = formatGrouping(settings.grouping);
+  const groupingKey = `${meterKey}:${defaultGroupingText}`;
+
+  const [bpmDraft, setBpmDraft] = useState<string | null>(null);
+  const [numDraft, setNumDraft] = useState<string | null>(null);
+  const [customGroupingDraft, setCustomGroupingDraft] = useState<{
+    key: string;
+    text: string;
+    error: string | null;
+  } | null>(null);
+  const [expandedMeterKey, setExpandedMeterKey] = useState<string | null>(null);
   const [liveState, setLiveState] = useState<LivePlaybackState>(IDLE_PLAYBACK);
+
+  const bpmInput = bpmDraft ?? String(settings.bpm);
+  const numInput = numDraft ?? String(settings.numerator);
+  const showAllGroupings = expandedMeterKey === meterKey;
+  const customGroupingText =
+    customGroupingDraft?.key === groupingKey ? customGroupingDraft.text : defaultGroupingText;
+  const groupingError =
+    customGroupingDraft?.key === groupingKey ? customGroupingDraft.error : null;
+  const activeLiveState = running ? liveState : IDLE_PLAYBACK;
 
   const tapStateRef = useRef(INITIAL_TAP_TEMPO);
 
   useSpaceShortcut(metronome.toggle);
 
-  useEffect(() => {
-    setBpmInput(String(settings.bpm));
-  }, [settings.bpm]);
-
-  useEffect(() => {
-    setNumInput(String(settings.numerator));
-    setShowAllGroupings(false);
-  }, [settings.numerator, settings.denominator]);
-
-  useEffect(() => {
-    setCustomGroupingText(formatGrouping(settings.grouping));
-    setGroupingError(null);
-  }, [settings.grouping, settings.numerator, settings.denominator]);
-
   // Indicador visual y seguimiento de entrenador/mudo sincronizados con el reloj de audio.
   useEffect(() => {
-    if (!running) {
-      setLiveState(IDLE_PLAYBACK);
-      return;
-    }
+    if (!running) return;
     let raf = 0;
-    let lastKey = '';
+    let lastKey: string | null = null;
     const loop = () => {
       const click = getVisualClick();
       const key = click
@@ -126,12 +125,10 @@ export function MetronomeSection() {
     const nextTap = recordTap(tapStateRef.current, performance.now());
     tapStateRef.current = nextTap;
     if (nextTap.bpm !== null) {
+      setBpmDraft(null);
       updateSettings({ bpm: nextTap.bpm });
     }
   }, [updateSettings]);
-
-  const handleTapRef = useRef(handleTap);
-  handleTapRef.current = handleTap;
 
   // Atajo `T` para Tap tempo en escritorio sin dispararse dentro de campos editables.
   useEffect(() => {
@@ -143,54 +140,60 @@ export function MetronomeSection() {
         return;
       }
       e.preventDefault();
-      handleTapRef.current();
+      handleTap();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  }, [handleTap]);
+
+  const stepBpm = (delta: number) => {
+    setBpmDraft(null);
+    updateSettings({ bpm: settings.bpm + delta });
+  };
 
   const commitBpm = () => {
     const parsed = Number.parseFloat(bpmInput.replace(',', '.'));
+    setBpmDraft(null);
     if (Number.isFinite(parsed)) {
-      const nextBpm = clampBpm(parsed);
-      updateSettings({ bpm: nextBpm });
-      setBpmInput(String(nextBpm));
-    } else {
-      setBpmInput(String(settings.bpm));
+      updateSettings({ bpm: clampBpm(parsed) });
     }
   };
 
-  const applyNewMeter = (numerator: number, denominator: MeterDenominator, countSmallUnit = false) => {
-    setGroupingError(null);
+  const applyNewMeter = (
+    numerator: number,
+    denominator: MeterDenominator,
+    countSmallUnit = false,
+    clearNumDraft = true
+  ) => {
+    if (clearNumDraft) setNumDraft(null);
+    setCustomGroupingDraft(null);
     updateSettings(applyMeterSelection(settings, numerator, denominator, { countSmallUnit }));
   };
 
   const handleNumeratorChange = (raw: string) => {
-    setNumInput(raw);
+    setNumDraft(raw);
     if (!/^\d+$/.test(raw.trim())) return;
     const val = Number.parseInt(raw, 10);
     if (val >= MIN_NUMERATOR && val <= MAX_NUMERATOR && val !== settings.numerator) {
-      applyNewMeter(val, settings.denominator, settings.countSmallUnit);
+      applyNewMeter(val, settings.denominator, settings.countSmallUnit, false);
     }
   };
 
   const commitNumerator = () => {
     const parsed = Number.parseInt(numInput, 10);
+    setNumDraft(null);
     if (Number.isFinite(parsed)) {
       const clamped = clampNumerator(parsed);
-      setNumInput(String(clamped));
       if (clamped !== settings.numerator) {
         applyNewMeter(clamped, settings.denominator, settings.countSmallUnit);
       }
-    } else {
-      setNumInput(String(settings.numerator));
     }
   };
 
   const meterId = formatMeterId(settings.numerator, settings.denominator);
   const unitSymbol = BEAT_UNIT_SYMBOLS[classification.beatUnit];
   const pulseCount = pulseCountFor(spec);
-  const displayBpm = running && liveState.bpm !== null ? liveState.bpm : settings.bpm;
+  const displayBpm = running && activeLiveState.bpm !== null ? activeLiveState.bpm : settings.bpm;
 
   const availableGroupings = useMemo(
     () =>
@@ -217,7 +220,7 @@ export function MetronomeSection() {
 
   const handleSelectGrouping = (grouping: readonly number[]) => {
     const nextSpec = { ...spec, grouping };
-    setGroupingError(null);
+    setCustomGroupingDraft(null);
     updateSettings({
       grouping: [...grouping],
       accents: defaultAccentsFor(nextSpec),
@@ -227,7 +230,11 @@ export function MetronomeSection() {
   const handleApplyCustomGrouping = () => {
     const result = validateCustomGrouping(customGroupingText, settings.numerator);
     if (!result.ok) {
-      setGroupingError(result.error);
+      setCustomGroupingDraft({
+        key: groupingKey,
+        text: customGroupingText,
+        error: result.error,
+      });
       return;
     }
     handleSelectGrouping(result.grouping);
@@ -275,15 +282,15 @@ export function MetronomeSection() {
           </div>
           <p className="tempo-caption">
             {displayBpm} {BEAT_UNIT_PLURALS[classification.beatUnit]} por minuto
-            {liveState.barMuted && <span className="mute-bar-pill">Compás mudo</span>}
+            {activeLiveState.barMuted && <span className="mute-bar-pill">Compás mudo</span>}
           </p>
 
           <BeatLedGrid
             meterId={meterId}
             pattern={pattern}
             accents={settings.accents}
-            litUnit={liveState.unitInBar}
-            barMuted={liveState.barMuted}
+            litUnit={activeLiveState.unitInBar}
+            barMuted={activeLiveState.barMuted}
             hasCustomAccents={hasCustomAccents}
             onTogglePulse={handleTogglePulse}
             onResetAccents={() => updateSettings({ accents: defaultAccents })}
@@ -310,7 +317,7 @@ export function MetronomeSection() {
                 <button
                   type="button"
                   className="step-btn"
-                  onClick={() => updateSettings({ bpm: settings.bpm - 5 })}
+                  onClick={() => stepBpm(-5)}
                   disabled={settings.bpm <= MIN_BPM}
                   aria-label="Bajar 5 BPM"
                 >
@@ -319,7 +326,7 @@ export function MetronomeSection() {
                 <button
                   type="button"
                   className="step-btn step-btn-fine"
-                  onClick={() => updateSettings({ bpm: settings.bpm - 1 })}
+                  onClick={() => stepBpm(-1)}
                   disabled={settings.bpm <= MIN_BPM}
                   aria-label="Bajar 1 BPM"
                 >
@@ -334,7 +341,7 @@ export function MetronomeSection() {
                     max={MAX_BPM}
                     step="1"
                     value={bpmInput}
-                    onChange={(e) => setBpmInput(e.target.value)}
+                    onChange={(e) => setBpmDraft(e.target.value)}
                     onBlur={commitBpm}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter') e.currentTarget.blur();
@@ -346,7 +353,7 @@ export function MetronomeSection() {
                 <button
                   type="button"
                   className="step-btn step-btn-fine"
-                  onClick={() => updateSettings({ bpm: settings.bpm + 1 })}
+                  onClick={() => stepBpm(1)}
                   disabled={settings.bpm >= MAX_BPM}
                   aria-label="Subir 1 BPM"
                 >
@@ -355,7 +362,7 @@ export function MetronomeSection() {
                 <button
                   type="button"
                   className="step-btn"
-                  onClick={() => updateSettings({ bpm: settings.bpm + 5 })}
+                  onClick={() => stepBpm(5)}
                   disabled={settings.bpm >= MAX_BPM}
                   aria-label="Subir 5 BPM"
                 >
@@ -516,7 +523,9 @@ export function MetronomeSection() {
                     <button
                       type="button"
                       className="chip-btn"
-                      onClick={() => setShowAllGroupings((prev) => !prev)}
+                      onClick={() =>
+                        setExpandedMeterKey((prev) => (prev === meterKey ? null : meterKey))
+                      }
                       aria-expanded={showAllGroupings}
                     >
                       {showAllGroupings ? 'Menos' : `Más (${availableGroupings.length})`}
@@ -530,8 +539,11 @@ export function MetronomeSection() {
                     className="grouping-custom-input"
                     value={customGroupingText}
                     onChange={(e) => {
-                      setCustomGroupingText(e.target.value);
-                      if (groupingError) setGroupingError(null);
+                      setCustomGroupingDraft({
+                        key: groupingKey,
+                        text: e.target.value,
+                        error: null,
+                      });
                     }}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter') handleApplyCustomGrouping();

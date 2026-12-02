@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
   DEFAULT_A4_HZ,
   MAX_A4_HZ,
@@ -17,20 +17,19 @@ export function CalibrationControl({
   a4Hz,
   onChange,
 }: CalibrationControlProps) {
-  const [inputValue, setInputValue] = useState<string>(String(a4Hz));
+  const [draft, setDraft] = useState<string | null>(null);
+  const inputValue = draft ?? String(a4Hz);
 
-  useEffect(() => {
-    setInputValue(String(a4Hz));
-  }, [a4Hz]);
+  const applyA4 = (next: number) => {
+    setDraft(null);
+    onChange(next);
+  };
 
   const commitInput = () => {
     const parsed = Number.parseFloat(inputValue.replace(',', '.'));
+    setDraft(null);
     if (Number.isFinite(parsed)) {
-      const next = clampA4(parsed);
-      onChange(next);
-      setInputValue(String(next));
-    } else {
-      setInputValue(String(a4Hz));
+      onChange(clampA4(parsed));
     }
   };
 
@@ -51,7 +50,7 @@ export function CalibrationControl({
           <button
             type="button"
             className="step-btn"
-            onClick={() => onChange(clampA4(a4Hz - 1))}
+            onClick={() => applyA4(clampA4(a4Hz - 1))}
             disabled={a4Hz <= MIN_A4_HZ}
             aria-label="Bajar 1 Hz"
             title="-1 Hz"
@@ -61,7 +60,7 @@ export function CalibrationControl({
           <button
             type="button"
             className="step-btn step-btn-fine"
-            onClick={() => onChange(clampA4(a4Hz - 0.5))}
+            onClick={() => applyA4(clampA4(a4Hz - 0.5))}
             disabled={a4Hz <= MIN_A4_HZ}
             aria-label="Bajar 0.5 Hz"
             title="-0.5 Hz"
@@ -78,7 +77,7 @@ export function CalibrationControl({
               max={MAX_A4_HZ}
               step="0.1"
               value={inputValue}
-              onChange={(e) => setInputValue(e.target.value)}
+              onChange={(e) => setDraft(e.target.value)}
               onBlur={commitInput}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') {
@@ -93,7 +92,7 @@ export function CalibrationControl({
           <button
             type="button"
             className="step-btn step-btn-fine"
-            onClick={() => onChange(clampA4(a4Hz + 0.5))}
+            onClick={() => applyA4(clampA4(a4Hz + 0.5))}
             disabled={a4Hz >= MAX_A4_HZ}
             aria-label="Subir 0.5 Hz"
             title="+0.5 Hz"
@@ -103,7 +102,7 @@ export function CalibrationControl({
           <button
             type="button"
             className="step-btn"
-            onClick={() => onChange(clampA4(a4Hz + 1))}
+            onClick={() => applyA4(clampA4(a4Hz + 1))}
             disabled={a4Hz >= MAX_A4_HZ}
             aria-label="Subir 1 Hz"
             title="+1 Hz"
@@ -121,7 +120,7 @@ export function CalibrationControl({
               key={preset}
               type="button"
               className={`chip-btn ${active ? 'is-active' : ''}`}
-              onClick={() => onChange(preset)}
+              onClick={() => applyA4(preset)}
             >
               {preset} Hz{preset === DEFAULT_A4_HZ ? ' · Est.' : ''}
             </button>

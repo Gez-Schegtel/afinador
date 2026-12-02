@@ -1,7 +1,7 @@
 # Spec 022 — Calidad del Código: División de Módulos Grandes, Cobertura de Tests y Reglas de Lint
 
 - **ID:** `022`
-- **Estado:** `Aprobado` <!-- Borrador | Aprobado | En progreso | Implementado -->
+- **Estado:** `En progreso` <!-- Borrador | Aprobado | En progreso | Implementado -->
 - **Fecha:** `2026-11-28`
 - **Áreas afectadas:**
   - Tablaturas: `ScoreEditor.tsx`, `TabsLibrary.tsx`, `alphatab-bridge.ts`, `tabs-db.ts`, `history.ts`
@@ -73,24 +73,22 @@ Las importaciones existentes siguen funcionando gracias a las reexportaciones, a
 
 ### 2.3 Cobertura medida
 
-- Se agrega `@vitest/coverage-v8` (licencia MIT), con `npm run coverage`.
-- **Umbrales mínimos** (la CI falla si se bajan):
+- Se agrega `@vitest/coverage-v8` (`5.1.1`, licencia MIT), con `npm run coverage` ejecutado también en la CI (`.github/workflows/tests.yml`).
+- **Umbrales mínimos** (la CI falla si se bajan) y valores medidos en la etapa 1:
 
-  | Carpeta | Líneas |
-  |---|---|
-  | `src/core/` | 90 % |
-  | `src/storage/` | 70 % |
-  | `src/audio/` | 50 % |
-  | `src/components/` y `src/sections/` | 40 % |
+  | Carpeta | Umbral mínimo | Medido real (etapa 1) |
+  |---|---:|---:|
+  | `src/core/` | 90 % | 91,35 % (`4634/5073`) |
+  | `src/storage/` | 70 % | 71,43 % (`305/427`) |
+  | `src/audio/` | 50 % | 87,78 % (`718/818`) |
+  | `src/components/` y `src/sections/` | 40 % | 40,38 % (`1369/3390`) |
 
-  Al implementar se mide el valor real y los umbrales se fijan un poco por debajo, sin inventar números.
 - El informe de cobertura no se sube al repositorio: `coverage/` ya está en `.gitignore`.
 
 ### 2.4 Reglas de lint
 
-- **Activar `react/set-state-in-effect` y `react/refs`** y corregir los 12 avisos, derivando el estado durante el render o moviéndolo al evento que lo cambia.
-  - Los casos legítimos (por ejemplo, leer un `ref` de un `<canvas>` en el bucle de dibujo del afinador, que `GEMINI.md` §3.1 exige) llevan `// eslint-disable-next-line` con el motivo.
-- **Sumar** `typescript/no-floating-promises`, que detecta promesas sin manejar, si oxlint la ofrece sin necesitar el compilador de TypeScript. Si no, queda fuera.
+- **Activar `react/set-state-in-effect` y `react/refs`** como `error` en `.oxlintrc.json`: los 17 avisos previos (`12` de `set-state-in-effect` y `5` de `refs`) quedaron corregidos en la etapa 1 derivando estado durante el render, pasando refs a efectos o moviendo la actualización al evento correspondiente, sin agregar nuevas excepciones (el comentario de motivo ya figura en las existentes, como `PracticePlayer.tsx:489`).
+- `typescript/no-floating-promises`: comprobado que en `oxlint` requiere modo `--type-aware` (`oxlint-tsgolint` / compilador TS), por lo que según este criterio queda fuera.
 
 ---
 
@@ -115,13 +113,13 @@ Las importaciones existentes siguen funcionando gracias a las reexportaciones, a
 
 ## 5. Criterios de Aceptación y Tests
 
-- [ ] Ningún archivo de `src/` supera las 600 líneas (test de CI).
-- [ ] `history.test.ts` y los tests de audio y de componentes de §2.2 pasan.
-- [ ] `npm run coverage` cumple los umbrales y corre en la CI.
-- [ ] `npm run lint` pasa con `react/set-state-in-effect` y `react/refs` activadas.
-- [ ] La suite completa pasa sin cambios en los tests existentes, salvo rutas de import.
-- [ ] Verificación visual en `412×915` y `1440×900`: biblioteca, práctica y editor se ven y funcionan igual.
-- [ ] Actualización de `GEMINI.md` (agregar `npm run coverage` al checklist de §5), `README.md` (comandos), `ROADMAP.md` y estado `Implementado`.
+- [ ] Ningún archivo de `src/` supera las 600 líneas (test de CI — etapa 2).
+- [x] `history.test.ts` y los tests de audio y de componentes de §2.2 pasan (`40` tests iniciales de §2.2 más ampliación de `tabs-db`, `TabsLibrary`, `ChordProView` y `TabsSection`).
+- [x] `npm run coverage` cumple los umbrales (`90 / 70 / 50 / 40`) y corre en la CI (`.github/workflows/tests.yml`).
+- [x] `npm run lint` pasa con `react/set-state-in-effect` y `react/refs` activadas (`0 warnings and 0 errors`).
+- [ ] La suite completa pasa sin cambios en los tests existentes, salvo rutas de import (etapa 2 tras dividir módulos).
+- [ ] Verificación visual en `412×915` y `1440×900`: biblioteca, práctica y editor se ven y funcionan igual (en etapa 1 verificado que `#/afinador`, `#/acordes`, `#/acordes/identificar`, `#/metronomo` y `#/tablaturas` cargan sin desbordamiento ni errores; cierre completo con editor y práctica tras dividir en etapa 2).
+- [ ] Actualización de `GEMINI.md` (agregar `npm run coverage` al checklist de §5), `README.md` (comandos), `ROADMAP.md` y estado `Implementado` (en etapa 1 ya adelantado `npm run coverage` en `README.md`; cierre al completar etapa 2).
 
 ---
 

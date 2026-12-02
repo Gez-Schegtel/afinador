@@ -486,6 +486,8 @@ export function PracticePlayer({
       apiRef.current = null;
       setIsPlaying(false);
     };
+    // Motivo: la instancia AlphaTabApi solo debe recrearse cuando cambia el documento (`doc`);
+    // el resto del estado (pista, bucle, velocidad, metrónomo) se lee por refs o efectos propios.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [doc]);
 
