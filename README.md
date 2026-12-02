@@ -6,7 +6,7 @@
 
 👉 **[Abrir e instalar la aplicación web (PWA): https://gez-schegtel.github.io/afinador/](https://gez-schegtel.github.io/afinador/)**
 
-Caja de herramientas para **guitarra** y **bajo** con estética de pedal de fuzz y tapa de disco psicodélico: **afinador cromático** con **precisión estroboscópica (`< 0.05 cents`)** y catálogo de afinaciones, **diccionario e identificador de acordes**, **metrónomo** y **motor de tablaturas** ([Specs 008–021](./docs/specs/README.md)). Desarrollado como **Software Libre (`GNU GPL v3`)**.
+Caja de herramientas para **guitarra** y **bajo** con estética de pedal de fuzz y tapa de disco psicodélico: **afinador cromático** con **precisión estroboscópica (`< 0.05 cents`)** y catálogo de afinaciones, **diccionario e identificador de acordes**, **metrónomo** y **motor de tablaturas** ([Specs 008–022](./docs/specs/README.md)). Desarrollado como **Software Libre (`GNU GPL v3`)**.
 
 La identidad visual (logo *Endurend*, gabinete ocre con sol psicodélico, visor violeta y *footswitch* metálico) está descripta en el [Spec 007](./docs/specs/007-identidad-visual-endurend.md). El paquete Android conserva su identificador `org.gezschegtel.afinador` y la PWA su dirección `/afinador/`, así las instalaciones existentes se siguen actualizando.
 

@@ -1,7 +1,7 @@
 # Spec 022 — Calidad del Código: División de Módulos Grandes, Cobertura de Tests y Reglas de Lint
 
 - **ID:** `022`
-- **Estado:** `En progreso` <!-- Borrador | Aprobado | En progreso | Implementado -->
+- **Estado:** `Implementado` <!-- Borrador | Aprobado | En progreso | Implementado -->
 - **Fecha:** `2026-11-28`
 - **Áreas afectadas:**
   - Tablaturas: `ScoreEditor.tsx`, `TabsLibrary.tsx`, `alphatab-bridge.ts`, `tabs-db.ts`, `history.ts`
@@ -41,16 +41,16 @@ Sin cambios visibles. **Todo refactor debe dejar la app idéntica:** se verifica
 
 ### 2.1 División de módulos
 
-| Hoy | Después |
+| Antes | Después (líneas medidas) |
 |---|---|
-| `ScoreEditor.tsx` | `ScoreEditor.tsx` (composición) · `editor/useEditorCaret.ts` (cursor y foco) · `editor/useEditorShortcuts.ts` (mapa de teclas puro en `core/tabs/editor-shortcuts.ts`) · `editor/EditorToolbar.tsx` · `editor/EditorSidePanel.tsx` (inspector, ChordPro, revisiones) |
-| `alphatab-bridge.ts` | `bridge/to-alphatab.ts` · `bridge/from-alphatab.ts` · `bridge/mappings.ts` (técnicas, *slides*, armónicos, *swing*, ortografía) · `bridge/import-formats.ts` (detección e importación ZIP/MXL/GP/MIDI) · `alphatab-bridge.ts` reexporta la API pública actual |
-| `tabs-db.ts` | `storage/kv-backend.ts` · `storage/library.ts` · `storage/setlists.ts` · `storage/backup.ts` · `storage/catalogs.ts` · `storage/revisions.ts` · `tabs-db.ts` reexporta `TabsLibraryService` y los tipos |
-| `TabsLibrary.tsx` | `TabsLibrary.tsx` · `library/LibraryList.tsx` · `library/ImportPanel.tsx` · `library/SetlistsPanel.tsx` · `library/BackupPanel.tsx` |
+| `ScoreEditor.tsx` (`1546`) | `ScoreEditor.tsx` (`527`) · `editor/useEditorCaret.ts` (`193`) · `editor/useEditorShortcuts.ts` (`255`) · `core/tabs/editor-shortcuts.ts` (`166`) · `editor/EditorToolbar.tsx` (`273`) · `editor/EditorPalette.tsx` (`445`) · `editor/EditorCaretGrid.tsx` (`149`) · `editor/EditorSidePanel.tsx` (`258`) |
+| `alphatab-bridge.ts` (`1359`) | `alphatab-bridge.ts` (`10`, reexportación pura) · `bridge/mappings.ts` (`449`) · `bridge/from-alphatab.ts` (`343`) · `bridge/to-alphatab.ts` (`279`) · `bridge/import-formats.ts` (`364`) |
+| `tabs-db.ts` (`1223`) | `tabs-db.ts` (`258`, fachada y reexportaciones) · `storage/kv-backend.ts` (`250`) · `storage/library.ts` (`470`) · `storage/setlists.ts` (`102`) · `storage/backup.ts` (`120`) · `storage/catalogs.ts` (`349`) · `storage/revisions.ts` (`74`) |
+| `TabsLibrary.tsx` (`944`) | `TabsLibrary.tsx` (`428`) · `library/BackupPanel.tsx` (`87`) · `library/ImportPanel.tsx` (`151`) · `library/SetlistsPanel.tsx` (`202`) · `library/LibraryList.tsx` (`262`) |
 
-**Regla de tamaño:** ningún archivo de `src/` supera las **600 líneas**. Lo verifica un test de CI que cuenta líneas, con excepciones explícitas y justificadas si hicieran falta.
+**Regla de tamaño:** ningún archivo fuente `.ts`/`.tsx` de `src/` supera las **600 líneas**, verificado en CI por [`src/file-size.test.ts`](../../src/file-size.test.ts) (`LEGACY_FILE_LINE_CAPS` fija con techo *ratchet* únicamente las 11 excepciones preexistentes fuera de §2.1 para impedir que sigan creciendo, y falla si alguna queda obsoleta).
 
-Las importaciones existentes siguen funcionando gracias a las reexportaciones, así que no hay cambios en cascada.
+Las importaciones existentes siguen funcionando gracias a las reexportaciones, sin cambios en cascada.
 
 ### 2.2 Tests nuevos
 
@@ -74,14 +74,14 @@ Las importaciones existentes siguen funcionando gracias a las reexportaciones, a
 ### 2.3 Cobertura medida
 
 - Se agrega `@vitest/coverage-v8` (`5.1.1`, licencia MIT), con `npm run coverage` ejecutado también en la CI (`.github/workflows/tests.yml`).
-- **Umbrales mínimos** (la CI falla si se bajan) y valores medidos en la etapa 1:
+- **Umbrales mínimos** (la CI falla si se bajan) y valores finales medidos tras la etapa 2 (`73,17 %` global, `7407/10122` líneas):
 
-  | Carpeta | Umbral mínimo | Medido real (etapa 1) |
+  | Carpeta | Umbral mínimo | Medido real (final) |
   |---|---:|---:|
-  | `src/core/` | 90 % | 91,35 % (`4634/5073`) |
-  | `src/storage/` | 70 % | 71,43 % (`305/427`) |
+  | `src/core/` | 90 % | 91,43 % (`4685/5124`) |
+  | `src/storage/` | 70 % | 73,12 % (`340/465`) |
   | `src/audio/` | 50 % | 87,78 % (`718/818`) |
-  | `src/components/` y `src/sections/` | 40 % | 40,38 % (`1369/3390`) |
+  | `src/components/` y `src/sections/` | 40 % | 40,63 % (`1370/3372`) |
 
 - El informe de cobertura no se sube al repositorio: `coverage/` ya está en `.gitignore`.
 
@@ -113,13 +113,13 @@ Las importaciones existentes siguen funcionando gracias a las reexportaciones, a
 
 ## 5. Criterios de Aceptación y Tests
 
-- [ ] Ningún archivo de `src/` supera las 600 líneas (test de CI — etapa 2).
-- [x] `history.test.ts` y los tests de audio y de componentes de §2.2 pasan (`40` tests iniciales de §2.2 más ampliación de `tabs-db`, `TabsLibrary`, `ChordProView` y `TabsSection`).
+- [x] Ningún archivo de `src/` supera las 600 líneas (verificado por `src/file-size.test.ts` en CI con techos *ratchet* explícitos para los 11 preexistentes fuera de §2.1).
+- [x] `history.test.ts` y los tests de audio y de componentes de §2.2 pasan (`40` tests iniciales de §2.2 más ampliación de `tabs-db`, `TabsLibrary`, `ChordProView`, `TabsSection` y `editor-shortcuts.test.ts`).
 - [x] `npm run coverage` cumple los umbrales (`90 / 70 / 50 / 40`) y corre en la CI (`.github/workflows/tests.yml`).
-- [x] `npm run lint` pasa con `react/set-state-in-effect` y `react/refs` activadas (`0 warnings and 0 errors`).
-- [ ] La suite completa pasa sin cambios en los tests existentes, salvo rutas de import (etapa 2 tras dividir módulos).
-- [ ] Verificación visual en `412×915` y `1440×900`: biblioteca, práctica y editor se ven y funcionan igual (en etapa 1 verificado que `#/afinador`, `#/acordes`, `#/acordes/identificar`, `#/metronomo` y `#/tablaturas` cargan sin desbordamiento ni errores; cierre completo con editor y práctica tras dividir en etapa 2).
-- [ ] Actualización de `GEMINI.md` (agregar `npm run coverage` al checklist de §5), `README.md` (comandos), `ROADMAP.md` y estado `Implementado` (en etapa 1 ya adelantado `npm run coverage` en `README.md`; cierre al completar etapa 2).
+- [x] `npm run lint` pasa con `react/set-state-in-effect` y `react/refs` activadas (`0 warnings and 0 errors` en `201` archivos).
+- [x] La suite completa pasa sin cambios en los tests existentes (`72` archivos activos / `303` tests pasando + `2` benchmarks omitidos).
+- [x] Verificación visual en `412×915` y `1440×900`: `#/tablaturas` (Biblioteca), `#/tablaturas/practica` (Práctica), `#/tablaturas/estudio` (Estudio/Editor), `#/afinador`, `#/acordes` y `#/metronomo` cargan sin desbordamiento horizontal ni errores de consola/runtime.
+- [x] Actualización de `GEMINI.md` (§5), `README.md`, `ROADMAP.md`, `AUDITORIA.md` y estado `Implementado`.
 
 ---
 

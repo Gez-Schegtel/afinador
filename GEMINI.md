@@ -53,6 +53,7 @@ Antes de cada `commit` y `push` a `main`, ejecutá y verificá con código de sa
 ```bash
 npm run lint
 npm test -- --run
+npm run coverage
 VITE_BASE_PATH=/afinador/ npm run build
 npm run cap:sync
 git status

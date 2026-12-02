@@ -129,6 +129,16 @@ Registro cronológico de lo construido hasta el momento y próximos hitos planif
 - Exportador MusicXML `4.0` en [`musicxml-exporter.ts`](./src/core/tabs/exporters/musicxml-exporter.ts): `<attributes>` en cada cambio de armadura o compás, `<sound tempo>` en cada cambio, `<tie>`/`<tied>`, `<barline><repeat>`/`<ending>`, `<tuplet>` + `<time-modification>`, `<hammer-on>`/`<pull-off>`, `<slide>`, `<bend>` + `<release>`, `<palm-mute>` + `<play><mute>palm</mute>`, `<harmonic>`, `<staccato>`, `<accent>`, `<fingering>`, `<dynamics>`, `<harmony>`, `<lyric>` y `<sound><swing>`, validado *round-trip* con `alphaTab`.
 - Resiliencia de captura en [`tuner-engine.ts`](./src/audio/tuner-engine.ts): listeners `ended` en pistas de micrófono y `statechange` en `AudioContext` (con intento de `resume()` si la app está visible) removidos al detener manualmente, que liberan recursos y notifican el aviso por `onError` si se pierde el micrófono ([Spec 021](./docs/specs/021-exportadores-fieles-y-microfono.md); resta prueba manual en dispositivo Android).
 
+### Fase 25 — Calidad del Código: División de Módulos Grandes, Cobertura y Lint (`Spec 022`)
+- División pura con reexportaciones intactas de los 4 módulos grandes de §2.1 por debajo de 600 líneas ([`src/file-size.test.ts`](./src/file-size.test.ts) en CI con tope de `600` líneas y techos explícitos *ratchet* para las 11 excepciones preexistentes):
+  - [`alphatab-bridge.ts`](./src/core/tabs/alphatab-bridge.ts) (`10` líneas) → `src/core/tabs/bridge/{mappings,from-alphatab,to-alphatab,import-formats}.ts` (`449 / 343 / 279 / 364` líneas);
+  - [`tabs-db.ts`](./src/storage/tabs-db.ts) (`258`) → `src/storage/{kv-backend,library,setlists,backup,catalogs,revisions}.ts` (`250 / 470 / 102 / 120 / 349 / 74` líneas);
+  - [`TabsLibrary.tsx`](./src/components/tabs/TabsLibrary.tsx) (`428`) → `src/components/tabs/library/{BackupPanel,ImportPanel,SetlistsPanel,LibraryList}.tsx` (`87 / 151 / 202 / 262` líneas);
+  - [`ScoreEditor.tsx`](./src/components/tabs/ScoreEditor.tsx) (`527`) → mapa puro [`editor-shortcuts.ts`](./src/core/tabs/editor-shortcuts.ts) (`166` + `editor-shortcuts.test.ts`) y `src/components/tabs/editor/{useEditorCaret,useEditorShortcuts,EditorCaretGrid,EditorToolbar,EditorPalette,EditorSidePanel}` (`193 / 255 / 149 / 273 / 445 / 258` líneas).
+- Suite ampliada con `history.test.ts` (`100 %`), cobertura completa de audio (`tab-audio-engine`, `sync-audio-player`, `reference-tone`, `alphatab-runtime`), componentes (`TunerSection`, `MetronomeSection`, `ChordDictionary`, `ChordIdentifier`, `TabsLibrary`, `ChordProView`, `TabsSection`) y rutas (`AppShell`): **`72` archivos activos / `303` tests** pasando más `2` benchmarks omitidos.
+- Medición continua con `@vitest/coverage-v8` (`npm run coverage` en CI y checklist de [`GEMINI.md`](./GEMINI.md) §5): `src/core/` **`91,43 %`** (`≥ 90 %`), `src/storage/` **`73,12 %`** (`≥ 70 %`), `src/audio/` **`87,78 %`** (`≥ 50 %`), `src/{components,sections}/` **`40,63 %`** (`≥ 40 %`; **`73,17 %`** global).
+- Activación de `react/set-state-in-effect` y `react/refs` como `error` en `.oxlintrc.json` con `0 warnings and 0 errors` en `201` archivos ([Spec 022](./docs/specs/022-calidad-de-codigo-y-tests.md)).
+
 ---
 
 ## 📋 Próximos Hitos y Backlog
@@ -149,7 +159,7 @@ Registro cronológico de lo construido hasta el momento y próximos hitos planif
   - ~~[Spec 019](./docs/specs/019-afinaciones-personalizadas.md)~~ — **Implementado** en **Fase 23** (editor cuerda por cuerda, «Mis afinaciones», últimas 3 recientes por instrumento y backup completo sin duplicados);
   - ~~[Spec 020](./docs/specs/020-contenido-de-fabrica-y-notacion.md)~~ — **Implementado** en **Fase 22** (ejercicios 17–26, correcciones 12/13/15, giro opcional, notación cromática/menor melódica/8vb/2 pentagramas y catálogo «Ejemplos Endurend»);
   - ~~[Spec 021](./docs/specs/021-exportadores-fieles-y-microfono.md)~~ — **Implementado** en **Fase 24** (exportadores MIDI/MusicXML 4.0 fieles y detección de micrófono desconectado; resta prueba manual en Android);
-  - [Spec 022](./docs/specs/022-calidad-de-codigo-y-tests.md) — **En progreso** (etapa 1 completa: tests §2.2, `npm run coverage` en CI con umbrales `90/70/50/40 %` y `react/set-state-in-effect` + `react/refs` activadas en `oxlint`; resta etapa 2: división de módulos grandes y límite de 600 líneas);
+  - ~~[Spec 022](./docs/specs/022-calidad-de-codigo-y-tests.md)~~ — **Implementado** en **Fase 25** (4 módulos divididos `<= 600` líneas con reexportaciones, `file-size.test.ts`, tests §2.2 + `editor-shortcuts.test.ts`, `npm run coverage` en CI `91,43 / 73,12 / 87,78 / 40,63 %` y `react/set-state-in-effect` + `react/refs` en `oxlint`);
   - [Spec 023](./docs/specs/023-datos-seguros-y-actualizaciones.md) — almacenamiento persistente, cuota, migraciones y actualizaciones que no cortan la edición;
   - [Spec 024](./docs/specs/024-accesibilidad.md) — accesibilidad (WCAG 2.2 AA);
   - [Spec 025](./docs/specs/025-android-y-publicacion.md) — verificación en Android, variante sin internet, F-Droid y `v0.1.0` firmada (agrupa los tres ítems siguientes);
