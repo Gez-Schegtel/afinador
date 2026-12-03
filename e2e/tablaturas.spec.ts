@@ -1,0 +1,138 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import type { Page } from '@playwright/test';
+import { expect, openRoute, test } from './fixtures/test';
+
+const tabsTools = (page: Page) => page.getByRole('navigation', { name: 'Herramientas de tablaturas' });
+
+async function openFactoryExample(page: Page, title: string): Promise<void> {
+  await openRoute(page, '#/tablaturas');
+  // La tarjeta es el ancestro más cercano del título que contiene el botón «Practicar».
+  const card = page
+    .getByText(title, { exact: true })
+    .locator('xpath=ancestor::*[.//button[normalize-space()="Practicar"]][1]');
+  await card.getByRole('button', { name: 'Practicar' }).click();
+  await expect(page.getByRole('region', { name: new RegExp(`^Partitura: ${title}`) })).toBeVisible();
+}
+
+test.describe('Biblioteca (Spec 009)', () => {
+  test('el subtítulo coincide con la cantidad de ejemplos de fábrica', async ({ page }) => {
+    await openRoute(page, '#/tablaturas');
+    // Esperar a que IndexedDB termine de cargar los ejemplos (el estado inicial muestra `Fábrica (0)`).
+    const factoryTab = page.getByRole('tab', { name: /^Fábrica \([1-9]\d*\)$/ });
+    await expect(factoryTab).toBeVisible();
+    const count = (await factoryTab.textContent())!.match(/\d+/)![0];
+    await expect(page.locator('.brand-subtitle')).toContainText(`${count} Ejemplos de Fábrica`);
+  });
+
+  test('buscar y filtrar por instrumento', async ({ page }) => {
+    await openRoute(page, '#/tablaturas');
+    await page.getByRole('searchbox', { name: 'Buscar en biblioteca' }).fill('blues');
+    await expect(page.getByText('Escala de Blues de Mi Menor', { exact: true })).toBeVisible();
+    await expect(page.getByText('Calentamiento Cromático 1-2-3-4', { exact: true })).toHaveCount(0);
+    await page.getByRole('searchbox', { name: 'Buscar en biblioteca' }).fill('');
+    await page.getByRole('group', { name: 'Filtro por instrumento' }).getByRole('button', { name: 'Bajo' }).click();
+    await page.getByRole('group', { name: 'Filtro por instrumento' }).getByRole('button', { name: 'Todos' }).click();
+  });
+
+  test('marcar un favorito lo muestra en la pestaña Favoritos', async ({ page }) => {
+    await openRoute(page, '#/tablaturas');
+    await page.getByRole('button', { name: 'Marcar favorito' }).first().click();
+    await page.getByRole('tab', { name: 'Favoritos' }).click();
+    await expect(page.getByRole('button', { name: 'Practicar' })).toHaveCount(1);
+  });
+});
+
+test.describe('Práctica (Specs 009 y 012)', () => {
+  test('reproducir, pausar y moverse por compases', async ({ page }) => {
+    await openFactoryExample(page, 'Escala de Blues de Mi Menor');
+    await page.getByRole('button', { name: '▶ Reproducir' }).click();
+    await expect(page.getByRole('status').filter({ hasText: /Reproduciendo|compás/i }).first()).toBeVisible();
+    await page.keyboard.press('Space');
+    await page.getByRole('button', { name: '▶|' }).click();
+    await page.getByRole('button', { name: '50%' }).click();
+    await expect(page.getByText('50% · ', { exact: false })).toBeVisible();
+  });
+
+  test('el diapasón en vivo va sobre un panel oscuro, no sobre el chasis', async ({ page }) => {
+    await openFactoryExample(page, 'Escala de Blues de Mi Menor');
+    await page.getByRole('button', { name: 'Diapasón en vivo' }).click();
+    const box = page.locator('.live-instrument-box');
+    await expect(box).toBeVisible();
+    const colors = await page.evaluate(() => {
+      const el = document.querySelector('.live-instrument-box')!;
+      const chassis = getComputedStyle(document.documentElement).getPropertyValue('--bg-chassis');
+      const probe = document.createElement('div');
+      probe.style.color = chassis;
+      document.body.appendChild(probe);
+      const chassisRgb = getComputedStyle(probe).color;
+      probe.remove();
+      return { box: getComputedStyle(el).backgroundColor, chassis: chassisRgb };
+    });
+    expect(colors.box).not.toBe('rgba(0, 0, 0, 0)');
+    expect(colors.box).not.toBe(colors.chassis);
+    await expect(page.getByRole('img', { name: /Diapasón en vivo/ })).toBeVisible();
+  });
+
+  test('vista de acordes / capo y volver a la biblioteca', async ({ page }) => {
+    await openFactoryExample(page, 'Escala de Blues de Mi Menor');
+    await page.getByRole('button', { name: 'Acordes / Capo' }).click();
+    await page.getByRole('button', { name: '← Biblioteca' }).click();
+    await expect(page.getByRole('searchbox', { name: 'Buscar en biblioteca' })).toBeVisible();
+  });
+});
+
+test.describe('Gimnasio de escalas (Specs 010 y 015)', () => {
+  test('elegir escala, posición y practicar el ejercicio generado', async ({ page }) => {
+    await openRoute(page, '#/tablaturas/escalas');
+    const scale = page.getByRole('combobox', { name: 'Escala / Arpegio' });
+    const blues = (await scale.locator('option').allTextContents()).find((o) => /blues/i.test(o));
+    if (blues) await scale.selectOption({ label: blues });
+    await page.getByRole('combobox', { name: 'Tonalidad' }).selectOption({ index: 7 });
+
+    const position = page.getByRole('combobox', { name: 'Posición' });
+    await position.selectOption({ index: 3 });
+    await expect(position).toHaveValue('4');
+    await expect(page.getByText(/^Posición 4 · trastes/).filter({ visible: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Posición siguiente ▶' }).click();
+    await expect(position).toHaveValue('5');
+
+    await page.getByRole('button', { name: 'Practicar ahora' }).click();
+    await expect(page.getByRole('region', { name: /^Partitura:/ })).toBeVisible();
+    await expect(tabsTools(page).getByRole('link', { name: 'Práctica' })).toHaveAttribute(
+      'aria-current',
+      'page'
+    );
+  });
+
+  test('cambiar la etiqueta de las notas del diapasón', async ({ page }) => {
+    await openRoute(page, '#/tablaturas/escalas');
+    const labels = page.getByRole('group', { name: 'Etiqueta de notas' });
+    for (const mode of ['Nota', 'Intervalo', 'Grado']) {
+      await labels.getByRole('button', { name: mode }).click();
+      await expect(labels.getByRole('button', { name: mode })).toHaveAttribute('aria-pressed', 'true');
+    }
+  });
+});
+
+test.describe('Editor (Spec 013)', () => {
+  test('escribir un traste, deshacer y rehacer', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'el editor se maneja con teclado físico');
+    await openRoute(page, '#/tablaturas/escalas');
+    await page.getByRole('button', { name: 'Abrir en Editor' }).click();
+    const quick = page.getByRole('region', { name: 'Editor rápido de compases' });
+    await expect(quick).toBeVisible();
+    const undo = page.getByRole('button', { name: '↶ Deshacer' });
+    const redo = page.getByRole('button', { name: '↷ Rehacer' });
+    await expect(undo).toBeDisabled();
+
+    await quick.getByRole('button', { name: '—' }).first().click();
+    await page.keyboard.press('5');
+    await expect(undo).toBeEnabled();
+
+    await page.keyboard.press('Control+z');
+    await expect(undo).toBeDisabled();
+    await expect(redo).toBeEnabled();
+    await page.keyboard.press('Control+y');
+    await expect(undo).toBeEnabled();
+  });
+});

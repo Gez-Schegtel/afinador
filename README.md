@@ -6,7 +6,7 @@
 
 👉 **[Abrir e instalar la aplicación web (PWA): https://gez-schegtel.github.io/afinador/](https://gez-schegtel.github.io/afinador/)**
 
-Caja de herramientas para **guitarra** y **bajo** con estética de pedal de fuzz y tapa de disco psicodélico: **afinador cromático** con **precisión estroboscópica (`< 0.05 cents`)** y catálogo de afinaciones, **diccionario e identificador de acordes**, **metrónomo** y **motor de tablaturas** ([Specs 008–024 y 026](./docs/specs/README.md)). Desarrollado como **Software Libre (`GNU GPL v3`)**.
+Caja de herramientas para **guitarra** y **bajo** con estética de pedal de fuzz y tapa de disco psicodélico: **afinador cromático** con **precisión estroboscópica (`< 0.05 cents`)** y catálogo de afinaciones, **diccionario e identificador de acordes**, **metrónomo** y **motor de tablaturas** ([Specs 008–024, 026, 027 y 028](./docs/specs/README.md)). Desarrollado como **Software Libre (`GNU GPL v3`)**.
 
 La identidad visual (logo *Endurend*, gabinete ocre con sol psicodélico, visor violeta y *footswitch* metálico) está descripta en el [Spec 007](./docs/specs/007-identidad-visual-endurend.md). El paquete Android conserva su identificador `org.gezschegtel.afinador` y la PWA su dirección `/afinador/`, así las instalaciones existentes se siguen actualizando.
 
@@ -71,7 +71,7 @@ Este programa resuelve ambos frentes (máxima precisión e inmunidad acústica) 
 * **Atajo en escritorio (`PC`):** la barra **Espaciadora** activa o detiene el micrófono en el Afinador (y arranca o para el metrónomo en su sección) sin soltar el instrumento. Después de hacer clic con el mouse en un botón, `Espacio` sigue funcionando como atajo y no repite ese botón. Diseño responsivo en consola de 2 columnas en pantallas `>= 900px` y vertical de 1 columna en móviles.
 * **Acordes → Diccionario:** elegí afinación, raíz, tipo y **bajo** (fundamental, inversiones o bajo ajeno como `C/D`). La ficha muestra el cifrado (`C/E`), el nombre en español, la fórmula y las notas escritas. Podés filtrar las digitaciones por **zona del mástil** (`Abiertas`, `1–5`, `5–9`, `9–12`, `12 y más`), ver la etiqueta de **forma movible** (`forma de Mi`, `forma de La`…) y tocar **«▶ Escuchar»** para rasguear el acorde. Los diagramas van de la cejuela hacia el agudo, con `×`/`○`, cejilla, cifrado (`x32010`) y puntos rotulados con el grado o la nota (la raíz en ámbar).
 * **Acordes → Identificar:** mástil horizontal (con la cuerda más grave arriba, igual que al mirar la guitarra mientras tocás): tocá un traste por cuerda o usá el botón fijo **`○ / ×`** junto a la cejuela para marcar al aire o silenciar (con vista `0–15` o **mástil completo**, **modo zurdo** y flechas en teclado). Podés tocar **«▶ Escuchar»** para oír la forma marcada, y arriba o a la derecha aparece la mejor lectura con sus notas y grados, hasta 3 lecturas alternativas y un botón para abrirla (incluido su bajo) en el diccionario.
-* **Metrónomo:** elegí uno de los **11 accesos rápidos** o cualquier compás (`1–32` sobre `2, 4, 8, 16`), ajustá el tempo con su figura de pulso (`𝅗𝅥`, `♩`, `♩.`, `♪`, `♪.`, `𝅘𝅥𝅯`) o marcándolo con **Tap** (tecla **`T`**), tocá cada **LED-botón** para alternar **fuerte / normal / silencio**, elegí agrupaciones (o escribí una propia como `3+3+2+3`), subdivisión (corcheas, tresillos, semicorcheas o seisillos), sonido (`Clásico`, `Madera`, `Cencerro`, `Pitido`), volumen y herramientas plegables de **subida progresiva** y **compases mudos**. Sigue sonando si pasás a Acordes, pero **se detiene al activar el micrófono** del afinador, que captura audio crudo y escucharía los clics.
+* **Metrónomo:** elegí uno de los **11 accesos rápidos** o cualquier compás (`1–32` sobre `2, 4, 8, 16`), ajustá el tempo con su figura de pulso (`𝅗𝅥`, `♩`, `♩.`, `♪`, `♪.`, `𝅘𝅥𝅯`) o marcándolo con **Tap** (tecla **`T`**), tocá cada **LED-botón** para alternar **fuerte / normal / silencio**, elegí agrupaciones (o escribí una propia como `3+3+2+3`), subdivisión (corcheas, tresillos, semicorcheas o seisillos), sonido (`Clásico`, `Madera`, `Cencerro`, `Pitido`), volumen y herramientas plegables de **subida progresiva** y **compases mudos**. Sigue sonando si pasás a otra sección: un **LED en la pestaña «Metrónomo»** marca el pulso y una **barra mínima** muestra tempo y compás con un botón **«■ Detener»** ([Spec 027](./docs/specs/027-metronomo-visible-fuera-de-su-seccion.md)). **Se detiene al activar el micrófono** del afinador (que captura audio crudo y escucharía los clics) o al reproducir una tablatura, y lo avisa.
 * **Ajuste `PITCH / CALIBRACIÓN` (`A4`):** cambiar `A4` (por ejemplo a **`430 Hz`**) recalcula instantáneamente las frecuencias objetivo de las 12 notas en todas las octavas (`f = A4 · 2^((midi - 69) / 12)`).
 
 ---
@@ -127,6 +127,14 @@ npm run lint
 
 # Auditar dependencias de producción (en CI exige 0 vulnerabilidades moderadas o superiores)
 npm audit --omit=dev --audit-level=moderate
+
+# Pruebas de extremo a extremo (Playwright): recorridos de usuario en 412×915 y 1440×900
+# con micrófono simulado, guardas de red/consola y «prueba del mono» (Spec 028).
+# La primera vez: npx playwright install chromium
+npm run e2e
+
+# Ver cada paso de los recorridos en la interfaz de Playwright
+npm run e2e:ui
 
 # Medir el costo de un análisis del detector (referencia, no bloqueante)
 npm run bench

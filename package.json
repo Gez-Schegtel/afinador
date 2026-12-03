@@ -22,6 +22,9 @@
     "lint": "oxlint",
     "cap:sync": "npm run build && npx cap sync android",
     "android:usb": "adb reverse tcp:5173 tcp:5173 && echo 'Puerto 5173 reenviado por USB. Abrí http://localhost:5173 en el navegador de tu Android.'",
+    "e2e:build": "vite build --outDir dist-e2e/root --emptyOutDir && VITE_BASE_PATH=/afinador/ vite build --outDir dist-e2e/pages --emptyOutDir",
+    "e2e": "npm run e2e:build && playwright test",
+    "e2e:ui": "npm run e2e:build && playwright test --ui",
     "bench": "VITE_BENCH=1 vitest run src/core/dsp/mpm.perf.test.ts --reporter=verbose --silent=false"
   },
   "dependencies": {
@@ -34,6 +37,7 @@
   },
   "devDependencies": {
     "@capacitor/cli": "^8.6.3",
+    "@playwright/test": "^1.65.1",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",

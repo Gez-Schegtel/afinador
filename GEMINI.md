@@ -63,10 +63,13 @@ Antes de cada `commit` y `push` a `main`, ejecutá y verificá con código de sa
 npm run lint
 npm test -- --run
 npm run coverage
+npm run e2e
 VITE_BASE_PATH=/afinador/ npm run build
 npm run cap:sync
 git status
 ```
+
+`npm run e2e` corre los recorridos de usuario de Playwright ([Spec 028](./docs/specs/028-pruebas-de-extremo-a-extremo.md)) en `412×915` y `1440×900`: falla ante errores en la consola, pedidos a otros servidores o activos rotos en `/afinador/`. La primera vez instalá el navegador con `npx playwright install chromium`. Sus capturas quedan en `test-results/` (ignorado por git) y sirven para la revisión visual de abajo.
 
 El build de GitHub Pages va **antes** de `cap:sync`: así `dist/` termina compilado con la base `/` que usa Capacitor, y un `npx cap copy` / `cap run` posterior no empaqueta rutas `/afinador/…` (que dejarían el APK en blanco).
 

@@ -126,7 +126,7 @@ export function LiveFretboard({
   const fretboardAria = describeFretboardState(tuning, activeNotes, 'Diapasón en vivo');
 
   return (
-    <div className="live-instrument-box">
+    <div className="panel-card live-instrument-box">
       <div className="tabs-toolbar">
         <strong className="tuning-changes">
           Diapasón en vivo · {tuning.map(formatPitchName).join(' ')}

@@ -254,6 +254,66 @@ select {
   color: var(--select);
 }
 
+/* Spec 027: metrónomo visible fuera de su sección (LED de pulso y barra mínima) */
+.metronome-beat-led {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1.5px solid var(--led-amber);
+  background: transparent;
+}
+
+.metronome-beat-led.is-in-nav {
+  margin-left: 6px;
+}
+
+.metronome-beat-led[data-lit='beat'],
+.metronome-beat-led.is-static {
+  background: var(--led-amber);
+}
+
+.metronome-beat-led[data-lit='accent'] {
+  background: var(--led-green);
+  border-color: var(--led-green);
+}
+
+.metronome-mini-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 3px 3px 3px 12px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+}
+
+.metronome-mini-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  min-width: 0;
+  color: var(--text-primary);
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-decoration: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.metronome-mini-link:hover span:last-child {
+  text-decoration: underline;
+}
+
+/* Más específico que `.chip-btn` (definido más abajo con `flex: 1 1 auto`). */
+.metronome-mini-bar .metronome-mini-stop {
+  flex: none;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 4px 16px;
+}
+
 .section-loading {
   margin: 24px 0;
   text-align: center;

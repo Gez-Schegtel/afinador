@@ -20,6 +20,10 @@ import { MetronomeProvider } from './shell/MetronomeContext';
 import { useGlobalKeyboard } from './shell/useGlobalKeyboard';
 import { KeyboardShortcutsModal } from './components/KeyboardShortcutsModal';
 import { PwaUpdateBanner } from './components/PwaUpdateBanner';
+import {
+  MetronomeMiniBar,
+  MetronomeNavStatus,
+} from './components/metronome/MetronomeMiniBar';
 import { TunerSection } from './sections/TunerSection';
 
 // Acordes, Metrónomo y Tablaturas se cargan bajo demanda para no agrandar el arranque del afinador.
@@ -95,11 +99,13 @@ export function App() {
                 aria-current={active ? 'page' : undefined}
               >
                 {SECTION_LABELS[section]}
+                {section === 'metronome' && <MetronomeNavStatus />}
               </a>
             );
           })}
         </nav>
 
+        <MetronomeMiniBar section={route.section} />
         <PwaUpdateBanner />
 
         <Suspense fallback={<p className="section-loading">Cargando…</p>}>

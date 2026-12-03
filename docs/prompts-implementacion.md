@@ -1,4 +1,4 @@
-# Prompts de implementación (Specs 015–026)
+# Prompts de implementación (Specs 015–029)
 
 Un prompt por etapa, en el orden recomendado. Cada bloque ya incluye el **flujo común** al final: copiá el bloque completo y pegalo en una conversación nueva.
 
@@ -7,6 +7,7 @@ Un prompt por etapa, en el orden recomendado. Cada bloque ya incluye el **flujo 
 - Las decisiones de cada spec ya están tomadas y aprobadas (sección 6 de cada spec). Si cambiás de idea, editá primero la spec y después pegá el prompt.
 - Si preferís revisar antes de que se publique la web, cambiá al final «Un solo commit con push a main» por «Un solo commit sin push».
 - Las etapas 13, 16, 17 y 19 terminan con pruebas manuales tuyas (teléfono, lector de pantalla o guitarra). La spec queda *En progreso* hasta que las hagas; después avisá para cerrarla.
+- Desde la etapa 20, el checklist incluye `npm run e2e` (Spec 028). La primera vez instalá el navegador con `npx playwright install chromium`.
 
 | # | Etapa | Estado |
 |---|---|---|
@@ -29,6 +30,9 @@ Un prompt por etapa, en el orden recomendado. Cada bloque ya incluye el **flujo 
 | 17 | Spec 026: afinador, octavación y diagnóstico | ☐ |
 | 18 | Spec 023: datos seguros y actualizaciones | ☐ |
 | 19 | Spec 025: Android y publicación (la parte de código) | ☐ |
+| 20 | Specs 027 y 028 (etapa 1): verificar y commitear lo ya implementado | ☐ |
+| 21 | Spec 028, etapa 2: Firefox y auditoría axe | ☐ |
+| 22 | Spec 029: empezar la escala desde una tónica (pospuesta) | ☐ |
 
 ---
 
@@ -817,6 +821,147 @@ La spec queda En progreso hasta que yo complete esa lista.
   VITE_BASE_PATH=/afinador/ npm run build · npm run cap:sync · git status
 - Si es la última etapa de la spec: estado Implementado, hito completado en ROADMAP.md y README.md
   al día.
+- Un solo commit con push a main. Después detenete y resumime qué cambió y qué quedó pendiente.
+  Si algo falla tras 3 intentos, frená sin commitear y dejame el diagnóstico.
+```
+
+---
+
+## 20 · Specs 027 y 028 (etapa 1): verificar y commitear lo ya implementado
+
+*El código ya está en el árbol de trabajo (sesión del 03/12/2026); falta verificarlo y commitearlo.*
+
+```
+Las Specs 027 (metrónomo visible fuera de su sección) y 028 etapa 1 (pruebas E2E con Playwright)
+ya están implementadas en el árbol de trabajo, sin commit, junto con tres correcciones que hallaron
+las pruebas (Spec 028 §6). No reescribas nada: revisalo, verificalo y commitealo.
+
+Archivos de este trabajo:
+- Spec 027: src/components/metronome/MetronomeBeatLed.tsx, MetronomeMiniBar.tsx y su test,
+  src/App.tsx, src/index.css (bloque «Spec 027»), src/components/tabs/PracticePlayer.tsx (aviso).
+- Spec 028: playwright.config.ts, e2e/, package.json y package-lock.json (@playwright/test 1.65.1 y
+  scripts e2e), vite.config.ts (test.include), .oxlintrc.json, .gitignore, .github/workflows/tests.yml
+  (job e2e), GEMINI.md §5, CLAUDE.md.
+- Correcciones: LiveFretboard.tsx y VirtualKeyboard.tsx (panel-card) con LiveInstrumentPanels.test.tsx,
+  src/sections/TabsSection.tsx (cantidad de ejemplos y subtítulo duplicado en Estudio).
+- Documentación: docs/specs/027, 028 y 029, docs/specs/README.md, README.md, ROADMAP.md (Fase 28) y
+  este archivo.
+
+Pasos:
+1. git status y git diff: confirmá que no se mezclan cambios de otra spec. Si los hay, commiteá solo
+   los archivos de arriba (git add con rutas) y avisame qué quedó afuera.
+2. npx playwright install chromium (si no está) y el checklist completo. Si npm run e2e falla,
+   distinguí entre un bug de la app (arreglalo con su test) y una prueba frágil (arreglá la prueba,
+   nunca la borres ni la saltees para que pase).
+3. Mirá las capturas de test-results/capturas-* en los dos tamaños: barra del metrónomo, LED en la
+   navegación y diapasón en vivo sobre panel oscuro.
+4. Commit: «feat(metronome,e2e): metrónomo visible fuera de su sección y pruebas E2E con Playwright
+   (Specs 027 y 028)».
+
+— Flujo común —
+- Antes de tocar código, leé ROADMAP.md, docs/specs/README.md, la spec indicada y las specs de las
+  que depende (GEMINI.md §1.1).
+- Tests primero, sobre el código actual, verificando que fallen por la razón esperada. Si un test
+  existente cambia porque la spec lo pide, explicame cuál y por qué; nunca lo cambies para tapar una
+  regresión.
+- src/core/dsp y src/core/music siguen 100% puros (§2.4). Sin asignaciones por cuadro en el audio
+  (§2.1). Sin pedidos a servidores externos (§4.1). Dependencias nuevas solo si la spec las prevé,
+  con una versión publicada hace al menos 2 semanas.
+- Documentación en el mismo commit, con todo lo que cambie de forma visible: README.md (solo valores
+  medidos), specs afectadas, AUDITORIA.md (si corresponde) y ROADMAP.md.
+- Si tocás UI: verificación visual en 1440×900 y 412×915 con las capturas de npm run e2e
+  (test-results/), sin desplazamiento horizontal. No dejes capturas en el repositorio.
+- Checklist en este orden, con salida 0: npm run lint · npm test -- --run · npm run coverage ·
+  npm run e2e · VITE_BASE_PATH=/afinador/ npm run build · npm run cap:sync · git status
+- Al terminar: estado de la spec al día, hito en ROADMAP.md y README.md al día.
+- Un solo commit con push a main. Después detenete y resumime qué cambió y qué quedó pendiente.
+  Si algo falla tras 3 intentos, frená sin commitear y dejame el diagnóstico.
+```
+
+---
+
+## 21 · Spec 028, etapa 2: Firefox y auditoría axe
+
+*Después de la etapa 20.*
+
+```
+Implementá la etapa 2 de la Spec 028 (docs/specs/028-pruebas-de-extremo-a-extremo.md §2.8).
+
+Alcance:
+- Proyecto «firefox-escritorio» (1440×900) en playwright.config.ts que corra los recorridos sin
+  micrófono simulado: ignorá afinador*.spec.ts y metronomo.spec.ts (usa el micrófono en un caso).
+- @axe-core/playwright (MPL-2.0, versión publicada hace al menos 2 semanas) en un nuevo
+  e2e/axe.spec.ts: una auditoría por sección (#/afinador, #/acordes/diccionario,
+  #/acordes/identificar, #/metronomo, #/tablaturas, #/tablaturas/escalas y una partitura en
+  Práctica) con las reglas wcag2a, wcag2aa, wcag21aa y wcag22aa.
+- Cada violación que encuentre axe es un bug de accesibilidad: arreglalo en la app (Spec 024) con su
+  test, no la excluyas. Solo si es un falso positivo demostrable, excluí esa regla en ese elemento
+  con un comentario que explique por qué.
+- CI: instalá también firefox en el job e2e (npx playwright install --with-deps chromium firefox).
+  Medí la duración y anotala en la spec.
+Cierre: Spec 028 §2.8 y §5 tildados, hallazgos nuevos en §6, README (comando) y ROADMAP.
+
+— Flujo común —
+- Antes de tocar código, leé ROADMAP.md, docs/specs/README.md, la spec indicada y las specs de las
+  que depende (GEMINI.md §1.1).
+- Tests primero, sobre el código actual, verificando que fallen por la razón esperada. Si un test
+  existente cambia porque la spec lo pide, explicame cuál y por qué; nunca lo cambies para tapar una
+  regresión.
+- src/core/dsp y src/core/music siguen 100% puros (§2.4). Sin asignaciones por cuadro en el audio
+  (§2.1). Sin pedidos a servidores externos (§4.1). Dependencias nuevas solo si la spec las prevé,
+  con una versión publicada hace al menos 2 semanas.
+- Documentación en el mismo commit, con todo lo que cambie de forma visible: README.md (solo valores
+  medidos), specs afectadas, AUDITORIA.md (si corresponde) y ROADMAP.md.
+- Si tocás UI: verificación visual en 1440×900 y 412×915 con las capturas de npm run e2e
+  (test-results/), sin desplazamiento horizontal. No dejes capturas en el repositorio.
+- Checklist en este orden, con salida 0: npm run lint · npm test -- --run · npm run coverage ·
+  npm run e2e · VITE_BASE_PATH=/afinador/ npm run build · npm run cap:sync · git status
+- Al terminar: estado de la spec al día, hito en ROADMAP.md y README.md al día.
+- Un solo commit con push a main. Después detenete y resumime qué cambió y qué quedó pendiente.
+  Si algo falla tras 3 intentos, frená sin commitear y dejame el diagnóstico.
+```
+
+---
+
+## 22 · Spec 029: empezar la escala desde una tónica (pospuesta)
+
+*La pospusiste el 03/12/2026. Antes de pegar este prompt, leé la spec y aprobala (o pedí cambios).*
+
+```
+Implementá la Spec 029 completa (docs/specs/029-escalas-empezar-desde-una-tonica.md).
+
+Antes de empezar: la spec está en Borrador. Mostrame un resumen de §2 en 5 líneas y esperá mi
+aprobación; recién entonces pasala a Aprobado y después a En progreso en docs/specs/README.md.
+
+Cuidado:
+- startRoot tiene que coincidir exactamente con la primera tónica que usa
+  applyMelodicPattern(…, fromRoot = true): reutilizá esa misma lógica, no la dupliques.
+- No cambies la numeración ni las ventanas de las posiciones del Spec 015, ni las notas de los 26
+  ejercicios de fábrica (el test de notas antes/después tiene que seguir pasando).
+- scale-fingering.ts, ScaleGym.tsx y ScaleNeckMap.tsx tienen techo en LEGACY_FILE_LINE_CAPS
+  (file-size.test.ts): si crecen, extraé código a un módulo nuevo en lugar de subir el techo.
+- Tónicas tocables con área táctil ≥ 44×44 px en celular, nombre accesible y navegación con Tab y
+  Enter (Spec 024), también en modo zurdo y mástil vertical.
+Tests: los de §5, más un recorrido en e2e/tablaturas.spec.ts: Mi blues menor, tocar la tónica de
+la 5.ª cuerda traste 7 elige la Posición 4 de CAGED y el ejercicio generado empieza en esa nota.
+Cierre: spec en Implementado, Spec 015 (referencia cruzada), README y ROADMAP.
+
+— Flujo común —
+- Antes de tocar código, leé ROADMAP.md, docs/specs/README.md, la spec indicada y las specs de las
+  que depende (GEMINI.md §1.1).
+- Tests primero, sobre el código actual, verificando que fallen por la razón esperada. Si un test
+  existente cambia porque la spec lo pide, explicame cuál y por qué; nunca lo cambies para tapar una
+  regresión.
+- src/core/dsp y src/core/music siguen 100% puros (§2.4). Sin asignaciones por cuadro en el audio
+  (§2.1). Sin pedidos a servidores externos (§4.1). Dependencias nuevas solo si la spec las prevé,
+  con una versión publicada hace al menos 2 semanas.
+- Documentación en el mismo commit, con todo lo que cambie de forma visible: README.md (solo valores
+  medidos), specs afectadas, AUDITORIA.md (si corresponde) y ROADMAP.md.
+- Si tocás UI: verificación visual en 1440×900 y 412×915 con las capturas de npm run e2e
+  (test-results/), sin desplazamiento horizontal. No dejes capturas en el repositorio.
+- Checklist en este orden, con salida 0: npm run lint · npm test -- --run · npm run coverage ·
+  npm run e2e · VITE_BASE_PATH=/afinador/ npm run build · npm run cap:sync · git status
+- Al terminar: estado de la spec al día, hito en ROADMAP.md y README.md al día.
 - Un solo commit con push a main. Después detenete y resumime qué cambió y qué quedó pendiente.
   Si algo falla tras 3 intentos, frená sin commitear y dejame el diagnóstico.
 ```

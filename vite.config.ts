@@ -114,6 +114,8 @@ export default defineConfig(({ mode }) => {
       format: 'iife',
     },
     test: {
+      // Solo `src/`: los recorridos de Playwright de `e2e/` corren con `npm run e2e` (Spec 028).
+      include: ['src/**/*.test.{ts,tsx}'],
       testTimeout: 30000,
       coverage: {
         provider: 'v8',

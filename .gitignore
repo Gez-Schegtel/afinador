@@ -11,3 +11,10 @@ local.properties
 *.apk
 *.aab
 *.apk.sha256
+
+# Pruebas E2E (Spec 028): builds, sonidos generados, capturas y reportes
+dist-e2e
+e2e/.generated
+test-results
+playwright-report
+blob-report

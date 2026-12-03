@@ -94,6 +94,7 @@ function resolveScrollMode(
   return reducedMotion ? alphaTab.ScrollMode.OffScreen : alphaTab.ScrollMode.Continuous;
 }
 
+const METRONOME_STOPPED_MSG = 'Se detuvo el metrónomo para reproducir la tablatura.';
 
 export interface PracticePlayerProps {
   doc: ScoreDocument;
@@ -586,7 +587,8 @@ export function PracticePlayer({
       api.pause();
       return;
     }
-    void audioArbitrator.acquire('tabs').then(() => {
+    void audioArbitrator.acquire('tabs').then((stopped) => {
+      if (stopped.includes('metronome')) setStatusMsg(METRONOME_STOPPED_MSG);
       api.play();
     });
   }, [isPlaying]);
@@ -712,7 +714,8 @@ export function PracticePlayer({
       beatMapperPlayingRef.current = playing;
       if (playing && !wasPlaying) {
         api.tickPosition = tick;
-        void audioArbitrator.acquire('tabs').then(() => {
+        void audioArbitrator.acquire('tabs').then((stopped) => {
+          if (stopped.includes('metronome')) setStatusMsg(METRONOME_STOPPED_MSG);
           apiRef.current?.play();
         });
       } else if (!playing && wasPlaying) {

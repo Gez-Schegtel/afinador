@@ -57,7 +57,7 @@ function loadInstrumentFilter(): TrackFamily | 'all' {
 }
 
 const SUBROUTE_DESCRIPTIONS: Readonly<Record<TabsSubRoute, string>> = {
-  library: 'Biblioteca BYOT (IndexedDB) + 16 Ejemplos de Fábrica',
+  library: `Biblioteca BYOT (IndexedDB) + ${getFactoryExamples().length} Ejemplos de Fábrica`,
   practice: 'Modo Práctica · Speed Trainer · Mezclador Multipista',
   editor: 'Modo Edición estilo Guitar Pro (Spec 013)',
   scales: 'Gimnasio de Escalas, Modos y Arpegios',
@@ -199,7 +199,10 @@ export function TabsSection({ subRoute }: TabsSectionProps) {
 
   return (
     <>
-      {subRoute !== 'practice' && <HeaderSubtitle>{SUBROUTE_DESCRIPTIONS[subRoute]}</HeaderSubtitle>}
+      {/* Práctica y Estudio escriben su propio subtítulo (título de la partitura). */}
+      {subRoute !== 'practice' && subRoute !== 'editor' && (
+        <HeaderSubtitle>{SUBROUTE_DESCRIPTIONS[subRoute]}</HeaderSubtitle>
+      )}
 
       <nav className="sub-tabs tabs-subtabs" aria-label="Herramientas de tablaturas">
         {TABS_SUBROUTE_ORDER.map((item) => (

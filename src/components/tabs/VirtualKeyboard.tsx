@@ -49,7 +49,7 @@ export function VirtualKeyboard({
       : (leftIdx + 1) * keyW - blackW * 0.5;
 
   return (
-    <div className="live-instrument-box">
+    <div className="panel-card live-instrument-box">
       <strong className="tuning-changes">Teclado Virtual en Vivo (C2–C6)</strong>
       <div className="score-viewport">
         <svg
