@@ -1,0 +1,7 @@
+Primera versión v0.1.0 (código de versión 100):
+
+- Afinador cromático y modo Manual/Octavación con estroboscopio de alta precisión (< 0,05 cents) y 34 afinaciones + afinaciones propias.
+- Diccionario e identificador de acordes (45 tipos, inversiones y bajos ajenos).
+- Metrónomo configurable con agrupaciones, subdivisiones, tap tempo, subida progresiva y compases mudos.
+- Biblioteca local de tablaturas (BYOT), reproductor multipista, estudio creativo de tablaturas, gimnasio de escalas y 26 ejercicios de fábrica.
+- Variante sin internet para F-Droid y almacenamiento local protegido.

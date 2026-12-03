@@ -227,13 +227,13 @@ Hallazgos de una segunda pasada por el código, después de escribir las specs 0
 - Contraste WCAG 2.2 AA (`>= 4,5:1` texto y `>= 3,0:1` bordes/gráficos) verificado automáticamente en `src/a11y-contrast.test.ts`; diagramas distinguidos por forma además de color (`FretboardNoteDot`, `ChordDiagram`) con descripciones puras (`src/core/music/a11y-descriptions.ts`).
 - `prefers-reduced-motion: reduce` aplicado en CSS, `TunerGauge.tsx` (aguja instantánea y estroboscopio estático) y `PracticePlayer.tsx` (`ScrollMode.OffScreen`); región `aria-live` del afinador limitada `<= 1/s`, «Avisos sonoros de afinado» optativos (desactivados por defecto), botón «Atajos de teclado» en todas las secciones, diálogos con trampa de foco y áreas móviles `>= 44×44 px` verificadas en `412×915` y `1440×900` (resta prueba manual con TalkBack y NVDA/Orca en [Spec 024](./docs/specs/024-accesibilidad.md) §5).
 
-**Q5. Android sin verificar en un dispositivo (Media).**
+**Q5. Android sin verificar en un dispositivo (Media — Spec 025 `En progreso`: parte de código lista).**
 
-- La pantalla queda siempre encendida (`FLAG_KEEP_SCREEN_ON` en `MainActivity`).
-- No se probaron en un teléfono el costo del análisis, el botón «Atrás», el metrónomo en segundo plano ni Wake Lock.
-- El permiso `INTERNET` solo lo usan los catálogos.
-- No hay versión firmada ni metadatos para F-Droid.
-- Lo resuelve el [Spec 025](./docs/specs/025-android-y-publicacion.md), que agrupa los pendientes de «Próximos Hitos» del ROADMAP.
+- **Implementado en Spec 025 (parte de código):**
+  - Se quitó `FLAG_KEEP_SCREEN_ON` global de `MainActivity.java` y se agregó `KeepScreenOnPlugin.java` como respaldo nativo desde `wake-lock.ts` y `tab-audio-engine.ts` para mantener la pantalla encendida solo con audio activo.
+  - Se crearon los *flavors* `full` y `offline` en `android/app/build.gradle` y manifiestos (`offline` quita `android.permission.INTERNET`), `VITE_OFFLINE_ONLY=1` con exclusión real del `fetch` de catálogos (verificado en `src/offline-bundle.test.ts`) y compilación dual en `.github/workflows/build-apk.yml` con chequeo `aapt`.
+  - Se agregaron `scripts/capturas.mjs`, los metadatos completos de Fastlane en `es-AR` y `en-US`, y el protocolo reproducible de 8 pruebas + tabla vacía en `docs/verificacion-android.md`.
+- **Pendiente a cargo del usuario:** ejecutar las 8 pruebas reales en teléfono (incluidos costo `p95` del worklet, botón «Atrás» sin/con `@capacitor/app` y metrónomo en segundo plano), generar `release.jks` y cargar los 4 *Secrets* en GitHub, crear/subir el tag `v0.1.0` y abrir la solicitud en `fdroiddata`. Ver [Spec 025](./docs/specs/025-android-y-publicacion.md).
 
 **Q6. Atajo `F` sin implementar (Baja) — [RESUELTO en Spec 024].**
 

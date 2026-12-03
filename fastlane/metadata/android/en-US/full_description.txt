@@ -1,0 +1,8 @@
+A 100% Free Software (GNU GPL v3), offline toolbox for guitar and bass inspired by vintage stompbox pedals:
+
+• High-precision chromatic & strobe tuner (< 0.05 cents) powered by 64-bit FFT-MPM + Blackman–Harris QIFFT (25 Hz – 2000 Hz), adjustable A4 calibration (415–466 Hz), 34 built-in tunings for 6/7/8-string guitar and 4/5/6-string bass, custom tunings, guided intonation mode and 4 s pitch stability curve.
+• Chord dictionary & identifier covering 17 roots × 45 chord types, inversions & slash chords, neck-zone filters, CAGED movable shapes, left-handed view and audio preview.
+• Drift-free metronome (30–300 BPM) with custom meters (1–32 over 2, 4, 8, 16), custom groupings, per-beat accents, subdivisions, tap tempo, progressive speed trainer and mute bars.
+• Multi-track tablature player, local IndexedDB library (Guitar Pro, MusicXML, MIDI, alphaTex, ChordPro, ZIP), 42-scale fretboard gym with 26 curated factory studies and clean offline MIDI / MusicXML 4.0 export.
+
+Zero telemetry, zero ads, and no unnecessary permissions: the F-Droid variant omits the INTERNET permission completely.

@@ -36,8 +36,7 @@
         </provider>
     </application>
 
-    <!-- Permisos requeridos por WebView/Capacitor para captura de audio crudo del micrófono -->
-    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Permisos requeridos por WebView/Capacitor para captura de audio crudo del micrófono (INTERNET va solo en flavor full) -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
 

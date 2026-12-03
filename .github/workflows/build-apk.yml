@@ -14,8 +14,10 @@ jobs:
   build-apk:
     runs-on: ubuntu-latest
     outputs:
-      apk_name: ${{ steps.package.outputs.apk_name }}
-      sha_name: ${{ steps.package.outputs.sha_name }}
+      full_apk: ${{ steps.package.outputs.full_apk }}
+      full_sha: ${{ steps.package.outputs.full_sha }}
+      offline_apk: ${{ steps.package.outputs.offline_apk }}
+      offline_sha: ${{ steps.package.outputs.offline_sha }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -41,13 +43,8 @@ jobs:
       - name: Install web & Capacitor dependencies
         run: npm ci
 
-      - name: Run DSP precision test suite
+      - name: Run full automated test suite
         run: npm test -- --run
-
-      - name: Build web assets and sync Capacitor Android
-        run: |
-          npm run build
-          npx cap sync android
 
       - name: Prepare release keystore (si está configurado en Secrets)
         id: keystore
@@ -70,15 +67,41 @@ jobs:
           echo "::error::Los tags v* requieren los Secrets ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS y ANDROID_KEY_PASSWORD."
           exit 1
 
-      - name: Build signed Android APK with Gradle
-        working-directory: android
+      - name: Build full APK (con catálogos HTTPS)
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: ./gradlew assembleRelease --no-daemon
+        run: |
+          npm run build
+          npx cap sync android
+          cd android
+          ./gradlew assembleFullRelease --no-daemon
 
-      - name: Package APK and SHA-256 checksum
+      - name: Build offline APK (sin permiso INTERNET, F-Droid)
+        env:
+          VITE_OFFLINE_ONLY: '1'
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          npm run build
+          npx cap sync android
+          cd android
+          ./gradlew assembleOfflineRelease --no-daemon
+
+      - name: Verify offline APK has zero INTERNET permission
+        run: |
+          AAPT_BIN=$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort -V | tail -n 1)
+          echo "Verificando permisos con $AAPT_BIN"
+          PERMS=$("$AAPT_BIN" dump permissions android/app/build/outputs/apk/offline/release/app-offline-release.apk)
+          echo "$PERMS"
+          if echo "$PERMS" | grep -q "android.permission.INTERNET"; then
+            echo "::error::La variante offline no debe declarar android.permission.INTERNET."
+            exit 1
+          fi
+
+      - name: Package APKs and SHA-256 checksums
         id: package
         run: |
           if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
@@ -86,19 +109,26 @@ jobs:
           else
             VERSION="dev-${GITHUB_SHA::7}"
           fi
-          APK_NAME="afinador-${VERSION}.apk"
-          cp android/app/build/outputs/apk/release/app-release.apk "${APK_NAME}"
-          sha256sum "${APK_NAME}" > "${APK_NAME}.sha256"
-          echo "apk_name=${APK_NAME}" >> "$GITHUB_OUTPUT"
-          echo "sha_name=${APK_NAME}.sha256" >> "$GITHUB_OUTPUT"
+          FULL_APK="afinador-${VERSION}-full.apk"
+          OFFLINE_APK="afinador-${VERSION}-offline.apk"
+          cp android/app/build/outputs/apk/full/release/app-full-release.apk "${FULL_APK}"
+          cp android/app/build/outputs/apk/offline/release/app-offline-release.apk "${OFFLINE_APK}"
+          sha256sum "${FULL_APK}" > "${FULL_APK}.sha256"
+          sha256sum "${OFFLINE_APK}" > "${OFFLINE_APK}.sha256"
+          echo "full_apk=${FULL_APK}" >> "$GITHUB_OUTPUT"
+          echo "full_sha=${FULL_APK}.sha256" >> "$GITHUB_OUTPUT"
+          echo "offline_apk=${OFFLINE_APK}" >> "$GITHUB_OUTPUT"
+          echo "offline_sha=${OFFLINE_APK}.sha256" >> "$GITHUB_OUTPUT"
 
-      - name: Upload APK as GitHub Actions Artifact
+      - name: Upload APKs as GitHub Actions Artifact
         uses: actions/upload-artifact@v7
         with:
-          name: afinador-apk
+          name: afinador-apks
           path: |
-            ${{ steps.package.outputs.apk_name }}
-            ${{ steps.package.outputs.sha_name }}
+            ${{ steps.package.outputs.full_apk }}
+            ${{ steps.package.outputs.full_sha }}
+            ${{ steps.package.outputs.offline_apk }}
+            ${{ steps.package.outputs.offline_sha }}
           if-no-files-found: error
 
   release:
@@ -108,16 +138,18 @@ jobs:
     permissions:
       contents: write
     steps:
-      - name: Download APK artifact
+      - name: Download APK artifacts
         uses: actions/download-artifact@v8
         with:
-          name: afinador-apk
+          name: afinador-apks
 
-      - name: Publish APK to GitHub Releases
+      - name: Publish APKs to GitHub Releases
         # Acción de terceros fijada por SHA (v3.0.4); Dependabot propone las actualizaciones.
         uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3
         with:
           generate_release_notes: true
           files: |
-            ${{ needs.build-apk.outputs.apk_name }}
-            ${{ needs.build-apk.outputs.sha_name }}
+            ${{ needs.build-apk.outputs.full_apk }}
+            ${{ needs.build-apk.outputs.full_sha }}
+            ${{ needs.build-apk.outputs.offline_apk }}
+            ${{ needs.build-apk.outputs.offline_sha }}

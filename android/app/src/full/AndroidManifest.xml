@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Variante full: usada únicamente si el usuario conecta Catálogos Externos por HTTPS -->
+    <uses-permission android:name="android.permission.INTERNET" />
+</manifest>

@@ -29,6 +29,7 @@ interface CatalogsManagerProps {
   sources: readonly CatalogSourceRecord[];
   entries: readonly TabIndexEntry[];
   onRefresh: () => Promise<void>;
+  offlineOnly?: boolean;
 }
 
 function downloadZip(bytes: Uint8Array, fileName: string): void {
@@ -50,7 +51,10 @@ export function CatalogsManager({
   sources,
   entries,
   onRefresh,
+  offlineOnly,
 }: CatalogsManagerProps) {
+  const isOfflineOnly =
+    (typeof __OFFLINE_ONLY__ !== 'undefined' && __OFFLINE_ONLY__) || Boolean(offlineOnly);
   const [urlInput, setUrlInput] = useState('');
   const [busyMsg, setBusyMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -70,6 +74,7 @@ export function CatalogsManager({
   const exportableEntries = entries.filter((e) => e.originKind !== 'catalog');
 
   const handleConnectHttps = async () => {
+    if (isOfflineOnly) return;
     setErrorMsg(null);
     setStatusMsg(null);
     const trimmed = urlInput.trim();
@@ -220,27 +225,46 @@ export function CatalogsManager({
     <div className="tabs-shell">
       <section className="panel-card catalogs-connect-card">
         <div className="target-header">
-          <span className="calibration-label">CATÁLOGOS EXTERNOS (CatalogManifestV1)</span>
-          <span className="tuning-changes">Sin conexiones automáticas · Solo HTTPS manual o .zip local</span>
+          <span className="calibration-label">
+            {isOfflineOnly
+              ? 'CATÁLOGOS LOCALES (.zip offline)'
+              : 'CATÁLOGOS EXTERNOS (CatalogManifestV1)'}
+          </span>
+          <span className="tuning-changes">
+            {isOfflineOnly
+              ? 'Sin permiso de internet · Solo paquetes .zip locales'
+              : 'Sin conexiones automáticas · Solo HTTPS manual o .zip local'}
+          </span>
         </div>
 
+        {isOfflineOnly && (
+          <p className="info-banner tabs-subroute-note">
+            Esta versión no usa internet. Para catálogos en línea, usá la versión web o la variante
+            completa.
+          </p>
+        )}
+
         <div className="library-filter-row">
-          <input
-            type="url"
-            className="target-select library-search"
-            placeholder="https://usuario.github.io/mi-catalogo/catalog.json"
-            value={urlInput}
-            onChange={(e) => setUrlInput(e.target.value)}
-            aria-label="URL HTTPS de catalog.json"
-          />
-          <button
-            type="button"
-            className="chip-btn is-active"
-            disabled={!urlInput.trim() || Boolean(busyMsg)}
-            onClick={() => void handleConnectHttps()}
-          >
-            Conectar HTTPS
-          </button>
+          {!isOfflineOnly && (
+            <>
+              <input
+                type="url"
+                className="target-select library-search"
+                placeholder="https://usuario.github.io/mi-catalogo/catalog.json"
+                value={urlInput}
+                onChange={(e) => setUrlInput(e.target.value)}
+                aria-label="URL HTTPS de catalog.json"
+              />
+              <button
+                type="button"
+                className="chip-btn is-active"
+                disabled={!urlInput.trim() || Boolean(busyMsg)}
+                onClick={() => void handleConnectHttps()}
+              >
+                Conectar HTTPS
+              </button>
+            </>
+          )}
 
           <input
             ref={zipInputRef}
@@ -286,7 +310,7 @@ export function CatalogsManager({
 
       <section className="panel-card library-list">
         <strong>Fuentes conectadas ({sources.length})</strong>
-        {pendingQuotaConfirm && (
+        {pendingQuotaConfirm && !isOfflineOnly && (
           <div className="catalog-quota-warning" role="alert">
             <span>{pendingQuotaConfirm.message}</span>
             <div className="tabs-toolbar-actions">
@@ -310,8 +334,9 @@ export function CatalogsManager({
         )}
         {sources.length === 0 ? (
           <p className="tuning-changes">
-            La app incluye cero catálogos remotos por defecto para preservar tu privacidad y uso 100% offline.
-            Conectá una URL HTTPS propia o importá un paquete .zip cuando lo necesites.
+            {isOfflineOnly
+              ? 'La app no incluye catálogos remotos y esta variante no usa internet. Importá un paquete .zip local o agregá el catálogo de ejemplo sin red.'
+              : 'La app incluye cero catálogos remotos por defecto para preservar tu privacidad y uso 100% offline. Conectá una URL HTTPS propia o importá un paquete .zip cuando lo necesites.'}
           </p>
         ) : (
           <div className="catalogs-grid">
@@ -341,7 +366,7 @@ export function CatalogsManager({
                   {src.manifest.songs.length} temas · {src.cachedSongIds.length} cacheados offline
                 </p>
                 <div className="tabs-toolbar-actions">
-                  {src.sourceUrl && (
+                  {!isOfflineOnly && src.sourceUrl && (
                     <>
                       <button
                         type="button"

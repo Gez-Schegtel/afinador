@@ -8,6 +8,7 @@ import type { MasterBar, ScoreDocument } from '../core/tabs/model';
 import { scoreBeatTicks } from '../core/tabs/model';
 import { barCapacityTicks, ticksToFloat, ticksToNumberFloor } from '../core/tabs/rhythm';
 import type { ScoreTheme } from './alphatab-runtime';
+import { ScreenWakeLocker } from './wake-lock';
 
 export const STORAGE_PRACTICE_PREFS_KEY = 'endurend_practice_prefs';
 
@@ -145,36 +146,15 @@ export function findActiveBeatAtTick(
   return { key: `${trackIndex}:${barIdx}:end`, fretNotes: [], midis: [] };
 }
 
-interface WakeLockSentinelLike {
-  release(): Promise<void>;
-}
-
-/** Controlador seguro de Screen Wake Lock para mantener encendida la pantalla al ensayar. */
+/** Controlador seguro de Screen Wake Lock (con respaldo nativo Android) al ensayar. */
 export class ScreenWakeController {
-  private sentinel: WakeLockSentinelLike | null = null;
+  private readonly locker = new ScreenWakeLocker();
 
   async acquire(): Promise<void> {
-    if (this.sentinel) return;
-    try {
-      const nav = navigator as Navigator & {
-        wakeLock?: { request(type: 'screen'): Promise<WakeLockSentinelLike> };
-      };
-      if (nav.wakeLock) {
-        this.sentinel = await nav.wakeLock.request('screen');
-      }
-    } catch {
-      this.sentinel = null;
-    }
+    await this.locker.enable();
   }
 
   async release(): Promise<void> {
-    if (!this.sentinel) return;
-    try {
-      await this.sentinel.release();
-    } catch {
-      // Ignorar si ya fue liberado por el sistema
-    } finally {
-      this.sentinel = null;
-    }
+    await this.locker.disable();
   }
 }

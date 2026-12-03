@@ -79,13 +79,37 @@ function alphaTabAssetsPlugin(base: string): Plugin {
   };
 }
 
+function offlineOnlyCatalogPlugin(offlineOnly: boolean): Plugin {
+  const offlineStubPath = path.resolve(process.cwd(), 'src/storage/catalogs-remote-offline.ts');
+  return {
+    name: 'endurend-offline-only-catalogs',
+    enforce: 'pre',
+    resolveId(source, importer) {
+      if (!offlineOnly) return null;
+      const cleanImporter = importer?.split('?')[0]?.replace(/\\/g, '/');
+      if (source === './catalogs-remote' && cleanImporter?.endsWith('/src/storage/catalogs.ts')) {
+        return offlineStubPath;
+      }
+      return null;
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, '.', '');
   const rawBase = env.VITE_BASE_PATH || '/';
   const base = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
+  const offlineOnly =
+    env.VITE_OFFLINE_ONLY === '1' ||
+    env.VITE_OFFLINE_ONLY === 'true' ||
+    process.env.VITE_OFFLINE_ONLY === '1' ||
+    process.env.VITE_OFFLINE_ONLY === 'true';
 
   return {
     base,
+    define: {
+      __OFFLINE_ONLY__: JSON.stringify(offlineOnly),
+    },
     worker: {
       format: 'iife',
     },
@@ -111,6 +135,7 @@ export default defineConfig(({ mode }) => {
     },
     plugins: [
       react(),
+      offlineOnlyCatalogPlugin(offlineOnly),
       alphaTabAssetsPlugin(base),
       VitePWA({
         registerType: 'prompt',

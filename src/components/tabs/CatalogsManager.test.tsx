@@ -174,5 +174,40 @@ describe('CatalogsManager (Spec 011 y catálogo de ejemplo Spec 020)', () => {
       }
     }
   });
+
+  it('en variante offline oculta la conexión HTTPS, informa el aviso y conserva .zip y catálogo de ejemplo (Spec 025 §2.4)', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+    const lib = new TabsLibraryService(createMemoryTabsBackend());
+    const sources = await lib.listCatalogSources();
+    const entries = await lib.listLibraryEntries();
+
+    try {
+      await act(async () => {
+        root.render(
+          <CatalogsManager
+            libraryService={lib}
+            sources={sources}
+            entries={entries}
+            offlineOnly={true}
+            onRefresh={async () => {}}
+          />
+        );
+      });
+
+      expect(container.querySelector('input[aria-label="URL HTTPS de catalog.json"]')).toBeNull();
+      const buttonsText = [...container.querySelectorAll('button')].map((b) =>
+        b.textContent?.trim()
+      );
+      expect(buttonsText).not.toContain('Conectar HTTPS');
+      expect(buttonsText).toContain('Importar paquete .zip offline');
+      expect(buttonsText).toContain('Agregar catálogo de ejemplo');
+      expect(container.textContent).toContain(
+        'Esta versión no usa internet. Para catálogos en línea, usá la versión web o la variante completa'
+      );
+      expect(fetchSpy).not.toHaveBeenCalled();
+    } finally {
+      fetchSpy.mockRestore();
+    }
+  });
 });
 

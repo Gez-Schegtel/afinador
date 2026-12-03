@@ -28,6 +28,16 @@ android {
         includeInBundle = false
     }
 
+    flavorDimensions += "distribution"
+    productFlavors {
+        full {
+            dimension "distribution"
+        }
+        offline {
+            dimension "distribution"
+        }
+    }
+
     signingConfigs {
         if (hasReleaseKeystore) {
             release {

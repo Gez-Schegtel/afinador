@@ -143,7 +143,7 @@ npm run build
 
 Para instalarla **sin conexión** en Android: abrí la app en Chrome (`localhost:5173` por USB o tu URL HTTPS), tocá el menú `⋮` → **«Instalar aplicación» / «Agregar a la pantalla principal»**. El *Service Worker* guarda el afinador, los acordes y el metrónomo en la primera visita (unos `540 KiB`). La sección Tablaturas (motor `alphaTab`, SoundFont y fuente de partituras, unos `5,5 MB`) se guarda la primera vez que la abrís con conexión; desde ahí también funciona sin red.
 
-**Red:** la app no hace pedidos a otros servidores, salvo cuando vos conectás un **Catálogo Externo** por `https://` y tocás «Conectar» o «Descargar» ([Spec 011](./docs/specs/011-catalogos-externos-json.md)). Esas descargas tienen tope (`5 MB` el `catalog.json`, `32 MB` cada partitura) y los `.zip` se rechazan si descomprimidos superan `256 MB`. Por eso el APK conserva el permiso `INTERNET`.
+**Red:** la app no hace pedidos a otros servidores, salvo cuando vos conectás un **Catálogo Externo** por `https://` y tocás «Conectar» o «Descargar» ([Spec 011](./docs/specs/011-catalogos-externos-json.md)). Esas descargas tienen tope (`5 MB` el `catalog.json`, `32 MB` cada partitura) y los `.zip` se rechazan si descomprimidos superan `256 MB`. La variante `offline` para Android (`VITE_OFFLINE_ONLY=1`, destinada a F-Droid) excluye del bundle ese código remoto y omite el permiso `INTERNET` del sistema operativo ([Spec 025](./docs/specs/025-android-y-publicacion.md)).
 
 ---
 
@@ -156,17 +156,22 @@ El repositorio incluye el flujo [`.github/workflows/deploy-pages.yml`](./.github
 3. Desde Android, abrí esa URL en Chrome/Firefox/Brave y seleccioná **«Instalar aplicación»** para tenerla con ícono propio y uso **100% sin conexión** (Tablaturas, después de abrirla una vez con conexión).
 
 ### B. Compilación Automática del `.apk` Libre en CI/CD (GitHub Actions + F-Droid)
-El proyecto incluye la capa nativa `android/` (libre del plugin propietario `google-services` y sin bloques cifrados `dependenciesInfo`, cumpliendo los requisitos de **F-Droid**) junto con el pipeline [`.github/workflows/build-apk.yml`](./.github/workflows/build-apk.yml):
+El proyecto incluye la capa nativa `android/` (libre del plugin propietario `google-services`, sin bloques cifrados `dependenciesInfo`, con respaldo nativo `KeepScreenOnPlugin` solo cuando hay audio activo y dos *flavors* `full` / `offline` en `android/app/build.gradle`) junto con el pipeline [`.github/workflows/build-apk.yml`](./.github/workflows/build-apk.yml):
 
-* **En cada `push` a `main` (o manualmente desde Actions):** GitHub Actions ejecuta los tests de precisión, sincroniza Capacitor y compila un `.apk` instalable (disponible como artefacto descargable `afinador-apk` dentro de la pestaña **Actions** junto con su hash `.sha256`).
+* **Dos variantes de APK:**
+  * **`full` (`afinador-<ver>-full.apk`):** incluye permiso `INTERNET` para conectar **Catálogos Externos** por `https://` bajo demanda del usuario.
+  * **`offline` (`afinador-<ver>-offline.apk`, F-Droid):** compilada con `VITE_OFFLINE_ONLY=1` y sin permiso `INTERNET` en el manifiesto (verificado en cada corrida con `aapt dump permissions` y en la suite con [`src/offline-bundle.test.ts`](./src/offline-bundle.test.ts)). Solo importa catálogos por `.zip` local o catálogo de ejemplo en memoria.
+* **En cada `push` a `main` (o manualmente desde Actions):** GitHub Actions ejecuta la suite completa, sincroniza Capacitor y compila ambos `.apk` (disponibles en el artefacto `afinador-apks` junto con sus `.sha256`).
+* **Metadatos Fastlane y capturas reproducibles:** [`fastlane/metadata/android/`](./fastlane/metadata/android/) contiene título, descripciones, *changelog* `100.txt`, ícono y capturas móviles (`412×915`) en `es-AR` y `en-US`, regenerables sin dependencias externas mediante `npm run build && node scripts/capturas.mjs`.
+* **Verificación en teléfono Android real:** seguí el protocolo de 8 pruebas y completá la tabla de resultados en [`docs/verificacion-android.md`](./docs/verificacion-android.md).
 * **Publicación automática en GitHub Releases:** al crear y subir una etiqueta de versión:
   ```bash
   git tag v0.1.0
   git push origin v0.1.0
   ```
-  el workflow compila el `.apk` y crea automáticamente el *Release* público en GitHub adjuntando `afinador-v0.1.0.apk` y `afinador-v0.1.0.apk.sha256`.
+  el workflow compila los `.apk` `full` y `offline` y crea automáticamente el *Release* público en GitHub adjuntando los cuatro archivos (`*.apk` y `*.apk.sha256`).
 * **Checklist para publicar una versión `vX.Y.Z`:**
-  1. Actualizar `version` en `package.json` y, en `android/app/build.gradle`, `versionName "X.Y.Z"` y `versionCode` = `X·10000 + Y·100 + Z` (F-Droid exige que sea creciente). El test `src/version.test.ts` falla si no coinciden.
+  1. Actualizar `version` en `package.json` (SemVer) y, en `android/app/build.gradle`, `versionName "X.Y.Z"` y `versionCode` = `X·10000 + Y·100 + Z` (`0.1.0 → 100`, monótona creciente para F-Droid). El test [`src/version.test.ts`](./src/version.test.ts) falla si no coinciden.
   2. Configurar los *Secrets* de firma (ver abajo): **los tags `v*` fallan a propósito sin ellos**, para no publicar un `.apk` con una firma debug irrepetible que impediría actualizar.
   3. Crear y subir el tag (`git tag vX.Y.Z && git push origin vX.Y.Z`).
 * **Firma criptográfica propia (obligatoria para versiones publicadas):**

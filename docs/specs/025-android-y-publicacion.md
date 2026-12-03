@@ -1,7 +1,7 @@
 # Spec 025 — Android y Publicación: Verificación en Dispositivo, Pantalla Encendida, Botón Atrás, Variante sin Internet, F-Droid y Versión Firmada
 
 - **ID:** `025`
-- **Estado:** `Aprobado` <!-- Borrador | Aprobado | En progreso | Implementado -->
+- **Estado:** `En progreso` <!-- Borrador | Aprobado | En progreso | Implementado -->
 - **Fecha:** `2026-11-28`
 - **Áreas afectadas:**
   - Android: `android/app/build.gradle`, `MainActivity.java`, `AndroidManifest.xml`
@@ -116,11 +116,11 @@ La CI genera ambos APK. **F-Droid publica la `offline`** (o las dos, según lo q
 
 ## 5. Criterios de Aceptación y Tests
 
-- [ ] `docs/verificacion-android.md` con las 8 pruebas hechas y sus resultados (fecha, modelo y Android).
-- [ ] La pantalla se apaga sola con la app abierta y sin audio activo (prueba manual), y sigue encendida con el afinador.
-- [ ] El APK `offline` no declara el permiso `INTERNET` (`aapt dump permissions`), y su bundle no contiene el código de `fetch` de catálogos.
-- [ ] La CI genera los APK `full` y `offline`.
-- [ ] Metadatos de Fastlane completos en es-AR y en-US.
+- [ ] `docs/verificacion-android.md` con las 8 pruebas hechas y sus resultados (fecha, modelo y Android). *(Protocolo y tabla vacía creados; restan las 8 mediciones en teléfono real.)*
+- [ ] La pantalla se apaga sola con la app abierta y sin audio activo (prueba manual), y sigue encendida con el afinador. *(`KeepScreenOnPlugin` y `wake-lock.ts` implementados; resta prueba manual.)*
+- [ ] El APK `offline` no declara el permiso `INTERNET` (`aapt dump permissions`), y su bundle no contiene el código de `fetch` de catálogos. *(Bundle sin `fetch` remoto verificado en `src/offline-bundle.test.ts` y chequeo `aapt` agregado a `build-apk.yml`; resta corrida en CI/APK real.)*
+- [ ] La CI genera los APK `full` y `offline`. *(`.github/workflows/build-apk.yml` actualizado; resta corrida en GitHub Actions.)*
+- [x] Metadatos de Fastlane completos en es-AR y en-US *(título, descripciones, `changelogs/100.txt`, ícono y 4 capturas `412×915` generadas con `scripts/capturas.mjs`)*.
 - [ ] Release `v0.1.0` firmado y publicado en GitHub.
 - [ ] Solicitud a F-Droid abierta con compilación reproducible verificada.
 - [ ] Actualización de `README.md` (instalación, variantes y números medidos), `ROADMAP.md` (cierra los ítems de «Próximos Hitos») y estado `Implementado`.

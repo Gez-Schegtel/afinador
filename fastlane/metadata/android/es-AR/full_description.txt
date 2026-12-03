@@ -1,0 +1,8 @@
+Caja de herramientas 100 % libre (GNU GPL v3) y sin conexión para guitarra y bajo, con estética de pedal clásico:
+
+• Afinador cromático con precisión estroboscópica (< 0,05 cents) usando FFT-MPM + QIFFT Blackman–Harris en 64 bits (25 Hz – 2000 Hz), calibración de A4 (415–466 Hz), 34 afinaciones para guitarra (6, 7 y 8 cuerdas) y bajo (4, 5 y 6 cuerdas), afinaciones personalizadas, modo Octavación y curva temporal de 4 s.
+• Diccionario e identificador de acordes con 17 raíces × 45 tipos, inversiones, bajos ajenos (C/E, C/D), filtro por zona del mástil, formas CAGED, vista para zurdos y rasgueo de referencia.
+• Metrónomo sin deriva (30–300 BPM) con compases configurables (1–32 sobre 2, 4, 8 o 16), agrupaciones propias, acentos por pulso, subdivisiones, tap tempo, subida progresiva de tempo y compases mudos.
+• Motor de tablaturas, biblioteca local (IndexedDB) y gimnasio de 42 escalas, modos y arpegios en todo el mástil, más 26 ejercicios de fábrica y exportación MIDI, MusicXML 4.0, alphaTex y ChordPro sin marcas de agua.
+
+Cero telemetría, cero anuncios y cero permisos innecesarios: la variante F-Droid excluye por completo el permiso INTERNET.
