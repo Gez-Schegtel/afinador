@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { useRef } from 'react';
 import type { ScoreDocument } from '../../../core/tabs/model';
+import { useDialogFocusTrap } from '../../../shell/useDialogFocusTrap';
 import type {
   BatchImportSummary,
   ImportSingleResult,
@@ -90,38 +91,12 @@ export function ImportPanel({
       </div>
 
       {pendingSingle?.preview.entry && (
-        <div className="info-banner instant-drop-preview">
-          <div>
-            <strong>{pendingSingle.preview.entry.title}</strong>
-            {pendingSingle.preview.entry.artist && ` · ${pendingSingle.preview.entry.artist}`} (
-            {pendingSingle.preview.entry.tracks.length} pista(s),{' '}
-            {pendingSingle.preview.entry.bpm} BPM, {pendingSingle.preview.entry.timeSignature})
-          </div>
-          <div className="tabs-toolbar-actions">
-            <button
-              type="button"
-              className="chip-btn is-active"
-              onClick={() => {
-                const doc = pendingSingle.preview.document;
-                const chordProText = pendingSingle.preview.chordProText;
-                onCancelPendingSingle();
-                if (doc) onOpenDocument(doc, { temporary: true, chordProText });
-              }}
-            >
-              Abrir y tocar ahora
-            </button>
-            <button
-              type="button"
-              className="chip-btn"
-              onClick={() => void onConfirmImportSingle()}
-            >
-              Importar a Mi Biblioteca
-            </button>
-            <button type="button" className="chip-btn" onClick={onCancelPendingSingle}>
-              Cancelar
-            </button>
-          </div>
-        </div>
+        <PendingImportDialog
+          pendingSingle={pendingSingle}
+          onConfirmImportSingle={onConfirmImportSingle}
+          onCancelPendingSingle={onCancelPendingSingle}
+          onOpenDocument={onOpenDocument}
+        />
       )}
 
       {batchReport && (
@@ -146,6 +121,66 @@ export function ImportPanel({
           {statusMsg}
         </p>
       )}
+    </div>
+  );
+}
+
+interface PendingImportDialogProps {
+  readonly pendingSingle: PendingSingleImport;
+  readonly onConfirmImportSingle: () => Promise<void>;
+  readonly onCancelPendingSingle: () => void;
+  readonly onOpenDocument: ImportPanelProps['onOpenDocument'];
+}
+
+function PendingImportDialog({
+  pendingSingle,
+  onConfirmImportSingle,
+  onCancelPendingSingle,
+  onOpenDocument,
+}: PendingImportDialogProps) {
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocusTrap(dialogRef, onCancelPendingSingle);
+  const entry = pendingSingle.preview.entry!;
+
+  return (
+    <div
+      ref={dialogRef}
+      className="modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Importar partitura"
+    >
+      <div className="panel-card info-banner instant-drop-preview">
+        <div>
+          <strong>{entry.title}</strong>
+          {entry.artist && ` · ${entry.artist}`} ({entry.tracks.length} pista(s), {entry.bpm}{' '}
+          BPM, {entry.timeSignature})
+        </div>
+        <div className="tabs-toolbar-actions">
+          <button
+            type="button"
+            className="chip-btn is-active"
+            onClick={() => {
+              const doc = pendingSingle.preview.document;
+              const chordProText = pendingSingle.preview.chordProText;
+              onCancelPendingSingle();
+              if (doc) onOpenDocument(doc, { temporary: true, chordProText });
+            }}
+          >
+            Abrir y tocar ahora
+          </button>
+          <button
+            type="button"
+            className="chip-btn"
+            onClick={() => void onConfirmImportSingle()}
+          >
+            Importar a Mi Biblioteca
+          </button>
+          <button type="button" className="chip-btn" onClick={onCancelPendingSingle}>
+            Cancelar
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

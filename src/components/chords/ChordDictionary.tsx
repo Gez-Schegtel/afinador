@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { ReferenceToneEngine, loadConfiguredA4Hz } from '../../audio/reference-tone';
+import { describeVoicing } from '../../core/music/a11y-descriptions';
 import {
   CHORD_GROUP_LABELS,
   CHORD_GROUP_ORDER,
@@ -553,6 +554,11 @@ export function ChordDictionary({ state, onChange }: ChordDictionaryProps) {
               const tab = voicingTab(v.frets);
               const info = v.midis.map((m) => (m === null ? null : labelByPc.get(mod12(m)) ?? null));
               const shape = movableShapeName(v, midis, root);
+              const diagramAria = describeVoicing(v, tuning, {
+                root,
+                quality,
+                bass: bassSpec.isAlternate ? bassSpec.pitch : undefined,
+              });
               return (
                 <figure key={tab} className="voicing-card">
                   <ChordDiagram
@@ -562,7 +568,7 @@ export function ChordDictionary({ state, onChange }: ChordDictionaryProps) {
                     )}
                     rootStrings={info.map((x) => x?.isRoot ?? false)}
                     barre={v.barre}
-                    ariaLabel={`${symbol}, cifrado ${tab}`}
+                    ariaLabel={diagramAria}
                   />
                   <figcaption>
                     <span className="voicing-tab">{tab}</span>

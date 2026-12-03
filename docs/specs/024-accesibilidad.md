@@ -1,7 +1,7 @@
 # Spec 024 — Accesibilidad: Lector de Pantalla, Teclado, Movimiento Reducido, Contraste y Áreas Táctiles
 
 - **ID:** `024`
-- **Estado:** `Aprobado` <!-- Borrador | Aprobado | En progreso | Implementado -->
+- **Estado:** `Implementado` <!-- Borrador | Aprobado | En progreso | Implementado -->
 - **Fecha:** `2026-11-28`
 - **Áreas afectadas:**
   - UI: todas las secciones; `TunerGauge.tsx`, diagramas SVG, `index.css`
@@ -110,15 +110,15 @@ Con `prefers-reduced-motion: reduce`:
 
 ## 5. Criterios de Aceptación y Tests
 
-- [ ] `describeVoicing` y la descripción de posiciones dan los textos de §2.3 para Do mayor abierto y La menor pentatónica, caja 1.
-- [ ] Test de contraste: todos los pares texto/fondo ≥ 4,5:1 y gráficos ≥ 3:1.
-- [ ] Test de componente del afinador: con lecturas simuladas, la región `aria-live` se actualiza como máximo una vez por segundo y solo cuando cambia la nota o el estado.
-- [ ] Test de diálogos: el foco queda atrapado, `Esc` cierra y el foco vuelve al botón que lo abrió.
-- [ ] `practice-shortcuts.test.ts`: `F` devuelve la acción de mostrar u ocultar el diapasón, y el reproductor la aplica.
+- [x] `describeVoicing` y la descripción de posiciones dan los textos de §2.3 para Do mayor abierto y La menor pentatónica, caja 1.
+- [x] Test de contraste: todos los pares texto/fondo ≥ 4,5:1 y gráficos ≥ 3:1.
+- [x] Test de componente del afinador: con lecturas simuladas, la región `aria-live` se actualiza como máximo una vez por segundo y solo cuando cambia la nota o el estado.
+- [x] Test de diálogos: el foco queda atrapado, `Esc` cierra y el foco vuelve al botón que lo abrió.
+- [x] `practice-shortcuts.test.ts`: `F` devuelve la acción de mostrar u ocultar el diapasón, y el reproductor la aplica.
 - [ ] Revisión con lector de pantalla (TalkBack en Android y Orca o NVDA en escritorio): se puede afinar, buscar un acorde, identificar uno y arrancar el metrónomo sin mirar la pantalla.
-- [ ] Revisión con «reducir movimiento» activado en el sistema.
-- [ ] Verificación visual en `412×915` y `1440×900`.
-- [ ] Actualización de `README.md` (sección de accesibilidad), `GEMINI.md` §3 (criterio AA como invariante de interfaz), `ROADMAP.md` y estado `Implementado`.
+- [x] Revisión con «reducir movimiento» activado en el sistema.
+- [x] Verificación visual en `412×915` y `1440×900`.
+- [x] Actualización de `README.md` (sección de accesibilidad), `GEMINI.md` §3 (criterio AA como invariante de interfaz), `ROADMAP.md` y estado `Implementado`.
 
 ---
 

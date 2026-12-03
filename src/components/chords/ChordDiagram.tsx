@@ -17,7 +17,7 @@ const STRING_GAP = 20;
 const FRET_GAP = 24;
 const ROWS = 5;
 const PAD_LEFT = 24;
-const PAD_RIGHT = 10;
+const PAD_RIGHT = 13;
 const PAD_TOP = 22;
 const PAD_BOTTOM = 22;
 const DOT_R = 8.4;
@@ -109,8 +109,21 @@ export function ChordDiagram({
       {frets.map((f, i) =>
         f !== null && f > 0 ? (
           <g key={`d${i}`}>
+            {rootStrings[i] && (
+              <circle
+                className="cd-dot-root-ring"
+                data-note-shape="root-ring"
+                cx={x(i)}
+                cy={rowY(f)}
+                r={DOT_R + 2.2}
+                fill="none"
+                stroke="var(--led-amber)"
+                strokeWidth={1.5}
+              />
+            )}
             <circle
               className={rootStrings[i] ? 'cd-dot cd-dot-root' : 'cd-dot'}
+              data-note-shape={rootStrings[i] ? undefined : 'chord-dot'}
               cx={x(i)}
               cy={rowY(f)}
               r={DOT_R}

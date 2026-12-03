@@ -33,6 +33,7 @@ import {
   type PracticePreferences,
   type PracticeStaveMode,
 } from '../../audio/tab-audio-engine';
+import { formatPracticeAnnouncement } from '../../core/music/a11y-descriptions';
 import { extractChordProFromDocument, parseChordProText } from '../../core/music/chordpro';
 import {
   createGuidedTuningSession,
@@ -41,7 +42,7 @@ import {
 import { documentToAlphaTabScore } from '../../core/tabs/alphatab-bridge';
 import type { BeatSyncMap } from '../../core/tabs/beat-sync';
 import type { ScoreDocument } from '../../core/tabs/model';
-import { nextCountInBars, practiceShortcutFor } from '../../core/tabs/practice-shortcuts';
+import { nextCountInBars } from '../../core/tabs/practice-shortcuts';
 import {
   clampTranspositionSemitones,
   computeLoopTickRange,
@@ -60,6 +61,7 @@ import {
 } from '../../core/tabs/speed-trainer';
 import { HeaderActions, HeaderSubtitle, useSpaceShortcut } from '../../shell/AppShell';
 import { audioArbitrator } from '../../shell/audio-arbitrator';
+import { usePrefersReducedMotion } from '../../shell/usePrefersReducedMotion';
 import type {
   SavedLoopPreset,
   ScoreRevisionRecord,
@@ -81,6 +83,16 @@ import {
   type TrackMixState,
 } from './PracticeDrawers';
 import { VirtualKeyboard } from './VirtualKeyboard';
+import { usePracticeShortcuts } from './usePracticeShortcuts';
+
+function resolveScrollMode(
+  autoScroll: boolean,
+  scrolledAway: boolean,
+  reducedMotion: boolean
+): alphaTab.ScrollMode {
+  if (!autoScroll || scrolledAway) return alphaTab.ScrollMode.Off;
+  return reducedMotion ? alphaTab.ScrollMode.OffScreen : alphaTab.ScrollMode.Continuous;
+}
 
 
 export interface PracticePlayerProps {
@@ -188,6 +200,12 @@ export function PracticePlayer({
   const [prefs, setPrefs] = useState<PracticePreferences>(loadPracticePreferences);
   const [ready, setReady] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
+  const [practiceAnnouncement, setPracticeAnnouncement] = useState('');
+  const prefersReducedMotion = usePrefersReducedMotion();
+  const prefersReducedMotionRef = useRef(prefersReducedMotion);
+  useEffect(() => {
+    prefersReducedMotionRef.current = prefersReducedMotion;
+  }, [prefersReducedMotion]);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [drawer, setDrawer] = useState<PracticeDrawerId>('none');
@@ -333,9 +351,11 @@ export function PracticePlayer({
         ? alphaTab.LayoutMode.Horizontal
         : alphaTab.LayoutMode.Page;
     settings.player.enableUserInteraction = true;
-    settings.player.scrollMode = p.autoScroll
-      ? alphaTab.ScrollMode.Continuous
-      : alphaTab.ScrollMode.Off;
+    settings.player.scrollMode = resolveScrollMode(
+      p.autoScroll,
+      false,
+      prefersReducedMotionRef.current
+    );
     if (scrollFrameRef.current) {
       settings.player.scrollElement = scrollFrameRef.current;
     }
@@ -377,8 +397,18 @@ export function PracticePlayer({
         void wakeRef.current.acquire();
       } else {
         void wakeRef.current.release();
-        const barIdx = livePosRef.current.barIndex;
-        onProgressSaveRef.current?.(trackIdxRef.current, barIdx, prefsRef.current.speedPct);
+        const pos = livePosRef.current;
+        onProgressSaveRef.current?.(trackIdxRef.current, pos.barIndex, prefsRef.current.speedPct);
+        if (args.state === alphaTab.synth.PlayerState.Paused) {
+          setPracticeAnnouncement(
+            formatPracticeAnnouncement(
+              'paused',
+              pos.barIndex,
+              barStartsRef.current.length,
+              `${formatPlaybackTime(pos.currentTime)} / ${formatPlaybackTime(pos.endTime)}`
+            )
+          );
+        }
       }
     });
 
@@ -512,13 +542,14 @@ export function PracticePlayer({
       prefs.layoutMode === 'horizontal'
         ? alphaTab.LayoutMode.Horizontal
         : alphaTab.LayoutMode.Page;
-    api.settings.player.scrollMode =
-      prefs.autoScroll && !scrolledAway
-        ? alphaTab.ScrollMode.Continuous
-        : alphaTab.ScrollMode.Off;
+    api.settings.player.scrollMode = resolveScrollMode(
+      prefs.autoScroll,
+      scrolledAway,
+      prefersReducedMotion
+    );
     api.updateSettings();
     api.render();
-  }, [prefs.theme, prefs.zoomPct, prefs.staveProfile, prefs.layoutMode, prefs.autoScroll, scrolledAway]);
+  }, [prefs.theme, prefs.zoomPct, prefs.staveProfile, prefs.layoutMode, prefs.autoScroll, scrolledAway, prefersReducedMotion]);
 
   // Actualizar velocidad, metrónomo, count-in y bucle
   useEffect(() => {
@@ -569,7 +600,16 @@ export function PracticePlayer({
       const clamped = Math.max(0, Math.min(totalBars - 1, barIdx));
       const tick = barStarts[clamped] ?? 0;
       api.tickPosition = tick;
-      livePosRef.current = { ...livePosRef.current, currentTick: tick, barIndex: clamped };
+      const nextPos = { ...livePosRef.current, currentTick: tick, barIndex: clamped };
+      livePosRef.current = nextPos;
+      setPracticeAnnouncement(
+        formatPracticeAnnouncement(
+          'jump',
+          clamped,
+          totalBars,
+          `${formatPlaybackTime(nextPos.currentTime)} / ${formatPlaybackTime(nextPos.endTime)}`
+        )
+      );
     },
     [barStarts, totalBars]
   );
@@ -682,85 +722,25 @@ export function PracticePlayer({
     []
   );
 
-  // Atajos de teclado contextuales de Práctica (se pausan en inputs/selects)
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
-      if (
-        target &&
-        (target.tagName === 'INPUT' ||
-          target.tagName === 'SELECT' ||
-          target.tagName === 'TEXTAREA' ||
-          target.isContentEditable)
-      ) {
-        return;
-      }
-      const action = practiceShortcutFor(e);
-      if (!action) return;
-      const cur = mixStates[activeTrackIndex];
-      switch (action) {
-        case 'prev-bar':
-          e.preventDefault();
-          jumpToBar(livePosRef.current.barIndex - 1);
-          break;
-        case 'next-bar':
-          e.preventDefault();
-          jumpToBar(livePosRef.current.barIndex + 1);
-          break;
-        case 'home':
-          e.preventDefault();
-          jumpToBar(0);
-          break;
-        case 'toggle-loop':
-          setLoopEnabled((prev) => {
-            const next = !prev;
-            if (!next && trainerStateRef.current.active) {
-              toggleSpeedTrainer(false);
-            }
-            return next;
-          });
-          break;
-        case 'toggle-metronome':
-          setPrefs((prev) => ({ ...prev, metronomeEnabled: !prev.metronomeEnabled }));
-          break;
-        case 'toggle-mute-own-track':
-          if (cur) applyTrackMix(activeTrackIndex, { mute: !cur.mute });
-          break;
-        case 'toggle-solo':
-          if (cur) applyTrackMix(activeTrackIndex, { solo: !cur.solo });
-          break;
-        case 'cycle-count-in':
-          setPrefs((prev) => ({ ...prev, countInBars: nextCountInBars(prev.countInBars) }));
-          break;
-        case 'slower':
-          setPrefs((prev) => ({ ...prev, speedPct: clampSpeedPct(prev.speedPct - 5) }));
-          break;
-        case 'faster':
-          setPrefs((prev) => ({ ...prev, speedPct: clampSpeedPct(prev.speedPct + 5) }));
-          break;
-        case 'open-editor':
-          onOpenEditor?.();
-          break;
-        case 'open-tuner':
-          openGuidedTuner();
-          break;
-        case 'close-drawer':
-          setDrawer('none');
-          break;
-      }
-    };
+  const toggleLiveInstrument = useCallback(() => {
+    setShowLiveInstrument((s) => !s);
+  }, []);
 
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [
+  usePracticeShortcuts({
     activeTrackIndex,
+    mixStates,
+    livePosRef,
+    trainerStateRef,
     applyTrackMix,
     jumpToBar,
-    mixStates,
-    onOpenEditor,
-    openGuidedTuner,
     toggleSpeedTrainer,
-  ]);
+    setLoopEnabled,
+    setPrefs,
+    setDrawer,
+    onToggleLiveInstrument: toggleLiveInstrument,
+    onOpenEditor,
+    onOpenTuner: openGuidedTuner,
+  });
 
   const handleSaveLoopSubmit = async () => {
     if (!onSaveLoop) return;
@@ -803,7 +783,7 @@ export function PracticePlayer({
       </HeaderSubtitle>
       <HeaderActions>
         <span className="desktop-shortcut-hint">
-          Espacio: Play · ←/→: Compás · L: Loop · S: Solo · E: Editar
+          Espacio: Play · ←/→: Compás · L: Loop · S: Solo · F: Diapasón · E: Editar
         </span>
       </HeaderActions>
 
@@ -1011,9 +991,18 @@ export function PracticePlayer({
         )}
 
         {/* ZONA 2: LIENZO CENTRAL INTERACTIVO */}
+        <div
+          className="visually-hidden"
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+          data-testid="practice-score-live"
+        >
+          {practiceAnnouncement}
+        </div>
         <section
           className={`score-stage theme-${prefs.theme} practice-canvas-zone`}
-          aria-label="Lienzo de tablatura"
+          aria-label={`Partitura: ${doc.title}, ${totalBars} compases`}
         >
           {/* Barra rápida de secciones y Bucle A-B */}
           <div className="practice-section-strip">
@@ -1199,6 +1188,7 @@ export function PracticePlayer({
                 togglePlayback();
               }
             }}
+            onClose={() => setShowDiffViewer(false)}
           />
         )}
 
@@ -1445,7 +1435,8 @@ export function PracticePlayer({
                 <button
                   type="button"
                   className={`chip-btn ${showLiveInstrument ? 'is-active' : ''}`}
-                  onClick={() => setShowLiveInstrument((s) => !s)}
+                  onClick={toggleLiveInstrument}
+                  title="Mostrar u ocultar instrumento en vivo (F)"
                 >
                   {activeTrack.family === 'keyboard' ? 'Teclado en vivo' : 'Diapasón en vivo'}
                 </button>

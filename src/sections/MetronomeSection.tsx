@@ -133,7 +133,7 @@ export function MetronomeSection() {
   // Atajo `T` para Tap tempo en escritorio sin dispararse dentro de campos editables.
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('[role="dialog"][aria-modal="true"]')) return;
       if (e.key !== 't' && e.key !== 'T' && e.code !== 'KeyT') return;
       const target = e.target as HTMLElement | null;
       if (target && (IGNORED_KEY_TAGS.has(target.tagName) || target.isContentEditable)) {

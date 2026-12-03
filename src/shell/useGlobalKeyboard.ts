@@ -23,6 +23,7 @@ export function useGlobalKeyboard(
     const onKeyDown = (e: KeyboardEvent) => {
       lastInteractionWasPointer = false;
       if (e.code !== 'Space' || e.repeat) return;
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
       const target = e.target as HTMLElement | null;
       if (target && (FORM_TAGS.has(target.tagName) || target.isContentEditable)) {
         return;
@@ -36,7 +37,11 @@ export function useGlobalKeyboard(
     const onClick = (e: MouseEvent) => {
       if (e.detail === 0) return; // activación por teclado
       const control = (e.target as Element | null)?.closest?.('button, a');
-      if (control instanceof HTMLElement) {
+      if (
+        control instanceof HTMLElement &&
+        control.getAttribute('aria-haspopup') !== 'dialog' &&
+        !control.closest('[role="dialog"]')
+      ) {
         control.blur();
       }
     };

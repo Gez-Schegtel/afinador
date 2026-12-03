@@ -10,6 +10,7 @@
  */
 
 import { useEffect, useMemo, useRef, type KeyboardEvent } from 'react';
+import { describeScalePosition } from '../../core/music/a11y-descriptions';
 import { degreeLabelToIntervalShort } from '../../core/music/intervals';
 import {
   formatPitchName,
@@ -18,6 +19,11 @@ import {
   type SpelledNote,
 } from '../../core/music/spelling';
 import type { FrettedScaleNote, ScalePosition } from '../../core/tabs/scale-fingering';
+import {
+  FretboardNoteDot,
+  noteLabelFontSize,
+  resolveScaleDotColors,
+} from './FretboardNoteDot';
 import {
   DOUBLE_INLAY_FRETS,
   FRET_MARKERS,
@@ -61,30 +67,6 @@ function formatNoteDotLabel(n: FrettedScaleNote, labelMode: NeckLabelMode): stri
   if (labelMode === 'note') return latinPitchName(n.pitch);
   if (labelMode === 'interval') return degreeLabelToIntervalShort(n.degreeLabel);
   return n.degreeLabel;
-}
-
-function noteLabelFontSize(text: string, inPos: boolean): number {
-  if (text.length >= 4) return inPos ? 6.2 : 5.3;
-  if (text.length === 3) return inPos ? 7.4 : 6.2;
-  return inPos ? 8.8 : 7.4;
-}
-
-function noteColors(
-  n: FrettedScaleNote,
-  chordPcs: ReadonlySet<number>
-): { fill: string; textFill: string } {
-  const isChordTone = chordPcs.has(mod12(n.midi));
-  const fill =
-    n.role === 'root'
-      ? 'var(--led-amber)'
-      : n.role === 'characteristic'
-        ? 'var(--led-green)'
-        : isChordTone || n.role === 'chord'
-          ? 'var(--select)'
-          : 'var(--bg-elevated)';
-  const textFill =
-    n.role === 'scale' && !isChordTone ? 'var(--text-primary)' : 'var(--bg-outer)';
-  return { fill, textFill };
 }
 
 export function ScaleNeckMap({
@@ -244,7 +226,28 @@ export function ScaleNeckMap({
     }
   };
 
+  const neckDescription = useMemo(() => {
+    const source =
+      highlightNotes && highlightNotes.length > 0 ? highlightNotes : (activePos?.notes ?? []);
+    return describeScalePosition(source, tuning);
+  }, [highlightNotes, activePos, tuning]);
+
+  const handlePositionBandKeyDown = (e: KeyboardEvent<SVGGElement>, positionIndex: number) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      e.stopPropagation();
+      onSelectPosition(positionIndex);
+    }
+  };
+
   if (strCount === 0) return null;
+
+  const horizontalAriaLabel = `Mapa completo de ${scaleName} en ${rootLabel} (trastes 0 a ${maxFret})${
+    neckDescription ? `: ${neckDescription}` : ''
+  }`;
+  const verticalAriaLabel = `Mapa vertical de ${scaleName} en ${rootLabel} (trastes 0 a ${maxFret})${
+    neckDescription ? `: ${neckDescription}` : ''
+  }`;
 
   return (
     <div className="scale-neck-box">
@@ -295,8 +298,9 @@ export function ScaleNeckMap({
             viewBox={`0 0 ${geom.width} ${geom.height}`}
             className="scale-fretboard-svg"
             role="img"
-            aria-label={`Mapa completo de ${scaleName} en ${rootLabel} (trastes 0 a ${maxFret})`}
+            aria-label={horizontalAriaLabel}
           >
+            <title>{horizontalAriaLabel}</title>
             {/* Cejuela, trastes y números siempre visibles */}
             {Array.from({ length: maxFret + 1 }, (_, fret) => {
               const cx = horizontalFretCenterX(fret, maxFret, geom.fretW, geom.padL, leftHanded);
@@ -446,10 +450,12 @@ export function ScaleNeckMap({
                   key={`hb-${pos.index}`}
                   data-position-band={pos.index}
                   role="button"
+                  tabIndex={0}
                   aria-label={pos.label}
                   aria-pressed={isSelected}
                   className={isSelected ? 'neck-position-band is-active' : 'neck-position-band'}
                   onClick={() => onSelectPosition(pos.index)}
+                  onKeyDown={(e) => handlePositionBandKeyDown(e, pos.index)}
                 >
                   <rect
                     x={bandX}
@@ -494,35 +500,26 @@ export function ScaleNeckMap({
               const visualRow = stringVisualRow(n.stringIndex, strCount, 'high-top');
               const cy = geom.neckTop + visualRow * geom.strH;
               const cx = horizontalFretCenterX(n.fret, maxFret, geom.fretW, geom.padL, leftHanded);
-              const { fill, textFill } = noteColors(n, chordPcs);
+              const { shapeRole, fill, textFill } = resolveScaleDotColors(
+                n.role,
+                chordPcs.has(mod12(n.midi))
+              );
               const text = formatNoteDotLabel(n, labelMode);
               return (
-                <g
+                <FretboardNoteDot
                   key={`hn-${n.stringIndex}-${n.fret}`}
-                  opacity={inPos ? 1 : 0.28}
-                  pointerEvents="none"
-                >
-                  <circle
-                    data-note-dot={`${n.stringIndex}:${n.fret}`}
-                    cx={cx}
-                    cy={cy}
-                    r={inPos ? 10 : 7.8}
-                    fill={fill}
-                    stroke={inPos ? 'var(--bg-screen)' : 'var(--border-chassis)'}
-                    strokeWidth="1.2"
-                  />
-                  <text
-                    data-note-label={`${n.stringIndex}:${n.fret}`}
-                    x={cx}
-                    y={cy + 3}
-                    textAnchor="middle"
-                    fontSize={noteLabelFontSize(text, inPos)}
-                    fontWeight="900"
-                    fill={textFill}
-                  >
-                    {text}
-                  </text>
-                </g>
+                  cx={cx}
+                  cy={cy}
+                  r={inPos ? 10 : 7.8}
+                  role={shapeRole}
+                  fill={fill}
+                  textFill={textFill}
+                  fontSize={noteLabelFontSize(text, inPos)}
+                  label={text}
+                  dimmed={!inPos}
+                  dataNoteDot={`${n.stringIndex}:${n.fret}`}
+                  dataNoteLabel={`${n.stringIndex}:${n.fret}`}
+                />
               );
             })}
           </svg>
@@ -558,8 +555,9 @@ export function ScaleNeckMap({
               className="scale-fretboard-svg is-vertical"
               style={{ maxWidth: `${geom.width}px` }}
               role="img"
-              aria-label={`Mapa vertical de ${scaleName} en ${rootLabel} (trastes 0 a ${maxFret})`}
+              aria-label={verticalAriaLabel}
             >
+            <title>{verticalAriaLabel}</title>
             {/* Cejuela horizontal arriba, trastes 0..maxFret hacia abajo */}
             {Array.from({ length: maxFret + 1 }, (_, fret) => {
               const cy = geom.padTop + fret * geom.fretH + geom.fretH * 0.5;
@@ -667,10 +665,12 @@ export function ScaleNeckMap({
                   key={`vb-${pos.index}`}
                   data-position-band={pos.index}
                   role="button"
+                  tabIndex={0}
                   aria-label={pos.label}
                   aria-pressed={isSelected}
                   className={isSelected ? 'neck-position-band is-active' : 'neck-position-band'}
                   onClick={() => onSelectPosition(pos.index)}
+                  onKeyDown={(e) => handlePositionBandKeyDown(e, pos.index)}
                 >
                   <rect
                     x={geom.neckLeft - 12}
@@ -715,35 +715,26 @@ export function ScaleNeckMap({
               const col = leftHanded ? strCount - 1 - n.stringIndex : n.stringIndex;
               const cx = geom.neckLeft + col * geom.colW;
               const cy = geom.padTop + n.fret * geom.fretH + geom.fretH * 0.5;
-              const { fill, textFill } = noteColors(n, chordPcs);
+              const { shapeRole, fill, textFill } = resolveScaleDotColors(
+                n.role,
+                chordPcs.has(mod12(n.midi))
+              );
               const text = formatNoteDotLabel(n, labelMode);
               return (
-                <g
+                <FretboardNoteDot
                   key={`vn-${n.stringIndex}-${n.fret}`}
-                  opacity={inPos ? 1 : 0.28}
-                  pointerEvents="none"
-                >
-                  <circle
-                    data-note-dot={`${n.stringIndex}:${n.fret}`}
-                    cx={cx}
-                    cy={cy}
-                    r={inPos ? 10 : 7.8}
-                    fill={fill}
-                    stroke={inPos ? 'var(--bg-screen)' : 'var(--border-chassis)'}
-                    strokeWidth="1.2"
-                  />
-                  <text
-                    data-note-label={`${n.stringIndex}:${n.fret}`}
-                    x={cx}
-                    y={cy + 3}
-                    textAnchor="middle"
-                    fontSize={noteLabelFontSize(text, inPos)}
-                    fontWeight="900"
-                    fill={textFill}
-                  >
-                    {text}
-                  </text>
-                </g>
+                  cx={cx}
+                  cy={cy}
+                  r={inPos ? 10 : 7.8}
+                  role={shapeRole}
+                  fill={fill}
+                  textFill={textFill}
+                  fontSize={noteLabelFontSize(text, inPos)}
+                  label={text}
+                  dimmed={!inPos}
+                  dataNoteDot={`${n.stringIndex}:${n.fret}`}
+                  dataNoteLabel={`${n.stringIndex}:${n.fret}`}
+                />
               );
             })}
             </svg>

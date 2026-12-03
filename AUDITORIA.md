@@ -226,14 +226,10 @@ Hallazgos de una segunda pasada por el código, después de escribir las specs 0
 - Además, `DB_VERSION = 1` no tiene caminos de migración probados, y varias specs nuevas van a guardar datos nuevos.
 - Lo resuelve el [Spec 023](./docs/specs/023-datos-seguros-y-actualizaciones.md).
 
-**Q4. Accesibilidad sin criterio verificado (Media).**
+**Q4. Accesibilidad sin criterio verificado (Media) — [RESUELTO en Spec 024].**
 
-- Hay 84 `aria-label` y ningún botón sin nombre.
-- No se respeta «reducir movimiento» (`prefers-reduced-motion`; hay 9 animaciones y transiciones en el CSS, más la aguja y el estroboscopio).
-- El afinador en `<canvas>` no tiene una lectura en texto verificada para lectores de pantalla.
-- Los diagramas SVG no tienen descripción.
-- No se midieron el contraste ni el tamaño de las áreas táctiles.
-- Lo resuelve el [Spec 024](./docs/specs/024-accesibilidad.md).
+- Contraste WCAG 2.2 AA (`>= 4,5:1` texto y `>= 3,0:1` bordes/gráficos) verificado automáticamente en `src/a11y-contrast.test.ts`; diagramas distinguidos por forma además de color (`FretboardNoteDot`, `ChordDiagram`) con descripciones puras (`src/core/music/a11y-descriptions.ts`).
+- `prefers-reduced-motion: reduce` aplicado en CSS, `TunerGauge.tsx` (aguja instantánea y estroboscopio estático) y `PracticePlayer.tsx` (`ScrollMode.OffScreen`); región `aria-live` del afinador limitada `<= 1/s`, «Avisos sonoros de afinado» optativos (desactivados por defecto), botón «Atajos de teclado» en todas las secciones, diálogos con trampa de foco y áreas móviles `>= 44×44 px` verificadas en `412×915` y `1440×900` (resta prueba manual con TalkBack y NVDA/Orca en [Spec 024](./docs/specs/024-accesibilidad.md) §5).
 
 **Q5. Android sin verificar en un dispositivo (Media).**
 
@@ -243,11 +239,9 @@ Hallazgos de una segunda pasada por el código, después de escribir las specs 0
 - No hay versión firmada ni metadatos para F-Droid.
 - Lo resuelve el [Spec 025](./docs/specs/025-android-y-publicacion.md), que agrupa los pendientes de «Próximos Hitos» del ROADMAP.
 
-**Q6. Atajo `F` sin implementar (Baja).**
+**Q6. Atajo `F` sin implementar (Baja) — [RESUELTO en Spec 024].**
 
-- El mapa de atajos del informe de producto inicial definía `F` para mostrar u ocultar el diapasón en Práctica, y nunca se implementó.
-- El informe y el anexo técnico se retiraron el 28/11/2026, porque su contenido ya vive en las specs 008–014. Este era lo único pendiente.
-- Queda en el [Spec 024](./docs/specs/024-accesibilidad.md).
+- Agregado `'toggle-fretboard'` para `f`/`F` en `src/core/tabs/practice-shortcuts.ts`, conectado en `PracticePlayer.tsx` (`usePracticeShortcuts.ts`) y documentado en el diálogo «Atajos de teclado». Ver [Spec 024](./docs/specs/024-accesibilidad.md).
 
 ---
 

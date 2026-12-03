@@ -6,7 +6,7 @@
 
 👉 **[Abrir e instalar la aplicación web (PWA): https://gez-schegtel.github.io/afinador/](https://gez-schegtel.github.io/afinador/)**
 
-Caja de herramientas para **guitarra** y **bajo** con estética de pedal de fuzz y tapa de disco psicodélico: **afinador cromático** con **precisión estroboscópica (`< 0.05 cents`)** y catálogo de afinaciones, **diccionario e identificador de acordes**, **metrónomo** y **motor de tablaturas** ([Specs 008–022](./docs/specs/README.md)). Desarrollado como **Software Libre (`GNU GPL v3`)**.
+Caja de herramientas para **guitarra** y **bajo** con estética de pedal de fuzz y tapa de disco psicodélico: **afinador cromático** con **precisión estroboscópica (`< 0.05 cents`)** y catálogo de afinaciones, **diccionario e identificador de acordes**, **metrónomo** y **motor de tablaturas** ([Specs 008–022 y 024](./docs/specs/README.md)). Desarrollado como **Software Libre (`GNU GPL v3`)**.
 
 La identidad visual (logo *Endurend*, gabinete ocre con sol psicodélico, visor violeta y *footswitch* metálico) está descripta en el [Spec 007](./docs/specs/007-identidad-visual-endurend.md). El paquete Android conserva su identificador `org.gezschegtel.afinador` y la PWA su dirección `/afinador/`, así las instalaciones existentes se siguen actualizando.
 
@@ -93,6 +93,12 @@ Por seguridad estándar de los navegadores modernos (Chrome en Android, Firefox,
 2. **Afiná siempre subiendo hacia la nota:** si te pasaste de agudo, aflojá un poco por debajo de la nota y subí tensando hasta detener el estroboscopio; así el engranaje de la clavija queda trabado sin juego mecánico.
 3. **Ataque suave y lectura en el *sustain*:** al golpear fuerte una cuerda con púa, la tensión extra del desplazamiento inicial sube momentáneamente la nota entre `5` y `15 cents` (fenómeno físico real de cualquier cuerda); la nota verdadera de afinación es la que se estabiliza medio segundo después del ataque.
 4. **Bajo eléctrico desenchufado vs. amplificado:** un cuerpo sólido desenchufado irradia muy poca energía acústica en `B0 (30.9 Hz)` o `E1 (41.2 Hz)`. Si afinás con el micrófono interno del celular sin amplificador, apoyá o acercá el teléfono al puente/pala o tocá el armónico natural del traste 12; con amplificador o interfaz de audio funciona directo en todo el registro.
+
+### D. Accesibilidad (WCAG 2.2 AA — Spec 024)
+* **Contraste y color + forma:** todos los pares texto/fondo de `src/index.css` superan `4,5:1` y los gráficos/bordes/LEDs superan `3,0:1` (verificado por [`src/a11y-contrast.test.ts`](./src/a11y-contrast.test.ts)). Los diagramas de mástil y acordes distinguen cada papel armónico por **forma** además de color (doble anillo en tónica/raíz, cuadrado redondeado en acorde, rombo en característica modal y círculo en escala) con bordes opacos en notas atenuadas.
+* **Lector de pantalla y avisos sonoros opcionales:** los diagramas SVG (`ChordDiagram`, `ScaleNeckMap` y `LiveFretboard`) exponen descripciones en español cuerda por cuerda (`describeVoicing`, `describeScalePosition` y `describeFretboardState`), los lienzos del afinador llevan `aria-hidden="true"` con una región `aria-live="polite"` limitada como máximo a **1 actualización por segundo** al cambiar nota o estado, y el reproductor de Práctica anuncia únicamente al pausar o saltar de compás. En el Afinador, el interruptor **«Avisos sonoros de afinado»** (desactivado por defecto) emite tonos breves (~`880 Hz` al afinar / ~`440 Hz` al salir de tolerancia) silenciando el micrófono `150 ms` para evitar retroalimentación.
+* **Reducir movimiento (`prefers-reduced-motion: reduce`):** desactiva transiciones CSS, ubica la aguja sin amortiguación con barra estática en el estroboscopio y configura `ScrollMode.OffScreen` (salto por sistema) en Práctica.
+* **Teclado y áreas táctiles móviles:** botón **«Atajos de teclado»** en todas las secciones, atajo **`F`** para mostrar u ocultar el diapasón/teclado en vivo en Práctica, franjas de posición navegables con teclado, diálogos modales con trampa de foco (`Tab`/`Shift+Tab`), cierre con `Esc` y retorno al disparador, y controles interactivos con tamaño mínimo **44 × 44 px** en pantallas móviles (`< 900 px`).
 
 ---
 

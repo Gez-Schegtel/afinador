@@ -11,9 +11,6 @@ import {
   type GuidedTuningSession,
 } from '../core/music/guided-tuning';
 import {
-  DEFAULT_A4_HZ,
-  clampA4,
-  clampTargetMidi,
   describeMidiNote,
   midiToFrequency,
   resolveChromaticNote,
@@ -26,11 +23,23 @@ import {
   spellingForMidi,
   tuningMidis,
   type InstrumentId,
-  type TuningDefinition,
 } from '../core/music/tunings';
 import { CalibrationControl } from '../components/CalibrationControl';
 import { TargetNoteControl } from '../components/TargetNoteControl';
 import { TunerGauge, type GaugeFrameData } from '../components/TunerGauge';
+import {
+  STORAGE_A4_KEY,
+  STORAGE_INSTRUMENT_KEY,
+  STORAGE_MANUAL_MODE_KEY,
+  STORAGE_TARGET_MIDI_KEY,
+  STORAGE_TUNING_KEY,
+  loadInitialA4,
+  loadInitialManualMode,
+  loadInitialTargetMidi,
+  loadInitialTuning,
+  saveToStorage,
+} from '../components/tuner/tuner-storage';
+import { useTunerAccessibility } from '../components/tuner/useTunerAccessibility';
 import {
   HeaderActions,
   HeaderSubtitle,
@@ -40,63 +49,7 @@ import {
 import { audioArbitrator } from '../shell/audio-arbitrator';
 import { getCurrentCustomTunings, useCustomTunings } from '../shell/useCustomTunings';
 
-const STORAGE_A4_KEY = 'afinador_a4_hz';
-const STORAGE_TARGET_MIDI_KEY = 'afinador_target_midi';
-const STORAGE_MANUAL_MODE_KEY = 'afinador_manual_mode';
-const STORAGE_INSTRUMENT_KEY = 'afinador_instrument';
-const STORAGE_TUNING_KEY = 'afinador_tuning_id';
 const UI_READOUT_INTERVAL_MS = 85; // ~12 Hz para lectura digital calma y legible
-
-function loadInitialA4(): number {
-  try {
-    const raw = localStorage.getItem(STORAGE_A4_KEY);
-    if (!raw) return DEFAULT_A4_HZ;
-    return clampA4(Number.parseFloat(raw));
-  } catch {
-    return DEFAULT_A4_HZ;
-  }
-}
-
-function loadInitialTargetMidi(): number {
-  try {
-    const raw = localStorage.getItem(STORAGE_TARGET_MIDI_KEY);
-    if (!raw) return 40; // E2 (6ª cuerda guitarra)
-    return clampTargetMidi(Number.parseInt(raw, 10));
-  } catch {
-    return 40;
-  }
-}
-
-function loadInitialManualMode(): boolean {
-  try {
-    return localStorage.getItem(STORAGE_MANUAL_MODE_KEY) === '1';
-  } catch {
-    return false;
-  }
-}
-
-function loadInitialTuning(): {
-  instrument: InstrumentId;
-  tuning: TuningDefinition;
-} {
-  try {
-    return resolveTuningSelection(
-      localStorage.getItem(STORAGE_INSTRUMENT_KEY),
-      localStorage.getItem(STORAGE_TUNING_KEY),
-      getCurrentCustomTunings()
-    );
-  } catch {
-    return resolveTuningSelection(null, null);
-  }
-}
-
-function saveToStorage(key: string, value: string): void {
-  try {
-    localStorage.setItem(key, value);
-  } catch {
-    // Ignorar si el almacenamiento está restringido
-  }
-}
 
 interface ManualConfig {
   isManual: boolean;
@@ -138,6 +91,14 @@ export function TunerSection() {
 
   const toneEngineRef = useRef<ReferenceToneEngine | null>(null);
   const guidedSessionRef = useRef<GuidedTuningSession | null>(guidedSession);
+  const {
+    announcement,
+    audioCuesEnabled,
+    setAudioCuesEnabled,
+    notifyPitch,
+    resetOnStop,
+    shouldIgnorePitch,
+  } = useTunerAccessibility(toneEngineRef);
 
   useEffect(() => {
     guidedSessionRef.current = guidedSession;
@@ -231,6 +192,7 @@ export function TunerSection() {
         previousDirection: updated.direction,
       };
       gaugeFrameRef.current.match = updated;
+      notifyPitch(updated, performance.now());
       setReadout((prev) => {
         const guided = guidedSessionRef.current;
         if (guided) {
@@ -248,7 +210,7 @@ export function TunerSection() {
         };
       });
     }
-  }, []);
+  }, [notifyPitch]);
 
   useEffect(() => {
     saveToStorage(STORAGE_INSTRUMENT_KEY, tuningSelection.instrument);
@@ -282,6 +244,7 @@ export function TunerSection() {
     const engine = new TunerEngine({
       onPitch: (reading) => {
         const now = performance.now();
+        if (shouldIgnorePitch(now)) return;
         const level = Math.min(1, Math.sqrt(reading.rms * 12));
 
         if (reading.frequency !== null) {
@@ -325,6 +288,7 @@ export function TunerSection() {
               isHolding: reading.isHolding,
             });
             setInputLevel(level);
+            notifyPitch(match, now);
             const guided = guidedSessionRef.current;
             if (guided) {
               const nextGuided = applyGuidedTuneReading(guided, match, reading.isHolding);
@@ -352,6 +316,7 @@ export function TunerSection() {
             match: null,
             isHolding: false,
           });
+          notifyPitch(null, now);
           if (now - lastUiUpdateTimeRef.current >= UI_READOUT_INTERVAL_MS) {
             lastUiUpdateTimeRef.current = now;
             setInputLevel(level);
@@ -379,6 +344,7 @@ export function TunerSection() {
             isHolding: false,
           });
           setInputLevel(0);
+          resetOnStop(performance.now());
         }
       },
       onStatusChange: setEngineStatus,
@@ -402,7 +368,7 @@ export function TunerSection() {
       unregisterAudio();
       void engine.stop();
     };
-  }, []);
+  }, [notifyPitch, resetOnStop, shouldIgnorePitch]);
 
   useEffect(() => {
     const toneEngine = new ReferenceToneEngine();
@@ -585,6 +551,7 @@ export function TunerSection() {
           isListening={isListening}
           isHolding={isHolding}
           a4Hz={a4Hz}
+          announcement={announcement}
         />
 
         <div className="pedal-controls-col">
@@ -601,6 +568,17 @@ export function TunerSection() {
           />
 
           <CalibrationControl a4Hz={a4Hz} onChange={handleChangeA4} />
+
+          <div className="panel-card">
+            <label className="toggle-row">
+              <input
+                type="checkbox"
+                checked={audioCuesEnabled}
+                onChange={(e) => setAudioCuesEnabled(e.target.checked)}
+              />
+              <span>Avisos sonoros de afinado</span>
+            </label>
+          </div>
 
           {isManual && (
             <div className="tabs-toolbar-actions">

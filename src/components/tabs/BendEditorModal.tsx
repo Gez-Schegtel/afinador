@@ -5,7 +5,8 @@
  * con 5 presets estándar de 1 clic (`1/2`, `Full`, `Release`, `Pre-bend`, `Hold`).
  */
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { useDialogFocusTrap } from '../../shell/useDialogFocusTrap';
 import {
   BEND_PRESET_LABELS,
   MAX_BEND_QUARTER_TONES,
@@ -30,6 +31,9 @@ export function BendEditorModal({
   onApply,
   onClose,
 }: BendEditorModalProps) {
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocusTrap(dialogRef, onClose);
+
   const [points, setPoints] = useState<BendPoint[]>(() =>
     initialPoints.length > 0 ? normalizeBendCurve(initialPoints) : createBendPresetCurve('full')
   );
@@ -54,7 +58,7 @@ export function BendEditorModal({
   };
 
   return (
-    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label={title}>
+    <div ref={dialogRef} className="modal-backdrop" role="dialog" aria-modal="true" aria-label={title}>
       <div className="panel-card bend-modal-card">
         <div className="tabs-toolbar">
           <strong>{title}</strong>

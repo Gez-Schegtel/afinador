@@ -18,6 +18,7 @@ import { useHashRoute } from './navigation/useHashRoute';
 import { AppShellContext, type AppShellServices } from './shell/AppShell';
 import { MetronomeProvider } from './shell/MetronomeContext';
 import { useGlobalKeyboard } from './shell/useGlobalKeyboard';
+import { KeyboardShortcutsModal } from './components/KeyboardShortcutsModal';
 import { TunerSection } from './sections/TunerSection';
 
 // Acordes, Metrónomo y Tablaturas se cargan bajo demanda para no agrandar el arranque del afinador.
@@ -36,6 +37,7 @@ export function App() {
   const [route, navigate] = useHashRoute();
   const [subtitleEl, setSubtitleEl] = useState<HTMLElement | null>(null);
   const [actionsEl, setActionsEl] = useState<HTMLElement | null>(null);
+  const [showShortcuts, setShowShortcuts] = useState(false);
   const spaceActionRef = useRef<(() => void) | null>(null);
 
   const setSpaceAction = useCallback((action: (() => void) | null) => {
@@ -68,7 +70,17 @@ export function App() {
             </h1>
             <p className="brand-subtitle" ref={setSubtitleEl} />
           </div>
-          <div className="header-right" ref={setActionsEl} />
+          <div className="pedal-header-right-cluster">
+            <div className="header-right" ref={setActionsEl} />
+            <button
+              type="button"
+              className="chip-btn shortcuts-trigger-btn"
+              aria-haspopup="dialog"
+              onClick={() => setShowShortcuts(true)}
+            >
+              Atajos de teclado
+            </button>
+          </div>
         </header>
 
         <nav className="section-nav" aria-label="Secciones">
@@ -96,6 +108,9 @@ export function App() {
           {route.section === 'tabs' && <TabsSection subRoute={route.subRoute} />}
         </Suspense>
       </div>
+      {showShortcuts && (
+        <KeyboardShortcutsModal route={route} onClose={() => setShowShortcuts(false)} />
+      )}
       </MetronomeProvider>
     </AppShellContext.Provider>
   );

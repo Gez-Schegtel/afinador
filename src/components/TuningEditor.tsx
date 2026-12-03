@@ -3,8 +3,9 @@
  * Modal / pantalla completa para crear, editar y borrar afinaciones personalizadas (Spec 019).
  */
 
-import { useEffect, useId, useMemo, useState } from 'react';
+import { useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useDialogFocusTrap } from '../shell/useDialogFocusTrap';
 import {
   CUSTOM_TUNING_NAME_MAX_LENGTH,
   CUSTOM_TUNING_OCTAVES,
@@ -79,17 +80,8 @@ export function TuningEditor({
   );
 
   const [confirmingDelete, setConfirmingDelete] = useState(false);
-
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        onCancel();
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onCancel]);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocusTrap(dialogRef, onCancel);
 
   const draft: CustomTuningDraft = useMemo(
     () => ({
@@ -162,6 +154,7 @@ export function TuningEditor({
 
   const content = (
     <div
+      ref={dialogRef}
       className="modal-backdrop tuning-editor-backdrop"
       role="dialog"
       aria-modal="true"

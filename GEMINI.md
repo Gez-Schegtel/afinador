@@ -33,6 +33,10 @@ Estas reglas rigen todo trabajo de desarrollo, refactoring, documentación y aut
 1. **Renderizado 60 FPS desacoplado de React:** la aguja, los LEDs y el estroboscopio (`src/components/TunerGauge.tsx`) se dibujan en `<canvas>` leyendo `ref`s en `requestAnimationFrame`. Evitá disparar re-renders de React en cada paquete de audio (~47 Hz); mantené *throttling* para la telemetría numérica.
 2. **Proteger la vista móvil (`< 900px`):** el diseño móvil es prioritario. Las adaptaciones de escritorio deben vivir dentro de `@media (min-width: 900px)` en `src/index.css` sin romper las áreas táctiles ni el flujo vertical en teléfonos.
 3. **Rutas compatibles con subdirectorio (GitHub Pages):** cualquier referencia a activos en `public/` desde JSX debe usar `${import.meta.env.BASE_URL}...` (y en `vite.config.ts` usar `base`) para funcionar tanto en `/` (Capacitor/local) como en `/afinador/` (GitHub Pages).
+4. **Accesibilidad WCAG 2.2 AA ([Spec 024](./docs/specs/024-accesibilidad.md)):**
+   - Conservá el contraste verificado (`>= 4,5:1` en texto normal y `>= 3,0:1` en bordes, LEDs y gráficos; controlado por [`src/a11y-contrast.test.ts`](./src/a11y-contrast.test.ts)).
+   - Respetá `@media (prefers-reduced-motion: reduce)` en `src/index.css`, `TunerGauge.tsx` (aguja sin amortiguación e indicador estático en el estroboscopio) y `PracticePlayer.tsx` (`ScrollMode.OffScreen`).
+   - Mantené áreas táctiles móviles (`< 900px`) de al menos `44 × 44 px`, codificación por forma además de color en los diagramas (`FretboardNoteDot` / `ChordDiagram` con borde opaco en notas atenuadas), descripciones puras (`src/core/music/a11y-descriptions.ts`), regiones `aria-live="polite"` alimentadas solo desde telemetría ya limitada y trampa de foco con `Esc` y retorno al disparador (`useDialogFocusTrap`) en todo diálogo modal.
 
 ---
 

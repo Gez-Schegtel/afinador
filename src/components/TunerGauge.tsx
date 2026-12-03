@@ -17,6 +17,7 @@ interface TunerGaugeProps {
   isListening: boolean;
   isHolding: boolean;
   a4Hz: number;
+  announcement?: string;
 }
 
 const MAX_ARC_RAD = (68 * Math.PI) / 180;
@@ -50,6 +51,7 @@ export function TunerGauge({
   isListening,
   isHolding,
   a4Hz,
+  announcement = '',
 }: TunerGaugeProps) {
   const strobeCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const arcCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -104,6 +106,16 @@ export function TunerGauge({
     observer.observe(strobeCanvas);
     observer.observe(arcCanvas);
 
+    const motionMq =
+      typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+        ? window.matchMedia('(prefers-reduced-motion: reduce)')
+        : null;
+    let reducedMotion = motionMq?.matches ?? false;
+    const handleMotionChange = (ev: MediaQueryListEvent) => {
+      reducedMotion = ev.matches;
+    };
+    motionMq?.addEventListener?.('change', handleMotionChange);
+
     const render = (now: number) => {
       const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
       lastTime = now;
@@ -145,49 +157,73 @@ export function TunerGauge({
       const sh = strobeSize.h;
       strobeCtx.clearRect(0, 0, sw, sh);
 
-      if (active && !frame?.isHolding) {
-        const effectiveDrift =
-          Math.abs(match.cents) < 0.35
-            ? 0
-            : Math.max(-45, Math.min(45, match.cents));
-        strobePhase += effectiveDrift * 5.0 * dt;
+      if (reducedMotion) {
+        // Sin deriva animada: indicador estático centrado o desplazado según desviación
+        strobeCtx.save();
+        strobeCtx.strokeStyle = lockedInTune ? '#10b981' : palette.idle;
+        strobeCtx.lineWidth = lockedInTune ? 2.5 : 2;
+        strobeCtx.beginPath();
+        strobeCtx.moveTo(sw / 2, 0);
+        strobeCtx.lineTo(sw / 2, sh);
+        strobeCtx.stroke();
+
+        if (active) {
+          strobeCtx.globalAlpha = frame?.isHolding ? 0.5 : 0.92;
+          strobeCtx.fillStyle = accentColor;
+          if (lockedInTune) {
+            strobeCtx.fillRect(sw / 2 - 14, 3, 28, sh - 6);
+          } else {
+            const norm = Math.max(-1, Math.min(1, match.cents / activeScaleMax));
+            const cxStatic = sw / 2 + norm * (sw * 0.44);
+            strobeCtx.fillRect(cxStatic - 7, 3, 14, sh - 6);
+          }
+        }
+        strobeCtx.restore();
+      } else {
+        if (active && !frame?.isHolding) {
+          const effectiveDrift =
+            Math.abs(match.cents) < 0.35
+              ? 0
+              : Math.max(-45, Math.min(45, match.cents));
+          strobePhase += effectiveDrift * 5.0 * dt;
+        }
+
+        const barPeriod = 36;
+        const offset = ((strobePhase % barPeriod) + barPeriod) % barPeriod;
+
+        strobeCtx.save();
+        strobeCtx.globalAlpha = active ? (frame?.isHolding ? 0.45 : 0.9) : 0.16;
+        for (let x = -barPeriod + offset; x < sw + barPeriod; x += barPeriod) {
+          const grad = strobeCtx.createLinearGradient(
+            x,
+            0,
+            x + barPeriod * 0.55,
+            0
+          );
+          grad.addColorStop(0, 'transparent');
+          grad.addColorStop(0.5, accentColor);
+          grad.addColorStop(1, 'transparent');
+          strobeCtx.fillStyle = grad;
+          strobeCtx.fillRect(x, 3, barPeriod * 0.55, sh - 6);
+        }
+
+        const vignette = strobeCtx.createLinearGradient(0, 0, sw, 0);
+        vignette.addColorStop(0, palette.screen);
+        vignette.addColorStop(0.14, 'transparent');
+        vignette.addColorStop(0.86, 'transparent');
+        vignette.addColorStop(1, palette.screen);
+        strobeCtx.globalAlpha = 1;
+        strobeCtx.fillStyle = vignette;
+        strobeCtx.fillRect(0, 0, sw, sh);
+
+        strobeCtx.strokeStyle = lockedInTune ? '#10b981' : palette.idle;
+        strobeCtx.lineWidth = lockedInTune ? 2.5 : 2;
+        strobeCtx.beginPath();
+        strobeCtx.moveTo(sw / 2, 0);
+        strobeCtx.lineTo(sw / 2, sh);
+        strobeCtx.stroke();
+        strobeCtx.restore();
       }
-
-      const barPeriod = 36;
-      const offset = ((strobePhase % barPeriod) + barPeriod) % barPeriod;
-
-      strobeCtx.save();
-      strobeCtx.globalAlpha = active ? (frame?.isHolding ? 0.45 : 0.9) : 0.16;
-      for (let x = -barPeriod + offset; x < sw + barPeriod; x += barPeriod) {
-        const grad = strobeCtx.createLinearGradient(
-          x,
-          0,
-          x + barPeriod * 0.55,
-          0
-        );
-        grad.addColorStop(0, 'transparent');
-        grad.addColorStop(0.5, accentColor);
-        grad.addColorStop(1, 'transparent');
-        strobeCtx.fillStyle = grad;
-        strobeCtx.fillRect(x, 3, barPeriod * 0.55, sh - 6);
-      }
-
-      const vignette = strobeCtx.createLinearGradient(0, 0, sw, 0);
-      vignette.addColorStop(0, palette.screen);
-      vignette.addColorStop(0.14, 'transparent');
-      vignette.addColorStop(0.86, 'transparent');
-      vignette.addColorStop(1, palette.screen);
-      strobeCtx.globalAlpha = 1;
-      strobeCtx.fillStyle = vignette;
-      strobeCtx.fillRect(0, 0, sw, sh);
-
-      strobeCtx.strokeStyle = lockedInTune ? '#10b981' : palette.idle;
-      strobeCtx.lineWidth = lockedInTune ? 2.5 : 2;
-      strobeCtx.beginPath();
-      strobeCtx.moveTo(sw / 2, 0);
-      strobeCtx.lineTo(sw / 2, sh);
-      strobeCtx.stroke();
-      strobeCtx.restore();
 
       // --- B. ARCO DE LEDs + AGUJA AMORTIGUADA CON AUTO-ESCALA ---
       const w = arcSize.w;
@@ -202,13 +238,18 @@ export function TunerGauge({
             : Math.max(-activeScaleMax, Math.min(activeScaleMax, match.cents));
       }
 
-      const dampingRate = active ? 7.5 : 5.0;
-      currentNeedleCents +=
-        (targetCents - currentNeedleCents) * (1 - Math.exp(-dampingRate * dt));
-
       const targetOpacity = active ? (frame?.isHolding ? 0.65 : 1) : 0.22;
-      needleOpacity +=
-        (targetOpacity - needleOpacity) * (1 - Math.exp(-10 * dt));
+      if (reducedMotion) {
+        currentNeedleCents = targetCents;
+        needleOpacity = targetOpacity;
+      } else {
+        const dampingRate = active ? 7.5 : 5.0;
+        currentNeedleCents +=
+          (targetCents - currentNeedleCents) * (1 - Math.exp(-dampingRate * dt));
+
+        needleOpacity +=
+          (targetOpacity - needleOpacity) * (1 - Math.exp(-10 * dt));
+      }
 
       const cx = w / 2;
       const cy = h * 0.9;
@@ -340,6 +381,7 @@ export function TunerGauge({
     return () => {
       cancelAnimationFrame(animationId);
       observer.disconnect();
+      motionMq?.removeEventListener?.('change', handleMotionChange);
     };
   }, [frameRef]);
 
@@ -387,11 +429,21 @@ export function TunerGauge({
         className="strobe-window"
         title="Visor estroboscópico fino: queda quieto al clavar la nota"
       >
-        <canvas ref={strobeCanvasRef} className="strobe-canvas" />
+        <canvas ref={strobeCanvasRef} className="strobe-canvas" aria-hidden="true" />
       </div>
 
       <div className="arc-window">
-        <canvas ref={arcCanvasRef} className="arc-canvas" />
+        <canvas ref={arcCanvasRef} className="arc-canvas" aria-hidden="true" />
+      </div>
+
+      <div
+        className="visually-hidden"
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+        data-testid="tuner-live-region"
+      >
+        {announcement}
       </div>
 
       <div className={`pedal-readout ${isHolding ? 'is-holding' : ''}`}>

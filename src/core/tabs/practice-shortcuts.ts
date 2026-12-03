@@ -16,6 +16,7 @@ export type PracticeShortcut =
   | 'slower'
   | 'faster'
   | 'open-editor'
+  | 'toggle-fretboard'
   | 'open-tuner'
   | 'close-drawer';
 
@@ -56,6 +57,9 @@ export function practiceShortcutFor(e: ShortcutKey): PracticeShortcut | null {
     case 'e':
     case 'E':
       return 'open-editor';
+    case 'f':
+    case 'F':
+      return 'toggle-fretboard';
     case 't':
     case 'T':
       return 'open-tuner';

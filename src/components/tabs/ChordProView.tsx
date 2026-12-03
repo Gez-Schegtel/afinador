@@ -6,6 +6,7 @@
  */
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { describeVoicing } from '../../core/music/a11y-descriptions';
 import {
   computeShapeChordForCapo,
   describeCapoEffect,
@@ -235,7 +236,16 @@ export function ChordProView({
                           (m) => m !== null && mod12(m) === rootPc
                         )}
                         barre={voicing.barre}
-                        ariaLabel={`${item.shapedSymbol}`}
+                        ariaLabel={describeVoicing(voicing, tuning, {
+                          ...(item.parsed
+                            ? {
+                                root: item.parsed.root,
+                                ...(item.parsed.quality ? { quality: item.parsed.quality } : {}),
+                                ...(item.parsed.bass ? { bass: item.parsed.bass } : {}),
+                              }
+                            : {}),
+                          chordName: item.shapedSymbol,
+                        })}
                       />
                     </div>
                     <div className="voicing-pager">

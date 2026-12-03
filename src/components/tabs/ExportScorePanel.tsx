@@ -5,6 +5,7 @@
  * `.gp`, `.musicxml`, `.mxl`, `.alphatex`, `.mid` y `.cho`.
  */
 
+import { useRef } from 'react';
 import {
   exportAlphaTexBytes,
   exportChordProBytes,
@@ -14,6 +15,7 @@ import {
   exportMxlBytes,
 } from '../../core/tabs/exporters';
 import type { ScoreDocument } from '../../core/tabs/model';
+import { useDialogFocusTrap } from '../../shell/useDialogFocusTrap';
 
 export interface ExportScorePanelProps {
   doc: ScoreDocument;
@@ -41,6 +43,8 @@ function safeFileStem(title: string): string {
 
 export function ExportScorePanel({ doc, activeTrackIndex, onClose }: ExportScorePanelProps) {
   const stem = safeFileStem(doc.title);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocusTrap(dialogRef, onClose);
 
   const items: ReadonlyArray<{
     label: string;
@@ -79,28 +83,36 @@ export function ExportScorePanel({ doc, activeTrackIndex, onClose }: ExportScore
   ];
 
   return (
-    <section className="panel-card export-score-panel" aria-label="Exportar partitura offline">
-      <div className="tabs-toolbar">
-        <strong>Exportar partitura (100% offline, sin marcas de agua)</strong>
-        <button type="button" className="chip-btn" onClick={onClose}>
-          Cerrar
-        </button>
-      </div>
-      <div className="preset-chips">
-        {items.map((item) => (
-          <button
-            key={item.label}
-            type="button"
-            className={`chip-btn ${item.primary ? 'is-active' : ''}`}
-            onClick={() => {
-              const { bytes, ext, mime } = item.run();
-              downloadBlobBytes(bytes, `${stem}.${ext}`, mime);
-            }}
-          >
-            {item.label}
+    <div
+      ref={dialogRef}
+      className="modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Exportar partitura offline"
+    >
+      <section className="panel-card export-score-panel">
+        <div className="tabs-toolbar">
+          <strong>Exportar partitura (100% offline, sin marcas de agua)</strong>
+          <button type="button" className="chip-btn" onClick={onClose}>
+            Cerrar
           </button>
-        ))}
-      </div>
-    </section>
+        </div>
+        <div className="preset-chips">
+          {items.map((item) => (
+            <button
+              key={item.label}
+              type="button"
+              className={`chip-btn ${item.primary ? 'is-active' : ''}`}
+              onClick={() => {
+                const { bytes, ext, mime } = item.run();
+                downloadBlobBytes(bytes, `${stem}.${ext}`, mime);
+              }}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+      </section>
+    </div>
   );
 }

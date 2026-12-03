@@ -10,8 +10,8 @@
   --bg-screen: #140a19;
   --bg-panel: #24112b;
   --bg-elevated: #351a3e;
-  --border-chassis: #3d2146;
-  --border-subtle: #3a1f42;
+  --border-chassis: #8b6999;
+  --border-subtle: #846392;
 
   --text-primary: #f3e3c3;
   --text-secondary: #d2b98f;
@@ -32,8 +32,8 @@
 
   /* Visor (leídos por el canvas de TunerGauge) */
   --gauge-idle: #8a7590;
-  --gauge-led-off: #3a2142;
-  --gauge-center-idle: #4a2b52;
+  --gauge-led-off: #7a5a87;
+  --gauge-center-idle: #846392;
   --gauge-tick: #a98d75;
   --gauge-tick-strong: #d2b98f;
 }
@@ -2742,6 +2742,9 @@ select {
 }
 
 .legend-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-size: 0.72rem;
   font-weight: 800;
   padding: 3px 9px;
@@ -2751,9 +2754,24 @@ select {
   color: var(--text-primary);
 }
 
+.legend-pill::before {
+  content: '';
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  border: 1.5px solid currentColor;
+}
+
 .legend-pill.is-root {
   background: var(--led-amber);
   color: var(--bg-outer);
+}
+
+.legend-pill.is-root::before {
+  box-shadow: 0 0 0 1.5px var(--led-amber), 0 0 0 3px var(--bg-outer);
+  margin-right: 2px;
 }
 
 .legend-pill.is-chord {
@@ -2761,9 +2779,18 @@ select {
   color: var(--bg-outer);
 }
 
+.legend-pill.is-chord::before {
+  border-radius: 2px;
+}
+
 .legend-pill.is-char {
   background: var(--led-green);
   color: var(--bg-outer);
+}
+
+.legend-pill.is-char::before {
+  border-radius: 1px;
+  transform: rotate(45deg) scale(0.82);
 }
 
 .scale-neck-box {
@@ -3555,6 +3582,113 @@ select {
 .guided-string-btn.is-done {
   border-color: var(--led-green);
   color: var(--led-green);
+}
+
+/* Spec 024: Botón y diálogo modal de atajos, áreas táctiles móviles (≥ 44×44 px) y prefers-reduced-motion */
+.pedal-header-right-cluster {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.shortcuts-trigger-btn {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.shortcuts-modal-card {
+  width: min(560px, 100%);
+  max-height: 90dvh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.modal-backdrop > .export-score-panel,
+.modal-backdrop > .diff-viewer-panel,
+.modal-backdrop > .instant-drop-preview {
+  width: min(720px, 100%);
+  max-height: 90dvh;
+  overflow-y: auto;
+}
+
+.shortcuts-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.shortcuts-list-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--bg-screen);
+  border: 1px solid var(--border-subtle);
+  font-size: 0.84rem;
+}
+
+.shortcuts-kbd {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border-chassis);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.78rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+@media (max-width: 899px) {
+  .pedal-header {
+    flex-wrap: wrap;
+  }
+
+  .section-nav-btn,
+  .sub-tab,
+  .chip-btn,
+  .mode-btn,
+  .link-inline-btn,
+  .target-select,
+  .toggle-row {
+    min-height: 44px;
+  }
+
+  .voicing-pager .chip-btn,
+  .meter-step-btn,
+  .calibration-step-btn,
+  .editor-cell-btn,
+  .shortcuts-close-btn,
+  .tuning-editor-close {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .footswitch-btn:active,
+  .footswitch-btn.is-listening {
+    transform: none;
+  }
 }
 
 @media print {

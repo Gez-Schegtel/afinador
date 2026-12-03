@@ -24,6 +24,8 @@ describe('Atajos del Modo Práctica (Spec 009)', () => {
     expect(key('[')).toBe('slower');
     expect(key(']')).toBe('faster');
     expect(key('E')).toBe('open-editor');
+    expect(key('f')).toBe('toggle-fretboard');
+    expect(key('F')).toBe('toggle-fretboard');
     expect(key('t')).toBe('open-tuner');
     expect(key('Escape')).toBe('close-drawer');
     expect(key('x')).toBeNull();
@@ -31,6 +33,7 @@ describe('Atajos del Modo Práctica (Spec 009)', () => {
 
   it('no captura combinaciones con Ctrl, Cmd o Alt (copiar, guardar, etc.)', () => {
     expect(key('s', { ctrl: true })).toBeNull();
+    expect(key('f', { ctrl: true })).toBeNull();
     expect(key('l', { meta: true })).toBeNull();
     expect(key('ArrowLeft', { alt: true })).toBeNull();
   });

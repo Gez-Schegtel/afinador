@@ -6,6 +6,7 @@
  */
 
 import { useMemo, useState } from 'react';
+import { describeFretboardState } from '../../core/music/a11y-descriptions';
 import { chordPitchClasses, findQuality } from '../../core/music/chords';
 import { SCALES_CATALOG, type ScaleDefinition } from '../../core/music/scales';
 import {
@@ -16,6 +17,11 @@ import {
 } from '../../core/music/spelling';
 import type { ScaleContext } from '../../core/tabs/model';
 import { buildFretboardScaleMap } from '../../core/tabs/scale-fingering';
+import {
+  FretboardNoteDot,
+  resolveScaleDotColors,
+  type FretboardDotShapeRole,
+} from './FretboardNoteDot';
 import {
   FRET_MARKERS,
   horizontalFretCenterX,
@@ -117,6 +123,7 @@ export function LiveFretboard({
     horizontalFretCenterX(fret, maxFret, fretW, padX, leftHanded);
   const fretWireX = (wireIdx: number) =>
     horizontalFretWireX(wireIdx, maxFret, fretW, padX, leftHanded);
+  const fretboardAria = describeFretboardState(tuning, activeNotes, 'Diapasón en vivo');
 
   return (
     <div className="live-instrument-box">
@@ -150,8 +157,9 @@ export function LiveFretboard({
           className="live-fretboard-svg"
           viewBox={`0 0 ${width} ${height}`}
           role="img"
-          aria-label="Diapasón interactivo en vivo"
+          aria-label={fretboardAria}
         >
+          <title>{fretboardAria}</title>
           {/* Trastes */}
           {Array.from({ length: maxFret + 1 }, (_, fret) => {
             const wire = fretWireX(fret + 1);
@@ -231,22 +239,16 @@ export function LiveFretboard({
               let label = '';
               let textFill = 'var(--bg-outer)';
               let r = 8;
+              let shapeRole: FretboardDotShapeRole = 'scale';
 
               if (degNode) {
                 const isChordTone = chordPcs.has(mod12(degNode.midi));
-                fill =
-                  degNode.role === 'root'
-                    ? 'var(--led-amber)'
-                    : degNode.role === 'characteristic'
-                      ? 'var(--led-green)'
-                      : isChordTone || degNode.role === 'chord'
-                        ? 'var(--select)'
-                        : 'var(--bg-elevated)';
+                const resolved = resolveScaleDotColors(degNode.role, isChordTone);
+                shapeRole = resolved.shapeRole;
+                fill = resolved.fill;
+                textFill = resolved.textFill;
                 stroke = 'var(--border-chassis)';
                 label = degNode.degreeLabel;
-                if (degNode.role === 'scale' && !isChordTone) {
-                  textFill = 'var(--text-primary)';
-                }
               }
 
               if (isActive) {
@@ -257,11 +259,28 @@ export function LiveFretboard({
                 textFill = 'var(--bg-outer)';
               }
 
+              const fretPosText = fret === 0 ? 'al aire' : `traste ${fret}`;
+
               return (
                 <g
                   key={`c-${stringIndex}-${fret}`}
                   style={onClickFret ? { cursor: 'pointer' } : undefined}
+                  role={onClickFret ? 'button' : undefined}
+                  tabIndex={onClickFret ? 0 : undefined}
+                  aria-label={
+                    onClickFret ? `${nStrings - stringIndex}.ª cuerda, ${fretPosText}` : undefined
+                  }
                   onClick={onClickFret ? () => onClickFret(stringIndex, fret) : undefined}
+                  onKeyDown={
+                    onClickFret
+                      ? (e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            onClickFret(stringIndex, fret);
+                          }
+                        }
+                      : undefined
+                  }
                 >
                   <rect
                     x={cx - fretW * 0.5}
@@ -271,19 +290,18 @@ export function LiveFretboard({
                     fill="transparent"
                   />
                   {(degNode || isActive) && (
-                    <>
-                      <circle cx={cx} cy={cy} r={r} fill={fill} stroke={stroke} strokeWidth={1.6} />
-                      <text
-                        x={cx}
-                        y={cy + 3}
-                        textAnchor="middle"
-                        fontSize="8.5"
-                        fontWeight="900"
-                        fill={textFill}
-                      >
-                        {label}
-                      </text>
-                    </>
+                    <FretboardNoteDot
+                      cx={cx}
+                      cy={cy}
+                      r={r}
+                      role={shapeRole}
+                      fill={fill}
+                      stroke={stroke}
+                      strokeWidth={1.6}
+                      label={label}
+                      textFill={textFill}
+                      fontSize={8.5}
+                    />
                   )}
                 </g>
               );

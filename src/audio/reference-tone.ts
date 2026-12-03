@@ -57,6 +57,8 @@ export class ReferenceToneEngine {
   private ctx: AudioContext | null = null;
   private activeTimer: ReturnType<typeof setTimeout> | null = null;
   private activeNodes: { stop?: () => void; disconnect: () => void }[] = [];
+  private cueTimer: ReturnType<typeof setTimeout> | null = null;
+  private cueNodes: { stop?: () => void; disconnect: () => void }[] = [];
   private readonly arbitrator: AudioArbitrator;
   private readonly unregister: () => void;
 
@@ -175,6 +177,59 @@ export class ReferenceToneEngine {
     }, Math.round(totalSec * 1000));
   }
 
+  /**
+   * Reproduce un pitido discreto de accesibilidad (~880 Hz al clavar la nota, ~440 Hz al
+   * alejarse) sin tomar control del árbitro para no cerrar el micrófono activo (Spec 024 §2.3).
+   */
+  public async playCue(kind: 'in-tune' | 'out-of-tune'): Promise<void> {
+    this.stopCue();
+    const ctx = await this.ensureContext();
+    if (!ctx) return;
+
+    const now = ctx.currentTime;
+    const freqHz = kind === 'in-tune' ? 880 : 440;
+    const durationSec = kind === 'in-tune' ? 0.09 : 0.08;
+
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freqHz, now);
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.14, now + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + durationSec + 0.02);
+
+    this.cueNodes = [osc, gain];
+    this.cueTimer = setTimeout(() => {
+      this.stopCue();
+    }, Math.round((durationSec + 0.04) * 1000));
+  }
+
+  private stopCue(): void {
+    if (this.cueTimer !== null) {
+      clearTimeout(this.cueTimer);
+      this.cueTimer = null;
+    }
+    for (const n of this.cueNodes) {
+      try {
+        n.stop?.();
+      } catch {
+        // Ignorar nodos ya detenidos
+      }
+      try {
+        n.disconnect();
+      } catch {
+        // Ignorar desconexión
+      }
+    }
+    this.cueNodes = [];
+  }
+
   public stop(): void {
     if (this.activeTimer !== null) {
       clearTimeout(this.activeTimer);
@@ -198,6 +253,7 @@ export class ReferenceToneEngine {
 
   public dispose(): void {
     this.stop();
+    this.stopCue();
     this.unregister();
     if (this.ctx && this.ctx.state !== 'closed') {
       void this.ctx.close();

@@ -192,4 +192,87 @@ describe('TunerSection (Spec 022 §2.2)', () => {
     });
     expect(container.textContent).toContain('REF (A4=432)');
   });
+
+  it('región aria-live anuncia al lector como máximo una vez por segundo y solo cuando cambia nota o estado (Spec 024)', async () => {
+    let fakeNow = 1000;
+    vi.spyOn(performance, 'now').mockImplementation(() => fakeNow);
+
+    renderTuner();
+
+    // Los canvas del visor siguen ocultos al lector de pantalla
+    const canvases = [...container.querySelectorAll('canvas')];
+    expect(canvases.length).toBeGreaterThanOrEqual(2);
+    for (const c of canvases) {
+      expect(c.getAttribute('aria-hidden')).toBe('true');
+    }
+
+    const liveRegion = container.querySelector('[data-testid="tuner-live-region"]');
+    expect(liveRegion).not.toBeNull();
+    expect(liveRegion?.getAttribute('aria-live')).toBe('polite');
+    expect(liveRegion?.textContent).toBe('');
+
+    const footswitch = container.querySelector('.footswitch-btn') as HTMLButtonElement;
+    await act(async () => {
+      footswitch.click();
+    });
+    const engine = engineState.instances.at(-1)!;
+
+    // 1. Primera lectura a t=1200ms: Mi2 ~12 cents bajo (E2 = 82.4069 Hz)
+    fakeNow = 1200;
+    act(() => {
+      engine.callbacks.onPitch({
+        frequency: 81.84,
+        clarity: 0.96,
+        rms: 0.08,
+        isHolding: false,
+      });
+    });
+    expect(liveRegion?.textContent).toBe('Mi 2, 12 cents bajo');
+
+    // 2. Cambio de estado dentro del mismo segundo (t=1600ms): no debe re-anunciar aún
+    fakeNow = 1600;
+    act(() => {
+      engine.callbacks.onPitch({
+        frequency: 82.4069,
+        clarity: 0.98,
+        rms: 0.08,
+        isHolding: false,
+      });
+    });
+    expect(liveRegion?.textContent).toBe('Mi 2, 12 cents bajo');
+
+    // 3. Pasado 1 segundo (t=2300ms): anuncia afinado
+    fakeNow = 2300;
+    act(() => {
+      engine.callbacks.onPitch({
+        frequency: 82.4069,
+        clarity: 0.98,
+        rms: 0.08,
+        isHolding: false,
+      });
+    });
+    expect(liveRegion?.textContent).toBe('Mi 2, afinado');
+
+    // 4. Sigue en afinado a t=4000ms: la lectura no cambia innecesariamente el contenido
+    fakeNow = 4000;
+    act(() => {
+      engine.callbacks.onPitch({
+        frequency: 82.41,
+        clarity: 0.98,
+        rms: 0.08,
+        isHolding: false,
+      });
+    });
+    expect(liveRegion?.textContent).toBe('Mi 2, afinado');
+  });
+
+  it('mantiene desactivados por defecto los avisos sonoros de afinado (Spec 024 §6.2)', () => {
+    renderTuner();
+    const cueToggle = [...container.querySelectorAll('label.toggle-row')].find((el) =>
+      el.textContent?.includes('Avisos sonoros de afinado')
+    );
+    expect(cueToggle).toBeDefined();
+    const input = cueToggle!.querySelector('input[type="checkbox"]') as HTMLInputElement;
+    expect(input.checked).toBe(false);
+  });
 });

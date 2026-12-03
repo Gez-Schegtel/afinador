@@ -5,10 +5,13 @@
  * cualquier revisión mediante el Command Bus reversible.
  */
 
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import type { ScoreDocument } from '../../core/tabs/model';
 import { diffScoreDocuments } from '../../core/tabs/score-diff';
+import { useDialogFocusTrap } from '../../shell/useDialogFocusTrap';
 import type { ScoreRevisionRecord } from '../../storage/tabs-db';
+
+const NOOP_CLOSE = () => {};
 
 interface DiffViewerProps {
   currentDoc: ScoreDocument;
@@ -17,6 +20,7 @@ interface DiffViewerProps {
   onDeleteRevision: (revId: string) => Promise<void>;
   onRestoreRevision: (snapshot: ScoreDocument, label: string) => void;
   onAuditionBar?: (barIndex: number) => void;
+  onClose?: () => void;
 }
 
 export function DiffViewer({
@@ -26,10 +30,13 @@ export function DiffViewer({
   onDeleteRevision,
   onRestoreRevision,
   onAuditionBar,
+  onClose,
 }: DiffViewerProps) {
   const [label, setLabel] = useState('');
   const [leftId, setLeftId] = useState<string>('current');
   const [rightId, setRightId] = useState<string>(() => revisions[0]?.id ?? 'current');
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocusTrap(dialogRef, onClose ?? NOOP_CLOSE, Boolean(onClose));
 
   const resolveDoc = (id: string): ScoreDocument => {
     if (id === 'current') return currentDoc;
@@ -40,8 +47,11 @@ export function DiffViewer({
   const docB = resolveDoc(rightId);
   const diff = useMemo(() => diffScoreDocuments(docA, docB), [docA, docB]);
 
-  return (
-    <section className="panel-card diff-viewer-panel" aria-label="Revisiones y Comparador A/B">
+  const panel = (
+    <section
+      className="panel-card diff-viewer-panel"
+      aria-label={onClose ? undefined : 'Revisiones y Comparador A/B'}
+    >
       <div className="tabs-toolbar">
         <strong>Historial de Revisiones Local y Diff A/B</strong>
         <div className="library-filter-row">
@@ -61,6 +71,11 @@ export function DiffViewer({
           >
             Guardar Snapshot
           </button>
+          {onClose && (
+            <button type="button" className="chip-btn" onClick={onClose}>
+              Cerrar
+            </button>
+          )}
         </div>
       </div>
 
@@ -163,5 +178,19 @@ export function DiffViewer({
         </>
       )}
     </section>
+  );
+
+  if (!onClose) return panel;
+
+  return (
+    <div
+      ref={dialogRef}
+      className="modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Revisiones y Comparador A/B"
+    >
+      {panel}
+    </div>
   );
 }

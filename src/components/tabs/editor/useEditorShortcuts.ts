@@ -70,6 +70,7 @@ export function useEditorShortcuts({
 }: UseEditorShortcutsOptions): void {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
       const target = e.target as HTMLElement | null;
       if (target && isEditableTagName(target.tagName, target.isContentEditable)) {
         return;

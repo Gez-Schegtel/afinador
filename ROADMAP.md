@@ -139,6 +139,13 @@ Registro cronológico de lo construido hasta el momento y próximos hitos planif
 - Medición continua con `@vitest/coverage-v8` (`npm run coverage` en CI y checklist de [`GEMINI.md`](./GEMINI.md) §5): `src/core/` **`91,43 %`** (`≥ 90 %`), `src/storage/` **`73,12 %`** (`≥ 70 %`), `src/audio/` **`87,78 %`** (`≥ 50 %`), `src/{components,sections}/` **`40,63 %`** (`≥ 40 %`; **`73,17 %`** global).
 - Activación de `react/set-state-in-effect` y `react/refs` como `error` en `.oxlintrc.json` con `0 warnings and 0 errors` en `201` archivos ([Spec 022](./docs/specs/022-calidad-de-codigo-y-tests.md)).
 
+### Fase 26 — Accesibilidad WCAG 2.2 AA (`Spec 024`)
+- Núcleo puro [`a11y-descriptions.ts`](./src/core/music/a11y-descriptions.ts) (`describeVoicing`, `describeScalePosition`, `describeFretboardState`, `stepTunerAnnouncement` con límite ≤ 1/s y `formatPracticeAnnouncement`) más atajo `F` (`toggle-fretboard`) en [`practice-shortcuts.ts`](./src/core/tabs/practice-shortcuts.ts).
+- Tokens WCAG 2.2 AA (`>= 4,5:1` texto, `>= 3,0:1` bordes/gráficos verificados por [`src/a11y-contrast.test.ts`](./src/a11y-contrast.test.ts)), áreas táctiles móviles `>= 44×44 px` y reglas `@media (prefers-reduced-motion: reduce)` en [`src/index.css`](./src/index.css), junto con [`usePrefersReducedMotion.ts`](./src/shell/usePrefersReducedMotion.ts) y [`useDialogFocusTrap.ts`](./src/shell/useDialogFocusTrap.ts).
+- Afinador accesible en [`TunerSection.tsx`](./src/sections/TunerSection.tsx) y [`TunerGauge.tsx`](./src/components/TunerGauge.tsx): lienzos `aria-hidden="true"`, región `aria-live="polite"` conectada a la telemetría ya limitada, indicador estático sin deriva ni amortiguación cuando «reducir movimiento» está activo, e interruptor **«Avisos sonoros de afinado»** (desactivado por defecto, `~880 / ~440 Hz` en `reference-tone.ts` con ventana de exclusión de `150 ms`).
+- Diagramas por forma + color (`FretboardNoteDot.tsx` con doble anillo, cuadrado redondeado, rombo y círculo, más doble anillo en `ChordDiagram.tsx`, descripciones en `ChordDictionary.tsx`, `ChordProView.tsx`, `ScaleNeckMap.tsx` y `LiveFretboard.tsx`, y franjas navegables con `Tab`/`Enter`/`Espacio`).
+- Práctica con atajo `F`, `ScrollMode.OffScreen` bajo movimiento reducido y anuncios discretos al pausar/saltar (`PracticePlayer.tsx` + `usePracticeShortcuts.ts`), botón y modal **«Atajos de teclado»** en todas las secciones (`KeyboardShortcutsModal.tsx`), trampa de foco en todos los diálogos (`TuningEditor`, `BendEditorModal`, `ExportScorePanel`, `DiffViewer`, `ImportPanel`) y bloqueo de atajos globales cuando hay un modal abierto ([Spec 024](./docs/specs/024-accesibilidad.md); resta prueba manual con TalkBack y NVDA/Orca de §5).
+
 ---
 
 ## 📋 Próximos Hitos y Backlog
@@ -161,7 +168,7 @@ Registro cronológico de lo construido hasta el momento y próximos hitos planif
   - ~~[Spec 021](./docs/specs/021-exportadores-fieles-y-microfono.md)~~ — **Implementado** en **Fase 24** (exportadores MIDI/MusicXML 4.0 fieles y detección de micrófono desconectado; resta prueba manual en Android);
   - ~~[Spec 022](./docs/specs/022-calidad-de-codigo-y-tests.md)~~ — **Implementado** en **Fase 25** (4 módulos divididos `<= 600` líneas con reexportaciones, `file-size.test.ts`, tests §2.2 + `editor-shortcuts.test.ts`, `npm run coverage` en CI `91,43 / 73,12 / 87,78 / 40,63 %` y `react/set-state-in-effect` + `react/refs` en `oxlint`);
   - [Spec 023](./docs/specs/023-datos-seguros-y-actualizaciones.md) — almacenamiento persistente, cuota, migraciones y actualizaciones que no cortan la edición;
-  - [Spec 024](./docs/specs/024-accesibilidad.md) — accesibilidad (WCAG 2.2 AA);
+  - ~~[Spec 024](./docs/specs/024-accesibilidad.md)~~ — **Implementado** en **Fase 26** (WCAG 2.2 AA, descripciones de diagramas y 4 formas, `aria-live` ≤ 1/s + avisos sonoros optativos, `prefers-reduced-motion`, áreas táctiles ≥ 44 px, trampa de foco, modal «Atajos de teclado» y atajo `F`; resta prueba manual con TalkBack y NVDA/Orca);
   - [Spec 025](./docs/specs/025-android-y-publicacion.md) — verificación en Android, variante sin internet, F-Droid y `v0.1.0` firmada (agrupa los tres ítems siguientes);
   - [Spec 026](./docs/specs/026-afinador-octavacion-y-diagnostico-de-audio.md) — modo octavación, curva de afinación y diagnóstico del micrófono (detalla el ítem «Monitor de Estabilidad Temporal»).
 - [ ] **Spec futuro — Monitor de Estabilidad Temporal (Octavación / Quintaje):** pequeño gráfico histórico de cents para verificar la caída de afinación del ataque al *sustain* al calibrar puentes y cejillas.
