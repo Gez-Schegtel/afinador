@@ -2,6 +2,7 @@
 /** Persistencia local de preferencias del afinador (sin salir del dispositivo). */
 
 import { DEFAULT_A4_HZ, clampA4, clampTargetMidi } from '../../core/music/notes';
+import type { IntonationReference } from '../../core/music/intonation';
 import {
   resolveTuningSelection,
   type InstrumentId,
@@ -15,6 +16,8 @@ export const STORAGE_MANUAL_MODE_KEY = 'afinador_manual_mode';
 export const STORAGE_INSTRUMENT_KEY = 'afinador_instrument';
 export const STORAGE_TUNING_KEY = 'afinador_tuning_id';
 export const STORAGE_AUDIO_CUES_KEY = 'afinador_audio_cues';
+export const STORAGE_INTONATION_REF_KEY = 'afinador_intonation_reference';
+export const STORAGE_STABILITY_GRAPH_KEY = 'afinador_stability_graph';
 
 export function loadInitialA4(): number {
   try {
@@ -47,6 +50,22 @@ export function loadInitialManualMode(): boolean {
 export function loadInitialAudioCues(): boolean {
   try {
     return localStorage.getItem(STORAGE_AUDIO_CUES_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function loadInitialIntonationReference(): IntonationReference {
+  try {
+    return localStorage.getItem(STORAGE_INTONATION_REF_KEY) === 'harmonic' ? 'harmonic' : 'open';
+  } catch {
+    return 'open';
+  }
+}
+
+export function loadInitialStabilityGraph(): boolean {
+  try {
+    return localStorage.getItem(STORAGE_STABILITY_GRAPH_KEY) === '1';
   } catch {
     return false;
   }

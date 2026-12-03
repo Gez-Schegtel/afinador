@@ -275,4 +275,130 @@ describe('TunerSection (Spec 022 §2.2)', () => {
     const input = cueToggle!.querySelector('input[type="checkbox"]') as HTMLInputElement;
     expect(input.checked).toBe(false);
   });
+
+  it('modo Octavación guía Paso 1 → Paso 2 (+8 cents → hacia atrás), soporta armónico y tabla resumen (Spec 026)', async () => {
+    let fakeNow = 1000;
+    vi.spyOn(performance, 'now').mockImplementation(() => fakeNow);
+
+    renderTuner();
+    const footswitch = container.querySelector('.footswitch-btn') as HTMLButtonElement;
+    await act(async () => {
+      footswitch.click();
+    });
+    const engine = engineState.instances.at(-1)!;
+
+    const octBtn = [...container.querySelectorAll('button')].find(
+      (b) => b.textContent?.trim() === 'Octavación'
+    );
+    expect(octBtn).toBeDefined();
+    act(() => {
+      octBtn!.click();
+    });
+
+    const panel = container.querySelector('[aria-label="Modo octavación"]');
+    expect(panel).not.toBeNull();
+
+    // Verificar persistencia de referencia armónica / cuerda al aire
+    const harmonicBtn = [...panel!.querySelectorAll('button')].find((b) =>
+      b.textContent?.includes('armónico del traste 12')
+    );
+    const openBtn = [...panel!.querySelectorAll('button')].find((b) =>
+      b.textContent?.includes('Cuerda al aire')
+    );
+    expect(harmonicBtn).toBeDefined();
+    expect(openBtn).toBeDefined();
+    act(() => harmonicBtn!.click());
+    expect(localStorage.getItem('afinador_intonation_reference')).toBe('harmonic');
+    act(() => openBtn!.click());
+    expect(localStorage.getItem('afinador_intonation_reference')).toBe('open');
+
+    // Paso 1: E2 (82.4069 Hz) durante ~1.3 s
+    for (let i = 0; i < 55; i++) {
+      fakeNow = 1100 + i * 24;
+      act(() => {
+        engine.callbacks.onPitch({
+          frequency: 82.4069,
+          clarity: 0.96,
+          rms: 0.08,
+          isHolding: false,
+        });
+      });
+    }
+
+    // Silencio breve entre Paso 1 y Paso 2
+    fakeNow = 2500;
+    act(() => {
+      engine.callbacks.onPitch({
+        frequency: null,
+        clarity: 0,
+        rms: 0.0005,
+        isHolding: false,
+      });
+    });
+
+    // Paso 2: traste 12 (+8 cents agudo) durante ~1.3 s
+    const sharpFret12Hz = 82.4069 * 2 * Math.pow(2, 8 / 1200);
+    for (let i = 0; i < 55; i++) {
+      fakeNow = 2700 + i * 24;
+      act(() => {
+        engine.callbacks.onPitch({
+          frequency: sharpFret12Hz,
+          clarity: 0.96,
+          rms: 0.08,
+          isHolding: false,
+        });
+      });
+    }
+
+    expect(panel!.textContent).toContain('+8 cents');
+    expect(panel!.textContent?.toLowerCase()).toContain('hacia atrás');
+    expect(panel!.querySelector('table')?.textContent).toContain('+8 cents');
+  });
+
+  it('conmuta Curva de afinación persistiendo en localStorage y muestra diagnóstico/aviso de filtros de voz (Spec 026)', async () => {
+    renderTuner();
+    const curveToggle = [...container.querySelectorAll('label.toggle-row')].find((el) =>
+      el.textContent?.includes('Curva de afinación')
+    );
+    expect(curveToggle).toBeDefined();
+    const checkbox = curveToggle!.querySelector('input[type="checkbox"]') as HTMLInputElement;
+    expect(checkbox.checked).toBe(false);
+
+    act(() => {
+      checkbox.click();
+    });
+    expect(localStorage.getItem('afinador_stability_graph')).toBe('1');
+    const graphCanvas = container.querySelector('[data-testid="stability-graph"]');
+    expect(graphCanvas).not.toBeNull();
+    expect(graphCanvas?.getAttribute('aria-hidden')).toBe('true');
+
+    const footswitch = container.querySelector('.footswitch-btn') as HTMLButtonElement;
+    await act(async () => {
+      footswitch.click();
+    });
+    const engine = engineState.instances.at(-1)!;
+
+    act(() => {
+      engine.callbacks.onDiagnosticsChange?.({
+        sampleRate: 48000,
+        decimation: 1,
+        analysisRate: 48000,
+        settings: {
+          echoCancellation: false,
+          noiseSuppression: true,
+          autoGainControl: false,
+          channelCount: 1,
+        },
+        activeVoiceFilters: ['noiseSuppression'],
+        voiceFilterWarning:
+          'Tu navegador o teléfono está aplicando filtros de voz al micrófono. El sustain puede cortarse antes. Probá con otro navegador o desactivá "Mejora de audio" en los ajustes del sistema.',
+      });
+    });
+
+    const warning = container.querySelector('.voice-filter-warning');
+    expect(warning?.textContent).toContain('filtros de voz al micrófono');
+    const diagCard = container.querySelector('.tuner-diagnostics-card');
+    expect(diagCard?.textContent).toContain('48000 Hz');
+    expect(diagCard?.textContent).toContain('×1');
+  });
 });

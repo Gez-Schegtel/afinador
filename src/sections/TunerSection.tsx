@@ -1,15 +1,22 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ReferenceToneEngine } from '../audio/reference-tone';
-import { TunerEngine, type TunerEngineStatus } from '../audio/tuner-engine';
+import {
+  TunerEngine,
+  type AudioInputDiagnostics,
+  type TunerEngineStatus,
+} from '../audio/tuner-engine';
 import {
   applyGuidedTuneReading,
   effectiveGuidedStringMidi,
   getActiveGuidedSession,
-  guidedStringLabel,
   setActiveGuidedSession,
   type GuidedTuningSession,
 } from '../core/music/guided-tuning';
+import {
+  StabilityRingBuffer,
+  type AttackSustainSummary,
+} from '../core/music/intonation';
 import {
   describeMidiNote,
   midiToFrequency,
@@ -24,25 +31,28 @@ import {
   tuningMidis,
   type InstrumentId,
 } from '../core/music/tunings';
-import { CalibrationControl } from '../components/CalibrationControl';
-import { TargetNoteControl } from '../components/TargetNoteControl';
-import { TunerGauge, type GaugeFrameData } from '../components/TunerGauge';
+import { type GaugeFrameData } from '../components/TunerGauge';
+import { GuidedTuningBanner } from '../components/tuner/GuidedTuningBanner';
+import { TunerControlsColumn } from '../components/tuner/TunerControlsColumn';
+import { TunerScreenColumn } from '../components/tuner/TunerScreenColumn';
+import { TunerStatusHeader } from '../components/tuner/TunerStatusHeader';
 import {
   STORAGE_A4_KEY,
   STORAGE_INSTRUMENT_KEY,
   STORAGE_MANUAL_MODE_KEY,
+  STORAGE_STABILITY_GRAPH_KEY,
   STORAGE_TARGET_MIDI_KEY,
   STORAGE_TUNING_KEY,
   loadInitialA4,
   loadInitialManualMode,
+  loadInitialStabilityGraph,
   loadInitialTargetMidi,
   loadInitialTuning,
   saveToStorage,
 } from '../components/tuner/tuner-storage';
+import { useIntonationSession } from '../components/tuner/useIntonationSession';
 import { useTunerAccessibility } from '../components/tuner/useTunerAccessibility';
 import {
-  HeaderActions,
-  HeaderSubtitle,
   useAppShell,
   useSpaceShortcut,
 } from '../shell/AppShell';
@@ -115,8 +125,18 @@ export function TunerSection() {
     [guidedSession, isManual, tuning, targetMidi]
   );
 
-  const manualConfigKey = `${isManual ? 1 : 0}:${targetMidi}:${
-    targetSpelling ? `${targetSpelling.letter}${targetSpelling.accidental}` : ''
+  const intonation = useIntonationSession(tuning);
+  const [showStabilityGraph, setShowStabilityGraph] = useState<boolean>(loadInitialStabilityGraph);
+  const [stabilitySummary, setStabilitySummary] = useState<AttackSustainSummary | null>(null);
+  const [diagnostics, setDiagnostics] = useState<AudioInputDiagnostics | null>(null);
+  const stabilityBufferRef = useRef(new StabilityRingBuffer());
+
+  const effectiveIsManual = intonation.active ? true : isManual;
+  const effectiveTargetMidi = intonation.active ? intonation.targetMidi : targetMidi;
+  const effectiveTargetSpelling = intonation.active ? intonation.targetSpelling : targetSpelling;
+
+  const manualConfigKey = `${intonation.active ? 1 : 0}:${effectiveIsManual ? 1 : 0}:${effectiveTargetMidi}:${
+    effectiveTargetSpelling ? `${effectiveTargetSpelling.letter}${effectiveTargetSpelling.accidental}` : ''
   }`;
   const manualConfigKeyRef = useRef(manualConfigKey);
 
@@ -158,9 +178,18 @@ export function TunerSection() {
 
   const lockedNote = useMemo(
     () =>
-      isManual ? describeMidiNote(targetMidi, a4Hz, targetSpelling) : null,
-    [isManual, targetMidi, a4Hz, targetSpelling]
+      effectiveIsManual
+        ? describeMidiNote(effectiveTargetMidi, a4Hz, effectiveTargetSpelling)
+        : null,
+    [effectiveIsManual, effectiveTargetMidi, a4Hz, effectiveTargetSpelling]
   );
+
+  const intonationProcessRef = useRef(intonation.processPitchFrame);
+  const intonationStopRef = useRef(intonation.onStopListening);
+  useEffect(() => {
+    intonationProcessRef.current = intonation.processPitchFrame;
+    intonationStopRef.current = intonation.onStopListening;
+  }, [intonation.processPitchFrame, intonation.onStopListening]);
 
   const engineRef = useRef<TunerEngine | null>(null);
 
@@ -219,9 +248,13 @@ export function TunerSection() {
 
   useEffect(() => {
     manualConfigKeyRef.current = manualConfigKey;
-    manualConfigRef.current = { isManual, targetMidi, spelling: targetSpelling };
-    // En Modo Guiado desde tablatura no sobrescribimos las preferencias permanentes de Spec 002.
-    if (!guidedSessionRef.current) {
+    manualConfigRef.current = {
+      isManual: effectiveIsManual,
+      targetMidi: effectiveTargetMidi,
+      spelling: effectiveTargetSpelling,
+    };
+    // En Modo Guiado o en Octavación no sobrescribimos las preferencias permanentes de Spec 002.
+    if (!guidedSessionRef.current && !intonation.active) {
       saveToStorage(STORAGE_TARGET_MIDI_KEY, String(targetMidi));
       saveToStorage(STORAGE_MANUAL_MODE_KEY, isManual ? '1' : '0');
     }
@@ -235,10 +268,18 @@ export function TunerSection() {
     gaugeFrameRef.current.isHolding = false;
 
     engineRef.current?.setTargetFrequency(
-      isManual ? midiToFrequency(targetMidi, a4Ref.current) : null,
+      effectiveIsManual ? midiToFrequency(effectiveTargetMidi, a4Ref.current) : null,
       true
     );
-  }, [isManual, targetMidi, targetSpelling, manualConfigKey]);
+  }, [
+    isManual,
+    targetMidi,
+    effectiveIsManual,
+    effectiveTargetMidi,
+    effectiveTargetSpelling,
+    intonation.active,
+    manualConfigKey,
+  ]);
 
   useEffect(() => {
     const engine = new TunerEngine({
@@ -276,6 +317,14 @@ export function TunerSection() {
             rms: reading.rms,
             isListening: true,
           };
+
+          if (!reading.isHolding) {
+            const completed = stabilityBufferRef.current.push(now, match.note.midi, match.cents);
+            if (completed) {
+              setStabilitySummary(completed);
+            }
+          }
+          intonationProcessRef.current(reading, now, a4Ref.current);
 
           if (
             stateChanged ||
@@ -316,6 +365,11 @@ export function TunerSection() {
             match: null,
             isHolding: false,
           });
+          const finished = stabilityBufferRef.current.finishNote();
+          if (finished) {
+            setStabilitySummary(finished);
+          }
+          intonationProcessRef.current(reading, now, a4Ref.current);
           notifyPitch(null, now);
           if (now - lastUiUpdateTimeRef.current >= UI_READOUT_INTERVAL_MS) {
             lastUiUpdateTimeRef.current = now;
@@ -344,11 +398,17 @@ export function TunerSection() {
             isHolding: false,
           });
           setInputLevel(0);
+          const finished = stabilityBufferRef.current.finishNote();
+          if (finished) {
+            setStabilitySummary(finished);
+          }
+          intonationStopRef.current();
           resetOnStop(performance.now());
         }
       },
       onStatusChange: setEngineStatus,
       onWakeLockChange: setWakeLocked,
+      onDiagnosticsChange: setDiagnostics,
       onError: setErrorMsg,
     });
 
@@ -445,166 +505,88 @@ export function TunerSection() {
 
   return (
     <>
-      <HeaderSubtitle>
-        {isListening && sampleRate
-          ? `DSP 64-bit · ${(sampleRate / 1000).toFixed(1)} kHz${wakeLocked ? ' · Pantalla activa' : ''}`
-          : 'Guitarra y Bajo · 25–2000 Hz'}
-      </HeaderSubtitle>
-
-      <HeaderActions>
-        <span className="desktop-shortcut-hint">Espacio: Activar / Detener</span>
-        <div className="signal-meter" title="Nivel de señal de entrada">
-          <span className="signal-dot" data-active={isListening} />
-          <div className="signal-track">
-            <div
-              className="signal-fill"
-              style={{ width: `${Math.round(inputLevel * 100)}%` }}
-            />
-          </div>
-        </div>
-      </HeaderActions>
-
-      {notice && (
-        <div className="info-banner" role="status">
-          {notice}
-        </div>
-      )}
-
-      {errorMsg && (
-        <div className="error-banner" role="alert">
-          {errorMsg}
-        </div>
-      )}
+      <TunerStatusHeader
+        isListening={isListening}
+        sampleRate={sampleRate}
+        wakeLocked={wakeLocked}
+        inputLevel={inputLevel}
+        notice={notice}
+        errorMsg={errorMsg}
+        diagnostics={diagnostics}
+      />
 
       {guidedSession && (
-        <section className="panel-card guided-tuning-card" aria-label="Afinador guiado por pista">
-          <div className="tabs-toolbar">
-            <div>
-              <strong>Modo Guiado: {guidedSession.songTitle}</strong>
-              <div className="tuning-changes">
-                Pista: {guidedSession.trackName}
-                {guidedSession.capo > 0 ? ` · Capo ${guidedSession.capo}` : ''}
-              </div>
-            </div>
-            <div className="tabs-toolbar-actions">
-              <button
-                type="button"
-                className="chip-btn"
-                onClick={() => handlePlayReferenceTone(targetMidi)}
-              >
-                🔊 Escuchar cuerda
-              </button>
-              <button
-                type="button"
-                className="chip-btn is-active"
-                onClick={() => navigate({ section: 'tabs', subRoute: 'practice' })}
-              >
-                ← Volver a la tablatura
-              </button>
-              <button
-                type="button"
-                className="chip-btn"
-                onClick={() => {
-                  guidedSessionRef.current = null;
-                  setActiveGuidedSession(null);
-                  setGuidedSession(null);
-                }}
-              >
-                Salir del modo guiado
-              </button>
-            </div>
-          </div>
-
-          <div className="guided-strings-row">
-            {guidedSession.tuning.map((_, idx) => {
-              const done = guidedSession.completedStrings[idx] ?? false;
-              const active = guidedSession.activeStringIndex === idx;
-              return (
-                <button
-                  key={idx}
-                  type="button"
-                  className={`chip-btn guided-string-btn ${active ? 'is-active' : ''} ${done ? 'is-done' : ''}`}
-                  onClick={() => {
-                    const updated = { ...guidedSession, activeStringIndex: idx };
-                    guidedSessionRef.current = updated;
-                    setGuidedSession(updated);
-                    setActiveGuidedSession(updated);
-                    setIsManual(true);
-                    setTargetMidi(effectiveGuidedStringMidi(updated, idx));
-                  }}
-                >
-                  {done ? '✓ ' : ''}
-                  {guidedStringLabel(guidedSession, idx)}
-                </button>
-              );
-            })}
-          </div>
-        </section>
+        <GuidedTuningBanner
+          session={guidedSession}
+          onPlayStringTone={handlePlayReferenceTone}
+          onNavigate={navigate}
+          onSelectString={(updated, midi) => {
+            guidedSessionRef.current = updated;
+            setGuidedSession(updated);
+            setActiveGuidedSession(updated);
+            setIsManual(true);
+            setTargetMidi(midi);
+          }}
+          onExit={() => {
+            guidedSessionRef.current = null;
+            setActiveGuidedSession(null);
+            setGuidedSession(null);
+          }}
+        />
       )}
 
       <div className="pedal-workspace">
-        <TunerGauge
+        <TunerScreenColumn
           frameRef={gaugeFrameRef}
           displayMatch={displayMatch}
           lockedNote={lockedNote}
-          isManual={isManual}
+          isManual={effectiveIsManual}
           isListening={isListening}
           isHolding={isHolding}
           a4Hz={a4Hz}
           announcement={announcement}
+          showStabilityGraph={showStabilityGraph}
+          stabilityBufferRef={stabilityBufferRef}
+          stabilitySummary={stabilitySummary}
+          diagnostics={diagnostics}
         />
 
-        <div className="pedal-controls-col">
-          <TargetNoteControl
-            isManual={isManual}
-            targetMidi={targetMidi}
-            a4Hz={a4Hz}
-            instrumentId={tuningSelection.instrument}
-            tuning={tuning}
-            targetSpelling={targetSpelling}
-            onToggleMode={setIsManual}
-            onSelectTargetMidi={setTargetMidi}
-            onSelectTuning={handleSelectTuning}
-          />
-
-          <CalibrationControl a4Hz={a4Hz} onChange={handleChangeA4} />
-
-          <div className="panel-card">
-            <label className="toggle-row">
-              <input
-                type="checkbox"
-                checked={audioCuesEnabled}
-                onChange={(e) => setAudioCuesEnabled(e.target.checked)}
-              />
-              <span>Avisos sonoros de afinado</span>
-            </label>
-          </div>
-
-          {isManual && (
-            <div className="tabs-toolbar-actions">
-              <button
-                type="button"
-                className="chip-btn"
-                onClick={() => handlePlayReferenceTone(targetMidi)}
-              >
-                🔊 Tono de referencia ({lockedNote?.fullName ?? targetMidi})
-              </button>
-            </div>
-          )}
-
-          <footer className="pedal-footswitch-area">
-            <button
-              type="button"
-              className={`footswitch-btn ${isListening ? 'is-listening' : ''}`}
-              onClick={toggleListening}
-              disabled={isBusy}
-              aria-busy={isBusy}
-            >
-              <span className="footswitch-led" />
-              {footswitchLabel}
-            </button>
-          </footer>
-        </div>
+        <TunerControlsColumn
+          isManual={isManual}
+          targetMidi={targetMidi}
+          effectiveIsManual={effectiveIsManual}
+          effectiveTargetMidi={effectiveTargetMidi}
+          a4Hz={a4Hz}
+          instrumentId={tuningSelection.instrument}
+          tuning={tuning}
+          targetSpelling={targetSpelling}
+          lockedNote={lockedNote}
+          isListening={isListening}
+          isBusy={isBusy}
+          footswitchLabel={footswitchLabel}
+          showStabilityGraph={showStabilityGraph}
+          audioCuesEnabled={audioCuesEnabled}
+          intonation={intonation}
+          onToggleMode={setIsManual}
+          onSelectTargetMidi={setTargetMidi}
+          onSelectTuning={handleSelectTuning}
+          onChangeA4={handleChangeA4}
+          onToggleStabilityGraph={(next) => {
+            setShowStabilityGraph(next);
+            saveToStorage(STORAGE_STABILITY_GRAPH_KEY, next ? '1' : '0');
+          }}
+          onEnterIntonation={() => {
+            if (guidedSessionRef.current) {
+              guidedSessionRef.current = null;
+              setActiveGuidedSession(null);
+              setGuidedSession(null);
+            }
+            intonation.enter();
+          }}
+          onToggleAudioCues={setAudioCuesEnabled}
+          onPlayReferenceTone={handlePlayReferenceTone}
+          onToggleListening={toggleListening}
+        />
       </div>
     </>
   );

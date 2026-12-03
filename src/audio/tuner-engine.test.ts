@@ -3,7 +3,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('./pitch-worklet.ts?worker&url', () => ({ default: 'pitch-worklet.js' }));
 
-import { MIC_LOST_MESSAGE, TunerEngine, type TunerEngineStatus } from './tuner-engine';
+import {
+  MIC_LOST_MESSAGE,
+  TunerEngine,
+  VOICE_FILTER_WARNING_MESSAGE,
+  type AudioInputDiagnostics,
+  type TunerEngineStatus,
+} from './tuner-engine';
 
 interface Deferred<T> {
   promise: Promise<T>;
@@ -24,7 +30,17 @@ function deferred<T>(): Deferred<T> {
 class FakeTrack {
   stopped = false;
   readyState: MediaStreamTrackState = 'live';
+  settings: MediaTrackSettings = {
+    echoCancellation: false,
+    noiseSuppression: false,
+    autoGainControl: false,
+    channelCount: 1,
+  };
   private listeners = new Map<string, Set<EventListener>>();
+
+  getSettings(): MediaTrackSettings {
+    return this.settings;
+  }
 
   addEventListener(type: string, fn: EventListener) {
     let set = this.listeners.get(type);
@@ -304,5 +320,76 @@ describe('TunerEngine — arranque y detención robustos (Spec 006)', () => {
     await vi.waitFor(() => expect(engine.getStatus()).toBe('idle'));
     expect(ctx.closed).toBe(true);
     expect(errors).toEqual([MIC_LOST_MESSAGE]);
+  });
+
+  it('diagnostica los ajustes reales del micrófono y advierte si hay filtros de voz activos (Spec 026)', async () => {
+    const diagnosticsLog: Array<AudioInputDiagnostics | null> = [];
+    const engine = new TunerEngine({
+      onPitch: () => undefined,
+      onDiagnosticsChange: (d) => diagnosticsLog.push(d),
+    });
+
+    // Primero forzamos noiseSuppression = true antes de resolver getUserMedia
+    getUserMediaGate = deferred<void>();
+    const startP = engine.start();
+    getUserMediaGate.resolve();
+    await startP;
+
+    // Con la configuración por defecto (todos false) no debe advertir
+    expect(diagnosticsLog.at(-1)?.voiceFilterWarning).toBeNull();
+    expect(diagnosticsLog.at(-1)?.sampleRate).toBe(48000);
+    expect(diagnosticsLog.at(-1)?.decimation).toBe(1);
+    await engine.stop();
+    expect(diagnosticsLog.at(-1)).toBeNull();
+
+    // Segundo arranque simulando navegador que impone noiseSuppression: true
+    addModuleGate = deferred<void>();
+    const secondP = engine.start();
+    await vi.waitFor(() => expect(streams).toHaveLength(2));
+    streams[1]!.tracks[0]!.settings = {
+      echoCancellation: false,
+      noiseSuppression: true,
+      autoGainControl: false,
+      channelCount: 1,
+    };
+    addModuleGate.resolve();
+    await secondP;
+
+    const activeDiag = engine.getDiagnostics();
+    expect(activeDiag).not.toBeNull();
+    expect(activeDiag!.activeVoiceFilters).toEqual(['noiseSuppression']);
+    expect(activeDiag!.voiceFilterWarning).toBe(VOICE_FILTER_WARNING_MESSAGE);
+    expect(diagnosticsLog.at(-1)).toEqual(activeDiag);
+
+    await engine.stop();
+  });
+
+  it('guarda la serie reciente en un buffer circular preasignado sin crecer en memoria (Spec 026)', async () => {
+    const worklets: FakeWorkletNode[] = [];
+    class CapturingWorkletNode extends FakeWorkletNode {
+      constructor() {
+        super();
+        worklets.push(this);
+      }
+    }
+    vi.stubGlobal('AudioWorkletNode', CapturingWorkletNode);
+
+    const engine = new TunerEngine({ onPitch: () => undefined });
+    await engine.start();
+    const ring = engine.getPitchHistory();
+    const portHandler = worklets[0]!.port.onmessage as ((ev: MessageEvent) => void) | null;
+    expect(portHandler).not.toBeNull();
+
+    for (let i = 0; i < 300; i++) {
+      portHandler!({
+        data: { frequency: 82.41, clarity: 0.96, rms: 0.08 },
+      } as MessageEvent);
+    }
+
+    expect(ring.capacity).toBe(256);
+    expect(ring.length).toBe(256);
+
+    await engine.stop();
+    expect(ring.length).toBe(0);
   });
 });

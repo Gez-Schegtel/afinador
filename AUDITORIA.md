@@ -185,11 +185,11 @@ Implementado en [`src/core/music/harmony.ts`](./src/core/music/harmony.ts), [`Sc
 
 **F5. Catálogo de ejemplo (Baja) — [RESUELTO en Spec 020].** Botón **«Agregar catálogo de ejemplo»** en `CatalogsManager.tsx` usando `buildExampleCatalogPackage` (`CatalogManifestV1`, *Ejemplos Endurend*, 26 temas generados 100 % en memoria sin red).
 
-**F6. Afinador (Baja):**
+**F6. Afinador (Baja) — [RESUELTO en Specs 019 y 026]:**
 
 - ~~Guardar las afinaciones usadas recientemente.~~ **[RESUELTO en Spec 019]** (`afinador_recent_tunings`, últimas 3 por instrumento — catálogo o propias — mostradas arriba en `TuningPicker.tsx`).
-- Avisar cuando el navegador no respeta los filtros de voz pedidos (`track.getSettings()`).
-- Un modo «octavación», ya anotado en el ROADMAP.
+- ~~Avisar cuando el navegador no respeta los filtros de voz pedidos (`track.getSettings()`).~~ **[RESUELTO en Spec 026]** (`inspectAudioDiagnostics` en `tuner-engine.ts`, aviso no bloqueante `.voice-filter-warning` y panel `AudioDiagnosticsPanel.tsx` en escritorio).
+- ~~Un modo «octavación», ya anotado en el ROADMAP.~~ **[RESUELTO en Spec 026]** (Modo **Octavación** en `intonation.ts`, `useIntonationSession.ts` e `IntonationPanel.tsx`, más **Curva de afinación (`4 s`)** en `StabilityGraph.tsx`; resta prueba manual con guitarra real).
 
 ---
 

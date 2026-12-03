@@ -2298,7 +2298,38 @@ select {
     display: grid;
     grid-template-columns: minmax(0, 1.35fr) minmax(340px, 1fr);
     gap: 22px;
-    align-items: stretch;
+    align-items: start;
+  }
+
+  .pedal-screen-col {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+  }
+
+  .tuner-diagnostics-card {
+    display: flex;
+  }
+
+  .tuner-diagnostics-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 12px;
+    margin: 0;
+  }
+
+  .tuner-diag-cell dt {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+  }
+
+  .tuner-diag-cell dd {
+    margin: 2px 0 0;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    font-variant-numeric: tabular-nums;
   }
 
   .pedal-screen {
@@ -3584,6 +3615,132 @@ select {
   color: var(--led-green);
 }
 
+/* Spec 026: Octavación, Monitor de Estabilidad y Diagnóstico de Audio */
+.pedal-screen-col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.stability-card {
+  gap: 8px;
+}
+
+.stability-canvas {
+  width: 100%;
+  height: 150px;
+  display: block;
+  border-radius: 10px;
+  background: var(--bg-screen);
+  border: 1px solid var(--border-subtle);
+}
+
+.stability-summary {
+  margin: 0;
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.intonation-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.intonation-ref-switch {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.intonation-step-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--bg-screen);
+  border: 1px solid var(--border-subtle);
+}
+
+.intonation-progress-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.intonation-progress {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  overflow: hidden;
+}
+
+.intonation-progress-fill {
+  height: 100%;
+  background: var(--select);
+  transition: width 80ms linear;
+}
+
+.intonation-result {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border-chassis);
+  background: var(--bg-panel);
+}
+
+.intonation-result.is-ok {
+  border-color: var(--led-green);
+}
+
+.intonation-result.is-sharp {
+  border-color: var(--led-red);
+}
+
+.intonation-result.is-flat {
+  border-color: var(--led-amber);
+}
+
+.intonation-reminder {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+.intonation-summary-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.intonation-table-scroll {
+  overflow-x: auto;
+}
+
+.intonation-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.intonation-table th,
+.intonation-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border-subtle);
+  text-align: left;
+}
+
+.intonation-table tr.is-selected {
+  background: rgba(201, 160, 234, 0.12);
+}
+
 /* Spec 024: Botón y diálogo modal de atajos, áreas táctiles móviles (≥ 44×44 px) y prefers-reduced-motion */
 .pedal-header-right-cluster {
   display: flex;
@@ -3654,10 +3811,15 @@ select {
     flex-wrap: wrap;
   }
 
+  .tuner-diagnostics-card {
+    display: none;
+  }
+
   .section-nav-btn,
   .sub-tab,
   .chip-btn,
   .mode-btn,
+  .string-btn,
   .link-inline-btn,
   .target-select,
   .toggle-row {

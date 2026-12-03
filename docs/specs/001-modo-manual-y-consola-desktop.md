@@ -4,6 +4,7 @@
 - **Estado:** `Implementado`
 - **Fecha:** `2026-11-27`
 - **Áreas afectadas:** DSP (`mpm.ts`, `smoother.ts`), AudioWorklet (`pitch-worklet.ts`, `tuner-engine.ts`), Música (`notes.ts`), UI (`TargetNoteControl.tsx`, `TunerGauge.tsx`, `App.tsx`, `index.css`)
+- **Ampliado por:** [Spec 026](./026-afinador-octavacion-y-diagnostico-de-audio.md) (modo Octavación sobre modo Manual, curva de afinación de 4 s y diagnóstico de entrada)
 
 ---
 

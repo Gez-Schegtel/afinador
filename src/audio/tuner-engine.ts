@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import pitchWorkletUrl from './pitch-worklet.ts?worker&url';
+import { decimationFactor } from '../core/dsp/frontend';
 import type { PitchResult } from '../core/dsp/mpm';
 import { PitchSmoother, type SmoothedPitch } from '../core/dsp/smoother';
+import { PitchFrameRing } from '../core/music/intonation';
 import { ScreenWakeLocker } from './wake-lock';
 
 /** Estado del motor: el arranque y la detención son asíncronos (permiso de micrófono, worklet). */
@@ -10,11 +12,67 @@ export type TunerEngineStatus = 'idle' | 'starting' | 'running' | 'stopping';
 export const MIC_LOST_MESSAGE =
   'Se perdió el micrófono (desconectado o en uso por otra app). Tocá Encender para reintentar.';
 
+export const VOICE_FILTER_WARNING_MESSAGE =
+  'Tu navegador o teléfono está aplicando filtros de voz al micrófono. El sustain puede cortarse antes. Probá con otro navegador o desactivá "Mejora de audio" en los ajustes del sistema.';
+
+export type AudioVoiceFilterName = 'echoCancellation' | 'noiseSuppression' | 'autoGainControl';
+
+export interface AudioInputDiagnostics {
+  readonly sampleRate: number;
+  readonly decimation: number;
+  readonly analysisRate: number;
+  readonly settings: {
+    readonly echoCancellation?: boolean | string;
+    readonly noiseSuppression?: boolean;
+    readonly autoGainControl?: boolean;
+    readonly channelCount?: number;
+  };
+  readonly activeVoiceFilters: readonly AudioVoiceFilterName[];
+  readonly voiceFilterWarning: string | null;
+}
+
+function isAudioFilterEnabled(value: boolean | string | undefined): boolean {
+  if (typeof value === 'boolean') return value;
+  if (typeof value === 'string') {
+    const norm = value.trim().toLowerCase();
+    return norm.length > 0 && norm !== 'false' && norm !== 'off';
+  }
+  return false;
+}
+
+export function inspectAudioDiagnostics(
+  sampleRate: number,
+  trackSettings?: MediaTrackSettings
+): AudioInputDiagnostics {
+  const decimation = decimationFactor(sampleRate);
+  const analysisRate = sampleRate / decimation;
+  const settings = {
+    echoCancellation: trackSettings?.echoCancellation,
+    noiseSuppression: trackSettings?.noiseSuppression,
+    autoGainControl: trackSettings?.autoGainControl,
+    channelCount: trackSettings?.channelCount,
+  };
+  const activeVoiceFilters: AudioVoiceFilterName[] = [];
+  if (isAudioFilterEnabled(settings.echoCancellation)) activeVoiceFilters.push('echoCancellation');
+  if (settings.noiseSuppression === true) activeVoiceFilters.push('noiseSuppression');
+  if (settings.autoGainControl === true) activeVoiceFilters.push('autoGainControl');
+
+  return {
+    sampleRate,
+    decimation,
+    analysisRate,
+    settings,
+    activeVoiceFilters,
+    voiceFilterWarning: activeVoiceFilters.length > 0 ? VOICE_FILTER_WARNING_MESSAGE : null,
+  };
+}
+
 export interface TunerEngineCallbacks {
   onPitch: (reading: SmoothedPitch) => void;
   onStateChange?: (running: boolean, sampleRate: number | null) => void;
   onStatusChange?: (status: TunerEngineStatus) => void;
   onWakeLockChange?: (locked: boolean) => void;
+  onDiagnosticsChange?: (diagnostics: AudioInputDiagnostics | null) => void;
   onError?: (message: string) => void;
 }
 
@@ -41,8 +99,10 @@ export class TunerEngine {
   private silentGainNode: GainNode | null = null;
 
   private readonly smoother = new PitchSmoother();
+  private readonly pitchRing = new PitchFrameRing();
   private readonly wakeLocker: ScreenWakeLocker;
   private readonly callbacks: TunerEngineCallbacks;
+  private diagnostics: AudioInputDiagnostics | null = null;
   private status: TunerEngineStatus = 'idle';
   /** Se incrementa en cada stop(): un arranque en curso de otra generación se descarta. */
   private generation = 0;
@@ -81,6 +141,14 @@ export class TunerEngine {
 
   public isRunning(): boolean {
     return this.status === 'running';
+  }
+
+  public getDiagnostics(): AudioInputDiagnostics | null {
+    return this.diagnostics;
+  }
+
+  public getPitchHistory(): PitchFrameRing {
+    return this.pitchRing;
   }
 
   private setStatus(status: TunerEngineStatus): void {
@@ -163,11 +231,14 @@ export class TunerEngine {
 
       worklet.port.onmessage = (event: MessageEvent<PitchResult>) => {
         const { frequency, clarity, rms } = event.data;
-        const smoothed = this.smoother.update(
-          frequency,
-          clarity,
-          rms,
-          performance.now()
+        const now = performance.now();
+        const smoothed = this.smoother.update(frequency, clarity, rms, now);
+        this.pitchRing.push(
+          now,
+          smoothed.frequency,
+          smoothed.clarity,
+          smoothed.rms,
+          smoothed.isHolding
         );
         this.callbacks.onPitch(smoothed);
       };
@@ -183,6 +254,7 @@ export class TunerEngine {
       this.silentGainNode = silentGain;
       this.isResumingContext = false;
       this.micLostHandled = false;
+      this.pitchRing.clear();
       this.smoother.reset();
       this.smoother.setManualMode(this.targetHz !== null);
       if (this.targetHz !== null) {
@@ -203,8 +275,13 @@ export class TunerEngine {
           this.handleVisibilityChange
         );
       }
+      const primaryTrack = stream.getTracks()[0];
+      const trackSettings =
+        typeof primaryTrack?.getSettings === 'function' ? primaryTrack.getSettings() : undefined;
+      this.diagnostics = inspectAudioDiagnostics(ctx.sampleRate, trackSettings);
       this.setStatus('running');
       void this.wakeLocker.enable();
+      this.callbacks.onDiagnosticsChange?.(this.diagnostics);
       this.callbacks.onStateChange?.(true, ctx.sampleRate);
 
       if (stream.getTracks().some((t) => t.readyState === 'ended')) {
@@ -214,7 +291,10 @@ export class TunerEngine {
       // Liberar lo adquirido hasta el error: los campos de la instancia todavía no lo conocen.
       await releaseResources(stream, ctx);
       if (cancelled()) return;
+      this.diagnostics = null;
+      this.pitchRing.clear();
       this.setStatus('idle');
+      this.callbacks.onDiagnosticsChange?.(null);
       this.callbacks.onStateChange?.(false, null);
 
       const domErr = err as DOMException | undefined;
@@ -288,8 +368,11 @@ export class TunerEngine {
     this.detachMediaListeners(stream, ctx);
     await releaseResources(stream, ctx);
 
+    this.pitchRing.clear();
     this.smoother.reset();
+    this.diagnostics = null;
     this.setStatus('idle');
+    this.callbacks.onDiagnosticsChange?.(null);
     this.callbacks.onStateChange?.(false, null);
   }
 

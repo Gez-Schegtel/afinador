@@ -1,7 +1,7 @@
 # Spec 026 — Afinador: Modo Octavación, Monitor de Estabilidad y Diagnóstico de la Entrada de Audio
 
 - **ID:** `026`
-- **Estado:** `Aprobado` <!-- Borrador | Aprobado | En progreso | Implementado -->
+- **Estado:** `Implementado` <!-- Borrador | Aprobado | En progreso | Implementado -->
 - **Fecha:** `2026-11-28`
 - **Áreas afectadas:**
   - Música: `src/core/music/notes.ts` y nuevo `intonation.ts`
@@ -109,17 +109,17 @@ El gráfico se dibuja en `<canvas>`, leyendo un *buffer* circular en `requestAni
 
 ## 5. Criterios de Aceptación y Tests
 
-- [ ] `intonation.test.ts`:
+- [x] `intonation.test.ts`:
   - `octaveDeviationCents(82.41, 165.5)` da +7,13 cents (1200 · log₂(165,5 ÷ 164,82));
   - el consejo «hacia atrás» corresponde a desviación positiva y «hacia adelante» a negativa;
   - ±2 cents se informa como correcto;
   - `stableReading` descarta el ataque y valores aislados;
   - el resumen ataque → *sustain* de una serie sintética que cae de +6 a +1 cents.
-- [ ] Prueba con señal sintética en el pipeline completo (`frontend` + `mpm`): una nota al aire y otra 8 cents aguda en el traste 12 dan «+8 cents · hacia atrás».
-- [ ] Test del motor: con ajustes simulados que devuelven `noiseSuppression: true`, se emite el aviso.
+- [x] Prueba con señal sintética en el pipeline completo (`frontend` + `mpm`): una nota al aire y otra 8 cents aguda en el traste 12 dan «+8 cents · hacia atrás».
+- [x] Test del motor: con ajustes simulados que devuelven `noiseSuppression: true`, se emite el aviso.
 - [ ] Prueba manual con guitarra real: medir la octavación de las 6 cuerdas, ajustar una y volver a medir.
-- [ ] Verificación visual en `412×915` y `1440×900`.
-- [ ] Actualización de [Spec 001](./001-modo-manual-y-consola-desktop.md), `README.md`, `ROADMAP.md` (cierra el ítem «Monitor de Estabilidad Temporal») y estado `Implementado`.
+- [x] Verificación visual en `412×915` y `1440×900`.
+- [x] Actualización de [Spec 001](./001-modo-manual-y-consola-desktop.md), `README.md`, `ROADMAP.md` (cierra el ítem «Monitor de Estabilidad Temporal») y estado `Implementado`.
 
 ---
 

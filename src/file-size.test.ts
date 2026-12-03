@@ -65,10 +65,6 @@ const LEGACY_FILE_LINE_CAPS: Readonly<Record<string, { max: number; reason: stri
     max: 654,
     reason: 'Consola del metrónomo de Spec 017 (fuera de §2.1)',
   },
-  'sections/TunerSection.tsx': {
-    max: 635,
-    reason: 'Consola del afinador de Specs 001/002/019 (fuera de §2.1)',
-  },
 };
 
 function countLines(text: string): number {

@@ -146,6 +146,11 @@ Registro cronológico de lo construido hasta el momento y próximos hitos planif
 - Diagramas por forma + color (`FretboardNoteDot.tsx` con doble anillo, cuadrado redondeado, rombo y círculo, más doble anillo en `ChordDiagram.tsx`, descripciones en `ChordDictionary.tsx`, `ChordProView.tsx`, `ScaleNeckMap.tsx` y `LiveFretboard.tsx`, y franjas navegables con `Tab`/`Enter`/`Espacio`).
 - Práctica con atajo `F`, `ScrollMode.OffScreen` bajo movimiento reducido y anuncios discretos al pausar/saltar (`PracticePlayer.tsx` + `usePracticeShortcuts.ts`), botón y modal **«Atajos de teclado»** en todas las secciones (`KeyboardShortcutsModal.tsx`), trampa de foco en todos los diálogos (`TuningEditor`, `BendEditorModal`, `ExportScorePanel`, `DiffViewer`, `ImportPanel`) y bloqueo de atajos globales cuando hay un modal abierto ([Spec 024](./docs/specs/024-accesibilidad.md); resta prueba manual con TalkBack y NVDA/Orca de §5).
 
+### Fase 27 — Afinador: Modo Octavación, Monitor de Estabilidad y Diagnóstico (`Spec 026`)
+- Núcleo puro [`intonation.ts`](./src/core/music/intonation.ts): desviación de octava (`octaveDeviationCents`), consejo de silleta con tolerancia `±2 cents` (`intonationAdvice`), lectura estable de `1 s` descartando `150 ms` de ataque y atípicos (`stableReading` / `stableReadingFromBuffers`), resumen ataque → *sustain* (`attackSustainSummary`) y buffers circulares preasignados (`PitchFrameRing` y `StabilityRingBuffer`, cero asignaciones por cuadro).
+- Diagnóstico real de entrada en [`tuner-engine.ts`](./src/audio/tuner-engine.ts) (`track.getSettings()`, aviso no bloqueante si algún filtro de voz queda activo) y panel de escritorio [`AudioDiagnosticsPanel.tsx`](./src/components/tuner/AudioDiagnosticsPanel.tsx).
+- **Modo Octavación** en [`useIntonationSession.ts`](./src/components/tuner/useIntonationSession.ts) e [`IntonationPanel.tsx`](./src/components/tuner/IntonationPanel.tsx) (cuerda al aire por defecto o armónico del traste 12 persistido en `afinador_intonation_reference`, tabla por cuerda plegable en `< 900px`) y **Curva de afinación (`4 s`)** en [`StabilityGraph.tsx`](./src/components/tuner/StabilityGraph.tsx) dibujada en `<canvas>` por `requestAnimationFrame` respetando `prefers-reduced-motion`, con [`TunerSection.tsx`](./src/sections/TunerSection.tsx) modularizado por debajo de `600` líneas (eliminado de `LEGACY_FILE_LINE_CAPS` en [`file-size.test.ts`](./src/file-size.test.ts); [Spec 026](./docs/specs/026-afinador-octavacion-y-diagnostico-de-audio.md), resta prueba manual con guitarra real de §5).
+
 ---
 
 ## 📋 Próximos Hitos y Backlog
@@ -170,8 +175,8 @@ Registro cronológico de lo construido hasta el momento y próximos hitos planif
   - [Spec 023](./docs/specs/023-datos-seguros-y-actualizaciones.md) — almacenamiento persistente, cuota, migraciones y actualizaciones que no cortan la edición;
   - ~~[Spec 024](./docs/specs/024-accesibilidad.md)~~ — **Implementado** en **Fase 26** (WCAG 2.2 AA, descripciones de diagramas y 4 formas, `aria-live` ≤ 1/s + avisos sonoros optativos, `prefers-reduced-motion`, áreas táctiles ≥ 44 px, trampa de foco, modal «Atajos de teclado» y atajo `F`; resta prueba manual con TalkBack y NVDA/Orca);
   - [Spec 025](./docs/specs/025-android-y-publicacion.md) — verificación en Android, variante sin internet, F-Droid y `v0.1.0` firmada (agrupa los tres ítems siguientes);
-  - [Spec 026](./docs/specs/026-afinador-octavacion-y-diagnostico-de-audio.md) — modo octavación, curva de afinación y diagnóstico del micrófono (detalla el ítem «Monitor de Estabilidad Temporal»).
-- [ ] **Spec futuro — Monitor de Estabilidad Temporal (Octavación / Quintaje):** pequeño gráfico histórico de cents para verificar la caída de afinación del ataque al *sustain* al calibrar puentes y cejillas.
+  - ~~[Spec 026](./docs/specs/026-afinador-octavacion-y-diagnostico-de-audio.md)~~ — **Implementado** en **Fase 27** (modo Octavación, curva de afinación de 4 s y diagnóstico de entrada con `track.getSettings()`; resta prueba manual con guitarra real).
+- [x] ~~**Spec futuro — Monitor de Estabilidad Temporal (Octavación / Quintaje):**~~ implementado en [Spec 026](./docs/specs/026-afinador-octavacion-y-diagnostico-de-audio.md) (Modo Octavación y Curva de afinación de 4 s).
 
 ### Módulo de Tablaturas, Práctica y Composición (Specs 008–014 — Implementados)
 
