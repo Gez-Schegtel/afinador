@@ -29,13 +29,20 @@ import * as revisionOps from './revisions';
 import * as setlistOps from './setlists';
 
 export {
+  DB_NAME,
+  DB_VERSION,
+  StorageQuotaError,
   catalogDocId,
   createIndexedDbTabsBackend,
   createMemoryTabsBackend,
+  formatQuotaErrorMessage,
+  isQuotaExceededError,
+  writeBatchAtomic,
   type BatchImportSummary,
   type CatalogSourceRecord,
   type FullBackupManifest,
   type ImportSingleResult,
+  type MemoryBackendOptions,
   type RecentPlaybackEntry,
   type SavedLoopPreset,
   type ScoreRevisionRecord,
@@ -48,7 +55,47 @@ export {
   type TabTrackSummary,
   type TabsKVBackend,
   type TabsStoreName,
+  type TabsWriteOp,
 } from './kv-backend';
+export {
+  BACKUP_PRE_PREFIX,
+  DB_MIGRATIONS,
+  META_MIGRATION_STATE,
+  MIGRATION_BACKUP_BOOT_TTL,
+  recordSuccessfulDbBoot,
+  runIdbUpgradeMigrations,
+  runMigrationsInOrder,
+  type DbMigrationStep,
+  type MigrationSnapshot,
+  type MigrationStateEntry,
+  type MigrationStateRecord,
+  type MigrationStoreContext,
+} from './migrations';
+export {
+  BACKUP_REMINDER_DAYS,
+  BACKUP_REMINDER_MIN_OWN_SCORES,
+  CATALOG_QUOTA_WARN_RATIO,
+  DEFAULT_CATALOG_SONG_BYTES,
+  STORAGE_BACKUP_META_KEY,
+  checkCatalogQuotaWarning,
+  countUserOwnedEntries,
+  dismissBackupReminder,
+  ensurePersistentStorage,
+  estimateCatalogDownloadBytes,
+  formatStorageBytes,
+  formatStorageUsageText,
+  isNativeStorageEnvironment,
+  loadBackupReminderMeta,
+  recordBackupExported,
+  resetPersistentStorageSessionForTests,
+  shouldShowBackupReminder,
+  storageStatus,
+  type BackupReminderMeta,
+  type CatalogQuotaCheck,
+  type KeyValueStorageLike,
+  type StorageManagerLike,
+  type StorageStatus,
+} from './storage-persistence';
 export {
   MAX_CATALOG_JSON_BYTES,
   MAX_REMOTE_CHORDPRO_BYTES,
@@ -219,7 +266,7 @@ export class TabsLibraryService {
   public downloadEntireCatalogOffline(
     sourceId: string,
     onProgress?: (done: number, total: number) => void
-  ): Promise<{ downloaded: number; failed: number }> {
+  ): Promise<{ downloaded: number; failed: number; quotaError?: string }> {
     return catalogOps.downloadEntireCatalogOffline(this.backend, sourceId, onProgress);
   }
 

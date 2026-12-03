@@ -15,6 +15,8 @@ import type { ScoreDocument, TrackFamily } from '../core/tabs/model';
 import {
   catalogDocId,
   META_CATALOG_SOURCES,
+  StorageQuotaError,
+  writeBatchAtomic,
   type CatalogSourceRecord,
   type TabIndexEntry,
   type TabPayloadRecord,
@@ -311,15 +313,18 @@ export async function downloadCatalogSongOffline(
     document: doc,
     ...(chordProText ? { chordProText } : {}),
   };
-  await backend.put('payloads', docId, record);
-
-  await saveCatalogSources(
+  const nextSources = sources.map((s) =>
+    s.id === sourceId && !s.cachedSongIds.includes(songId)
+      ? { ...s, cachedSongIds: [...s.cachedSongIds, songId] }
+      : s
+  );
+  await writeBatchAtomic(
     backend,
-    sources.map((s) =>
-      s.id === sourceId && !s.cachedSongIds.includes(songId)
-        ? { ...s, cachedSongIds: [...s.cachedSongIds, songId] }
-        : s
-    )
+    [
+      { store: 'payloads', key: docId, value: record },
+      { store: 'meta', key: META_CATALOG_SOURCES, value: nextSources },
+    ],
+    song.title
   );
   return record;
 }
@@ -328,22 +333,28 @@ export async function downloadEntireCatalogOffline(
   backend: TabsKVBackend,
   sourceId: string,
   onProgress?: (done: number, total: number) => void
-): Promise<{ downloaded: number; failed: number }> {
+): Promise<{ downloaded: number; failed: number; quotaError?: string }> {
   const sources = await listCatalogSources(backend);
   const src = sources.find((s) => s.id === sourceId);
   if (!src) throw new Error('Catálogo no encontrado');
   let downloaded = 0;
   let failed = 0;
+  let quotaError: string | undefined;
   const total = src.manifest.songs.length;
   for (let i = 0; i < total; i++) {
     const song = src.manifest.songs[i]!;
     try {
       await downloadCatalogSongOffline(backend, sourceId, song.id);
       downloaded++;
-    } catch {
+    } catch (err) {
       failed++;
+      if (err instanceof StorageQuotaError) {
+        quotaError = err.message;
+        onProgress?.(i + 1, total);
+        break;
+      }
     }
     onProgress?.(i + 1, total);
   }
-  return { downloaded, failed };
+  return { downloaded, failed, ...(quotaError ? { quotaError } : {}) };
 }

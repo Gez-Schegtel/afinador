@@ -3,10 +3,13 @@
 import { act, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ScoreDocument, TrackFamily } from '../../core/tabs/model';
+import { createEmptyScoreDocument, type ScoreDocument, type TrackFamily } from '../../core/tabs/model';
 import {
   TabsLibraryService,
   createMemoryTabsBackend,
+  indexEntryFromDocument,
+  recordBackupExported,
+  resetPersistentStorageSessionForTests,
   type RecentPlaybackEntry,
   type SetlistRecord,
   type TabIndexEntry,
@@ -296,4 +299,82 @@ describe('TabsLibrary (Spec 009 / Spec 011 / Spec 022 §2.2)', () => {
     });
     expect(container.textContent).toContain('Todavía no practicaste ningún tema en esta sesión.');
   });
+
+  it('muestra estado del almacenamiento, aviso nativo APK y recordatorio de backup con >= 10 partituras propias (Spec 023)', async () => {
+    resetPersistentStorageSessionForTests();
+    const originalStorageDesc = Object.getOwnPropertyDescriptor(navigator, 'storage');
+    const originalCapacitor = (window as { Capacitor?: unknown }).Capacitor;
+
+    Object.defineProperty(navigator, 'storage', {
+      configurable: true,
+      value: {
+        persisted: vi.fn().mockResolvedValue(false),
+        persist: vi.fn().mockResolvedValue(false),
+        estimate: vi.fn().mockResolvedValue({
+          usage: Math.round(12.4 * 1024 * 1024),
+          quota: Math.round(1.2 * 1024 * 1024 * 1024),
+        }),
+      },
+    });
+
+    try {
+      const db = new TabsLibraryService(createMemoryTabsBackend());
+      const factoryEntries = await db.listLibraryEntries();
+      const ownEntries: TabIndexEntry[] = Array.from({ length: 10 }, (_, idx) => {
+        const d = createEmptyScoreDocument({
+          id: `own-rem-${idx}`,
+          title: `Propia ${idx + 1}`,
+          origin: { kind: 'byot', importedAt: '2026-12-01T00:00:00.000Z' },
+        });
+        return indexEntryFromDocument(d);
+      });
+
+      act(() => {
+        root.render(
+          <LibraryHarness libraryService={db} initialEntries={[...ownEntries, ...factoryEntries]} />
+        );
+      });
+      await flushUi();
+
+      expect(container.textContent).toContain(
+        'El navegador podría borrar tu biblioteca si le falta espacio. Instalá la app o hacé un backup'
+      );
+      expect(container.textContent).toContain('Usás 12,4 MB de 1,2 GB disponibles');
+      expect(container.querySelector('.backup-reminder-banner')).not.toBeNull();
+
+      // Descartar por 30 días oculta el recordatorio
+      act(() => {
+        buttonByText('Recordarme en 30 días').click();
+      });
+      expect(container.querySelector('.backup-reminder-banner')).toBeNull();
+
+      // Al marcar backup hecho y probar nuevamente con storage vacío no reaparece
+      recordBackupExported();
+
+      // Simular entorno nativo APK (Capacitor)
+      (window as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor = {
+        isNativePlatform: () => true,
+      };
+      act(() => root.unmount());
+      root = createRoot(container);
+      act(() => {
+        root.render(
+          <LibraryHarness libraryService={db} initialEntries={[...ownEntries, ...factoryEntries]} />
+        );
+      });
+      await flushUi();
+
+      expect(container.textContent).toContain('Los datos se guardan en la app');
+      expect(container.querySelector('.backup-reminder-banner')).toBeNull();
+    } finally {
+      (window as { Capacitor?: unknown }).Capacitor = originalCapacitor;
+      if (originalStorageDesc) {
+        Object.defineProperty(navigator, 'storage', originalStorageDesc);
+      } else {
+        delete (navigator as unknown as { storage?: unknown }).storage;
+      }
+      resetPersistentStorageSessionForTests();
+    }
+  });
 });
+

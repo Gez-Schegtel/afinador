@@ -1,7 +1,7 @@
 # Spec 023 — Datos Seguros y Actualizaciones sin Pérdidas: Almacenamiento Persistente, Cuota, Migraciones y Recarga Protegida
 
 - **ID:** `023`
-- **Estado:** `Aprobado` <!-- Borrador | Aprobado | En progreso | Implementado -->
+- **Estado:** `Implementado` <!-- Borrador | Aprobado | En progreso | Implementado -->
 - **Fecha:** `2026-11-28`
 - **Áreas afectadas:**
   - Almacenamiento: `src/storage/tabs-db.ts`
@@ -100,16 +100,16 @@ Se escribe en `GEMINI.md` §4:
 
 ## 5. Criterios de Aceptación y Tests
 
-- [ ] `tabs-db.test.ts`:
+- [x] `tabs-db.test.ts`:
   - una escritura que lanza `QuotaExceededError` devuelve un error con el título y no deja registros a medias;
   - un lote parcial informa qué entró y qué no;
   - la migración de prueba v1 → v2 conserva todas las partituras y crea la copia previa.
-- [ ] `activity.test.ts`: con el editor marcado como ocupado, `whenIdle` no ejecuta la recarga hasta liberarse.
-- [ ] Test de componente del editor: al ocultar la página se guarda en el acto.
-- [ ] La CI corre `npm audit --omit=dev` y pasa.
+- [x] `activity.test.ts`: con el editor marcado como ocupado, `whenIdle` no ejecuta la recarga hasta liberarse.
+- [x] Test de componente del editor: al ocultar la página se guarda en el acto.
+- [x] La CI corre `npm audit --omit=dev` y pasa.
 - [ ] Prueba manual en Chrome (web instalada y no instalada) y en el APK: estado del almacenamiento correcto en Biblioteca → Backup.
-- [ ] Verificación visual en `412×915` y `1440×900`: aviso de actualización, estado del almacenamiento y recordatorio de backup.
-- [ ] Actualización de [Spec 009](./009-reproductor-practica-y-biblioteca-byot.md), `GEMINI.md` §4 (política de dependencias), `README.md` y `ROADMAP.md`, y estado `Implementado`.
+- [x] Verificación visual en `412×915` y `1440×900`: aviso de actualización, estado del almacenamiento y recordatorio de backup.
+- [x] Actualización de [Spec 009](./009-reproductor-practica-y-biblioteca-byot.md), `GEMINI.md` §4 (política de dependencias), `README.md` y `ROADMAP.md`, y estado `Implementado`.
 
 ---
 

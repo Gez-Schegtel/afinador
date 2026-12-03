@@ -14,6 +14,7 @@ import {
   type TabsKVBackend,
 } from './kv-backend';
 import { getDocument, getLoopsForDoc, saveDocument, saveLoopPreset } from './library';
+import { ensurePersistentStorage } from './storage-persistence';
 
 export async function listSetlists(backend: TabsKVBackend): Promise<SetlistRecord[]> {
   return (await backend.get<SetlistRecord[]>('meta', META_SETLISTS)) ?? [];
@@ -26,7 +27,8 @@ export async function saveSetlist(
   const current = await listSetlists(backend);
   const updated: SetlistRecord = { ...setlist, updatedAt: new Date().toISOString() };
   const next = [...current.filter((s) => s.id !== setlist.id), updated];
-  await backend.put('meta', META_SETLISTS, next);
+  await backend.put('meta', META_SETLISTS, next, setlist.name);
+  void ensurePersistentStorage();
   return next;
 }
 

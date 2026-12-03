@@ -3,7 +3,8 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { EXAMPLE_CATALOG_ID } from '../../core/tabs/catalog-export';
+import { buildExampleCatalogPackage, EXAMPLE_CATALOG_ID } from '../../core/tabs/catalog-export';
+import { getFactoryExamples } from '../../core/tabs/factory-examples';
 import { createMemoryTabsBackend, TabsLibraryService } from '../../storage/tabs-db';
 import { CatalogsManager } from './CatalogsManager';
 
@@ -78,4 +79,100 @@ describe('CatalogsManager (Spec 011 y catálogo de ejemplo Spec 020)', () => {
       fetchSpy.mockRestore();
     }
   });
+
+  it('avisa antes de descargar un catálogo completo si supera el 80 % del espacio disponible (Spec 023 §2.2)', async () => {
+    const originalStorageDesc = Object.getOwnPropertyDescriptor(navigator, 'storage');
+    Object.defineProperty(navigator, 'storage', {
+      configurable: true,
+      value: {
+        persisted: vi.fn().mockResolvedValue(false),
+        estimate: vi.fn().mockResolvedValue({ usage: 900_000, quota: 1_000_000 }),
+      },
+    });
+
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response('\\title "Cat Song"\n.\n0.6.4 |\n', { status: 200 })
+    );
+
+    try {
+      const lib = new TabsLibraryService(createMemoryTabsBackend());
+      const { manifest } = buildExampleCatalogPackage(getFactoryExamples().slice(0, 2));
+      const remoteManifest = {
+        ...manifest,
+        catalog: {
+          ...manifest.catalog,
+          id: 'remoto-cuota',
+          name: 'Catálogo Grande',
+          baseUrl: 'https://ejemplo.org/',
+        },
+        songs: manifest.songs.map((s, idx) => ({
+          ...s,
+          scoreUrl: `https://ejemplo.org/song-${idx}.alphatex`,
+          scoreFormat: 'alphatex' as const,
+        })),
+      };
+      await lib.connectRemoteCatalogFromJson('https://ejemplo.org/catalog.json', remoteManifest);
+
+      const sources = await lib.listCatalogSources();
+      const entries = await lib.listLibraryEntries();
+      const onRefresh = vi.fn().mockResolvedValue(undefined);
+
+      await act(async () => {
+        root.render(
+          <CatalogsManager
+            libraryService={lib}
+            sources={sources}
+            entries={entries}
+            onRefresh={onRefresh}
+          />
+        );
+      });
+
+      const downloadAllBtn = [...container.querySelectorAll<HTMLButtonElement>('button')].find((b) =>
+        b.textContent?.includes('Descargar todo offline')
+      )!;
+      await act(async () => {
+        downloadAllBtn.click();
+        await new Promise((r) => setTimeout(r, 20));
+      });
+
+      // Debe avisar antes de descargar sin haber disparado fetch todavía
+      expect(fetchSpy).not.toHaveBeenCalled();
+      const warning = container.querySelector('.catalog-quota-warning');
+      expect(warning).not.toBeNull();
+      expect(warning?.textContent).toContain('80 %');
+
+      // Cancelar cierra el aviso sin descargar
+      const cancelBtn = [...warning!.querySelectorAll<HTMLButtonElement>('button')].find((b) =>
+        b.textContent?.includes('Cancelar')
+      )!;
+      act(() => {
+        cancelBtn.click();
+      });
+      expect(container.querySelector('.catalog-quota-warning')).toBeNull();
+      expect(fetchSpy).not.toHaveBeenCalled();
+
+      // Reintentar y confirmar «Descargar igual» sí ejecuta fetch
+      await act(async () => {
+        downloadAllBtn.click();
+        await new Promise((r) => setTimeout(r, 20));
+      });
+      const proceedBtn = [...container.querySelectorAll<HTMLButtonElement>('.catalog-quota-warning button')].find((b) =>
+        b.textContent?.includes('Descargar igual')
+      )!;
+      await act(async () => {
+        proceedBtn.click();
+        await new Promise((r) => setTimeout(r, 40));
+      });
+      expect(fetchSpy).toHaveBeenCalledTimes(2);
+    } finally {
+      fetchSpy.mockRestore();
+      if (originalStorageDesc) {
+        Object.defineProperty(navigator, 'storage', originalStorageDesc);
+      } else {
+        delete (navigator as unknown as { storage?: unknown }).storage;
+      }
+    }
+  });
 });
+

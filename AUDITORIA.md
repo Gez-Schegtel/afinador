@@ -147,13 +147,13 @@ Implementado en [`src/core/music/harmony.ts`](./src/core/music/harmony.ts), [`Sc
 **X3. Micrófono desconectado (Baja) — [RESUELTO en Spec 021; resta prueba manual Android]**
 `tuner-engine.ts`: escucha `ended` en las pistas de `MediaStream` y `statechange` (`suspended`/`interrupted`/`closed`) en `AudioContext`; con app visible intenta un `resume()` y si falla o la pista terminó, detiene el motor, quita los listeners, libera recursos y emite `MIC_LOST_MESSAGE` vía `onError`. Verificado con motor simulado en `tuner-engine.test.ts`; falta la prueba manual en dispositivo Android.
 
-**X4. Pendientes de la auditoría anterior [RESUELTO lo de Spec 022; quedan alphaTab ×3 (Spec 025) y npm audit (Spec 023)]**
+**X4. Pendientes de la auditoría anterior [RESUELTO en Specs 022 y 023; queda alphaTab ×3 para Spec 025]**
 
 - ~~`ScoreEditor.tsx` (1546 líneas), `alphatab-bridge.ts` (~1360), `tabs-db.ts` (1223) y `TabsLibrary.tsx` (944) siguen sin dividir.~~ **[RESUELTO en Spec 022]** (divididos con reexportaciones intactas por debajo de 600 líneas: `ScoreEditor.tsx` en 527 + `editor/*` y `core/tabs/editor-shortcuts.ts`; `alphatab-bridge.ts` en 10 + `bridge/*`; `tabs-db.ts` en 258 + `storage/{kv-backend,library,setlists,backup,catalogs,revisions}.ts`; `TabsLibrary.tsx` en 428 + `library/*`; verificado en CI por `src/file-size.test.ts` con topes explícitos *ratchet* para las 11 excepciones preexistentes fuera de §2.1).
 - ~~`history.ts` (deshacer/rehacer del editor) no tiene tests propios.~~ **[RESUELTO en Spec 022]** (`history.test.ts` cubre límite de 150 pasos, reinicio de *redo*, batch vacío e ida/vuelta profunda; `100 %` de cobertura).
 - ~~oxlint tiene desactivados 12 avisos de estilo del React Compiler (9 `set-state-in-effect` y 3 `refs`).~~ **[RESUELTO en Spec 022]** (`react/set-state-in-effect` y `react/refs` activadas como `error`; `0 warnings and 0 errors` en `201` archivos sin excepciones nuevas).
 - alphaTab se empaqueta 3 veces (~4 MB). Ya no entra en el precache, pero se descarga al abrir Tablaturas.
-- `npm audit`: 4 vulnerabilidades moderadas en `minimatch`, que el plugin de PWA usa solo al compilar. La corrección automática obliga a bajar el plugin a una versión vieja; hay que esperar una actualización.
+- ~~`npm audit`: 4 vulnerabilidades moderadas en `minimatch`, que el plugin de PWA usa solo al compilar. La corrección automática obliga a bajar el plugin a una versión vieja; hay que esperar una actualización.~~ **[RESUELTO en Spec 023]** (política formalizada en `GEMINI.md` §4.4, `npm audit --omit=dev --audit-level=moderate` activo en `.github/workflows/tests.yml` con `0` vulnerabilidades en producción y avisos solo de compilación documentados en `ROADMAP.md`).
 
 ---
 
@@ -208,11 +208,9 @@ Implementado en [`Fretboard.tsx`](./src/components/chords/Fretboard.tsx), [`fret
 
 Hallazgos de una segunda pasada por el código, después de escribir las specs 015–021.
 
-**Q1. La biblioteca puede borrarse sin aviso (Alta antes de publicar; hoy no hay datos de usuarios en riesgo).**
+**Q1. La biblioteca puede borrarse sin aviso (Alta antes de publicar; hoy no hay datos de usuarios en riesgo) — [RESUELTO en Spec 023].**
 
-- La app guarda tablaturas, setlists, bucles, revisiones y catálogos en IndexedDB, pero nunca pide almacenamiento persistente (`navigator.storage.persist()`). Sin ese permiso el navegador puede borrarlos cuando le falta espacio, y Safari borra los datos de sitios no instalados que no se usan en 7 días.
-- Tampoco se maneja `QuotaExceededError` ni se muestra cuánto espacio se usa.
-- Lo resuelve el [Spec 023](./docs/specs/023-datos-seguros-y-actualizaciones.md).
+- Implementado en [`storage-persistence.ts`](./src/storage/storage-persistence.ts), [`kv-backend.ts`](./src/storage/kv-backend.ts), [`StorageStatusBar.tsx`](./src/components/tabs/library/StorageStatusBar.tsx) y [`CatalogsManager.tsx`](./src/components/tabs/CatalogsManager.tsx): pedido automático de `navigator.storage.persist()` en el primer guardado propio (una vez por sesión si se rechaza; informativo en APK nativo), estado y cuota en Biblioteca → Backup, recordatorio descartable por 30 días desde `10` partituras propias, captura atómica de `QuotaExceededError` con el título y preaviso antes de descargar catálogos `> 80 %` del espacio disponible (resta prueba manual en Chrome instalada/no instalada y APK).
 
 **Q2. Sin tests en la interfaz (Media) — [RESUELTO en Spec 022].**
 
@@ -220,11 +218,9 @@ Hallazgos de una segunda pasada por el código, después de escribir las specs 0
 - Agregado `@vitest/coverage-v8` (`5.1.1`) con `npm run coverage` y umbrales mínimos (`90 / 70 / 50 / 40 %`) en `vite.config.ts`, `.github/workflows/tests.yml` y `GEMINI.md` §5, más el test `src/file-size.test.ts` (`72` archivos activos / `303` tests pasando + `2` benchmarks omitidos; cobertura global `73,17 %`).
 - Ver [Spec 022](./docs/specs/022-calidad-de-codigo-y-tests.md).
 
-**Q3. La actualización automática puede cortar una edición (Media).**
+**Q3. La actualización automática puede cortar una edición (Media) — [RESUELTO en Spec 023].**
 
-- Ante una versión nueva, la app recarga en cuanto no hay audio sonando. No tiene en cuenta el editor, cuyo guardado automático espera 1,5 s. Se pierde lo último escrito y no hay aviso.
-- Además, `DB_VERSION = 1` no tiene caminos de migración probados, y varias specs nuevas van a guardar datos nuevos.
-- Lo resuelve el [Spec 023](./docs/specs/023-datos-seguros-y-actualizaciones.md).
+- Implementado con `registerType: 'prompt'` en [`vite.config.ts`](./vite.config.ts), coordinador [`activity.ts`](./src/shell/activity.ts) (`audio` + `unsaved`, `whenIdle`, `flushPendingWork`), [`pwa-updates.ts`](./src/shell/pwa-updates.ts), banner [`PwaUpdateBanner.tsx`](./src/components/PwaUpdateBanner.tsx) con botón «Actualizar ahora», volcado inmediato del editor al ocultar la página o recargar ([`useEditorAutosave.ts`](./src/components/tabs/editor/useEditorAutosave.ts)) y migraciones versionadas en [`migrations.ts`](./src/storage/migrations.ts) con respaldo previo `backup_pre_vN` limpiado tras 3 arranques exitosos (verificado en `tabs-db.test.ts`, `activity.test.ts`, `ScoreEditor.test.tsx` y Chromium).
 
 **Q4. Accesibilidad sin criterio verificado (Media) — [RESUELTO en Spec 024].**
 

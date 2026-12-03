@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import type { ScoreDocument } from '../../../core/tabs/model';
+import { useCustomTunings } from '../../../shell/useCustomTunings';
 import { useDialogFocusTrap } from '../../../shell/useDialogFocusTrap';
 import type {
   BatchImportSummary,
@@ -8,7 +9,8 @@ import type {
   RecentPlaybackEntry,
   TabsLibraryService,
 } from '../../../storage/tabs-db';
-import { BackupPanel } from './BackupPanel';
+import { BackupPanel, runFullBackupExport } from './BackupPanel';
+import { StorageStatusBar } from './StorageStatusBar';
 
 export interface PendingSingleImport {
   readonly fileName: string;
@@ -18,6 +20,7 @@ export interface PendingSingleImport {
 
 interface ImportPanelProps {
   libraryService: TabsLibraryService;
+  ownScoreCount: number;
   dragging: boolean;
   pendingSingle: PendingSingleImport | null;
   batchReport: BatchImportSummary | null;
@@ -40,6 +43,7 @@ interface ImportPanelProps {
 
 export function ImportPanel({
   libraryService,
+  ownScoreCount,
   dragging,
   pendingSingle,
   batchReport,
@@ -52,6 +56,18 @@ export function ImportPanel({
   onStatusMsg,
 }: ImportPanelProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [backupVersion, setBackupVersion] = useState(0);
+  const { customTunings } = useCustomTunings();
+
+  const handleBackupNow = async () => {
+    try {
+      await runFullBackupExport(libraryService, customTunings);
+      setBackupVersion((v) => v + 1);
+      onStatusMsg('Backup exportado correctamente.');
+    } catch (err) {
+      onStatusMsg(err instanceof Error ? err.message : 'No se pudo exportar el backup.');
+    }
+  };
 
   return (
     <div className={`panel-card dropzone-card ${dragging ? 'is-dragging' : ''}`}>
@@ -86,9 +102,17 @@ export function ImportPanel({
             libraryService={libraryService}
             onRefreshLibrary={onRefreshLibrary}
             onStatusMsg={onStatusMsg}
+            onBackupExported={() => setBackupVersion((v) => v + 1)}
           />
         </div>
       </div>
+
+      <StorageStatusBar
+        ownScoreCount={ownScoreCount}
+        refreshToken={ownScoreCount}
+        backupVersion={backupVersion}
+        onBackupNow={handleBackupNow}
+      />
 
       {pendingSingle?.preview.entry && (
         <PendingImportDialog

@@ -21,6 +21,9 @@ import {
   META_HISTORY,
   META_LOOPS,
   META_SOUNDFONT,
+  StorageQuotaError,
+  isQuotaExceededError,
+  writeBatchAtomic,
   type BatchImportSummary,
   type ImportSingleResult,
   type RecentPlaybackEntry,
@@ -29,7 +32,9 @@ import {
   type TabIndexEntry,
   type TabPayloadRecord,
   type TabsKVBackend,
+  type TabsWriteOp,
 } from './kv-backend';
+import { ensurePersistentStorage } from './storage-persistence';
 
 const SUPPORTED_EXT_RE = /\.(gp3|gp4|gp5|gpx|gp|tg|musicxml|xml|mxl|mid|midi|alphatex|atex|cho|chopro)$/i;
 
@@ -196,14 +201,22 @@ export async function saveDocument(
     favorite: isFav,
     hasChords: Boolean(extra.chordProText),
   });
-  await Promise.all([
-    backend.put<TabIndexEntry>('indices', entry.id, entry),
-    backend.put<TabPayloadRecord>('payloads', entry.id, {
-      id: entry.id,
-      document: doc,
-      ...(extra.chordProText ? { chordProText: extra.chordProText } : {}),
-    }),
-  ]);
+  const ops: TabsWriteOp[] = [
+    { store: 'indices', key: entry.id, value: entry },
+    {
+      store: 'payloads',
+      key: entry.id,
+      value: {
+        id: entry.id,
+        document: doc,
+        ...(extra.chordProText ? { chordProText: extra.chordProText } : {}),
+      } satisfies TabPayloadRecord,
+    },
+  ];
+  await writeBatchAtomic(backend, ops, doc.title);
+  if (doc.origin.kind === 'byot' || doc.origin.kind === 'studio') {
+    void ensurePersistentStorage();
+  }
   return entry;
 }
 
@@ -219,22 +232,27 @@ export async function updateEntryMetadata(
     ...patch,
     updatedAt: new Date().toISOString(),
   };
-  await backend.put('indices', id, updated);
+  const ops: TabsWriteOp[] = [{ store: 'indices', key: id, value: updated }];
 
   const payload = await backend.get<TabPayloadRecord>('payloads', id);
   if (payload) {
-    await backend.put<TabPayloadRecord>('payloads', id, {
-      ...payload,
-      document: {
-        ...payload.document,
-        title: updated.title,
-        artist: updated.artist,
-        album: updated.album,
-        ...(updated.difficulty ? { difficulty: updated.difficulty } : {}),
-        tags: updated.tags,
-      },
+    ops.push({
+      store: 'payloads',
+      key: id,
+      value: {
+        ...payload,
+        document: {
+          ...payload.document,
+          title: updated.title,
+          artist: updated.artist,
+          album: updated.album,
+          ...(updated.difficulty ? { difficulty: updated.difficulty } : {}),
+          tags: updated.tags,
+        },
+      } satisfies TabPayloadRecord,
     });
   }
+  await writeBatchAtomic(backend, ops, updated.title);
   return updated;
 }
 
@@ -248,6 +266,7 @@ export async function importFileBytes(
   fileName: string,
   options: { temporary?: boolean } = {}
 ): Promise<ImportSingleResult> {
+  let parsedTitle = fileName;
   try {
     const lower = fileName.toLowerCase();
     let doc: ScoreDocument;
@@ -264,6 +283,7 @@ export async function importFileBytes(
         importedAt: new Date().toISOString(),
       });
     }
+    parsedTitle = doc.title || fileName;
 
     const sha256 = await computeSha256Hex(bytes);
     const uniqueId = `byot-${sha256.slice(0, 12)}-${Date.now().toString(36)}`;
@@ -308,10 +328,18 @@ export async function importFileBytes(
       chordProText,
     };
   } catch (err) {
+    const msg =
+      err instanceof StorageQuotaError
+        ? err.message
+        : isQuotaExceededError(err)
+          ? new StorageQuotaError(parsedTitle, err).message
+          : err instanceof Error
+            ? err.message
+            : 'Archivo no reconocido o dañado.';
     return {
       status: 'error',
       fileName,
-      error: err instanceof Error ? err.message : 'Archivo no reconocido o dañado.',
+      error: msg,
     };
   }
 }

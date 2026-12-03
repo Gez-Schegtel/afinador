@@ -40,6 +40,7 @@ import { EditorCaretGrid } from './editor/EditorCaretGrid';
 import { EditorPalette } from './editor/EditorPalette';
 import { EditorInlineTools, EditorSidePanel } from './editor/EditorSidePanel';
 import { EditorToolbar } from './editor/EditorToolbar';
+import { useEditorAutosave } from './editor/useEditorAutosave';
 import { useEditorCaret } from './editor/useEditorCaret';
 import { useEditorShortcuts } from './editor/useEditorShortcuts';
 
@@ -88,7 +89,6 @@ export function ScoreEditor({
   const [midiEnabled, setMidiEnabled] = useState(false);
   const [midiSupported] = useState(() => typeof navigator !== 'undefined' && 'requestMIDIAccess' in navigator);
 
-  const [autosaveStatus, setAutosaveStatus] = useState<'saved' | 'saving' | 'cow'>('saved');
   const [showInspector, setShowInspector] = useState(false);
   const [showInstrumentInput, setShowInstrumentInput] = useState(false);
   const [showBendModal, setShowBendModal] = useState(false);
@@ -104,10 +104,14 @@ export function ScoreEditor({
     canRedo: false,
   });
 
+  const { autosaveStatus, setAutosaveStatus, scheduleAutosave } = useEditorAutosave({
+    onAutosaveDocument,
+    onError: setStatusMsg,
+  });
+
   const historyRef = useRef(new CommandHistory());
   const toneRef = useRef<ReferenceToneEngine | null>(null);
   const docRef = useRef(doc);
-  const autosaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Preview sincronizado con alphaTab Worker (debounced 220ms tras mutaciones)
   const previewContainerRef = useRef<HTMLDivElement | null>(null);
@@ -132,24 +136,6 @@ export function ScoreEditor({
     return () => {
       tone.dispose();
       toneRef.current = null;
-    };
-  }, []);
-
-  // Autoguardado continuo en IndexedDB (1.5 s de debounce)
-  const scheduleAutosave = useCallback(
-    (updatedDoc: ScoreDocument) => {
-      setAutosaveStatus('saving');
-      if (autosaveTimerRef.current) clearTimeout(autosaveTimerRef.current);
-      autosaveTimerRef.current = setTimeout(() => {
-        void onAutosaveDocument(updatedDoc).then(() => setAutosaveStatus('saved'));
-      }, 1500);
-    },
-    [onAutosaveDocument]
-  );
-
-  useEffect(() => {
-    return () => {
-      if (autosaveTimerRef.current) clearTimeout(autosaveTimerRef.current);
     };
   }, []);
 
@@ -195,7 +181,7 @@ export function ScoreEditor({
       }
       return nextDoc;
     },
-    [onReplaceDocument, scheduleAutosave, syncHistoryMeta]
+    [onReplaceDocument, scheduleAutosave, setAutosaveStatus, syncHistoryMeta]
   );
 
   const handleUndo = useCallback(() => {

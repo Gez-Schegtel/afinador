@@ -75,6 +75,7 @@ export interface CatalogSongEntry {
   readonly license: string;
   readonly scoreUrl: string;
   readonly scoreFormat: CatalogScoreFormat;
+  readonly sizeBytes?: number;
   readonly chordsUrl?: string;
   readonly syncUrl?: string;
   readonly updatedAt: string;
@@ -307,6 +308,11 @@ export function validateCatalogManifest(
       errors.push(`${prefix}.scoreFormat: formato no soportado "${scoreFormatRaw}"`);
     }
 
+    const sizeBytes =
+      typeof item.sizeBytes === 'number' && Number.isFinite(item.sizeBytes) && item.sizeBytes > 0
+        ? Math.trunc(item.sizeBytes)
+        : undefined;
+
     const rawScoreUrl = readSafeString(item.scoreUrl, `${prefix}.scoreUrl`, errors, true);
     const scoreUrlRes = rawScoreUrl
       ? resolveSafeCatalogUrl(rawScoreUrl, baseUrlRaw, allowZip)
@@ -387,6 +393,7 @@ export function validateCatalogManifest(
       license: songLicense,
       scoreUrl: scoreUrlRes.ok ? scoreUrlRes.resolved : rawScoreUrl,
       scoreFormat: (scoreFormatRaw as CatalogScoreFormat) || 'gp',
+      ...(sizeBytes !== undefined ? { sizeBytes } : {}),
       ...(chordsUrl ? { chordsUrl } : {}),
       ...(syncUrl ? { syncUrl } : {}),
       updatedAt: songUpdatedAt,

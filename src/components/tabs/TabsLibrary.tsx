@@ -9,6 +9,7 @@ import {
 import type { DifficultyLevel, ScoreDocument, TrackFamily } from '../../core/tabs/model';
 import {
   TabsLibraryService,
+  countUserOwnedEntries,
   type BatchImportSummary,
   type CatalogSourceRecord,
   type RecentPlaybackEntry,
@@ -173,6 +174,7 @@ export function TabsLibrary({
 
   const entryMap = new Map(entries.map((e) => [e.id, e]));
   const factoryCount = entries.filter((e) => e.originKind === 'factory').length;
+  const ownScoreCount = countUserOwnedEntries(entries);
 
   return (
     <div
@@ -186,6 +188,7 @@ export function TabsLibrary({
     >
       <ImportPanel
         libraryService={libraryService}
+        ownScoreCount={ownScoreCount}
         dragging={dragging}
         pendingSingle={pendingSingle}
         batchReport={batchReport}

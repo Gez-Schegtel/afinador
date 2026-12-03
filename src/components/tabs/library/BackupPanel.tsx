@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { useRef } from 'react';
+import type { TuningDefinition } from '../../../core/music/tunings';
 import { useCustomTunings } from '../../../shell/useCustomTunings';
-import type { TabsLibraryService } from '../../../storage/tabs-db';
+import { recordBackupExported, type TabsLibraryService } from '../../../storage/tabs-db';
 
 export function downloadUint8(bytes: Uint8Array, fileName: string, mime = 'application/zip'): void {
   const copy = new Uint8Array(bytes.byteLength);
@@ -17,23 +18,35 @@ export function downloadUint8(bytes: Uint8Array, fileName: string, mime = 'appli
   URL.revokeObjectURL(url);
 }
 
+export async function runFullBackupExport(
+  libraryService: TabsLibraryService,
+  customTunings: readonly TuningDefinition[]
+): Promise<void> {
+  const zipBytes = await libraryService.exportFullBackupZip({ customTunings });
+  downloadUint8(zipBytes, `endurend-backup-${new Date().toISOString().slice(0, 10)}.zip`);
+  recordBackupExported();
+}
+
 interface BackupPanelProps {
   libraryService: TabsLibraryService;
   onRefreshLibrary: () => Promise<void>;
   onStatusMsg: (msg: string | null) => void;
+  onBackupExported?: () => void;
 }
 
 export function BackupPanel({
   libraryService,
   onRefreshLibrary,
   onStatusMsg,
+  onBackupExported,
 }: BackupPanelProps) {
   const { customTunings, importCustomTunings } = useCustomTunings();
   const backupImportRef = useRef<HTMLInputElement | null>(null);
 
   const handleExportBackup = async () => {
-    const zipBytes = await libraryService.exportFullBackupZip({ customTunings });
-    downloadUint8(zipBytes, `endurend-backup-${new Date().toISOString().slice(0, 10)}.zip`);
+    await runFullBackupExport(libraryService, customTunings);
+    onBackupExported?.();
+    onStatusMsg('Backup exportado correctamente.');
   };
 
   const handleImportBackup = async (file: File | undefined) => {

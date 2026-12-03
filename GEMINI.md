@@ -47,6 +47,10 @@ Estas reglas rigen todo trabajo de desarrollo, refactoring, documentación y aut
    - Ninguna otra función puede hacer pedidos a otros servidores. Pedir archivos del propio sitio (p. ej. para guardarlos en la caché *offline*) no cuenta como pedido externo.
 2. **Capa nativa `android/` limpia:** prohibido reintroducir el plugin propietario `com.google.gms:google-services` o dependencias cerradas en `android/build.gradle`; mantené `dependenciesInfo { includeInApk = false; includeInBundle = false }` en `android/app/build.gradle`.
 3. **Higiene del repositorio:** nunca subas binarios compilados (`.apk`, `.aab`), llaves privadas (`.jks`, `.keystore`), `local.properties` ni capturas temporales al repositorio.
+4. **Política de dependencias ([Spec 023](./docs/specs/023-datos-seguros-y-actualizaciones.md)):**
+   - **Vulnerabilidades en producción (`dependencies`, que entran al *bundle* web o al APK):** se corrigen antes del próximo `commit` a `main`. La CI ejecuta `npm audit --omit=dev --audit-level=moderate` y bloquea cualquier vulnerabilidad moderada o superior en producción.
+   - **Vulnerabilidades solo de compilación (`devDependencies`, p. ej. `minimatch`/`glob` vía `vite-plugin-pwa`):** se aceptan mientras no exista una versión corregida compatible; deben quedar anotadas en [`ROADMAP.md`](./ROADMAP.md) con su identificador GHSA y revisarse en cada actualización semanal de Dependabot.
+   - **Versiones nuevas de dependencias:** solo se instalan paquetes o actualizaciones publicadas hace al menos **2 semanas**.
 
 ---
 

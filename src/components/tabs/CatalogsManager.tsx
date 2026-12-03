@@ -18,6 +18,11 @@ import type {
   TabIndexEntry,
   TabsLibraryService,
 } from '../../storage/tabs-db';
+import {
+  checkCatalogQuotaWarning,
+  estimateCatalogDownloadBytes,
+  storageStatus,
+} from '../../storage/tabs-db';
 
 interface CatalogsManagerProps {
   libraryService: TabsLibraryService;
@@ -55,6 +60,10 @@ export function CatalogsManager({
   const [exportMaintainer, setExportMaintainer] = useState('Músico Endurend');
   const [exportBaseUrl, setExportBaseUrl] = useState('');
   const [selectedExportIds, setSelectedExportIds] = useState<Set<string>>(() => new Set());
+  const [pendingQuotaConfirm, setPendingQuotaConfirm] = useState<{
+    src: CatalogSourceRecord;
+    message: string;
+  } | null>(null);
 
   const zipInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -120,23 +129,43 @@ export function CatalogsManager({
     }
   };
 
-  const handleDownloadOfflineAll = async (src: CatalogSourceRecord) => {
+  const executeDownloadOfflineAll = async (src: CatalogSourceRecord) => {
     setErrorMsg(null);
     setStatusMsg(null);
+    setPendingQuotaConfirm(null);
     const total = src.manifest.songs.length;
     setBusyMsg(`Descargando copia offline (0/${total})…`);
     try {
-      const { downloaded, failed } = await libraryService.downloadEntireCatalogOffline(
+      const { downloaded, failed, quotaError } = await libraryService.downloadEntireCatalogOffline(
         src.id,
         (done, t) => setBusyMsg(`Descargando copia offline (${done}/${t})…`)
       );
       await onRefresh();
-      setStatusMsg(`Cacheado offline de «${src.manifest.catalog.name}»: ${downloaded} listos, ${failed} con error.`);
+      if (quotaError) {
+        setErrorMsg(quotaError);
+      } else {
+        setStatusMsg(
+          `Cacheado offline de «${src.manifest.catalog.name}»: ${downloaded} listos, ${failed} con error.`
+        );
+      }
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Error descargando copia offline.');
     } finally {
       setBusyMsg(null);
     }
+  };
+
+  const handleDownloadOfflineAll = async (src: CatalogSourceRecord) => {
+    setErrorMsg(null);
+    setStatusMsg(null);
+    const estimatedBytes = estimateCatalogDownloadBytes(src.manifest.songs, src.cachedSongIds);
+    const status = await storageStatus();
+    const quotaCheck = checkCatalogQuotaWarning(estimatedBytes, status);
+    if (quotaCheck.warns && quotaCheck.message) {
+      setPendingQuotaConfirm({ src, message: quotaCheck.message });
+      return;
+    }
+    await executeDownloadOfflineAll(src);
   };
 
   const handleExportOwnCatalog = async () => {
@@ -257,6 +286,28 @@ export function CatalogsManager({
 
       <section className="panel-card library-list">
         <strong>Fuentes conectadas ({sources.length})</strong>
+        {pendingQuotaConfirm && (
+          <div className="catalog-quota-warning" role="alert">
+            <span>{pendingQuotaConfirm.message}</span>
+            <div className="tabs-toolbar-actions">
+              <button
+                type="button"
+                className="chip-btn is-active"
+                disabled={Boolean(busyMsg)}
+                onClick={() => void executeDownloadOfflineAll(pendingQuotaConfirm.src)}
+              >
+                Descargar igual
+              </button>
+              <button
+                type="button"
+                className="chip-btn"
+                onClick={() => setPendingQuotaConfirm(null)}
+              >
+                Cancelar
+              </button>
+            </div>
+          </div>
+        )}
         {sources.length === 0 ? (
           <p className="tuning-changes">
             La app incluye cero catálogos remotos por defecto para preservar tu privacidad y uso 100% offline.

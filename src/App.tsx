@@ -19,6 +19,7 @@ import { AppShellContext, type AppShellServices } from './shell/AppShell';
 import { MetronomeProvider } from './shell/MetronomeContext';
 import { useGlobalKeyboard } from './shell/useGlobalKeyboard';
 import { KeyboardShortcutsModal } from './components/KeyboardShortcutsModal';
+import { PwaUpdateBanner } from './components/PwaUpdateBanner';
 import { TunerSection } from './sections/TunerSection';
 
 // Acordes, Metrónomo y Tablaturas se cargan bajo demanda para no agrandar el arranque del afinador.
@@ -98,6 +99,8 @@ export function App() {
             );
           })}
         </nav>
+
+        <PwaUpdateBanner />
 
         <Suspense fallback={<p className="section-loading">Cargando…</p>}>
           {route.section === 'tuner' && <TunerSection />}

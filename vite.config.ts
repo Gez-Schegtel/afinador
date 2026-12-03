@@ -113,7 +113,7 @@ export default defineConfig(({ mode }) => {
       react(),
       alphaTabAssetsPlugin(base),
       VitePWA({
-        registerType: 'autoUpdate',
+        registerType: 'prompt',
         includeAssets: ['icons/*.png'],
         manifest: {
           // `id`, `start_url` y `scope` no cambian con el nuevo nombre: cambiarlos rompería las

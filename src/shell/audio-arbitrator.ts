@@ -7,7 +7,7 @@
  * metrónomo, tablaturas o tonos de referencia se detiene el micrófono si estaba activo.
  */
 
-import { setAudioBusy } from './audio-activity';
+import { setAudioBusy } from './activity';
 
 export type AudioChannel = 'tuner' | 'metronome' | 'tabs' | 'tone';
 

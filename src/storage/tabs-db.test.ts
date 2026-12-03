@@ -1,13 +1,38 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { strToU8, zipSync } from 'fflate';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { mergeCustomTunings } from '../core/music/custom-tunings';
 import { formatSpelledNote, parseSpelledNote } from '../core/music/spelling';
 import type { TuningDefinition } from '../core/music/tunings';
 import { createEmptyBeatSyncMap } from '../core/tabs/beat-sync';
 import { buildExampleCatalogPackage } from '../core/tabs/catalog-export';
 import { getFactoryExamples } from '../core/tabs/factory-examples';
-import { TabsLibraryService, catalogDocId, createMemoryTabsBackend } from './tabs-db';
+import { createEmptyScoreDocument } from '../core/tabs/model';
+import {
+  BACKUP_PRE_PREFIX,
+  META_MIGRATION_STATE,
+  StorageQuotaError,
+  TabsLibraryService,
+  catalogDocId,
+  checkCatalogQuotaWarning,
+  countUserOwnedEntries,
+  createMemoryTabsBackend,
+  dismissBackupReminder,
+  ensurePersistentStorage,
+  estimateCatalogDownloadBytes,
+  formatStorageUsageText,
+  loadBackupReminderMeta,
+  recordBackupExported,
+  recordSuccessfulDbBoot,
+  resetPersistentStorageSessionForTests,
+  runIdbUpgradeMigrations,
+  runMigrationsInOrder,
+  shouldShowBackupReminder,
+  storageStatus,
+  type DbMigrationStep,
+  type TabIndexEntry,
+  type TabPayloadRecord,
+} from './tabs-db';
 
 describe('Biblioteca BYOT y almacenamiento local (Spec 009)', () => {
   const sampleTexA = `
@@ -237,3 +262,264 @@ describe('Biblioteca BYOT y almacenamiento local (Spec 009)', () => {
     expect((await db.listCatalogSources()).some((s) => s.id === 'remoto-test')).toBe(true);
   });
 });
+
+function createMemoryKeyValueStore(): Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> {
+  const map = new Map<string, string>();
+  return {
+    getItem: (key: string) => map.get(key) ?? null,
+    setItem: (key: string, value: string) => {
+      map.set(key, value);
+    },
+    removeItem: (key: string) => {
+      map.delete(key);
+    },
+  };
+}
+
+describe('Datos seguros, cuota, persistencia y migraciones (Spec 023 §5)', () => {
+  it('atrapa QuotaExceededError con el título y no deja registros a medias en índices ni payloads', async () => {
+    const quotaBackend = createMemoryTabsBackend({ maxBytes: 1200 });
+    const db = new TabsLibraryService(quotaBackend);
+
+    const bigDoc = createEmptyScoreDocument({
+      id: 'big-score-01',
+      title: 'Sinfonía Pesada',
+      origin: { kind: 'byot', importedAt: '2026-12-01T00:00:00.000Z' },
+    });
+
+    await expect(db.saveDocument(bigDoc)).rejects.toSatisfy(
+      (err: unknown) =>
+        err instanceof StorageQuotaError &&
+        err.message.includes('No hay espacio suficiente para guardar "Sinfonía Pesada"') &&
+        err.message.includes('Liberá espacio borrando partituras o catálogos descargados.')
+    );
+
+    expect(await quotaBackend.get('indices', bigDoc.id)).toBeUndefined();
+    expect(await quotaBackend.get('payloads', bigDoc.id)).toBeUndefined();
+  });
+
+  it('un lote parcial conserva las partituras que entraron y lista exactamente la que excedió cuota', async () => {
+    const tex1 = `\n\\title "Tema Uno"\n\\artist "Art A"\n\\tempo (110)\n.\n0.6.4 2.5.4 |\n`;
+    const tex2 = `\n\\title "Tema Dos"\n\\artist "Art B"\n\\tempo (115)\n.\n0.6.4 3.5.4 |\n`;
+    const tex3 = `\n\\title "Tema Tres Largo"\n\\artist "Art C"\n\\tempo (120)\n.\n0.6.4 2.5.4 3.4.4 5.3.4 |\n`;
+
+    // Calcular dinámicamente el espacio ocupado por 2 temas para cortar justo antes del 3º
+    const measureBackend = createMemoryTabsBackend();
+    const measureDb = new TabsLibraryService(measureBackend);
+    await measureDb.importFileBytes(new TextEncoder().encode(tex1), 'uno.alphatex');
+    await measureDb.importFileBytes(new TextEncoder().encode(tex2), 'dos.alphatex');
+    const twoIndices = await measureBackend.getAll<TabIndexEntry>('indices');
+    const twoPayloads = await measureBackend.getAll<TabPayloadRecord>('payloads');
+    const approxTwoBytes =
+      JSON.stringify(twoIndices).length + JSON.stringify(twoPayloads).length + 600;
+
+    const limitedBackend = createMemoryTabsBackend({ maxBytes: approxTwoBytes });
+    const db = new TabsLibraryService(limitedBackend);
+    const summary = await db.importBatchOrZip([
+      { name: 'uno.alphatex', bytes: new TextEncoder().encode(tex1) },
+      { name: 'dos.alphatex', bytes: new TextEncoder().encode(tex2) },
+      { name: 'tres.alphatex', bytes: new TextEncoder().encode(tex3) },
+    ]);
+
+    expect(summary.imported.map((e) => e.title)).toEqual(['Tema Uno', 'Tema Dos']);
+    expect(summary.errors).toHaveLength(1);
+    expect(summary.errors[0]?.fileName).toBe('tres.alphatex');
+    expect(summary.errors[0]?.message).toContain('No hay espacio suficiente para guardar "Tema Tres Largo"');
+
+    const storedIndices = await limitedBackend.getAll<TabIndexEntry>('indices');
+    const storedPayloads = await limitedBackend.getAll<TabPayloadRecord>('payloads');
+    expect(storedIndices).toHaveLength(2);
+    expect(storedPayloads).toHaveLength(2);
+    expect(storedIndices.some((e) => e.title === 'Tema Tres Largo')).toBe(false);
+  });
+
+  it('la migración v1 → v2 conserva todas las partituras, guarda backup_pre_v1 y lo limpia tras 3 arranques', async () => {
+    const backend = createMemoryTabsBackend();
+    const db = new TabsLibraryService(backend);
+
+    const docA = createEmptyScoreDocument({
+      id: 'mig-a',
+      title: 'Preludio Uno',
+      origin: { kind: 'byot', importedAt: '2026-12-01T00:00:00.000Z' },
+    });
+    const docB = createEmptyScoreDocument({
+      id: 'mig-b',
+      title: 'Preludio Dos',
+      origin: { kind: 'studio', importedAt: '2026-12-01T00:00:00.000Z' },
+    });
+    await db.saveDocument(docA);
+    await db.saveDocument(docB);
+
+    const testMigration: DbMigrationStep = {
+      fromVersion: 1,
+      toVersion: 2,
+      description: 'Agrega etiqueta v2 conservando todas las partituras',
+      migrate: ({ indices }) => {
+        for (const [key, value] of indices) {
+          const entry = value as TabIndexEntry;
+          indices.set(key, {
+            ...entry,
+            tags: [...entry.tags, 'migrado-v2'],
+          });
+        }
+      },
+    };
+
+    const indicesEntries = await backend.getAllEntries!<TabIndexEntry>('indices');
+    const payloadsEntries = await backend.getAllEntries!<TabPayloadRecord>('payloads');
+    const metaEntries = await backend.getAllEntries!('meta');
+
+    const ctx = {
+      indices: new Map<string, unknown>(indicesEntries.map((e) => [e.key, e.value])),
+      payloads: new Map<string, unknown>(payloadsEntries.map((e) => [e.key, e.value])),
+      meta: new Map<string, unknown>(metaEntries.map((e) => [e.key, e.value])),
+    };
+
+    const applied = runMigrationsInOrder(ctx, 1, 2, [testMigration]);
+    expect(applied).toEqual([1]);
+
+    // Guardar el estado migrado en el backend
+    for (const [k, v] of ctx.indices) await backend.put('indices', k, v);
+    for (const [k, v] of ctx.payloads) await backend.put('payloads', k, v);
+    for (const [k, v] of ctx.meta) await backend.put('meta', k, v);
+
+    // Todas las partituras e índices se conservan íntegros tras migrar a v2
+    const afterEntries = (await db.listLibraryEntries()).filter((e) => e.originKind !== 'factory');
+    expect(afterEntries.map((e) => e.id).sort()).toEqual(['mig-a', 'mig-b']);
+    expect(afterEntries.every((e) => e.tags.includes('migrado-v2'))).toBe(true);
+    expect((await db.getDocument('mig-a'))?.document.title).toBe('Preludio Uno');
+    expect((await db.getDocument('mig-b'))?.document.title).toBe('Preludio Dos');
+
+    // Existe la copia automática backup_pre_v1 en meta y se borra recién al 3er arranque exitoso
+    const preBackup = await backend.get(`${'backup_pre_v'}1` === BACKUP_PRE_PREFIX + '1' ? 'meta' : 'meta', `${BACKUP_PRE_PREFIX}1`);
+    expect(preBackup).toBeDefined();
+
+    await recordSuccessfulDbBoot(backend);
+    expect(await backend.get('meta', `${BACKUP_PRE_PREFIX}1`)).toBeDefined();
+
+    await recordSuccessfulDbBoot(backend);
+    expect(await backend.get('meta', `${BACKUP_PRE_PREFIX}1`)).toBeDefined();
+
+    await recordSuccessfulDbBoot(backend);
+    expect(await backend.get('meta', `${BACKUP_PRE_PREFIX}1`)).toBeUndefined();
+    const migState = await backend.get<{ backups: readonly unknown[] }>('meta', META_MIGRATION_STATE);
+    expect(migState?.backups).toEqual([]);
+
+    // También ejercita runIdbUpgradeMigrations creando los object stores iniciales
+    const createdStores: string[] = [];
+    const fakeDb = {
+      objectStoreNames: { contains: (name: string) => createdStores.includes(name) },
+      createObjectStore: (name: string) => {
+        createdStores.push(name);
+      },
+    } as unknown as IDBDatabase;
+    runIdbUpgradeMigrations(fakeDb, null, 0, 1, []);
+    expect(createdStores).toEqual(['indices', 'payloads', 'meta']);
+  });
+
+  it('gestiona almacenamiento persistente, cuota estimada de catálogos y recordatorio de backup', async () => {
+    resetPersistentStorageSessionForTests();
+    const persistMock = vi.fn().mockResolvedValue(false);
+    const persistedMock = vi.fn().mockResolvedValue(false);
+    const estimateMock = vi
+      .fn()
+      .mockResolvedValue({ usage: Math.round(12.4 * 1024 * 1024), quota: Math.round(1.2 * 1024 * 1024 * 1024) });
+    const fakeStorageManager = {
+      persist: persistMock,
+      persisted: persistedMock,
+      estimate: estimateMock,
+    };
+
+    // Si rechaza una vez, no vuelve a pedir en la misma sesión
+    expect(await ensurePersistentStorage({ storageManager: fakeStorageManager, isNative: false })).toBe(
+      false
+    );
+    expect(await ensurePersistentStorage({ storageManager: fakeStorageManager, isNative: false })).toBe(
+      false
+    );
+    expect(persistMock).toHaveBeenCalledTimes(1);
+
+    // En APK (Capacitor) nunca pide persist() e informa isNative
+    expect(await ensurePersistentStorage({ storageManager: fakeStorageManager, isNative: true })).toBe(
+      true
+    );
+    expect(persistMock).toHaveBeenCalledTimes(1);
+
+    const status = await storageStatus({ storageManager: fakeStorageManager, isNative: false });
+    expect(status.persisted).toBe(false);
+    expect(formatStorageUsageText(status)).toBe('Usás 12,4 MB de 1,2 GB disponibles');
+
+    // Recordatorio de backup: 10+ partituras propias, no persistente, >30 días sin backup
+    const memStorage = createMemoryKeyValueStore();
+    const ownEntries = Array.from({ length: 10 }, (_, i) => ({
+      id: `user-${i}`,
+      originKind: i % 2 === 0 ? ('byot' as const) : ('studio' as const),
+    }));
+    const factoryEntries = Array.from({ length: 26 }, (_, i) => ({
+      id: `fac-${i}`,
+      originKind: 'factory' as const,
+    }));
+    expect(countUserOwnedEntries([...ownEntries, ...factoryEntries])).toBe(10);
+
+    const nowMs = Date.parse('2026-12-03T00:00:00.000Z');
+    expect(
+      shouldShowBackupReminder({
+        status,
+        ownScoreCount: 10,
+        meta: loadBackupReminderMeta(memStorage),
+        nowMs,
+      })
+    ).toBe(true);
+
+    // Descartar por 30 días oculta el aviso hasta pasados los 30 días
+    dismissBackupReminder(nowMs, memStorage);
+    expect(
+      shouldShowBackupReminder({
+        status,
+        ownScoreCount: 10,
+        meta: loadBackupReminderMeta(memStorage),
+        nowMs: nowMs + 10 * 24 * 60 * 60 * 1000,
+      })
+    ).toBe(false);
+    expect(
+      shouldShowBackupReminder({
+        status,
+        ownScoreCount: 10,
+        meta: loadBackupReminderMeta(memStorage),
+        nowMs: nowMs + 31 * 24 * 60 * 60 * 1000,
+      })
+    ).toBe(true);
+
+    // Exportar backup reinicia el plazo de 30 días
+    recordBackupExported(nowMs + 31 * 24 * 60 * 60 * 1000, memStorage);
+    expect(
+      shouldShowBackupReminder({
+        status,
+        ownScoreCount: 10,
+        meta: loadBackupReminderMeta(memStorage),
+        nowMs: nowMs + 32 * 24 * 60 * 60 * 1000,
+      })
+    ).toBe(false);
+
+    // Estimación de descarga de catálogo (200 KB por defecto o sizeBytes declarado) y umbral 80 %
+    const estimated = estimateCatalogDownloadBytes(
+      [
+        { id: 's1', sizeBytes: 500_000 },
+        { id: 's2' },
+        { id: 's3' },
+      ],
+      ['s1']
+    );
+    expect(estimated).toBe(400 * 1024);
+    const tightQuota = checkCatalogQuotaWarning(estimated, {
+      persisted: false,
+      usage: 500_000,
+      quota: 950_000,
+      isNative: false,
+      supported: true,
+    });
+    expect(tightQuota.warns).toBe(true);
+    expect(tightQuota.message).toContain('80 %');
+  });
+});
+

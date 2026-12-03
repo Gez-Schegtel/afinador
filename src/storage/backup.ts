@@ -12,11 +12,13 @@ import {
   META_HISTORY,
   META_LOOPS,
   META_SETLISTS,
+  writeBatchAtomic,
   type FullBackupManifest,
   type SavedLoopPreset,
   type TabIndexEntry,
   type TabPayloadRecord,
   type TabsKVBackend,
+  type TabsWriteOp,
 } from './kv-backend';
 import {
   getFavoriteSet,
@@ -26,6 +28,7 @@ import {
   saveUserSoundFont,
 } from './library';
 import { listSetlists } from './setlists';
+import { ensurePersistentStorage } from './storage-persistence';
 
 /** Exporta un Backup Portable completo de toda la biblioteca, favoritos, setlists, historial, bucles y afinaciones propias. */
 export async function exportFullBackupZip(
@@ -89,19 +92,20 @@ export async function importFullBackupZip(
 
   let restoredCount = 0;
   for (const entry of manifest.indices) {
-    await backend.put('indices', entry.id, entry);
+    const ops: TabsWriteOp[] = [{ store: 'indices', key: entry.id, value: entry }];
     const scoreBytes = files[`scores/${entry.id}.json`];
     if (scoreBytes) {
       const payload = JSON.parse(strFromU8(scoreBytes)) as TabPayloadRecord;
-      await backend.put('payloads', entry.id, payload);
-      restoredCount++;
+      ops.push({ store: 'payloads', key: entry.id, value: payload });
     }
+    await writeBatchAtomic(backend, ops, entry.title);
+    if (scoreBytes) restoredCount++;
   }
 
   await saveFavoriteSet(backend, new Set(manifest.favorites ?? []));
-  await backend.put('meta', META_SETLISTS, manifest.setlists ?? []);
-  await backend.put('meta', META_HISTORY, manifest.history ?? []);
-  await backend.put('meta', META_LOOPS, manifest.loopsByDoc ?? {});
+  await backend.put('meta', META_SETLISTS, manifest.setlists ?? [], 'Setlists');
+  await backend.put('meta', META_HISTORY, manifest.history ?? [], 'Historial');
+  await backend.put('meta', META_LOOPS, manifest.loopsByDoc ?? {}, 'Bucles');
 
   if (manifest.hasSoundFont && files['soundfont/custom.sf2']) {
     await saveUserSoundFont(
@@ -110,6 +114,8 @@ export async function importFullBackupZip(
       files['soundfont/custom.sf2']!
     );
   }
+
+  void ensurePersistentStorage();
 
   const parsedCustom = parseCustomTunings(manifest.customTunings ?? []);
   return {

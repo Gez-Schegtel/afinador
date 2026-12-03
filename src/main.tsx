@@ -3,7 +3,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { registerSW } from 'virtual:pwa-register';
 import App from './App';
-import { whenAudioIdle } from './shell/audio-activity';
+import { notifyPwaUpdateAvailable } from './shell/pwa-updates';
 import './index.css';
 
 const isNativeApp =
@@ -17,11 +17,12 @@ if (isNativeApp) {
     for (const registration of registrations) void registration.unregister();
   });
 } else {
-  // PWA offline. Ante una versión nueva, recargar recién cuando no haya audio activo, para no
-  // cortar una sesión de afinación o el metrónomo.
-  registerSW({
+  // PWA offline. Ante una versión nueva, avisar y esperar a que no haya audio ni cambios sin guardar.
+  const updateSW = registerSW({
     immediate: true,
-    onNeedReload: () => whenAudioIdle(() => window.location.reload()),
+    onNeedRefresh() {
+      notifyPwaUpdateAvailable(() => updateSW(true));
+    },
   });
 }
 

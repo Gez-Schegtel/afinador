@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { describe, expect, it, vi } from 'vitest';
 import { AudioArbitrator, type AudioChannel } from './audio-arbitrator';
-import { isAudioBusy, setAudioBusy } from './audio-activity';
+import { isAudioBusy, setAudioBusy } from './activity';
 
 describe('AudioArbitrator (Spec 008)', () => {
   it('impone exclusión mutua del micrófono y entre canales incompatibles', async () => {

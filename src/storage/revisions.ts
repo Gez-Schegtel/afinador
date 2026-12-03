@@ -8,9 +8,11 @@ import type { ScoreDocument } from '../core/tabs/model';
 import {
   META_BEAT_SYNC,
   META_REVISIONS,
+  writeBatchAtomic,
   type ScoreRevisionRecord,
   type TabIndexEntry,
   type TabsKVBackend,
+  type TabsWriteOp,
 } from './kv-backend';
 
 export async function listRevisions(
@@ -65,10 +67,13 @@ export async function getBeatSync(
 
 export async function saveBeatSync(backend: TabsKVBackend, map: BeatSyncMap): Promise<void> {
   const all = (await backend.get<Record<string, BeatSyncMap>>('meta', META_BEAT_SYNC)) ?? {};
-  await backend.put('meta', META_BEAT_SYNC, { ...all, [map.docId]: map });
+  const ops: TabsWriteOp[] = [
+    { store: 'meta', key: META_BEAT_SYNC, value: { ...all, [map.docId]: map } },
+  ];
 
   const existing = await backend.get<TabIndexEntry>('indices', map.docId);
   if (existing) {
-    await backend.put('indices', map.docId, { ...existing, hasSyncAudio: true });
+    ops.push({ store: 'indices', key: map.docId, value: { ...existing, hasSyncAudio: true } });
   }
+  await writeBatchAtomic(backend, ops, existing?.title ?? 'Beat-Sync');
 }
