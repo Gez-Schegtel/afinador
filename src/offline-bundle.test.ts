@@ -110,6 +110,7 @@ describe('Variante sin internet y configuración Android F-Droid (Spec 025)', ()
     );
     expect(mainActivity).not.toContain('addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)');
     expect(mainActivity).toContain('KeepScreenOnPlugin');
+    expect(mainActivity).toContain('PrintPlugin');
 
     const pluginPath = path.join(
       ROOT_DIR,
@@ -119,6 +120,16 @@ describe('Variante sin internet y configuración Android F-Droid (Spec 025)', ()
     const pluginJava = fs.readFileSync(pluginPath, 'utf8');
     expect(pluginJava).toContain('@CapacitorPlugin(name = "KeepScreenOn")');
     expect(pluginJava).toContain('FLAG_KEEP_SCREEN_ON');
+
+    const printPluginPath = path.join(
+      ROOT_DIR,
+      'android/app/src/main/java/org/gezschegtel/afinador/PrintPlugin.java'
+    );
+    expect(fs.existsSync(printPluginPath)).toBe(true);
+    const printPluginJava = fs.readFileSync(printPluginPath, 'utf8');
+    expect(printPluginJava).toContain('@CapacitorPlugin(name = "Print")');
+    expect(printPluginJava).toContain('PrintManager');
+    expect(printPluginJava).toContain('createPrintDocumentAdapter');
   });
 
   it('el módulo catalogs-remote-offline rechaza pedidos de red y conserva copias ya cacheadas', async () => {

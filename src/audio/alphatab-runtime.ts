@@ -146,3 +146,67 @@ export function createAlphaTabSettings(theme: ScoreTheme = 'endurend-dark'): alp
 
   return settings;
 }
+
+export function staveProfileToAlphaTab(
+  mode: 'Tab' | 'ScoreTab' | 'Score'
+): alphaTab.StaveProfile {
+  if (mode === 'Tab') return alphaTab.StaveProfile.Tab;
+  if (mode === 'Score') return alphaTab.StaveProfile.Score;
+  return alphaTab.StaveProfile.ScoreTab;
+}
+
+export interface CreatePrintSettingsOptions {
+  readonly scale?: number;
+  readonly staveProfile?: alphaTab.StaveProfile;
+}
+
+/**
+ * Configuración dedicada de alphaTab para impresión vectorial/PDF (Spec 030 §3):
+ * sin carga diferida, sin sintetizador/SoundFont ni cursores, con colores negro sobre blanco
+ * y padding horizontal nulo (los márgenes de 15 mm los aporta `@page`).
+ */
+export function createPrintSettings(
+  options: CreatePrintSettingsOptions = {}
+): alphaTab.Settings {
+  const settings = createAlphaTabSettings('light');
+  settings.core.enableLazyLoading = false;
+
+  settings.player.enablePlayer = false;
+  settings.player.playerMode = alphaTab.PlayerMode.Disabled;
+  settings.player.soundFont = null;
+  settings.player.enableCursor = false;
+  settings.player.enableAnimatedBeatCursor = false;
+  settings.player.enableElementHighlighting = false;
+  settings.player.enableUserInteraction = false;
+
+  settings.display.layoutMode = alphaTab.LayoutMode.Page;
+  settings.display.scale = options.scale ?? 0.8;
+  settings.display.staveProfile = options.staveProfile ?? alphaTab.StaveProfile.ScoreTab;
+  settings.display.padding = [14, 6, 10, 6];
+
+  const res = settings.display.resources;
+  res.mainGlyphColor = alphaTab.model.Color.fromJson('#000000')!;
+  res.secondaryGlyphColor = alphaTab.model.Color.fromJson('#222222')!;
+  res.staffLineColor = alphaTab.model.Color.fromJson('#666666')!;
+  res.barSeparatorColor = alphaTab.model.Color.fromJson('#333333')!;
+  res.barNumberColor = alphaTab.model.Color.fromJson('#333333')!;
+  res.scoreInfoColor = alphaTab.model.Color.fromJson('#000000')!;
+
+  // El encabezado propio en `.print-sheet-header` evita duplicados y se puede activar/ocultar.
+  const hiddenElements = [
+    alphaTab.NotationElement.ScoreTitle,
+    alphaTab.NotationElement.ScoreSubTitle,
+    alphaTab.NotationElement.ScoreArtist,
+    alphaTab.NotationElement.ScoreAlbum,
+    alphaTab.NotationElement.ScoreWords,
+    alphaTab.NotationElement.ScoreMusic,
+    alphaTab.NotationElement.ScoreWordsAndMusic,
+    alphaTab.NotationElement.ScoreCopyright,
+    alphaTab.NotationElement.GuitarTuning,
+  ];
+  for (const el of hiddenElements) {
+    settings.notation.elements.set(el, false);
+  }
+
+  return settings;
+}

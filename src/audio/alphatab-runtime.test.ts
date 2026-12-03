@@ -9,6 +9,8 @@ import {
   SCORE_THEME_LABELS,
   applyScoreTheme,
   createAlphaTabSettings,
+  createPrintSettings,
+  staveProfileToAlphaTab,
   warmTabsOfflineCache,
 } from './alphatab-runtime';
 
@@ -44,5 +46,30 @@ describe('alphatab-runtime (Spec 008 / Spec 022 §2.2)', () => {
     expect(paperColor).not.toBe(lightColor);
 
     await expect(warmTabsOfflineCache()).resolves.toBeUndefined();
+  });
+
+  it('createPrintSettings desactiva carga diferida y reproductor y aplica tema negro sobre blanco (Spec 030)', () => {
+    vi.stubGlobal('Worker', vi.fn());
+
+    expect(staveProfileToAlphaTab('Tab')).toBe(alphaTab.StaveProfile.Tab);
+    expect(staveProfileToAlphaTab('ScoreTab')).toBe(alphaTab.StaveProfile.ScoreTab);
+    expect(staveProfileToAlphaTab('Score')).toBe(alphaTab.StaveProfile.Score);
+
+    const printSettings = createPrintSettings({
+      scale: 0.9,
+      staveProfile: alphaTab.StaveProfile.Tab,
+    });
+
+    expect(printSettings.core.useWorkers).toBe(true);
+    expect(printSettings.core.enableLazyLoading).toBe(false);
+    expect(printSettings.player.enablePlayer).toBe(false);
+    expect(printSettings.player.playerMode).toBe(alphaTab.PlayerMode.Disabled);
+    expect(printSettings.player.soundFont).toBeNull();
+    expect(printSettings.player.enableCursor).toBe(false);
+    expect(printSettings.display.layoutMode).toBe(alphaTab.LayoutMode.Page);
+    expect(printSettings.display.scale).toBe(0.9);
+    expect(printSettings.display.staveProfile).toBe(alphaTab.StaveProfile.Tab);
+    expect(printSettings.display.resources.mainGlyphColor.rgba).toBe('#000000');
+    expect(printSettings.notation.elements.get(alphaTab.NotationElement.ScoreTitle)).toBe(false);
   });
 });

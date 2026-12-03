@@ -19,6 +19,7 @@ import {
   SCORE_THEME_LABELS,
   applyScoreTheme,
   createAlphaTabSettings,
+  staveProfileToAlphaTab,
   type ScoreTheme,
 } from '../../audio/alphatab-runtime';
 import {
@@ -72,6 +73,7 @@ import { ChordProView } from './ChordProView';
 import { DiffViewer } from './DiffViewer';
 import { ExportScorePanel } from './ExportScorePanel';
 import { LiveFretboard } from './LiveFretboard';
+import { PdfExportDialog } from './PdfExportDialog';
 import {
   LoopsDrawer,
   MixerDrawer,
@@ -128,12 +130,6 @@ export interface PracticePlayerProps {
   onRestoreRevision?: (snapshot: ScoreDocument, label: string) => void;
   onOpenEditor?: () => void;
   onOpenTuner?: () => void;
-}
-
-function staveEnumFromMode(mode: PracticeStaveMode): alphaTab.StaveProfile {
-  if (mode === 'Tab') return alphaTab.StaveProfile.Tab;
-  if (mode === 'Score') return alphaTab.StaveProfile.Score;
-  return alphaTab.StaveProfile.ScoreTab;
 }
 
 function initialMixForDoc(doc: ScoreDocument): TrackMixState[] {
@@ -216,6 +212,7 @@ export function PracticePlayer({
   const [showBeatMapper, setShowBeatMapper] = useState(false);
   const [showDiffViewer, setShowDiffViewer] = useState(false);
   const [showExportPanel, setShowExportPanel] = useState(false);
+  const [showPdfDialog, setShowPdfDialog] = useState(false);
   const beatMapperPlayingRef = useRef(false);
   const [activeBeatDisplay, setActiveBeatDisplay] = useState<ActiveBeatSnapshot>({
     key: 'none',
@@ -346,7 +343,7 @@ export function PracticePlayer({
     const p = prefsRef.current;
     const settings = createAlphaTabSettings(p.theme);
     settings.display.scale = p.zoomPct / 100;
-    settings.display.staveProfile = staveEnumFromMode(p.staveProfile);
+    settings.display.staveProfile = staveProfileToAlphaTab(p.staveProfile);
     settings.display.layoutMode =
       p.layoutMode === 'horizontal'
         ? alphaTab.LayoutMode.Horizontal
@@ -538,7 +535,7 @@ export function PracticePlayer({
     if (!api) return;
     applyScoreTheme(api.settings, prefs.theme);
     api.settings.display.scale = prefs.zoomPct / 100;
-    api.settings.display.staveProfile = staveEnumFromMode(prefs.staveProfile);
+    api.settings.display.staveProfile = staveProfileToAlphaTab(prefs.staveProfile);
     api.settings.display.layoutMode =
       prefs.layoutMode === 'horizontal'
         ? alphaTab.LayoutMode.Horizontal
@@ -974,7 +971,8 @@ export function PracticePlayer({
             <button
               type="button"
               className="chip-btn"
-              onClick={() => window.print()}
+              aria-haspopup="dialog"
+              onClick={() => setShowPdfDialog(true)}
               title="Imprimir / Exportar PDF vectorial"
             >
               Imprimir / PDF
@@ -1160,8 +1158,12 @@ export function PracticePlayer({
           <ExportScorePanel
             doc={doc}
             activeTrackIndex={activeTrackIndex}
+            defaultStaveProfile={prefs.staveProfile}
             onClose={() => setShowExportPanel(false)}
           />
+        )}
+        {showPdfDialog && (
+          <PdfExportDialog doc={doc} activeTrackIndex={activeTrackIndex} defaultStaveProfile={prefs.staveProfile} onClose={() => setShowPdfDialog(false)} />
         )}
 
         {showBeatMapper && (

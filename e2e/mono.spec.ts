@@ -11,7 +11,7 @@ const SEED = Number(process.env.MONO_SEED ?? 20261203);
 const ACTIONS_PER_SECTION = Number(process.env.MONO_ACTIONS ?? 60);
 
 /** Controles que abren el diálogo de impresión o el selector de archivos del sistema. */
-const SKIP_NAMES = /Imprimir|Abrir o Importar|Restaurar Backup|Importar|Cargar SoundFont|Elegir archivo/i;
+const SKIP_NAMES = /Imprimir|Generar PDF|Abrir o Importar|Restaurar Backup|Importar|Cargar SoundFont|Elegir archivo/i;
 
 /** Generador pseudoaleatorio reproducible (mulberry32). */
 function mulberry32(seed: number): () => number {
@@ -36,24 +36,37 @@ async function candidates(page: Page): Promise<Locator[]> {
 }
 
 async function act(target: Locator, rand: () => number): Promise<string> {
-  const info = await target.evaluate((el) => ({
-    tag: el.tagName,
-    type: (el as HTMLInputElement).type,
-    name: (el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 50),
-    options: el instanceof HTMLSelectElement ? el.options.length : 0,
-  }));
+  const info = await target.evaluate(
+    (el) => ({
+      tag: el.tagName,
+      type: (el as HTMLInputElement).type,
+      min: el instanceof HTMLInputElement ? Number(el.min || 0) : 0,
+      max: el instanceof HTMLInputElement ? Number(el.max || 100) : 100,
+      step: el instanceof HTMLInputElement ? Number(el.step || 1) : 1,
+      name: (el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 50),
+      options: el instanceof HTMLSelectElement ? el.options.length : 0,
+    }),
+    undefined,
+    { timeout: 1500 }
+  );
   if (SKIP_NAMES.test(info.name)) return `omitido «${info.name}»`;
   if (info.tag === 'SELECT') {
     if (info.options === 0) return 'select vacío';
     const index = Math.floor(rand() * info.options);
-    await target.selectOption({ index }, { timeout: 2000 });
+    await target.selectOption({ index }, { timeout: 1500 });
     return `select «${info.name}» → opción ${index}`;
   }
   if (info.type === 'range') {
-    await target.fill(String(Math.round(rand() * 100)), { timeout: 2000 }).catch(() => undefined);
+    const min = Number.isFinite(info.min) ? info.min : 0;
+    const max = Number.isFinite(info.max) && info.max > min ? info.max : min + 100;
+    const step = Number.isFinite(info.step) && info.step > 0 ? info.step : 1;
+    const stepsCount = Math.max(1, Math.floor((max - min) / step));
+    const chosen = min + Math.floor(rand() * (stepsCount + 1)) * step;
+    const clamped = Math.min(max, Number(chosen.toFixed(4)));
+    await target.fill(String(clamped), { timeout: 1500 }).catch(() => undefined);
     return `slider «${info.name}»`;
   }
-  await target.click({ timeout: 2000 });
+  await target.click({ timeout: 1500 });
   return `clic «${info.name}»`;
 }
 
@@ -69,6 +82,9 @@ const START_ROUTES = [
 for (const [index, route] of START_ROUTES.entries()) {
   test(`mono desde ${route}`, async ({ page, guards }, testInfo) => {
     test.setTimeout(120_000);
+    await page.addInitScript(() => {
+      window.print = () => {};
+    });
     const rand = mulberry32(SEED + index);
     const log: string[] = [];
     page.on('dialog', (d) => void d.dismiss());

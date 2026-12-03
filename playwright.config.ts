@@ -63,22 +63,26 @@ export default defineConfig({
   projects: [
     {
       name: 'movil',
-      testIgnore: /subdirectorio\.spec\.ts/,
+      testIgnore: /(?:^|[/\\])subdirectorio\.spec\.ts$/,
       use: { ...MOVIL, baseURL: ROOT_URL },
     },
     {
       name: 'escritorio',
-      testIgnore: /subdirectorio\.spec\.ts/,
+      testIgnore: /(?:^|[/\\])subdirectorio\.spec\.ts$/,
       use: { ...ESCRITORIO, baseURL: ROOT_URL },
     },
     {
       name: 'firefox-escritorio',
-      testIgnore: [/subdirectorio\.spec\.ts/, /afinador.*\.spec\.ts/, /metronomo\.spec\.ts/],
+      testIgnore: [
+        /(?:^|[/\\])subdirectorio\.spec\.ts$/,
+        /(?:^|[/\\])afinador[^/\\]*\.spec\.ts$/,
+        /(?:^|[/\\])metronomo\.spec\.ts$/,
+      ],
       use: { ...FIREFOX_ESCRITORIO, baseURL: ROOT_URL },
     },
     {
       name: 'github-pages',
-      testMatch: /subdirectorio\.spec\.ts/,
+      testMatch: /(?:^|[/\\])subdirectorio\.spec\.ts$/,
       use: { ...MOVIL, baseURL: PAGES_URL },
     },
   ],

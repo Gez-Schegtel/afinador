@@ -6,7 +6,13 @@
  */
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  setPrintPageStyle,
+  setTemporaryDocumentTitle,
+  startSystemPrint,
+} from '../../audio/print-bridge';
 import { describeVoicing } from '../../core/music/a11y-descriptions';
+import { buildPageCssRule, pdfFileName } from '../../core/tabs/print-layout';
 import {
   computeShapeChordForCapo,
   describeCapoEffect,
@@ -62,6 +68,40 @@ export function ChordProView({
   const [voicingIndices, setVoicingIndices] = useState<Record<string, number>>({});
 
   const lyricsBoxRef = useRef<HTMLDivElement | null>(null);
+  const printCleanupRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    return () => {
+      printCleanupRef.current?.();
+      printCleanupRef.current = null;
+    };
+  }, []);
+
+  const handlePrintChordPro = () => {
+    printCleanupRef.current?.();
+    const title = chordProDoc.title?.trim() || 'Acordes';
+    const fileName = pdfFileName(title);
+    document.body.classList.add('is-printing-chordpro');
+    const cleanPageCss = setPrintPageStyle(
+      buildPageCssRule({
+        paper: 'a4',
+        orientation: 'portrait',
+        showPageNumbers: true,
+      })
+    );
+    const restoreTitle = setTemporaryDocumentTitle(fileName.replace(/\.pdf$/i, ''));
+    const printHandle = startSystemPrint(fileName);
+
+    const finish = () => {
+      printCleanupRef.current = null;
+      printHandle.cancel();
+      restoreTitle();
+      cleanPageCss();
+      document.body.classList.remove('is-printing-chordpro');
+    };
+    printCleanupRef.current = finish;
+    void printHandle.promise.then(finish);
+  };
 
   useEffect(() => {
     try {
@@ -199,6 +239,10 @@ export function ChordProView({
               onChange={(e) => setAutoScrollPx(Number(e.target.value))}
             />
           </label>
+
+          <button type="button" className="chip-btn" onClick={handlePrintChordPro}>
+            Imprimir / PDF
+          </button>
         </div>
       </div>
 

@@ -5,7 +5,7 @@
  * `.gp`, `.musicxml`, `.mxl`, `.alphatex`, `.mid` y `.cho`.
  */
 
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import {
   exportAlphaTexBytes,
   exportChordProBytes,
@@ -15,11 +15,14 @@ import {
   exportMxlBytes,
 } from '../../core/tabs/exporters';
 import type { ScoreDocument } from '../../core/tabs/model';
+import type { PdfStaveMode } from '../../core/tabs/print-layout';
 import { useDialogFocusTrap } from '../../shell/useDialogFocusTrap';
+import { PdfExportDialog } from './PdfExportDialog';
 
 export interface ExportScorePanelProps {
   doc: ScoreDocument;
   activeTrackIndex: number;
+  defaultStaveProfile?: PdfStaveMode;
   onClose: () => void;
 }
 
@@ -41,10 +44,27 @@ function safeFileStem(title: string): string {
   return title.replace(/[^\w-]+/g, '_') || 'tab';
 }
 
-export function ExportScorePanel({ doc, activeTrackIndex, onClose }: ExportScorePanelProps) {
+export function ExportScorePanel({
+  doc,
+  activeTrackIndex,
+  defaultStaveProfile = 'ScoreTab',
+  onClose,
+}: ExportScorePanelProps) {
   const stem = safeFileStem(doc.title);
   const dialogRef = useRef<HTMLDivElement>(null);
-  useDialogFocusTrap(dialogRef, onClose);
+  const [showPdfDialog, setShowPdfDialog] = useState(false);
+  useDialogFocusTrap(dialogRef, onClose, !showPdfDialog);
+
+  if (showPdfDialog) {
+    return (
+      <PdfExportDialog
+        doc={doc}
+        activeTrackIndex={activeTrackIndex}
+        defaultStaveProfile={defaultStaveProfile}
+        onClose={onClose}
+      />
+    );
+  }
 
   const items: ReadonlyArray<{
     label: string;
@@ -98,6 +118,14 @@ export function ExportScorePanel({ doc, activeTrackIndex, onClose }: ExportScore
           </button>
         </div>
         <div className="preset-chips">
+          <button
+            type="button"
+            className="chip-btn"
+            aria-haspopup="dialog"
+            onClick={() => setShowPdfDialog(true)}
+          >
+            PDF
+          </button>
           {items.map((item) => (
             <button
               key={item.label}

@@ -46,7 +46,8 @@
 
 ### 2.4 Impresión Vectorial Limpia / PDF (`@media print`)
 
-- Vista de impresión dedicada que oculta chasis, botones, navegación y paneles; renderiza únicamente la partitura (o vista de Acordes/Letra) en **negro vectorial puro sobre blanco**, con selección de pistas, modo (*Solo Tablatura*, *Tablatura + Pentagrama*, *Acordes*), ajuste de sistemas por página y regla `break-inside: avoid` para no partir pentagramas entre hojas al exportar a PDF desde el navegador.
+- Para **partituras y tablaturas**, esta impresión directa sobre el lienzo de pantalla fue reemplazada por el diálogo **«Exportar a PDF»**, el maquetado sin carga diferida en `.print-sheet` al ancho real de hoja y el soporte nativo Android de [**Spec 030**](./030-exportar-partituras-a-pdf.md).
+- Para la vista de **Acordes y Letras (ChordPro)**, se conserva la impresión vectorial directa con regla `break-inside: avoid`, botón **«Imprimir / PDF»**, limpieza de bordes/barra del metrónomo/avisos ([Spec 030](./030-exportar-partituras-a-pdf.md) §2.4) y el puente nativo en Android.
 
 - **Comportamiento en celular (`< 900px`):** Diapasón/Teclado en panel inferior plegable; vista ChordPro en 1 columna con tamaño táctil en las fichas `< 1 / N >`; Modo Guiado integrado sobre la tarjeta `MODO DE AFINACIÓN` del afinador móvil.
 - **Comportamiento en escritorio (`>= 900px`):** Diapasón/Teclado acoplado bajo el lienzo sin tapar compases; ChordPro en 1 o 2 columnas con selector de columna y auto-scroll lateral.

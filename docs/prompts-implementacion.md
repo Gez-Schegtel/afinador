@@ -1,4 +1,4 @@
-# Prompts de implementación (Specs 015–029)
+# Prompts de implementación (Specs 015–030)
 
 Un prompt por etapa, en el orden recomendado. Cada bloque ya incluye el **flujo común** al final: copiá el bloque completo y pegalo en una conversación nueva.
 
@@ -33,6 +33,7 @@ Un prompt por etapa, en el orden recomendado. Cada bloque ya incluye el **flujo 
 | 20 | Specs 027 y 028 (etapa 1): verificar y commitear lo ya implementado | ☐ |
 | 21 | Spec 028, etapa 2: Firefox y auditoría axe | ☐ |
 | 22 | Spec 029: empezar la escala desde una tónica (pospuesta) | ☐ |
+| 23 | Spec 030: exportar partituras a PDF sin recortes | ☐ |
 
 ---
 
@@ -945,6 +946,78 @@ Cuidado:
 Tests: los de §5, más un recorrido en e2e/tablaturas.spec.ts: Mi blues menor, tocar la tónica de
 la 5.ª cuerda traste 7 elige la Posición 4 de CAGED y el ejercicio generado empieza en esa nota.
 Cierre: spec en Implementado, Spec 015 (referencia cruzada), README y ROADMAP.
+
+— Flujo común —
+- Antes de tocar código, leé ROADMAP.md, docs/specs/README.md, la spec indicada y las specs de las
+  que depende (GEMINI.md §1.1).
+- Tests primero, sobre el código actual, verificando que fallen por la razón esperada. Si un test
+  existente cambia porque la spec lo pide, explicame cuál y por qué; nunca lo cambies para tapar una
+  regresión.
+- src/core/dsp y src/core/music siguen 100% puros (§2.4). Sin asignaciones por cuadro en el audio
+  (§2.1). Sin pedidos a servidores externos (§4.1). Dependencias nuevas solo si la spec las prevé,
+  con una versión publicada hace al menos 2 semanas.
+- Documentación en el mismo commit, con todo lo que cambie de forma visible: README.md (solo valores
+  medidos), specs afectadas, AUDITORIA.md (si corresponde) y ROADMAP.md.
+- Si tocás UI: verificación visual en 1440×900 y 412×915 con las capturas de npm run e2e
+  (test-results/), sin desplazamiento horizontal. No dejes capturas en el repositorio.
+- Checklist en este orden, con salida 0: npm run lint · npm test -- --run · npm run coverage ·
+  npm run e2e · VITE_BASE_PATH=/afinador/ npm run build · npm run cap:sync · git status
+- Al terminar: estado de la spec al día, hito en ROADMAP.md y README.md al día.
+- Un solo commit con push a main. Después detenete y resumime qué cambió y qué quedó pendiente.
+  Si algo falla tras 3 intentos, frená sin commitear y dejame el diagnóstico.
+```
+
+---
+
+## 23 · Spec 030: exportar partituras a PDF sin recortes
+
+*Pegalo cuando termine la etapa 21: las dos tocan `e2e/` y `playwright.config.ts`. Al final queda una prueba manual tuya en el teléfono.*
+
+```
+Implementá la Spec 030 completa (docs/specs/030-exportar-partituras-a-pdf.md).
+
+La spec está Aprobado: pasala a En progreso en la spec y en docs/specs/README.md. Las decisiones
+están en §2 y §3; no las cambies. En particular: el PDF lo genera la impresión del sistema
+(«Guardar como PDF»), sin jsPDF ni otras bibliotecas, y no se usa api.print() de alphaTab (abre
+una ventana emergente).
+
+Primero reproducí el problema de §1 con un test E2E que falle sobre el código actual:
+e2e/pdf.spec.ts con «Modo Dórico en Re» (7 compases), A4, en movil y escritorio. Hoy en escritorio
+los sistemas pasan del ancho útil de la hoja y en celular solo se dibujan 2 de los 7 compases.
+Verificalo con emulateMedia({ media: 'print' }) midiendo la partitura de impresión, y con
+page.pdf() (sin hojas en blanco, «Página 1 de N»).
+
+Orden sugerido:
+1. src/core/tabs/print-layout.ts puro (printableWidthPx, pdfFileName) con sus tests.
+2. createPrintSettings en alphatab-runtime.ts: sin carga diferida, sin reproductor, tema claro de
+   impresión, escala y notación elegidas.
+3. PdfExportDialog.tsx (opciones de §2.1 persistidas en endurend_pdf_export, progreso
+   «Preparando PDF… (compás N de M)» y cancelación que llama a api.destroy()). La partitura de
+   impresión va en .print-sheet fuera de la vista (position: fixed; left: -10000px), nunca con
+   display: none.
+4. @media print y @page en index.css: con body.is-printing-score se imprime solo .print-sheet
+   (ocultá también la barra del metrónomo del Spec 027 y los avisos), sin bordes ni hojas en
+   blanco, break-inside: avoid por sistema. Quitá las reglas !important de colores sobre la
+   partitura de pantalla.
+5. Botón «Imprimir / PDF» de Práctica y opción «PDF» en ExportScorePanel (Estudio) abriendo el
+   diálogo. ChordPro: solo limpieza de §2.4.
+6. Android: PrintPlugin.java (PrintManager + webView.createPrintDocumentAdapter) registrado en
+   MainActivity.java, sin dependencias nuevas en build.gradle (GEMINI.md §4.2). En web y PWA,
+   window.print(); elegí con Capacitor.isNativePlatform().
+
+Cuidado:
+- La vista de Práctica no puede cambiar de maquetado ni perder la posición de reproducción.
+- PracticePlayer.tsx está cerca de su techo en LEGACY_FILE_LINE_CAPS (file-size.test.ts): la
+  lógica va en archivos nuevos; no subas el techo.
+- Medí cuánto tarda en prepararse el PDF del ejemplo más largo y anotalo en la spec §3
+  (Rendimiento); no inventes valores.
+- Revisá los PDF generados por page.pdf() rasterizándolos (pdftoppm) en los dos tamaños: todos los
+  compases, nada cortado, encabezado solo en la primera hoja.
+Pendiente manual: agregá a docs/pendientes-manuales.md la prueba de §5 en Android (variantes full
+y offline: «Imprimir / PDF» → «Guardar como PDF» genera el PDF completo; confirmar que antes el
+botón no hacía nada).
+Cierre: spec en Implementado (con la prueba de Android como pendiente manual), Spec 012 §2.4
+(referencia a esta spec), README (cómo exportar a PDF), ROADMAP y docs/specs/README.md.
 
 — Flujo común —
 - Antes de tocar código, leé ROADMAP.md, docs/specs/README.md, la spec indicada y las specs de las

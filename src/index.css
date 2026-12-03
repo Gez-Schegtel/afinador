@@ -141,6 +141,7 @@ select {
 
 .brand-subtitle {
   margin: 0;
+  min-height: 1.4em;
   font-size: 0.74rem;
   font-weight: 700;
   color: var(--ink-on-chassis);
@@ -2307,7 +2308,7 @@ select {
 @media (min-width: 900px) {
   body {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     justify-content: center;
     padding: 28px;
     background: radial-gradient(
@@ -3961,9 +3962,117 @@ select {
   .calibration-step-btn,
   .editor-cell-btn,
   .shortcuts-close-btn,
-  .tuning-editor-close {
+  .tuning-editor-close,
+  .pdf-export-close {
     min-width: 44px;
     min-height: 44px;
+  }
+}
+
+.modal-backdrop.pdf-export-backdrop {
+  padding: 0;
+  align-items: stretch;
+  justify-content: center;
+}
+
+.pdf-export-modal {
+  width: 100%;
+  max-width: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow-y: auto;
+  border-radius: 0;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.pdf-export-title {
+  font-size: 1rem;
+  letter-spacing: 0.03em;
+}
+
+.pdf-export-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pdf-export-label {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.pdf-track-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-left: 4px;
+}
+
+.pdf-export-progress {
+  margin: 0;
+}
+
+.pdf-export-actions {
+  margin-top: auto;
+  justify-content: flex-end;
+}
+
+.print-sheet {
+  position: fixed;
+  left: -10000px;
+  top: 0;
+  background: #ffffff;
+  color: #000000;
+  pointer-events: none;
+  z-index: -1;
+  box-sizing: border-box;
+}
+
+.print-sheet-header {
+  padding-bottom: 8px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid #333333;
+}
+
+.print-sheet-title {
+  margin: 0 0 4px;
+  font-size: 16pt;
+  line-height: 1.2;
+  color: #000000;
+}
+
+.print-sheet-subtitle {
+  margin: 0 0 3px;
+  font-size: 10.5pt;
+  color: #222222;
+}
+
+.print-sheet-meta {
+  margin: 0;
+  font-size: 9pt;
+  color: #333333;
+}
+
+@media (min-width: 900px) {
+  .modal-backdrop.pdf-export-backdrop {
+    padding: 24px;
+    align-items: center;
+  }
+
+  .pdf-export-modal {
+    max-width: 480px;
+    height: auto;
+    max-height: 92dvh;
+    border-radius: 16px;
+    padding: 18px;
+  }
+
+  .pdf-export-actions {
+    margin-top: 4px;
   }
 }
 
@@ -3985,18 +4094,22 @@ select {
 
 @media print {
   :root,
+  html,
   body,
   .pedal-chassis,
   .pedal-shell,
   .score-stage,
   .chordpro-panel,
   .chordpro-lyrics-sheet {
+    color-scheme: light !important;
     background: #ffffff !important;
     color: #000000 !important;
     box-shadow: none !important;
-    border-color: #cccccc !important;
+    border: none !important;
     max-width: none !important;
     max-height: none !important;
+    height: auto !important;
+    min-height: 0 !important;
     overflow: visible !important;
     padding: 0 !important;
     margin: 0 !important;
@@ -4005,6 +4118,11 @@ select {
   .pedal-header,
   .section-nav,
   .sub-tabs,
+  .metronome-mini-bar,
+  .pwa-update-banner,
+  .info-banner,
+  .error-banner,
+  .tabs-subroute-note,
   .practice-topbar,
   .practice-section-strip,
   .practice-drawer,
@@ -4025,14 +4143,58 @@ select {
     overflow: visible !important;
   }
 
-  .score-viewport svg [fill]:not([fill='none']),
-  .score-viewport .at-highlight * {
-    fill: #000000 !important;
+  /* Spec 030: cuando se prepara una partitura para PDF, se imprime solo `.print-sheet`. */
+  body.is-printing-score > *:not(.print-sheet) {
+    display: none !important;
   }
 
-  .score-viewport svg [stroke]:not([stroke='none']),
-  .score-viewport .at-highlight * {
-    stroke: #000000 !important;
+  body.is-printing-score > .print-sheet {
+    position: static !important;
+    left: auto !important;
+    top: auto !important;
+    z-index: auto !important;
+    display: block !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  .print-sheet .at-surface {
+    width: auto !important;
+    height: auto !important;
+    overflow: visible !important;
+    position: static !important;
+  }
+
+  .print-sheet .at-surface > div {
+    position: relative !important;
+    left: auto !important;
+    top: auto !important;
+    display: block !important;
+    max-width: 100% !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .print-sheet .at-surface > div > svg {
+    display: block;
+    max-width: 100%;
+    height: auto;
+  }
+
+  .print-sheet-header {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  /* Spec 030 §2.4: al imprimir desde ChordPro ocultar la partitura superior. */
+  body.is-printing-chordpro .score-stage {
+    display: none !important;
   }
 
   .chordpro-panel .tabs-toolbar-actions,
@@ -4042,7 +4204,6 @@ select {
     display: none !important;
   }
 
-  .score-viewport svg,
   .chordpro-line,
   .chordpro-diagram-card {
     break-inside: avoid;

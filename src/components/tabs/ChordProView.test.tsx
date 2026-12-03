@@ -2,7 +2,7 @@
 // @vitest-environment happy-dom
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { parseChordProText } from '../../core/music/chordpro';
 import { standardTuningFor } from '../../core/music/tunings';
 import { ChordProView } from './ChordProView';
@@ -26,9 +26,19 @@ beforeEach(() => {
   root = createRoot(container);
 });
 
+const origPrintDesc = Object.getOwnPropertyDescriptor(window, 'print');
+
 afterEach(() => {
   act(() => root.unmount());
   container.remove();
+  if (origPrintDesc) {
+    Object.defineProperty(window, 'print', origPrintDesc);
+  } else {
+    delete (window as { print?: unknown }).print;
+  }
+  document.body.classList.remove('is-printing-chordpro');
+  document.getElementById('endurend-pdf-page-style')?.remove();
+  vi.restoreAllMocks();
 });
 
 function buttonByText(text: string): HTMLButtonElement {
@@ -42,7 +52,7 @@ function buttonByText(text: string): HTMLButtonElement {
 }
 
 describe('ChordProView (Spec 012 / Spec 022 §2.3–§2.4)', () => {
-  it('renderiza diagramas y letras, aplica capo, transposición, columnas y actualiza al cambiar la prop capo', () => {
+  it('renderiza diagramas y letras, aplica capo, transposición, columnas y actualiza al cambiar la prop capo', async () => {
     const tuning = standardTuningFor('guitar6').notes;
     const docCapo2 = parseChordProText(SAMPLE_CHO);
 
@@ -98,5 +108,19 @@ describe('ChordProView (Spec 012 / Spec 022 §2.3–§2.4)', () => {
       });
       expect(counter.textContent).not.toBe(before);
     }
+
+    // Impresión limpia de ChordPro (Spec 030 §2.4)
+    const printSpy = vi.fn();
+    Object.defineProperty(window, 'print', { configurable: true, value: printSpy });
+    act(() => {
+      buttonByText('Imprimir / PDF').click();
+    });
+    expect(printSpy).toHaveBeenCalledTimes(1);
+    expect(document.body.classList.contains('is-printing-chordpro')).toBe(true);
+    await act(async () => {
+      window.dispatchEvent(new Event('afterprint'));
+      await Promise.resolve();
+    });
+    expect(document.body.classList.contains('is-printing-chordpro')).toBe(false);
   });
 });
