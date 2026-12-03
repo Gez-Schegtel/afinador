@@ -4,7 +4,7 @@
  * volcado inmediato del autoguardado (Spec 023 §2.3).
  */
 
-import { flushPendingWork, isActivityBusy, whenIdle } from './activity';
+import { flushPendingWork, whenIdle } from './activity';
 
 export interface PwaUpdateSnapshot {
   readonly updateAvailable: boolean;
@@ -54,11 +54,12 @@ export function notifyPwaUpdateAvailable(applyUpdate: () => void | Promise<void>
 
   setSnapshot({ updateAvailable: true, applying: false });
 
-  if (isActivityBusy()) {
-    cancelIdleWait = whenIdle(() => {
-      void applyPwaUpdateNow();
-    });
-  }
+  // Se aplica sola en cuanto no haya audio ni cambios sin guardar (Spec 023 §2.3): enseguida si ya
+  // está todo libre. Antes solo se programaba si había algo ocupado y, si no, la versión nueva
+  // quedaba esperando el botón para siempre.
+  cancelIdleWait = whenIdle(() => {
+    void applyPwaUpdateNow();
+  });
 }
 
 /** Vuelca cualquier cambio pendiente del editor y aplica la actualización del Service Worker. */

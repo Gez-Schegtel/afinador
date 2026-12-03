@@ -83,6 +83,15 @@ describe('Coordinador de actividad y recarga protegida (Spec 023 §2.3)', () => 
     unregisterFlush();
   });
 
+  it('sin audio ni cambios pendientes, la actualización se aplica sola sin esperar el botón', async () => {
+    // Regresión 03/12/2026: si nada estaba ocupado al llegar la versión nueva, quedaba esperando
+    // «Actualizar ahora» para siempre y volver a entrar seguía mostrando la versión vieja.
+    const applySw = vi.fn();
+    notifyPwaUpdateAvailable(applySw);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(applySw).toHaveBeenCalledTimes(1);
+  });
+
   it('cuando el editor y el audio quedan inactivos después del aviso, vuelca y aplica la actualización', async () => {
     const flushed = vi.fn();
     const applySw = vi.fn();
