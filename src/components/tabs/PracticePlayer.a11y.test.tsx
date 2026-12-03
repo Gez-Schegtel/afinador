@@ -144,6 +144,11 @@ describe('PracticePlayer accesibilidad, atajo F y movimiento reducido (Spec 024)
       `Partitura: ${doc.title}, ${doc.masterBars.length} compases`
     );
 
+    const scrollFrame = container.querySelector<HTMLElement>('.practice-scroll-frame');
+    expect(scrollFrame?.tabIndex).toBe(0);
+    expect(scrollFrame?.getAttribute('role')).toBe('group');
+    expect(scrollFrame?.getAttribute('aria-label')).toBe(`Área desplazable de la partitura: ${doc.title}`);
+
     expect(container.querySelector('.live-instrument-box')).toBeNull();
 
     act(() => {

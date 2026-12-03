@@ -171,6 +171,7 @@ export function Fretboard({
             >
               <div
                 className="fb-string-ctrl"
+                role="rowheader"
                 style={{ gridColumn: ctrlCssCol, gridRow: rowIndex + 1 }}
               >
                 <span className="fb-string-tag">
@@ -215,27 +216,28 @@ export function Fretboard({
                 const isMarkerCol = FRET_MARKERS.has(fret);
 
                 return (
-                  <button
-                    key={fret}
-                    type="button"
-                    className={`fb-cell ${selected ? 'is-selected' : ''} ${isMarkerCol ? 'is-marker-fret' : ''}`}
-                    style={{ gridColumn: cssCol, gridRow: rowIndex + 1 }}
-                    data-string-index={stringIndex}
-                    data-fret={fret}
-                    data-grid-row={rowIndex}
-                    data-grid-col={gridCol}
-                    tabIndex={rowIndex === safeFocusRow && gridCol === safeFocusCol ? 0 : -1}
-                    aria-pressed={selected}
-                    aria-label={`Cuerda ${num}, traste ${fret}: ${info.latinName}`}
-                    onFocus={() => setFocusCoord({ row: rowIndex, col: gridCol })}
-                    onClick={() => onToggle(stringIndex, fret)}
-                  >
-                    {selected && (
-                      <span className={`fb-dot ${info.isRoot ? 'is-root' : ''}`}>
-                        {info.degree ?? info.shortName}
-                      </span>
-                    )}
-                  </button>
+                  <span key={fret} role="gridcell" style={{ display: 'contents' }}>
+                    <button
+                      type="button"
+                      className={`fb-cell ${selected ? 'is-selected' : ''} ${isMarkerCol ? 'is-marker-fret' : ''}`}
+                      style={{ gridColumn: cssCol, gridRow: rowIndex + 1 }}
+                      data-string-index={stringIndex}
+                      data-fret={fret}
+                      data-grid-row={rowIndex}
+                      data-grid-col={gridCol}
+                      tabIndex={rowIndex === safeFocusRow && gridCol === safeFocusCol ? 0 : -1}
+                      aria-pressed={selected}
+                      aria-label={`Cuerda ${num}, traste ${fret}: ${info.latinName}`}
+                      onFocus={() => setFocusCoord({ row: rowIndex, col: gridCol })}
+                      onClick={() => onToggle(stringIndex, fret)}
+                    >
+                      {selected && (
+                        <span className={`fb-dot ${info.isRoot ? 'is-root' : ''}`}>
+                          {info.degree ?? info.shortName}
+                        </span>
+                      )}
+                    </button>
+                  </span>
                 );
               })}
             </div>

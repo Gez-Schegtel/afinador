@@ -1,0 +1,52 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+/**
+ * Auditoría automática WCAG 2.2 AA con axe-core (Spec 028 §2.8).
+ * Recorre las secciones principales y una partitura abierta en Práctica.
+ */
+import AxeBuilder from '@axe-core/playwright';
+import type { Page } from '@playwright/test';
+import { expect, openRoute, test } from './fixtures/test';
+
+const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'];
+
+async function expectNoA11yViolations(page: Page, contextLabel: string): Promise<void> {
+  const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
+  const detail = results.violations
+    .map((v) => {
+      const nodes = v.nodes
+        .map((n) => `  - ${n.target.join(' ')}: ${(n.failureSummary ?? '').replace(/\s+/g, ' ').trim()}`)
+        .join('\n');
+      return `[${v.impact ?? 'sin-impacto'}] ${v.id}: ${v.help}\n${nodes}`;
+    })
+    .join('\n\n');
+  expect(results.violations, `Violaciones WCAG en ${contextLabel}:\n${detail}`).toEqual([]);
+}
+
+const AUDIT_ROUTES = [
+  ['#/afinador', 'Afinador'],
+  ['#/acordes/diccionario', 'Acordes → Diccionario'],
+  ['#/acordes/identificar', 'Acordes → Identificar'],
+  ['#/metronomo', 'Metrónomo'],
+  ['#/tablaturas', 'Tablaturas → Biblioteca'],
+  ['#/tablaturas/escalas', 'Tablaturas → Escalas'],
+] as const;
+
+test.describe('Auditoría automática de accesibilidad WCAG 2.2 AA (axe)', () => {
+  for (const [hash, label] of AUDIT_ROUTES) {
+    test(`sin violaciones en ${label} (${hash})`, async ({ page }) => {
+      await openRoute(page, hash);
+      if (hash === '#/tablaturas') {
+        await expect(page.getByRole('button', { name: 'Practicar' }).first()).toBeVisible();
+      }
+      await expectNoA11yViolations(page, `${label} (${hash})`);
+    });
+  }
+
+  test('sin violaciones en Tablaturas → Práctica con partitura abierta', async ({ page }) => {
+    await openRoute(page, '#/tablaturas');
+    await page.getByRole('button', { name: 'Practicar' }).first().click();
+    await expect(page.getByRole('region', { name: /^Partitura:/ })).toBeVisible();
+    await expect(page.locator('.score-viewport svg').first()).toBeVisible();
+    await expectNoA11yViolations(page, 'Tablaturas → Práctica');
+  });
+});

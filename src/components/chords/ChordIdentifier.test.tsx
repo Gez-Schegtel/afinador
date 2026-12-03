@@ -81,6 +81,11 @@ describe('ChordIdentifier', () => {
 
     const rows = [...container.querySelectorAll('.fretboard [role="row"]')];
     expect(rows).toHaveLength(6);
+    for (const row of rows) {
+      const childRoles = [...row.children].map((el) => el.getAttribute('role'));
+      expect(childRoles[0]).toBe('rowheader');
+      expect(childRoles.slice(1).every((r) => r === 'gridcell')).toBe(true);
+    }
     expect(rows[0]?.getAttribute('data-string-index')).toBe('0');
     expect(rows[0]?.textContent).toContain('6ª');
     expect(rows[0]?.textContent).toContain('Mi');

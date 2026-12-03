@@ -32,6 +32,19 @@ const ESCRITORIO = {
   viewport: { width: 1440, height: 900 },
 };
 
+const FIREFOX_ESCRITORIO = {
+  ...devices['Desktop Firefox'],
+  viewport: { width: 1440, height: 900 },
+  launchOptions: {
+    firefoxUserPrefs: {
+      'media.navigator.streams.fake': true,
+      'media.navigator.permission.disabled': true,
+    },
+  },
+  serviceWorkers: 'block' as const,
+  locale: 'es-AR',
+};
+
 export default defineConfig({
   testDir: './e2e',
   globalSetup: './e2e/global-setup.ts',
@@ -57,6 +70,11 @@ export default defineConfig({
       name: 'escritorio',
       testIgnore: /subdirectorio\.spec\.ts/,
       use: { ...ESCRITORIO, baseURL: ROOT_URL },
+    },
+    {
+      name: 'firefox-escritorio',
+      testIgnore: [/subdirectorio\.spec\.ts/, /afinador.*\.spec\.ts/, /metronomo\.spec\.ts/],
+      use: { ...FIREFOX_ESCRITORIO, baseURL: ROOT_URL },
     },
     {
       name: 'github-pages',

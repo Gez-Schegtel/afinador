@@ -36,7 +36,8 @@ jobs:
       - name: Run test suite with coverage
         run: npm run coverage
 
-  # Recorridos de usuario en Chromium (Spec 028): móvil 412×915, escritorio 1440×900 y build /afinador/.
+  # Recorridos de usuario en Chromium y Firefox (Spec 028): móvil 412×915, escritorio 1440×900,
+  # Firefox 1440×900 y build /afinador/, más auditoría axe WCAG 2.2 AA.
   e2e:
     needs: test
     runs-on: ubuntu-latest
@@ -54,8 +55,8 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Install Chromium for Playwright
-        run: npx playwright install --with-deps chromium
+      - name: Install Chromium and Firefox for Playwright
+        run: npx playwright install --with-deps chromium firefox
 
       - name: Type check e2e
         run: npx tsc -p e2e

@@ -7,6 +7,7 @@ test.use({ serviceWorkers: 'allow' });
 test('sin conexión, la app recarga y el afinador y el metrónomo funcionan', async ({
   page,
   context,
+  guards,
 }) => {
   await openRoute(page, '#/afinador');
   // Esperar a que el Service Worker termine de precachear; la siguiente carga ya queda controlada
@@ -17,6 +18,7 @@ test('sin conexión, la app recarga y el afinador y el metrónomo funcionan', as
     .poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null))
     .toBe(true);
 
+  await guards.watchRequestsWithoutRoute();
   await context.setOffline(true);
   await page.reload();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(SECTION_HEADINGS.tuner);

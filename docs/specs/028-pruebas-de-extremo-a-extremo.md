@@ -39,15 +39,16 @@ No cambia nada visible para el usuario de la app. Es una herramienta para quien 
 **Playwright** (`@playwright/test`, licencia Apache-2.0, compatible con GPLv3):
 
 - solo como dependencia de desarrollo: no entra en el *bundle*, ni en el APK, ni en el build de F-Droid;
-- corre en Chromium; Firefox queda para la etapa 2 (§2.8).
+- corre en **Chromium** y **Firefox** (§2.8).
 
-### 2.2 Dos tamaños de pantalla y el build de GitHub Pages
+### 2.2 Dos tamaños de pantalla, Firefox y el build de GitHub Pages
 
 | Proyecto | Pantalla | Servidor | Detalles |
 |---|---|---|---|
-| `movil` | `412 × 915` | `http://localhost:4173/` | `isMobile`, `hasTouch` |
-| `escritorio` | `1440 × 900` | `http://localhost:4173/` | mouse y teclado |
-| `github-pages` | `412 × 915` | `http://localhost:4174/afinador/` | solo `subdirectorio.spec.ts` |
+| `movil` | `412 × 915` | `http://localhost:4173/` | Chromium, `isMobile`, `hasTouch` |
+| `escritorio` | `1440 × 900` | `http://localhost:4173/` | Chromium, mouse y teclado |
+| `firefox-escritorio` | `1440 × 900` | `http://localhost:4173/` | Firefox, sin micrófono simulado ni `subdirectorio` |
+| `github-pages` | `412 × 915` | `http://localhost:4174/afinador/` | Chromium, solo `subdirectorio.spec.ts` |
 
 ### 2.3 Micrófono simulado con sonidos conocidos
 
@@ -87,6 +88,7 @@ Comprueban el estado visible (textos, roles ARIA, atributos), no el sonido. Los 
 | `offline.spec.ts` | Con el Service Worker activo: cortar la red, recargar y usar afinador, metrónomo y acordes |
 | `mono.spec.ts` | **Prueba «del mono»** (*monkey testing*): 60 acciones al azar desde cada una de 6 rutas, con semilla fija (`MONO_SEED`, `MONO_ACTIONS`); omite imprimir y los selectores de archivos |
 | `capturas.spec.ts` | Capturas de cada sección, de Práctica con diapasón en vivo y del metrónomo fuera de su sección |
+| `axe.spec.ts` | Auditoría automática WCAG 2.2 AA (`wcag2a`, `wcag2aa`, `wcag21aa`, `wcag22aa`) en 6 rutas principales y una partitura en Práctica (§2.8) |
 
 ### 2.6 Capturas de pantalla
 
@@ -96,16 +98,17 @@ Comprueban el estado visible (textos, roles ARIA, atributos), no el sonido. Los 
 
 | Comando | Uso |
 |---|---|
-| `npx playwright install chromium` | Una sola vez: descarga el navegador |
+| `npx playwright install chromium firefox` | Una sola vez: descarga Chromium y Firefox |
 | `npm run e2e` | Compila `dist-e2e/root` (base `/`) y `dist-e2e/pages` (base `/afinador/`) y corre todo sin ventana |
 | `npm run e2e:ui` | Lo mismo, con la interfaz de Playwright para ver cada paso |
 | `npm run e2e -- --project=movil` | Solo el tamaño móvil |
+| `npm run e2e -- --project=firefox-escritorio` | Solo Firefox en escritorio |
 | `MONO_SEED=7 MONO_ACTIONS=200 npm run e2e -- mono` | Prueba del mono más larga con otra semilla |
 
-### 2.8 Etapa 2 (pendiente)
+### 2.8 Etapa 2: Firefox y auditoría `axe`
 
-- **Firefox** como segundo navegador, en los recorridos que no usan el micrófono simulado.
-- **Auditoría automática de accesibilidad** con `@axe-core/playwright` (licencia MPL-2.0, compatible) en cada sección.
+- **`firefox-escritorio` (`playwright.config.ts`):** segundo navegador en `1440×900` corriendo todos los recorridos salvo los de micrófono simulado (`afinador*.spec.ts`, `metronomo.spec.ts`) y `subdirectorio.spec.ts`; en `offline.spec.ts`, las guardas de red usan el evento `request` (`watchRequestsWithoutRoute()`) al activar `setOffline(true)` porque en Playwright Firefox toda `page.route` activa bloquea la recarga desde caché del Service Worker.
+- **Auditoría automática WCAG 2.2 AA (`e2e/axe.spec.ts`):** usa `@axe-core/playwright` (`4.14.0`, licencia MPL-2.0) con etiquetas `wcag2a`, `wcag2aa`, `wcag21aa` y `wcag22aa` sobre `#/afinador`, `#/acordes/diccionario`, `#/acordes/identificar`, `#/metronomo`, `#/tablaturas`, `#/tablaturas/escalas` y una partitura abierta en Práctica, sin excluir reglas.
 
 ---
 
@@ -115,7 +118,7 @@ Comprueban el estado visible (textos, roles ARIA, atributos), no el sonido. Los 
 - **Vitest:** `include: ['src/**/*.test.{ts,tsx}']`, para que `npm test` no corra `e2e/`.
 - **Tipos:** `e2e/tsconfig.json` extiende el del proyecto; la CI corre `npx tsc -p e2e`.
 - **`oxlint`:** cubre `e2e/` e ignora `dist-e2e/`, `test-results/` y `playwright-report/`.
-- **CI:** job `e2e` después de `test`: instala Chromium, chequea tipos, corre `npm run e2e` y, si falla, sube el reporte y las capturas 7 días. Límite: 15 minutos.
+- **CI:** job `e2e` después de `test`: instala Chromium y Firefox (`npx playwright install --with-deps chromium firefox`), chequea tipos, corre `npm run e2e` y, si falla, sube el reporte y las capturas 7 días. Límite: 15 minutos.
 - **Sin cambios** en el DSP ni en el audio. Los cambios en la interfaz son las correcciones de §6.
 
 ---
@@ -133,7 +136,7 @@ Comprueban el estado visible (textos, roles ARIA, atributos), no el sonido. Los 
 
 ## 5. Criterios de Aceptación y Tests
 
-- [x] `npm run e2e` corre todos los recorridos en `movil`, `escritorio` y `github-pages`: **100 pasan y 5 se omiten a propósito** (solo móvil o solo escritorio), en **2 min 55 s** en la PC de desarrollo.
+- [x] `npm run e2e` corre todos los recorridos en `movil`, `escritorio`, `firefox-escritorio` y `github-pages`: **160 pasan y 4 se omiten a propósito** (solo móvil o solo escritorio, sobre `164` casos en `16` archivos), en **4.0 min** en la PC de desarrollo (con Chromium + Firefox + auditoría `axe`).
 - [x] Las guardas de §2.4 están activas en todas las pruebas; las pruebas de control demuestran que detectan un pedido externo y un `console.error`.
 - [x] El recorrido del afinador reconoce `A2` y `E2` simulados y detecta el `A2 +15 cents` como alto.
 - [x] La prueba del diapasón en vivo falla con el código anterior (fondo transparente sobre el chasis) y pasa con la corrección.
@@ -142,12 +145,12 @@ Comprueban el estado visible (textos, roles ARIA, atributos), no el sonido. Los 
 - [x] Prueba del mono: 2.400 acciones al azar (semillas `1` y `777`, 200 acciones por ruta) sin errores.
 - [x] Job `e2e` en CI que sube el reporte si falla.
 - [x] `GEMINI.md` §5, `CLAUDE.md` y `README.md` documentan `npm run e2e`.
-- [x] Actualización de `ROADMAP.md` y cambio de estado de este spec a `Implementado`.
-- [ ] Etapa 2 (§2.8): Firefox y `@axe-core/playwright`.
+- [x] `ROADMAP.md` actualizado y estado `Implementado`.
+- [x] Etapa 2 (§2.8): Firefox (`firefox-escritorio`) y `@axe-core/playwright` (`e2e/axe.spec.ts`, sin exclusiones de reglas).
 
 ---
 
-## 6. Hallazgos de la Primera Corrida
+## 6. Hallazgos de las Corridas y Correcciones
 
 Problemas que las pruebas encontraron y que se corrigieron junto con este spec:
 
@@ -155,3 +158,7 @@ Problemas que las pruebas encontraron y que se corrigieron junto con este spec:
 2. **Subtítulo de la Biblioteca desactualizado:** decía «16 Ejemplos de Fábrica» cuando hay 26 desde el [Spec 020](./020-contenido-de-fabrica-y-notacion.md). Ahora se calcula con `getFactoryExamples().length`.
 3. **Subtítulo duplicado en Estudio:** la sección y el editor escribían los dos en el encabezado («Modo Edición estilo Guitar Pro (Spec 013)Estudio · …»). Ahora, como en Práctica, solo escribe el editor.
 4. **Botón «Detener» de la barra del metrónomo estirado** a todo el ancho por `.chip-btn { flex: 1 1 auto }` (visto en las capturas mientras se implementaba el [Spec 027](./027-metronomo-visible-fuera-de-su-seccion.md)).
+5. **`Fretboard.tsx` (`aria-required-children`, crítico en `axe`):** dentro de `.fb-row[role="row"]`, `.fb-string-ctrl` no tenía `role` y cada `.fb-cell` era un `<button>` directo. Se agregó `role="rowheader"` a `.fb-string-ctrl` y `<span role="gridcell" style={{ display: 'contents' }}>` envolviendo cada botón de traste (regresión en `ChordIdentifier.test.tsx`).
+6. **`ScaleNeckMap.tsx` (`nested-interactive`, serio en `axe`):** los `<svg>` con franjas enfocables `g[role="button"][tabindex="0"]` declaraban `role="img"`, lo que prohíbe descendientes interactivos. Pasaron a `role="group"` conservando el `aria-label` completo de Spec 024 y la referencia de autodesplazamiento (regresión en `ScaleNeckMap.test.tsx`).
+7. **`PracticePlayer.tsx` (`scrollable-region-focusable`, serio en `axe`):** `.practice-scroll-frame` tenía `overflow: auto` sin elemento enfocable para desplazarse con teclado. Ahora tiene `tabIndex={0}`, `role="group"` y `aria-label` con el título de la partitura (regresión en `PracticePlayer.a11y.test.tsx`).
+8. **`offline.spec.ts` en Firefox (`NS_ERROR_OFFLINE`) y carrera inicial en `tablaturas.spec.ts`:** `page.route` activa en Firefox bloquea la recarga desde caché del Service Worker con `setOffline(true)`, por lo que `offline.spec.ts` suspende la interceptación activa manteniendo el escucha `request` (`watchRequestsWithoutRoute()`); y `tablaturas.spec.ts` espera `Fábrica (N >= 1)` antes de leer la cantidad.

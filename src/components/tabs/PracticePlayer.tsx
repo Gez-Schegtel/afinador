@@ -1107,6 +1107,9 @@ export function PracticePlayer({
             <div
               ref={scrollFrameRef}
               className="practice-scroll-frame"
+              tabIndex={0}
+              role="group"
+              aria-label={`Área desplazable de la partitura: ${doc.title}`}
               onWheel={() => {
                 if (isPlaying && prefs.autoScroll && !scrolledAway) setScrolledAway(true);
               }}

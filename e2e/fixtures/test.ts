@@ -5,7 +5,7 @@
  * 2. ningún `console.error` ni excepción sin capturar;
  * 3. ningún diálogo modal abierto al terminar.
  */
-import { test as base, expect, type Page } from '@playwright/test';
+import { test as base, expect, type Page, type Route } from '@playwright/test';
 
 export interface Guards {
   /** Pedidos bloqueados a orígenes que no son el servidor local. */
@@ -14,25 +14,42 @@ export interface Guards {
   readonly pageErrors: string[];
   /** Vacía ambas listas (para pruebas de control que provocan una falla a propósito). */
   reset(): void;
+  /**
+   * Desactiva el interceptor `page.route` durante una prueba con `context.setOffline(true)`
+   * (en Firefox cualquier `page.route` activa impide que el Service Worker responda sin red)
+   * manteniendo la detección de pedidos externos vía evento `request`.
+   */
+  watchRequestsWithoutRoute(): Promise<void>;
 }
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1']);
+
+function isExternalUrl(rawUrl: string): string | null {
+  const url = new URL(rawUrl);
+  const isLocal =
+    LOCAL_HOSTS.has(url.hostname) || url.protocol === 'data:' || url.protocol === 'blob:';
+  return isLocal ? null : url.href;
+}
 
 export const test = base.extend<{ guards: Guards }>({
   guards: [
     async ({ page }, use, testInfo) => {
       const externalRequests: string[] = [];
       const pageErrors: string[] = [];
+      let routeSuspended = false;
 
-      await page.route('**/*', (route) => {
-        const url = new URL(route.request().url());
-        const isLocal =
-          LOCAL_HOSTS.has(url.hostname) ||
-          url.protocol === 'data:' ||
-          url.protocol === 'blob:';
-        if (isLocal) return route.continue();
-        externalRequests.push(url.href);
+      const routeHandler = (route: Route) => {
+        const external = isExternalUrl(route.request().url());
+        if (!external) return route.continue();
+        externalRequests.push(external);
         return route.abort('blockedbyclient');
+      };
+
+      await page.route('**/*', routeHandler);
+      page.on('request', (req) => {
+        if (!routeSuspended) return;
+        const external = isExternalUrl(req.url());
+        if (external) externalRequests.push(external);
       });
       page.on('console', (msg) => {
         if (msg.type() === 'error') pageErrors.push(`console.error: ${msg.text()}`);
@@ -45,6 +62,10 @@ export const test = base.extend<{ guards: Guards }>({
         reset() {
           externalRequests.length = 0;
           pageErrors.length = 0;
+        },
+        async watchRequestsWithoutRoute() {
+          routeSuspended = true;
+          await page.unroute('**/*', routeHandler);
         },
       });
 

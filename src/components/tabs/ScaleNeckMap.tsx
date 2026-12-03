@@ -194,7 +194,7 @@ export function ScaleNeckMap({
   // Auto-centrado en la posición activa cuando el mástil excede el viewport (celular o ventanas angostas).
   useEffect(() => {
     const el = viewportRef.current;
-    const svg = el?.querySelector('svg[role="img"]');
+    const svg = el?.querySelector('svg.scale-fretboard-svg:not(.neck-sticky-strings)');
     if (!el || !svg) return;
     const rect = svg.getBoundingClientRect();
 
@@ -297,7 +297,7 @@ export function ScaleNeckMap({
           <svg
             viewBox={`0 0 ${geom.width} ${geom.height}`}
             className="scale-fretboard-svg"
-            role="img"
+            role="group"
             aria-label={horizontalAriaLabel}
           >
             <title>{horizontalAriaLabel}</title>
@@ -554,7 +554,7 @@ export function ScaleNeckMap({
               viewBox={`0 0 ${geom.width} ${geom.height}`}
               className="scale-fretboard-svg is-vertical"
               style={{ maxWidth: `${geom.width}px` }}
-              role="img"
+              role="group"
               aria-label={verticalAriaLabel}
             >
             <title>{verticalAriaLabel}</title>

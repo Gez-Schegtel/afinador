@@ -234,4 +234,18 @@ describe('ScaleNeckMap (Spec 015 §2.4)', () => {
     expect(vert.onToggleLeftHanded).toHaveBeenCalledWith(false);
     expect(vert.onToggleVerticalNeck).toHaveBeenCalledWith(false);
   });
+
+  it('el SVG con franjas enfocables usa role="group" (no role="img", Spec 028)', () => {
+    buildFixture({ verticalNeck: false, maxFret: 22 });
+    const horizSvg = container.querySelector('svg.scale-fretboard-svg:not(.neck-sticky-strings)');
+    expect(horizSvg?.getAttribute('role')).toBe('group');
+    expect(horizSvg?.getAttribute('aria-label')).toContain('Mapa completo');
+    expect(horizSvg?.querySelector('[data-position-band][tabindex="0"]')).not.toBeNull();
+
+    buildFixture({ verticalNeck: true, maxFret: 22 });
+    const vertSvg = container.querySelector('svg.scale-fretboard-svg:not(.neck-sticky-strings)');
+    expect(vertSvg?.getAttribute('role')).toBe('group');
+    expect(vertSvg?.getAttribute('aria-label')).toContain('Mapa vertical');
+    expect(vertSvg?.querySelector('[data-position-band][tabindex="0"]')).not.toBeNull();
+  });
 });
