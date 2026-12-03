@@ -1,7 +1,6 @@
 Initial release v0.1.0 (versionCode 100):
-
-- High-precision strobe tuner (< 0.05 cents), Manual/Intonation modes, 34 built-in tunings plus custom tuning editor.
-- Chord dictionary & horizontal fretboard identifier (45 chord types, inversions, slash chords).
-- Drift-free configurable metronome with custom groupings, subdivisions, tap tempo, speed trainer and mute bars.
-- Local tablature library (BYOT), multi-track practice player, tab editor, scale gym and 26 factory studies.
-- Internet-free F-Droid flavor and quota-safe local persistence.
+- Strobe tuner (< 0.05 cents), Manual/Intonation modes, 34 tunings + custom editor.
+- Chord dictionary & fretboard identifier (45 types, inversions, slash chords).
+- Configurable metronome (groupings, subdivisions, tap tempo, speed trainer, mute bars) with LED and mini-bar visible across sections.
+- Offline tab library (BYOT), player, editor, scale gym, 26 studies and PDF export.
+- Internet-free F-Droid flavor and safe local storage.

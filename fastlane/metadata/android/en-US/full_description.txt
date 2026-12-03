@@ -6,3 +6,5 @@ A 100% Free Software (GNU GPL v3), offline toolbox for guitar and bass inspired 
 • Multi-track tablature player, local IndexedDB library (Guitar Pro, MusicXML, MIDI, alphaTex, ChordPro, ZIP), 42-scale fretboard gym with 26 curated factory studies and clean offline MIDI / MusicXML 4.0 export.
 
 Zero telemetry, zero ads, and no unnecessary permissions: the F-Droid variant omits the INTERNET permission completely.
+
+Note: The user interface is currently available in Spanish only.

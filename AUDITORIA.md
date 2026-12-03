@@ -108,9 +108,9 @@ Fuera de `LEGACY_FILE_LINE_CAPS`, bordean el límite de `600` líneas: `ChordDic
 - **Prioridad:** Alta
 - **Estado:** Confirmado
 - **Ubicación:** [`android/app/build.gradle`](./android/app/build.gradle), [`.github/workflows/build-apk.yml:49-95`](./.github/workflows/build-apk.yml#L49-L95) y [`docs/pendientes-manuales.md`](./docs/pendientes-manuales.md)
-- **Evidencia:** el flujo automatizado en CI compila los APK `fullRelease` y `offlineRelease`, pero los releases firmados con etiqueta `v*`, la carga de los *Secrets* del *keystore* (`ANDROID_KEYSTORE_BASE64`, etc.), la verificación en teléfono Android físico (micrófono real, `FLAG_KEEP_SCREEN_ON`, impresión/PDF nativo de `Spec 030`) y el alta en F-Droid siguen pendientes en [`docs/pendientes-manuales.md`](./docs/pendientes-manuales.md).
-- **Propuesta de arreglo:** ejecutar las pruebas manuales pendientes en dispositivo Android, configurar los *Secrets* de firma antes del primer tag `v*` y completar los metadatos/alta en F-Droid.
-- **Spec sugerida:** seguimiento operativo en [Spec 025](./docs/specs/025-empaquetado-android-y-f-droid.md) y [`docs/pendientes-manuales.md`](./docs/pendientes-manuales.md) (sin cambios de arquitectura).
+- **Evidencia:** el flujo automatizado en CI compila los APK `fullRelease` y `offlineRelease`, pero los releases firmados con etiqueta `v*`, la carga de los *Secrets* del *keystore* (`ANDROID_KEYSTORE_BASE64`, etc.), la verificación en teléfono Android físico (micrófono real, pantalla encendida con `Wake Lock` / `KeepScreenOnPlugin`, impresión/PDF nativo de `Spec 030` y el resto del protocolo de 8 pruebas) y el alta en F-Droid siguen pendientes en [`docs/pendientes-manuales.md`](./docs/pendientes-manuales.md).
+- **Propuesta de arreglo:** ejecutar las pruebas manuales pendientes en dispositivo Android, configurar los *Secrets* de firma antes del primer tag `v*` y completar el alta en F-Droid.
+- **Spec sugerida:** seguimiento operativo en [Spec 025](./docs/specs/025-android-y-publicacion.md) y [`docs/pendientes-manuales.md`](./docs/pendientes-manuales.md) (sin cambios de arquitectura).
 
 ### X5 · Vulnerabilidades nuevas de compilación (`cross-spawn` crítica y `tar` alta)
 
@@ -183,46 +183,51 @@ Fuera de `LEGACY_FILE_LINE_CAPS`, bordean el límite de `600` líneas: `ChordDic
 ### D1 · Backlog del `ROADMAP.md` desactualizado respecto a lo implementado
 
 - **Prioridad:** Media
-- **Estado:** Confirmado
+- **Estado:** Resuelto (03/12/2026)
 - **Ubicación:** [`ROADMAP.md:162`](./ROADMAP.md#L162), [`ROADMAP.md:175-182`](./ROADMAP.md#L175-L182) y [`ROADMAP.md:197`](./ROADMAP.md#L197)
 - **Evidencia:** el backlog mantiene casillas `[ ]` desactualizadas para trabajo ya realizado o desfasado (metadatos Fastlane, variante sin `INTERNET` y `FLAG_KEEP_SCREEN_ON`, además de seguir listando el bloque de `Specs 015–026` como `[ ]` en la línea 182 cuando ya figuran implementadas en las fases superiores y en [`docs/specs/README.md`](./docs/specs/README.md)).
 - **Propuesta de arreglo:** depurar el backlog de [`ROADMAP.md`](./ROADMAP.md) moviendo lo completado al historial/fases o cerrando sus casillas y dejando exclusivamente los pendientes reales de esta auditoría y la publicación móvil/F-Droid.
+- **Resolución:** backlog depurado en [`ROADMAP.md`](./ROADMAP.md), cerrando `Specs 015–024, 026–028 y 030` y dejando únicamente `Q5`, los prompts `24–30` y el bloque `X5` con todas sus GHSA y fechas elegibles.
 - **Spec sugerida:** actualización documental directa (en la tarea posterior a la auditoría).
 
 ### D2 · Tabla de `docs/prompts-implementacion.md` con todas las etapas en `☐`
 
 - **Prioridad:** Media
-- **Estado:** Confirmado
+- **Estado:** Resuelto (03/12/2026)
 - **Ubicación:** [`docs/prompts-implementacion.md:12-36`](./docs/prompts-implementacion.md#L12-L36)
 - **Evidencia:** las filas de etapas `1–23` en la tabla resumen están todas marcadas `☐` aunque las Specs `015–028` y `030` ya están implementadas y `029` permanece como borrador.
 - **Propuesta de arreglo:** actualizar la columna de estado de [`docs/prompts-implementacion.md:12-36`](./docs/prompts-implementacion.md#L12-L36) marcando como completadas las etapas ya ejecutadas y dejando abiertas únicamente las que sigan pendientes.
+- **Resolución:** marcadas con `✓` las etapas `1–23` en [`docs/prompts-implementacion.md`](./docs/prompts-implementacion.md), dejando en `☐` las etapas `24–30`.
 - **Spec sugerida:** actualización documental directa.
 
 ### D3 · Metadatos de Fastlane sin Specs 027/030 y sin aviso de idioma en `en-US`
 
 - **Prioridad:** Media
-- **Estado:** Confirmado
+- **Estado:** Resuelto (03/12/2026)
 - **Ubicación:** [`fastlane/metadata/android/es-AR/changelogs/100.txt`](./fastlane/metadata/android/es-AR/changelogs/100.txt), [`fastlane/metadata/android/en-US/changelogs/100.txt`](./fastlane/metadata/android/en-US/changelogs/100.txt) y [`fastlane/metadata/android/en-US/full_description.txt`](./fastlane/metadata/android/en-US/full_description.txt)
 - **Evidencia:** el changelog `100.txt` en ambos idiomas omite dos funciones visibles recientes —el metrónomo visible fuera de su sección ([Spec 027](./docs/specs/027-metronomo-visible-fuera-de-su-seccion.md)) y la exportación vectorial de partituras a PDF sin recortes ([Spec 030](./docs/specs/030-exportar-partituras-a-pdf.md))— y la descripción en inglés (`en-US/`) no aclara que la interfaz de la aplicación está disponible solo en español.
 - **Propuesta de arreglo:** actualizar `100.txt` en `es-AR` y `en-US` resumiendo Specs 027 y 030, y agregar una aclaración explícita en `en-US/full_description.txt` indicando que la UI está en español (*Spanish-only interface*).
-- **Spec sugerida:** actualización documental / ficha F-Droid bajo [Spec 025](./docs/specs/025-empaquetado-android-y-f-droid.md).
+- **Resolución:** actualizados `100.txt` en `es-AR` y `en-US` incluyendo `Spec 027` y `Spec 030` dentro del límite F-Droid de `<= 500` caracteres, y agregada la aclaración de interfaz solo en español en `en-US/full_description.txt`.
+- **Spec sugerida:** actualización documental / ficha F-Droid bajo [Spec 025](./docs/specs/025-android-y-publicacion.md).
 
 ### D4 · Cifras medidas y alcance desactualizados en `README.md` y `docs/pendientes-manuales.md`
 
 - **Prioridad:** Baja
-- **Estado:** Confirmado
+- **Estado:** Resuelto (03/12/2026)
 - **Ubicación:** [`README.md:39`](./README.md#L39), [`README.md:154`](./README.md#L154) y [`docs/pendientes-manuales.md:3`](./docs/pendientes-manuales.md#L3)
 - **Evidencia:** `README.md:39` cita `~1.3 ms` por cuadro frente a `1.152 ms` medidos con `npm run bench` en `2de55c6`; `README.md:154` menciona un precache anterior de `540 KiB` frente a `661.27 KiB` (`27 entries`) en la compilación actual; y `docs/pendientes-manuales.md:3` presenta el alcance como `Specs 001–028` cuando la §1 ya incluye la prueba Android de `Spec 030`.
 - **Propuesta de arreglo:** sincronizar esos números medidos en `README.md` y actualizar el encabezado de `docs/pendientes-manuales.md:3` para abarcar hasta `Spec 030`.
+- **Resolución:** actualizados en [`README.md`](./README.md) los valores medidos (`1.375 ms` promedio en `300` cuadros con `npm run bench` y precache `661,43 KiB`, `27` archivos) y el alcance de [`docs/pendientes-manuales.md`](./docs/pendientes-manuales.md) a `Specs 001–032`.
 - **Spec sugerida:** mantenimiento documental directo (`GEMINI.md` §1.3).
 
 ### D5 · Archivo temporal `temp.md` suelto en la raíz del repositorio
 
 - **Prioridad:** Baja
-- **Estado:** Confirmado
+- **Estado:** Resuelto (03/12/2026)
 - **Ubicación:** `temp.md` (raíz, `411 B` sin seguimiento en git)
 - **Evidencia:** existe `temp.md` sin rastrear en la raíz de trabajo; si es un apunte temporal, conviene incorporarlo a documentación formal o eliminarlo para mantener limpio el árbol antes de etiquetar un *release*.
 - **Propuesta de arreglo:** revisar su contenido manualmente y eliminarlo (o mover lo útil a `docs/`), registrado como recordatorio en [`docs/pendientes-manuales.md`](./docs/pendientes-manuales.md).
+- **Resolución:** eliminado `temp.md` (contenido ya volcado en `Specs 027–029`) y retirado su ítem de [`docs/pendientes-manuales.md`](./docs/pendientes-manuales.md) §6.
 - **Spec sugerida:** higiene operativa (sin spec).
 
 ---
@@ -231,7 +236,7 @@ Fuera de `LEGACY_FILE_LINE_CAPS`, bordean el límite de `600` líneas: `ChordDic
 
 1. **Corregir bugs funcionales y visuales con mayor impacto al usuario:** **`X6`** (importación MIDI en múltiples cuerdas y sin recortes), **`T8`** (priorización de cejillas estándar en `generateVoicings` sin filtrar por zona) y **`U1`** (continuidad del fondo en escritorio).
 2. **Habilitar la evolución limpia de Escalas y mejorar cobertura:** **`Q7`** (desdoblar `ScaleGym.tsx` y `scale-fingering.ts` antes de `Spec 029`), **`Q8`** (quitar `setTimeout(20)` en `TabsLibrary.test.tsx` y subir cobertura `< 25%` del editor/backup) y **`U2`** (ajustes de maquetación móvil/cabecera).
-3. **Poner al día documentación de gestión y tienda antes de la próxima etiqueta:** **`D1`**, **`D2`**, **`D3`** y **`D4`**, más la limpieza manual de **`D5`**.
+3. ~~**Poner al día documentación de gestión y tienda antes de la próxima etiqueta:** **`D1`**, **`D2`**, **`D3`** y **`D4`**, más la limpieza manual de **`D5`**.~~ *(Resueltos el 03/12/2026.)*
 4. **Publicación y mantenimiento programado:** completar **`Q5`** (pruebas en dispositivo Android real, *Secrets* de firma y F-Droid), vigilar **`X5`** para actualizar `cross-spawn`/`tar` a partir del **`12–17/12/2026`**, y evaluar **`X4`** cuando `@coderline/alphatab` permita desacoplar su empaquetado.
 
 ---
@@ -241,11 +246,11 @@ Fuera de `LEGACY_FILE_LINE_CAPS`, bordean el límite de `600` líneas: `ChordDic
 | Prefijo | Área | Último ID usado | Abiertos actualmente |
 | :--- | :--- | :--- | :--- |
 | `T` | Teoría musical | `T8` | `T8` |
-| `P` | Práctica y afinador | `P3` | *(ninguno)* |
+| `P` | Posiciones y diapasón | `P3` | *(ninguno)* |
 | `M` | Metrónomo y ritmo | `M2` | *(ninguno)* |
 | `X` | Exportación, importación, seguridad y bundle | `X6` | `X4`, `X5`, `X6` |
 | `Q` | Calidad de código, pruebas y publicación | `Q8` | `Q5`, `Q7`, `Q8` |
 | `F` | Catálogo, afinaciones y biblioteca | `F6` | *(ninguno)* |
 | `I` | Interfaz histórica (revisión 1) | `I1` | *(ninguno)* |
 | `U` | Interfaz, UX y accesibilidad | `U2` | `U1`, `U2` |
-| `D` | Documentación, Fastlane e higiene | `D5` | `D1`, `D2`, `D3`, `D4`, `D5` |
+| `D` | Documentación, Fastlane e higiene | `D5` | *(ninguno)* |

@@ -1,6 +1,6 @@
 # Tareas y Verificaciones Manuales Pendientes
 
-Este documento centraliza **todo lo que requiere intervención humana** (pruebas con instrumento real, teléfono Android, lectores de pantalla, navegadores, claves criptográficas, Secrets, publicación y mantenimiento periódico), tanto de lo ya implementado hasta ahora (`Specs 001–028`) como de lo que se incorpore en el futuro.
+Este documento centraliza **todo lo que requiere intervención humana** (pruebas con instrumento real, teléfono Android, lectores de pantalla, navegadores, claves criptográficas, Secrets, publicación y mantenimiento periódico), tanto de lo implementado y planificado hasta ahora (`Specs 001–032`) como de lo que se incorpore en el futuro.
 
 > **Regla de mantenimiento continuo ([`GEMINI.md`](../GEMINI.md) §1.3):** toda nueva funcionalidad, spec o cambio futuro que agregue, modifique o cierre pruebas manuales, pasos de despliegue/publicación o decisiones del mantenedor debe actualizar este documento antes de darse por terminado.
 
@@ -15,7 +15,7 @@ Este documento centraliza **todo lo que requiere intervención humana** (pruebas
 | 3 | Navegadores y PWA (persistencia y recarga) | [Spec 023](./specs/023-datos-seguros-y-actualizaciones.md) | `Pendiente` | Estado del almacenamiento en Chrome sin instalar, PWA instalada y APK Android + banner PWA |
 | 4 | Verificación en teléfono Android real | [Spec 021](./specs/021-exportadores-fieles-y-microfono.md) · [Spec 025](./specs/025-android-y-publicacion.md) · [Spec 030](./specs/030-exportar-partituras-a-pdf.md) | `Pendiente` | Chequeo CI/`aapt` + las 8 pruebas en [`verificacion-android.md`](./verificacion-android.md) + exportación a PDF ([`Spec 030`](./specs/030-exportar-partituras-a-pdf.md)) |
 | 5 | Infraestructura, firma, Release `v0.1.0` y F-Droid | [Spec 025](./specs/025-android-y-publicacion.md) | `Pendiente` | GitHub Pages, `release.jks`, 4 Secrets, tag `v0.1.0` y envío reproducible a `fdroiddata` |
-| 6 | Mantenimiento periódico y decisiones humanas | [Spec 023](./specs/023-datos-seguros-y-actualizaciones.md) · `ROADMAP.md` | `Continuo` | Revisiones semanales de Dependabot, saltos mayores de Capacitor/Gradle y specs en borrador |
+| 6 | Mantenimiento periódico y decisiones humanas | [Spec 023](./specs/023-datos-seguros-y-actualizaciones.md) · `ROADMAP.md` | `Continuo` | Revisiones semanales de Dependabot, vulnerabilidades de compilación (`X5`) y saltos mayores de Capacitor/Gradle |
 | 7 | Comprobaciones opcionales externas | [Specs 012–014, 021 y 030](./specs/README.md) | `Opcional` | Exportaciones en DAW/MuseScore/Guitar Pro, entrada Web MIDI real e impresión física en papel |
 
 ---
@@ -122,10 +122,8 @@ Referencia: [`README.md`](../README.md) §6 y [Spec 025](./specs/025-android-y-p
 
 - [ ] **Dependabot y `devDependencies` ([`GEMINI.md`](../GEMINI.md) §4.4 · [Spec 023](./specs/023-datos-seguros-y-actualizaciones.md)):**
   - Revisar los PR semanales de [`.github/dependabot.yml`](../.github/dependabot.yml) respetando el mínimo de **2 semanas** desde la publicación de cada paquete.
-  - Vigilar cuándo aparece actualización compatible sin vulnerabilidades para `minimatch` (`GHSA-g3hv-75wg-m249`, `GHSA-c859-jr93-m5j4`), `glob` (`GHSA-3g3m-2fjr-6pw4`), `cross-spawn` (`GHSA-ghv9-86vm-4v8m`, crítica, elegible `12–13/12/2026`) y `tar` (`<= 8.0.1`, alta, `19` avisos vía `@capacitor/cli`, elegible `12–17/12/2026`), aceptadas temporalmente solo en tiempo de compilación (`X5` en [`AUDITORIA.md`](../AUDITORIA.md)).
+  - Vigilar cuándo aparece actualización compatible sin vulnerabilidades para `minimatch` (`GHSA-g3hv-75wg-m249`, `GHSA-c859-jr93-m5j4`) y `glob` (`GHSA-3g3m-2fjr-6pw4`), y aplicar (no antes del `17/12/2026`, regla de 2 semanas de `GEMINI.md` §4.4) la actualización/override para `cross-spawn` (`7.0.0 - 7.0.6`, crítica, `GHSA-ghv9-86vm-4v8m`, elegible desde `12–13/12/2026`) y `tar` (`<= 8.0.1`, instalada `7.5.24`, alta vía `@capacitor/cli`, elegible desde `12–17/12/2026`; `19` avisos: `GHSA-25mm-r35j-6hgm`, `GHSA-mhqm-9wj8-w7r4`, `GHSA-jmj2-9c5q-vw73`, `GHSA-hqgx-p3r3-2cfg`, `GHSA-gvrf-jx37-rjv5`, `GHSA-6wwr-g865-f46r`, `GHSA-4pf9-5fpx-xmr6`, `GHSA-3wwj-8j6r-q339`, `GHSA-98v3-7xjr-fg83`, `GHSA-wpwg-r92p-fjjh`, `GHSA-rgjp-p5j7-w36x`, `GHSA-qv2w-fc3h-pm27`, `GHSA-p96f-8xj2-g85p`, `GHSA-mpg7-vg3p-wc3m`, `GHSA-ffhw-4r4q-5cwv`, `GHSA-7c32-79xj-j3jp`, `GHSA-72fp-85cc-g945`, `GHSA-xm6h-2993-3ch9`, `GHSA-9hmx-4f52-v64x`), aceptadas temporalmente solo en tiempo de compilación (`X5` en [`AUDITORIA.md`](../AUDITORIA.md)).
   - Recordar que los saltos de versión mayor de `@capacitor/*`, `gradle-wrapper` y `com.android.tools.build:gradle` están ignorados en Dependabot: deben hacerse manualmente con `npx cap migrate` probando el build del APK.
-- [ ] **Aprobación de futuras specs en borrador:** revisar y aprobar (o pedir cambios) de [`Spec 029` — Gimnasio de Escalas: elegir desde qué tónica empieza la escala](./specs/029-escalas-empezar-desde-una-tonica.md) cuando quieras implementarla.
-- [ ] **Limpieza de archivo temporal suelto (`D5`):** revisar `temp.md` en la raíz del repositorio y eliminarlo o incorporar su contenido útil en `docs/`.
 
 > **Nota histórica (pruebas manuales previas ya completadas):** las comprobaciones manuales de [`Spec 004`](./specs/004-metrónomo.md) §5 (activar el micrófono detiene el metrónomo) y [`Spec 017`](./specs/017-metronomo-configurable.md) §5 (doble toque rápido en «Iniciar» crea un solo contexto de audio) ya figuran tildadas y verificadas.
 

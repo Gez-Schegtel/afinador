@@ -36,7 +36,7 @@ Funciona como aplicación web progresiva (**PWA**) instalable **100% sin interne
 | **Bloqueo `✓ AFINADO` (Schmitt trigger)** | Entrada en **`±2.5 cents`** con histéresis de retención hasta **`±4.0 cents`** (evita parpadeos de color), acompañado de visor estroboscópico continuo con zona muerta fina en `±0.35 cents` |
 | **Calibración de referencia (`A4`)** | Ajustable entre **`415.0 Hz` y `466.0 Hz`** en pasos de `0.1` / `0.5` / `1 Hz` (con accesos directos a `430`, `432`, `440`, `442` y `444 Hz`), persistida en `localStorage` |
 | **Ventana y tasa de análisis** | Ventana deslizante de **`8192` muestras** (~`170.7 ms` a `48 kHz`) con avance (*hop*) de **`1024` muestras** (~`21.3 ms` = **~46.9 lecturas/segundo**) en hilo dedicado `AudioWorklet`. A 88.2, 96 o 192 kHz la señal se **decima** (×2 o ×4) después del pasa-bajos, así que el análisis siempre corre a 44.1/48 kHz |
-| **Precisión numérica interna** | Coma flotante IEEE-754 de **64 bits (`Float64Array`)** desde el filtrado hasta el refinamiento, sin asignaciones grandes en tiempo real. Costo medido de un análisis: **~1.3 ms** en una PC de escritorio (`npm run bench`) |
+| **Precisión numérica interna** | Coma flotante IEEE-754 de **64 bits (`Float64Array`)** desde el filtrado hasta el refinamiento, sin asignaciones grandes en tiempo real. Costo medido de un análisis: **1.375 ms** (promedio en 300 cuadros) en una PC de escritorio (`npm run bench`) |
 
 ---
 
@@ -151,7 +151,7 @@ npm run android:usb
 npm run build
 ```
 
-Para instalarla **sin conexión** en Android: abrí la app en Chrome (`localhost:5173` por USB o tu URL HTTPS), tocá el menú `⋮` → **«Instalar aplicación» / «Agregar a la pantalla principal»**. El *Service Worker* guarda el afinador, los acordes y el metrónomo en la primera visita (unos `540 KiB`). La sección Tablaturas (motor `alphaTab`, SoundFont y fuente de partituras, unos `5,5 MB`) se guarda la primera vez que la abrís con conexión; desde ahí también funciona sin red.
+Para instalarla **sin conexión** en Android: abrí la app en Chrome (`localhost:5173` por USB o tu URL HTTPS), tocá el menú `⋮` → **«Instalar aplicación» / «Agregar a la pantalla principal»**. El *Service Worker* guarda el afinador, los acordes y el metrónomo en la primera visita (`661,43 KiB`, `27` archivos). La sección Tablaturas (motor `alphaTab`, SoundFont y fuente de partituras, unos `5,5 MB`) se guarda la primera vez que la abrís con conexión; desde ahí también funciona sin red.
 
 **Red:** la app no hace pedidos a otros servidores, salvo cuando vos conectás un **Catálogo Externo** por `https://` y tocás «Conectar» o «Descargar» ([Spec 011](./docs/specs/011-catalogos-externos-json.md)). Esas descargas tienen tope (`5 MB` el `catalog.json`, `32 MB` cada partitura) y los `.zip` se rechazan si descomprimidos superan `256 MB`. La variante `offline` para Android (`VITE_OFFLINE_ONLY=1`, destinada a F-Droid) excluye del bundle ese código remoto y omite el permiso `INTERNET` del sistema operativo ([Spec 025](./docs/specs/025-android-y-publicacion.md)).
 

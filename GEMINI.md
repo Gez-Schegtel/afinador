@@ -7,13 +7,17 @@ Estas reglas rigen todo trabajo de desarrollo, refactoring, documentación y aut
 ## 1. Flujo Basado en Specs y Documentación Viva
 
 1. **Leer contexto antes de modificar:** antes de implementar un cambio no trivial, revisá [`ROADMAP.md`](./ROADMAP.md) y [`docs/specs/`](./docs/specs/README.md) para entender qué ya existe y qué está en progreso.
-2. **Spec primero para nuevas funcionalidades:** toda nueva funcionalidad o cambio importante de UX/DSP debe quedar registrada primero como especificación en `docs/specs/NNN-nombre-corto.md` (partiendo de `docs/specs/000-plantilla.md`) y contar con aprobación del usuario antes de modificar código.
+2. **Spec primero para nuevas funcionalidades:** toda nueva funcionalidad o cambio importante de UX/DSP debe quedar registrada primero como especificación en `docs/specs/NNN-nombre-corto.md` (partiendo de `docs/specs/000-plantilla.md`) y contar con aprobación del usuario antes de modificar código. Cómo escribirla, medir el problema y redactar su prompt de implementación: [`docs/guia-specs.md`](./docs/guia-specs.md).
+   - **Sin spec (arreglo directo):** errores que contradicen lo ya especificado, textos, ajustes visuales chicos y cambios internos sin efecto visible (tests, refactor, dependencias). Se arreglan con su test de regresión cuando corresponda y la documentación al día (§1.3).
+   - **Con spec:** funciones nuevas, cambios de comportamiento o de flujo para el usuario, cambios en el DSP o en la teoría musical (escalas, acordes, afinaciones, ejercicios), nuevos formatos de archivo, dependencias o permisos nuevos y cualquier cosa que toque las reglas de §2–§4.
+   - **Ante la duda, preguntá antes de programar:** explicá en una línea por qué podría necesitar spec y esperá la respuesta del usuario.
 3. **Documentación siempre sincronizada:** nunca des por terminada una tarea sin actualizar:
    - El estado del spec correspondiente (`Estado: Implementado`).
    - [`ROADMAP.md`](./ROADMAP.md) (moviendo o registrando el hito completado y ajustando el backlog).
    - [`README.md`](./README.md) si cambiaron especificaciones técnicas, parámetros del DSP, controles visibles para el usuario, comandos o requisitos de operación.
    - Los datos en [`README.md`](./README.md) deben reflejar valores **exactos** medidos y verificados en el código/tests (prohibido inventar o exagerar métricas).
    - [`docs/pendientes-manuales.md`](./docs/pendientes-manuales.md) siempre que una tarea agregue, modifique o cierre pruebas manuales (hardware real, teléfono Android, lectores de pantalla, navegadores), credenciales/Secrets, pasos de despliegue/publicación o decisiones que deba ejecutar el usuario.
+4. **Auditorías:** cuando se pida una auditoría del proyecto, seguí [`docs/guia-auditoria.md`](./docs/guia-auditoria.md): solo diagnóstico, sin tocar código. El resultado reemplaza [`AUDITORIA.md`](./AUDITORIA.md) y las revisiones anteriores quedan en git.
 
 ---
 

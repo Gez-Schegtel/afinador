@@ -1,4 +1,4 @@
-# Prompts de implementación (Specs 015–030)
+# Prompts de implementación (Specs 015–032)
 
 Un prompt por etapa, en el orden recomendado. Cada bloque ya incluye el **flujo común** al final: copiá el bloque completo y pegalo en una conversación nueva.
 
@@ -11,29 +11,36 @@ Un prompt por etapa, en el orden recomendado. Cada bloque ya incluye el **flujo 
 
 | # | Etapa | Estado |
 |---|---|---|
-| 1 | Spec 016, etapa 1 de 2: catálogo de acordes y acompañamientos | ☐ |
-| 2 | Spec 015, etapa 1 de 3: posiciones por todo el mástil (núcleo) | ☐ |
-| 3 | Spec 015, etapa 2 de 3: diapasón completo | ☐ |
-| 4 | Spec 015, etapa 3 de 3: recorrido por el mástil y cierre | ☐ |
-| 5 | Spec 016, etapa 2 de 2: armonía de la escala y cierre | ☐ |
-| 6 | Spec 018, etapa 1 de 2: identificador horizontal | ☐ |
-| 7 | Spec 018, etapa 2 de 2: diccionario y cierre | ☐ |
-| 8 | Spec 017, etapa 1 de 2: metrónomo configurable (núcleo) | ☐ |
-| 9 | Spec 017, etapa 2 de 2: interfaz del metrónomo y cierre | ☐ |
-| 10 | Spec 020, etapa 1 de 2: correcciones y notación | ☐ |
-| 11 | Spec 020, etapa 2 de 2: ejercicios nuevos y cierre | ☐ |
-| 12 | Spec 019: afinaciones personalizadas | ☐ |
-| 13 | Spec 021: exportadores y micrófono | ☐ |
-| 14 | Spec 022, etapa 1 de 2: tests, cobertura y lint | ☐ |
-| 15 | Spec 022, etapa 2 de 2: dividir los módulos grandes y cierre | ☐ |
-| 16 | Spec 024: accesibilidad | ☐ |
-| 17 | Spec 026: afinador, octavación y diagnóstico | ☐ |
-| 18 | Spec 023: datos seguros y actualizaciones | ☐ |
-| 19 | Spec 025: Android y publicación (la parte de código) | ☐ |
-| 20 | Specs 027 y 028 (etapa 1): verificar y commitear lo ya implementado | ☐ |
-| 21 | Spec 028, etapa 2: Firefox y auditoría axe | ☐ |
-| 22 | Spec 029: empezar la escala desde una tónica (pospuesta) | ☐ |
-| 23 | Spec 030: exportar partituras a PDF sin recortes | ☐ |
+| 1 | Spec 016, etapa 1 de 2: catálogo de acordes y acompañamientos | ✓ |
+| 2 | Spec 015, etapa 1 de 3: posiciones por todo el mástil (núcleo) | ✓ |
+| 3 | Spec 015, etapa 2 de 3: diapasón completo | ✓ |
+| 4 | Spec 015, etapa 3 de 3: recorrido por el mástil y cierre | ✓ |
+| 5 | Spec 016, etapa 2 de 2: armonía de la escala y cierre | ✓ |
+| 6 | Spec 018, etapa 1 de 2: identificador horizontal | ✓ |
+| 7 | Spec 018, etapa 2 de 2: diccionario y cierre | ✓ |
+| 8 | Spec 017, etapa 1 de 2: metrónomo configurable (núcleo) | ✓ |
+| 9 | Spec 017, etapa 2 de 2: interfaz del metrónomo y cierre | ✓ |
+| 10 | Spec 020, etapa 1 de 2: correcciones y notación | ✓ |
+| 11 | Spec 020, etapa 2 de 2: ejercicios nuevos y cierre | ✓ |
+| 12 | Spec 019: afinaciones personalizadas | ✓ |
+| 13 | Spec 021: exportadores y micrófono | ✓ |
+| 14 | Spec 022, etapa 1 de 2: tests, cobertura y lint | ✓ |
+| 15 | Spec 022, etapa 2 de 2: dividir los módulos grandes y cierre | ✓ |
+| 16 | Spec 024: accesibilidad | ✓ |
+| 17 | Spec 026: afinador, octavación y diagnóstico | ✓ |
+| 18 | Spec 023: datos seguros y actualizaciones | ✓ |
+| 19 | Spec 025: Android y publicación (la parte de código) | ✓ |
+| 20 | Specs 027 y 028 (etapa 1): verificar y commitear lo ya implementado | ✓ |
+| 21 | Spec 028, etapa 2: Firefox y auditoría axe | ✓ |
+| 22 | Spec 030: exportar partituras a PDF sin recortes | ✓ |
+| 23 | Auditoría D1–D5 + X5: documentación, ficha de tienda y limpieza | ✓ |
+| 24 | Spec 031: importación MIDI con cuerdas (auditoría X6) | ☐ |
+| 25 | Spec 032: digitaciones por todo el mástil (auditoría T8) | ☐ |
+| 26 | Auditoría U1–U2: ajustes visuales | ☐ |
+| 27 | Auditoría Q7: dividir ScaleGym.tsx y scale-fingering.ts | ☐ |
+| 28 | Spec 029: empezar la escala desde una tónica | ☐ |
+| 29 | Auditoría Q8: tests del editor avanzado y del backup | ☐ |
+| 30 | Auditoría X5: vulnerabilidades de compilación (no antes del 17/12/2026) | ☐ |
 
 ---
 
@@ -924,52 +931,7 @@ Cierre: Spec 028 §2.8 y §5 tildados, hallazgos nuevos en §6, README (comando)
 
 ---
 
-## 22 · Spec 029: empezar la escala desde una tónica (pospuesta)
-
-*La pospusiste el 03/12/2026. Antes de pegar este prompt, leé la spec y aprobala (o pedí cambios).*
-
-```
-Implementá la Spec 029 completa (docs/specs/029-escalas-empezar-desde-una-tonica.md).
-
-Antes de empezar: la spec está en Borrador. Mostrame un resumen de §2 en 5 líneas y esperá mi
-aprobación; recién entonces pasala a Aprobado y después a En progreso en docs/specs/README.md.
-
-Cuidado:
-- startRoot tiene que coincidir exactamente con la primera tónica que usa
-  applyMelodicPattern(…, fromRoot = true): reutilizá esa misma lógica, no la dupliques.
-- No cambies la numeración ni las ventanas de las posiciones del Spec 015, ni las notas de los 26
-  ejercicios de fábrica (el test de notas antes/después tiene que seguir pasando).
-- scale-fingering.ts, ScaleGym.tsx y ScaleNeckMap.tsx tienen techo en LEGACY_FILE_LINE_CAPS
-  (file-size.test.ts): si crecen, extraé código a un módulo nuevo en lugar de subir el techo.
-- Tónicas tocables con área táctil ≥ 44×44 px en celular, nombre accesible y navegación con Tab y
-  Enter (Spec 024), también en modo zurdo y mástil vertical.
-Tests: los de §5, más un recorrido en e2e/tablaturas.spec.ts: Mi blues menor, tocar la tónica de
-la 5.ª cuerda traste 7 elige la Posición 4 de CAGED y el ejercicio generado empieza en esa nota.
-Cierre: spec en Implementado, Spec 015 (referencia cruzada), README y ROADMAP.
-
-— Flujo común —
-- Antes de tocar código, leé ROADMAP.md, docs/specs/README.md, la spec indicada y las specs de las
-  que depende (GEMINI.md §1.1).
-- Tests primero, sobre el código actual, verificando que fallen por la razón esperada. Si un test
-  existente cambia porque la spec lo pide, explicame cuál y por qué; nunca lo cambies para tapar una
-  regresión.
-- src/core/dsp y src/core/music siguen 100% puros (§2.4). Sin asignaciones por cuadro en el audio
-  (§2.1). Sin pedidos a servidores externos (§4.1). Dependencias nuevas solo si la spec las prevé,
-  con una versión publicada hace al menos 2 semanas.
-- Documentación en el mismo commit, con todo lo que cambie de forma visible: README.md (solo valores
-  medidos), specs afectadas, AUDITORIA.md (si corresponde) y ROADMAP.md.
-- Si tocás UI: verificación visual en 1440×900 y 412×915 con las capturas de npm run e2e
-  (test-results/), sin desplazamiento horizontal. No dejes capturas en el repositorio.
-- Checklist en este orden, con salida 0: npm run lint · npm test -- --run · npm run coverage ·
-  npm run e2e · VITE_BASE_PATH=/afinador/ npm run build · npm run cap:sync · git status
-- Al terminar: estado de la spec al día, hito en ROADMAP.md y README.md al día.
-- Un solo commit con push a main. Después detenete y resumime qué cambió y qué quedó pendiente.
-  Si algo falla tras 3 intentos, frená sin commitear y dejame el diagnóstico.
-```
-
----
-
-## 23 · Spec 030: exportar partituras a PDF sin recortes
+## 22 · Spec 030: exportar partituras a PDF sin recortes
 
 *Pegalo cuando termine la etapa 21: las dos tocan `e2e/` y `playwright.config.ts`. Al final queda una prueba manual tuya en el teléfono.*
 
@@ -1018,6 +980,397 @@ y offline: «Imprimir / PDF» → «Guardar como PDF» genera el PDF completo; c
 botón no hacía nada).
 Cierre: spec en Implementado (con la prueba de Android como pendiente manual), Spec 012 §2.4
 (referencia a esta spec), README (cómo exportar a PDF), ROADMAP y docs/specs/README.md.
+
+— Flujo común —
+- Antes de tocar código, leé ROADMAP.md, docs/specs/README.md, la spec indicada y las specs de las
+  que depende (GEMINI.md §1.1).
+- Tests primero, sobre el código actual, verificando que fallen por la razón esperada. Si un test
+  existente cambia porque la spec lo pide, explicame cuál y por qué; nunca lo cambies para tapar una
+  regresión.
+- src/core/dsp y src/core/music siguen 100% puros (§2.4). Sin asignaciones por cuadro en el audio
+  (§2.1). Sin pedidos a servidores externos (§4.1). Dependencias nuevas solo si la spec las prevé,
+  con una versión publicada hace al menos 2 semanas.
+- Documentación en el mismo commit, con todo lo que cambie de forma visible: README.md (solo valores
+  medidos), specs afectadas, AUDITORIA.md (si corresponde) y ROADMAP.md.
+- Si tocás UI: verificación visual en 1440×900 y 412×915 con las capturas de npm run e2e
+  (test-results/), sin desplazamiento horizontal. No dejes capturas en el repositorio.
+- Checklist en este orden, con salida 0: npm run lint · npm test -- --run · npm run coverage ·
+  npm run e2e · VITE_BASE_PATH=/afinador/ npm run build · npm run cap:sync · git status
+- Al terminar: estado de la spec al día, hito en ROADMAP.md y README.md al día.
+- Un solo commit con push a main. Después detenete y resumime qué cambió y qué quedó pendiente.
+  Si algo falla tras 3 intentos, frená sin commitear y dejame el diagnóstico.
+```
+
+---
+
+## 23 · Auditoría D1–D5 + X5: documentación, ficha de tienda y limpieza
+
+*Arreglos directos, sin spec (GEMINI.md §1.2). Va primero: deja commiteadas las guías y las specs 031–032. Corré los prompts 23 a 30 de a uno, en el orden del archivo: todos tocan ROADMAP.md y AUDITORIA.md.*
+
+```
+Resolvé los hallazgos D1, D2, D3, D4 y D5 de AUDITORIA.md y anotá X5 donde corresponde. Es solo
+documentación: no toques código.
+
+- D1 · ROADMAP.md: depurá el backlog «Próximos Hitos». Sacá lo ya hecho (metadatos Fastlane,
+  variante offline sin INTERNET, la nota sobre FLAG_KEEP_SCREEN_ON) y cerrá el bloque de Specs
+  015–026. Que queden solo los pendientes reales: Q5 (Android y release) y los prompts 23–30.
+- X5 · Anotá en ROADMAP.md (GEMINI.md §4.4) cross-spawn GHSA-ghv9-86vm-4v8m y tar (todas sus GHSA),
+  junto a las de minimatch y glob, con la fecha desde la que se pueden instalar las correcciones.
+  Sumalo también a docs/pendientes-manuales.md §6.
+- D2 · docs/prompts-implementacion.md: en la tabla, marcá con ✓ las etapas 1–22; las 23–30 quedan
+  en ☐. Marcá la 23 con ✓ al terminar.
+- D3 · Fastlane:
+  - changelogs/100.txt (es-AR y en-US): sumá el metrónomo visible fuera de su sección (Spec 027)
+    y la exportación a PDF (Spec 030);
+  - en-US/full_description.txt: aclará que la interfaz está solo en español.
+  Respetá los límites de largo de F-Droid (500 caracteres el changelog).
+- D4 · README.md: volvé a medir con npm run bench y con el precache del build, y reemplazá
+  «~1.3 ms» y «540 KiB» por los valores que obtengas. En docs/pendientes-manuales.md, actualizá el
+  alcance del encabezado («Specs 001–028») hasta la última spec.
+- D5 · Borrá temp.md de la raíz: es el pedido original del 03/12, ya volcado en las Specs 027–029.
+  Si el usuario lo borró antes, no hagas nada. Sacá también su ítem de docs/pendientes-manuales.md §6.
+- AUDITORIA.md:
+  - corregí los enlaces al Spec 025 (dicen 025-empaquetado-android-y-f-droid.md; el archivo es
+    025-android-y-publicacion.md);
+  - en Q5, quitá FLAG_KEEP_SCREEN_ON (ya lo reemplazan KeepScreenOnPlugin y wake-lock.ts);
+  - en la tabla de IDs, el prefijo P es «Posiciones y diapasón» (docs/guia-auditoria.md §5);
+  - marcá D1–D5 como resueltos y actualizá «Abiertos actualmente».
+- Incluí en el commit los archivos que estaban sin commitear: GEMINI.md, CLAUDE.md,
+  docs/guia-specs.md, docs/guia-auditoria.md, docs/specs/031-*.md, docs/specs/032-*.md,
+  docs/specs/029-*.md (aprobada), docs/specs/README.md, ROADMAP.md, docs/pendientes-manuales.md y
+  este archivo de prompts. Revisalos antes con git diff; no los reescribas.
+
+— Flujo común —
+- Antes de tocar código, leé ROADMAP.md, docs/specs/README.md, la spec indicada y las specs de las
+  que depende (GEMINI.md §1.1).
+- Tests primero, sobre el código actual, verificando que fallen por la razón esperada. Si un test
+  existente cambia porque la spec lo pide, explicame cuál y por qué; nunca lo cambies para tapar una
+  regresión.
+- src/core/dsp y src/core/music siguen 100% puros (§2.4). Sin asignaciones por cuadro en el audio
+  (§2.1). Sin pedidos a servidores externos (§4.1). Dependencias nuevas solo si la spec las prevé,
+  con una versión publicada hace al menos 2 semanas.
+- Documentación en el mismo commit, con todo lo que cambie de forma visible: README.md (solo valores
+  medidos), specs afectadas, AUDITORIA.md (si corresponde) y ROADMAP.md.
+- Si tocás UI: verificación visual en 1440×900 y 412×915 con las capturas de npm run e2e
+  (test-results/), sin desplazamiento horizontal. No dejes capturas en el repositorio.
+- Checklist en este orden, con salida 0: npm run lint · npm test -- --run · npm run coverage ·
+  npm run e2e · VITE_BASE_PATH=/afinador/ npm run build · npm run cap:sync · git status
+- Al terminar: estado de la spec al día, hito en ROADMAP.md y README.md al día.
+- Un solo commit con push a main. Después detenete y resumime qué cambió y qué quedó pendiente.
+  Si algo falla tras 3 intentos, frená sin commitear y dejame el diagnóstico.
+```
+
+
+---
+
+## 24 · Spec 031: importación MIDI con cuerdas (auditoría X6)
+
+*Spec aprobada el 03/12/2026.*
+
+```
+Implementá la Spec 031 completa (docs/specs/031-importacion-midi-con-cuerdas.md).
+
+La spec está aprobada: pasala a En progreso en la spec y en docs/specs/README.md. No cambies las
+decisiones de §2 y §3.
+
+Primero reproducí el problema de §1 con un test que falle sobre el código actual: exportá a MIDI
+el ejercicio de fábrica #21, volvé a importarlo y contá los tiempos con dos notas en la misma
+cuerda y las notas con traste mayor a 24 o con midi distinto al original.
+
+Orden sugerido:
+1. src/core/tabs/bridge/midi-fretting.ts puro (suggestTuning y assignFrets) con los tests de §5.
+2. midi-exporter.ts escribe el nombre de pista y endurend:tuning=…; import-formats.ts lo lee.
+3. parseMidiBytesToDocument usa la afinación elegida y assignFrets. Exponé el informe completo de
+   §2.3 sin romper parseScoreBytes.
+4. MidiImportDialog.tsx (§2.1): afinación por pista, con la sugerida preseleccionada. Por lotes o
+   .zip, sin diálogo.
+5. Informe de §2.3 en la Biblioteca, con todo lo que cambió por pista, o «Importado sin cambios».
+6. Ida y vuelta de los 26 ejercicios y en Drop D y 7 cuerdas; recorrido E2E.
+
+Cuidado:
+- La afinación se respeta siempre (pedido del usuario): la del archivo, la elegida en el diálogo o
+  la sugerida en lotes, nunca la estándar sin avisar.
+- midi de cada nota = el que suena; solo cambia si se movió de octava, y eso se informa siempre.
+- No agregues dependencias.
+- Cierre: X6 resuelto en AUDITORIA.md, spec en Implementado, README (importación MIDI), ROADMAP e
+  índice de specs.
+
+— Flujo común —
+- Antes de tocar código, leé ROADMAP.md, docs/specs/README.md, la spec indicada y las specs de las
+  que depende (GEMINI.md §1.1).
+- Tests primero, sobre el código actual, verificando que fallen por la razón esperada. Si un test
+  existente cambia porque la spec lo pide, explicame cuál y por qué; nunca lo cambies para tapar una
+  regresión.
+- src/core/dsp y src/core/music siguen 100% puros (§2.4). Sin asignaciones por cuadro en el audio
+  (§2.1). Sin pedidos a servidores externos (§4.1). Dependencias nuevas solo si la spec las prevé,
+  con una versión publicada hace al menos 2 semanas.
+- Documentación en el mismo commit, con todo lo que cambie de forma visible: README.md (solo valores
+  medidos), specs afectadas, AUDITORIA.md (si corresponde) y ROADMAP.md.
+- Si tocás UI: verificación visual en 1440×900 y 412×915 con las capturas de npm run e2e
+  (test-results/), sin desplazamiento horizontal. No dejes capturas en el repositorio.
+- Checklist en este orden, con salida 0: npm run lint · npm test -- --run · npm run coverage ·
+  npm run e2e · VITE_BASE_PATH=/afinador/ npm run build · npm run cap:sync · git status
+- Al terminar: estado de la spec al día, hito en ROADMAP.md y README.md al día.
+- Un solo commit con push a main. Después detenete y resumime qué cambió y qué quedó pendiente.
+  Si algo falla tras 3 intentos, frená sin commitear y dejame el diagnóstico.
+```
+
+
+---
+
+## 25 · Spec 032: digitaciones por todo el mástil (auditoría T8)
+
+*Spec aprobada el 03/12/2026.*
+
+```
+Implementá la Spec 032 completa (docs/specs/032-diccionario-digitaciones-en-todo-el-mastil.md).
+
+La spec está aprobada: pasala a En progreso en la spec y en docs/specs/README.md. No cambies las
+decisiones de §2 y §3.
+
+Primero reproducí §1 con un test que falle sobre el código actual: con la zona «Todas», C mayor en
+guitarra estándar no incluye 8-10-10-9-8-8, y D mayor no incluye 10-12-12-11-10-10.
+
+Orden sugerido:
+1. Función pura de selección (por ejemplo, selectVoicingsAcrossNeck) usada al final de
+   generateVoicings: abiertas primero, al menos la mejor forma de cada zona, formas completas y
+   movibles con nombre antes que parciales, y el cupo restante alternando zonas.
+2. Barrido de §5 (45 tipos × 17 raíces; guitarra de 6 y de 7 cuerdas, bajo de 4).
+3. VITE_BENCH=1: anotá en la spec el peor caso medido.
+4. «Mostrar más digitaciones» (§2.1) en un subcomponente o hook nuevo.
+5. Aserciones E2E en Acordes → Diccionario.
+
+Cuidado:
+- ChordDictionary.tsx está en 599/600 líneas: el botón va en un archivo nuevo y el componente no
+  puede pasar de 600.
+- Los tests de orden idiomático del Spec 018 siguen pasando. Si alguno cambia, explicame cuál y por
+  qué; nunca lo cambies para tapar una regresión.
+- Cierre: T8 resuelto en AUDITORIA.md, spec en Implementado, ROADMAP e índice de specs.
+
+— Flujo común —
+- Antes de tocar código, leé ROADMAP.md, docs/specs/README.md, la spec indicada y las specs de las
+  que depende (GEMINI.md §1.1).
+- Tests primero, sobre el código actual, verificando que fallen por la razón esperada. Si un test
+  existente cambia porque la spec lo pide, explicame cuál y por qué; nunca lo cambies para tapar una
+  regresión.
+- src/core/dsp y src/core/music siguen 100% puros (§2.4). Sin asignaciones por cuadro en el audio
+  (§2.1). Sin pedidos a servidores externos (§4.1). Dependencias nuevas solo si la spec las prevé,
+  con una versión publicada hace al menos 2 semanas.
+- Documentación en el mismo commit, con todo lo que cambie de forma visible: README.md (solo valores
+  medidos), specs afectadas, AUDITORIA.md (si corresponde) y ROADMAP.md.
+- Si tocás UI: verificación visual en 1440×900 y 412×915 con las capturas de npm run e2e
+  (test-results/), sin desplazamiento horizontal. No dejes capturas en el repositorio.
+- Checklist en este orden, con salida 0: npm run lint · npm test -- --run · npm run coverage ·
+  npm run e2e · VITE_BASE_PATH=/afinador/ npm run build · npm run cap:sync · git status
+- Al terminar: estado de la spec al día, hito en ROADMAP.md y README.md al día.
+- Un solo commit con push a main. Después detenete y resumime qué cambió y qué quedó pendiente.
+  Si algo falla tras 3 intentos, frená sin commitear y dejame el diagnóstico.
+```
+
+
+---
+
+## 26 · Auditoría U1–U2: ajustes visuales
+
+*Arreglos directos, sin spec (GEMINI.md §1.2).*
+
+```
+Resolvé U1 y U2 de AUDITORIA.md.
+
+- Primero reproducilos con las capturas de npm run e2e (test-results/capturas-*) en 412×915 y
+  1440×900, y con capturas propias en el scratchpad (nunca en el repo). Arreglá solo lo que la
+  captura muestre como un problema concreto. Si un punto de U2 (sobre todo el 3, espaciados de la
+  cabecera y la navegación) no se ve mal, anotalo como descartado en la auditoría.
+- U1: el fondo de escritorio tiene que ser continuo al desplazarse en secciones altas (Tablaturas,
+  Gimnasio). Va dentro de @media (min-width: 900px).
+- U2:
+  - selects truncados en .gym-row-2 a 412 px;
+  - «Seisillos» estirado a ancho completo en .preset-chips;
+  - espaciados de la cabecera y del LED del metrónomo en la navegación.
+- Preferí arreglos solo en src/index.css: ScaleGym.tsx y MetronomeSection.tsx no tienen margen de
+  líneas (Q7), así que no les sumes líneas. Mantené 44×44 px en celular y el contraste de
+  a11y-contrast.test.ts.
+- Si alguna regla se puede verificar automáticamente (por ejemplo, el ancho de «Seisillos» o el
+  color del fondo al final de la página), sumá una aserción en e2e/.
+- Cierre: U1 y U2 resueltos en AUDITORIA.md y ROADMAP.md.
+
+— Flujo común —
+- Antes de tocar código, leé ROADMAP.md, docs/specs/README.md, la spec indicada y las specs de las
+  que depende (GEMINI.md §1.1).
+- Tests primero, sobre el código actual, verificando que fallen por la razón esperada. Si un test
+  existente cambia porque la spec lo pide, explicame cuál y por qué; nunca lo cambies para tapar una
+  regresión.
+- src/core/dsp y src/core/music siguen 100% puros (§2.4). Sin asignaciones por cuadro en el audio
+  (§2.1). Sin pedidos a servidores externos (§4.1). Dependencias nuevas solo si la spec las prevé,
+  con una versión publicada hace al menos 2 semanas.
+- Documentación en el mismo commit, con todo lo que cambie de forma visible: README.md (solo valores
+  medidos), specs afectadas, AUDITORIA.md (si corresponde) y ROADMAP.md.
+- Si tocás UI: verificación visual en 1440×900 y 412×915 con las capturas de npm run e2e
+  (test-results/), sin desplazamiento horizontal. No dejes capturas en el repositorio.
+- Checklist en este orden, con salida 0: npm run lint · npm test -- --run · npm run coverage ·
+  npm run e2e · VITE_BASE_PATH=/afinador/ npm run build · npm run cap:sync · git status
+- Al terminar: estado de la spec al día, hito en ROADMAP.md y README.md al día.
+- Un solo commit con push a main. Después detenete y resumime qué cambió y qué quedó pendiente.
+  Si algo falla tras 3 intentos, frená sin commitear y dejame el diagnóstico.
+```
+
+
+---
+
+## 27 · Auditoría Q7: dividir ScaleGym.tsx y scale-fingering.ts
+
+*Refactor interno sin spec (GEMINI.md §1.2). Va justo antes del prompt 28 (Spec 029), que lo necesita.*
+
+```
+Resolvé Q7 de AUDITORIA.md: dividí src/components/tabs/ScaleGym.tsx (1132 líneas) y
+src/core/tabs/scale-fingering.ts (806) en módulos de 600 líneas o menos.
+
+- Sin cambios de comportamiento: misma interfaz, mismos resultados, mismos tests. Antes de mover
+  nada, corré npm test -- --run y npm run e2e y guardá los números para compararlos al final.
+- ScaleGym.tsx: separá por responsabilidad (controles, armonía de la escala, vista del
+  diapasón/partitura y estado persistido), con hooks o subcomponentes en src/components/tabs/gym/.
+- scale-fingering.ts: separá por sistema de digitación (3NPS, CAGED, 2 octavas, 1 cuerda, sweep) y
+  el mapa del diapasón, en src/core/tabs/fingering/. Sigue puro, sin imports del navegador.
+- Mantené reexportaciones desde las rutas viejas, como hizo el Spec 022, para no tocar los imports
+  de todo el proyecto.
+- En src/file-size.test.ts, sacá esas dos excepciones de LEGACY_FILE_LINE_CAPS (o bajá su techo al
+  tamaño real si alguna parte no se puede dividir con sentido; explicame por qué).
+- No toques los otros archivos al límite: se dividen cuando una spec los necesite.
+- Cierre: Q7 resuelto (o parcial, aclarando qué queda) en AUDITORIA.md, ROADMAP y la nota del
+  prompt 28.
+
+— Flujo común —
+- Antes de tocar código, leé ROADMAP.md, docs/specs/README.md, la spec indicada y las specs de las
+  que depende (GEMINI.md §1.1).
+- Tests primero, sobre el código actual, verificando que fallen por la razón esperada. Si un test
+  existente cambia porque la spec lo pide, explicame cuál y por qué; nunca lo cambies para tapar una
+  regresión.
+- src/core/dsp y src/core/music siguen 100% puros (§2.4). Sin asignaciones por cuadro en el audio
+  (§2.1). Sin pedidos a servidores externos (§4.1). Dependencias nuevas solo si la spec las prevé,
+  con una versión publicada hace al menos 2 semanas.
+- Documentación en el mismo commit, con todo lo que cambie de forma visible: README.md (solo valores
+  medidos), specs afectadas, AUDITORIA.md (si corresponde) y ROADMAP.md.
+- Si tocás UI: verificación visual en 1440×900 y 412×915 con las capturas de npm run e2e
+  (test-results/), sin desplazamiento horizontal. No dejes capturas en el repositorio.
+- Checklist en este orden, con salida 0: npm run lint · npm test -- --run · npm run coverage ·
+  npm run e2e · VITE_BASE_PATH=/afinador/ npm run build · npm run cap:sync · git status
+- Al terminar: estado de la spec al día, hito en ROADMAP.md y README.md al día.
+- Un solo commit con push a main. Después detenete y resumime qué cambió y qué quedó pendiente.
+  Si algo falla tras 3 intentos, frená sin commitear y dejame el diagnóstico.
+```
+
+
+---
+
+## 28 · Spec 029: empezar la escala desde una tónica
+
+*Requiere haber corrido antes el prompt 27: `ScaleGym.tsx` y `scale-fingering.ts` no tenían margen de líneas (auditoría Q7).*
+
+```
+Implementá la Spec 029 completa (docs/specs/029-escalas-empezar-desde-una-tonica.md).
+
+La spec está aprobada (03/12/2026): pasala a En progreso en la spec y en docs/specs/README.md. No
+cambies las decisiones de §2 y §3.
+
+Cuidado:
+- startRoot tiene que coincidir exactamente con la primera tónica que usa
+  applyMelodicPattern(…, fromRoot = true): reutilizá esa misma lógica, no la dupliques.
+- No cambies la numeración ni las ventanas de las posiciones del Spec 015, ni las notas de los 26
+  ejercicios de fábrica (el test de notas antes/después tiene que seguir pasando).
+- scale-fingering.ts, ScaleGym.tsx y ScaleNeckMap.tsx tienen techo en LEGACY_FILE_LINE_CAPS
+  (file-size.test.ts): si crecen, extraé código a un módulo nuevo en lugar de subir el techo.
+- Tónicas tocables con área táctil ≥ 44×44 px en celular, nombre accesible y navegación con Tab y
+  Enter (Spec 024), también en modo zurdo y mástil vertical.
+Tests: los de §5, más un recorrido en e2e/tablaturas.spec.ts: Mi blues menor, tocar la tónica de
+la 5.ª cuerda traste 7 elige la Posición 4 de CAGED y el ejercicio generado empieza en esa nota.
+Cierre: spec en Implementado, Spec 015 (referencia cruzada), README y ROADMAP.
+
+— Flujo común —
+- Antes de tocar código, leé ROADMAP.md, docs/specs/README.md, la spec indicada y las specs de las
+  que depende (GEMINI.md §1.1).
+- Tests primero, sobre el código actual, verificando que fallen por la razón esperada. Si un test
+  existente cambia porque la spec lo pide, explicame cuál y por qué; nunca lo cambies para tapar una
+  regresión.
+- src/core/dsp y src/core/music siguen 100% puros (§2.4). Sin asignaciones por cuadro en el audio
+  (§2.1). Sin pedidos a servidores externos (§4.1). Dependencias nuevas solo si la spec las prevé,
+  con una versión publicada hace al menos 2 semanas.
+- Documentación en el mismo commit, con todo lo que cambie de forma visible: README.md (solo valores
+  medidos), specs afectadas, AUDITORIA.md (si corresponde) y ROADMAP.md.
+- Si tocás UI: verificación visual en 1440×900 y 412×915 con las capturas de npm run e2e
+  (test-results/), sin desplazamiento horizontal. No dejes capturas en el repositorio.
+- Checklist en este orden, con salida 0: npm run lint · npm test -- --run · npm run coverage ·
+  npm run e2e · VITE_BASE_PATH=/afinador/ npm run build · npm run cap:sync · git status
+- Al terminar: estado de la spec al día, hito en ROADMAP.md y README.md al día.
+- Un solo commit con push a main. Después detenete y resumime qué cambió y qué quedó pendiente.
+  Si algo falla tras 3 intentos, frená sin commitear y dejame el diagnóstico.
+```
+
+---
+
+## 29 · Auditoría Q8: tests del editor avanzado y del backup
+
+*Mejora interna de pruebas, sin spec (GEMINI.md §1.2).*
+
+```
+Resolvé Q8 de AUDITORIA.md.
+
+- TabsLibrary.test.tsx: reemplazá flushUi() (setTimeout de 20 ms) por esperas deterministas
+  (waitFor sobre un estado observable del DOM o vaciado de microtareas). Corré el archivo 20 veces
+  seguidas (también con npm run coverage) sin fallas.
+- Sumá tests de componente para BeatMapperView.tsx, TrackInspector.tsx, EditorPalette.tsx,
+  BackupPanel.tsx y useEditorShortcuts.ts. Cubrí lo que ve y hace el usuario (acciones, atajos,
+  errores, estados vacíos), no detalles internos. Objetivo: cada uno por encima del 60 % de
+  líneas.
+- Si al escribirlos aparece un bug real, no lo arregles en silencio: si es un arreglo directo
+  (GEMINI.md §1.2), arreglalo con su test de regresión y anotalo en AUDITORIA.md; si cambia el
+  comportamiento, frená y avisame.
+- No subas el umbral de cobertura de components en vite.config.ts sin preguntarme; sí anotá los
+  nuevos porcentajes medidos.
+- Cierre: Q8 resuelto en AUDITORIA.md (con la cobertura medida antes y después) y ROADMAP.
+
+— Flujo común —
+- Antes de tocar código, leé ROADMAP.md, docs/specs/README.md, la spec indicada y las specs de las
+  que depende (GEMINI.md §1.1).
+- Tests primero, sobre el código actual, verificando que fallen por la razón esperada. Si un test
+  existente cambia porque la spec lo pide, explicame cuál y por qué; nunca lo cambies para tapar una
+  regresión.
+- src/core/dsp y src/core/music siguen 100% puros (§2.4). Sin asignaciones por cuadro en el audio
+  (§2.1). Sin pedidos a servidores externos (§4.1). Dependencias nuevas solo si la spec las prevé,
+  con una versión publicada hace al menos 2 semanas.
+- Documentación en el mismo commit, con todo lo que cambie de forma visible: README.md (solo valores
+  medidos), specs afectadas, AUDITORIA.md (si corresponde) y ROADMAP.md.
+- Si tocás UI: verificación visual en 1440×900 y 412×915 con las capturas de npm run e2e
+  (test-results/), sin desplazamiento horizontal. No dejes capturas en el repositorio.
+- Checklist en este orden, con salida 0: npm run lint · npm test -- --run · npm run coverage ·
+  npm run e2e · VITE_BASE_PATH=/afinador/ npm run build · npm run cap:sync · git status
+- Al terminar: estado de la spec al día, hito en ROADMAP.md y README.md al día.
+- Un solo commit con push a main. Después detenete y resumime qué cambió y qué quedó pendiente.
+  Si algo falla tras 3 intentos, frená sin commitear y dejame el diagnóstico.
+```
+
+
+---
+
+## 30 · Auditoría X5: vulnerabilidades de compilación (no antes del 17/12/2026)
+
+*No lo pegues antes del 17/12/2026: las versiones corregidas tienen que tener 2 semanas de publicadas (GEMINI.md §4.4).*
+
+```
+Resolvé X5 de AUDITORIA.md: cross-spawn (GHSA-ghv9-86vm-4v8m) y tar (vía @capacitor/cli).
+
+- Con npm view <paquete> time, confirmá que cada versión que vayas a instalar tenga al menos 2
+  semanas de publicada. Si no, frená y avisame la fecha.
+- Probá primero npm audit fix sin --force. Si no alcanza, usá overrides en package.json con la
+  versión corregida mínima.
+- tar: la corrección está en la 8.x y @capacitor/cli trae la 7.x. Verificá que npm run cap:sync,
+  npx cap copy y el build del APK en CI sigan funcionando con el override. Si se rompe, sacá el
+  override, dejalo documentado y avisame.
+- Revisá también minimatch y glob (vía vite-plugin-pwa): si ya hay versión compatible con 2
+  semanas, actualizala.
+- Cierre:
+  - npm audit sin las vulnerabilidades resueltas;
+  - ROADMAP.md (lista de GHSA aceptadas) y docs/pendientes-manuales.md §6 al día;
+  - X5 resuelto (o parcial) en AUDITORIA.md.
 
 — Flujo común —
 - Antes de tocar código, leé ROADMAP.md, docs/specs/README.md, la spec indicada y las specs de las

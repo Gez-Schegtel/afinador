@@ -1,7 +1,7 @@
 # Spec 029 — Gimnasio de Escalas: Elegir Desde Qué Tónica Empieza la Escala
 
 - **ID:** `029`
-- **Estado:** `Borrador` <!-- Borrador | Aprobado | En progreso | Implementado -->
+- **Estado:** `Aprobado` <!-- Borrador | Aprobado | En progreso | Implementado -->
 - **Fecha:** `2026-12-03`
 - **Áreas afectadas:**
   - Tablaturas (`src/core/tabs/scale-fingering.ts`)

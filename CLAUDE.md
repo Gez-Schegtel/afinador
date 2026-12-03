@@ -6,5 +6,6 @@ Las reglas completas de arquitectura, specs, DSP, UI, licencia GPLv3 y checklist
 
 - **Estado y próximos pasos:** [`ROADMAP.md`](./ROADMAP.md)
 - **Pendientes manuales del usuario:** [`docs/pendientes-manuales.md`](./docs/pendientes-manuales.md)
-- **Especificaciones de funcionalidades:** [`docs/specs/README.md`](./docs/specs/README.md) (plantilla en [`docs/specs/000-plantilla.md`](./docs/specs/000-plantilla.md))
+- **Especificaciones de funcionalidades:** [`docs/specs/README.md`](./docs/specs/README.md) (plantilla en [`docs/specs/000-plantilla.md`](./docs/specs/000-plantilla.md); cómo escribirlas y sus prompts: [`docs/guia-specs.md`](./docs/guia-specs.md))
+- **Auditorías:** [`docs/guia-auditoria.md`](./docs/guia-auditoria.md) (resultado en [`AUDITORIA.md`](./AUDITORIA.md))
 - **Comandos clave:** `npm run lint` · `npm test -- --run` · `npm run coverage` · `npm run e2e` · `npm run dev` · `VITE_BASE_PATH=/afinador/ npm run build` · `npm run cap:sync` (en ese orden en el checklist) · `npm run bench`
