@@ -13,6 +13,7 @@ Estas reglas rigen todo trabajo de desarrollo, refactoring, documentación y aut
    - [`ROADMAP.md`](./ROADMAP.md) (moviendo o registrando el hito completado y ajustando el backlog).
    - [`README.md`](./README.md) si cambiaron especificaciones técnicas, parámetros del DSP, controles visibles para el usuario, comandos o requisitos de operación.
    - Los datos en [`README.md`](./README.md) deben reflejar valores **exactos** medidos y verificados en el código/tests (prohibido inventar o exagerar métricas).
+   - [`docs/pendientes-manuales.md`](./docs/pendientes-manuales.md) siempre que una tarea agregue, modifique o cierre pruebas manuales (hardware real, teléfono Android, lectores de pantalla, navegadores), credenciales/Secrets, pasos de despliegue/publicación o decisiones que deba ejecutar el usuario.
 
 ---
 

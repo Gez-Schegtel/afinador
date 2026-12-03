@@ -189,6 +189,7 @@ El proyecto incluye la capa nativa `android/` (libre del plugin propietario `goo
 - **Hoja de ruta y avance del proyecto:** revisá [`ROADMAP.md`](./ROADMAP.md) para ver todo lo completado hasta el momento y los próximos hitos planificados.
 - **Especificaciones de nuevas funcionalidades (`Specs`):** cada nueva idea o mejora se diseña primero en [`docs/specs/`](./docs/specs/README.md) usando la plantilla [`docs/specs/000-plantilla.md`](./docs/specs/000-plantilla.md).
 - **Reglas de arquitectura y calidad para asistentes IA:** las invariantes de DSP, UI, pruebas y publicación libre están asentadas en [`GEMINI.md`](./GEMINI.md) y enlazadas en [`CLAUDE.md`](./CLAUDE.md).
+- **Pendientes manuales y verificaciones en dispositivo:** todas las pruebas con hardware real, lectores de pantalla, claves de firma y pasos de publicación a cargo del mantenedor se centralizan en [`docs/pendientes-manuales.md`](./docs/pendientes-manuales.md).
 
 ---
 

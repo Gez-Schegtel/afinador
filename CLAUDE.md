@@ -5,5 +5,6 @@
 Las reglas completas de arquitectura, specs, DSP, UI, licencia GPLv3 y checklist de verificación viven en [`GEMINI.md`](./GEMINI.md) (importado arriba como fuente única de verdad).
 
 - **Estado y próximos pasos:** [`ROADMAP.md`](./ROADMAP.md)
+- **Pendientes manuales del usuario:** [`docs/pendientes-manuales.md`](./docs/pendientes-manuales.md)
 - **Especificaciones de funcionalidades:** [`docs/specs/README.md`](./docs/specs/README.md) (plantilla en [`docs/specs/000-plantilla.md`](./docs/specs/000-plantilla.md))
 - **Comandos clave:** `npm run lint` · `npm test -- --run` · `npm run dev` · `VITE_BASE_PATH=/afinador/ npm run build` · `npm run cap:sync` (en ese orden en el checklist) · `npm run bench`

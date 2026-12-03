@@ -31,3 +31,4 @@ Qué cosas explícitamente **no** se van a incluir en esta iteración para mante
 - [ ] Test unitario en Vitest cubriendo la lógica matemática/musical nueva.
 - [ ] Verificación visual en móvil y desktop (si cambia la interfaz).
 - [ ] Actualización de `README.md`, `ROADMAP.md` y cambio de estado de este spec a `Implementado`.
+- [ ] Si quedan pruebas o tareas manuales a cargo del usuario, registrarlas en [`docs/pendientes-manuales.md`](../pendientes-manuales.md).
