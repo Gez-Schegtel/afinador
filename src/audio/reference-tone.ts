@@ -61,6 +61,7 @@ export class ReferenceToneEngine {
   private cueNodes: { stop?: () => void; disconnect: () => void }[] = [];
   private readonly arbitrator: AudioArbitrator;
   private readonly unregister: () => void;
+  private disposed = false;
 
   constructor(arbitrator: AudioArbitrator = audioArbitrator) {
     this.arbitrator = arbitrator;
@@ -70,7 +71,7 @@ export class ReferenceToneEngine {
   }
 
   private async ensureContext(): Promise<AudioContext | null> {
-    if (typeof window === 'undefined') return null;
+    if (this.disposed || typeof window === 'undefined') return null;
     const AudioCtx =
       window.AudioContext ||
       (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
@@ -78,10 +79,18 @@ export class ReferenceToneEngine {
     if (!this.ctx || this.ctx.state === 'closed') {
       this.ctx = new AudioCtx();
     }
-    if (this.ctx.state === 'suspended') {
-      await this.ctx.resume();
+    const ctx = this.ctx;
+    if (ctx.state === 'suspended') {
+      try {
+        await ctx.resume();
+      } catch {
+        return null;
+      }
     }
-    return this.ctx;
+    if (this.disposed || this.ctx !== ctx || ctx.state === 'closed') {
+      return null;
+    }
+    return ctx;
   }
 
   private scheduleNote(
@@ -131,6 +140,7 @@ export class ReferenceToneEngine {
     const ctx = await this.ensureContext();
     if (!ctx) return;
     await this.arbitrator.acquire('tone');
+    if (this.disposed || this.ctx !== ctx || ctx.state === 'closed') return;
 
     const now = ctx.currentTime;
     this.activeNodes = this.scheduleNote(ctx, midi, a4Hz, now, durationSec, 0.28);
@@ -158,6 +168,7 @@ export class ReferenceToneEngine {
     const ctx = await this.ensureContext();
     if (!ctx) return;
     await this.arbitrator.acquire('tone');
+    if (this.disposed || this.ctx !== ctx || ctx.state === 'closed') return;
 
     const now = ctx.currentTime;
     const peakGain = 0.28 / Math.max(1, Math.sqrt(midis.length));
@@ -252,12 +263,14 @@ export class ReferenceToneEngine {
   }
 
   public dispose(): void {
+    this.disposed = true;
     this.stop();
     this.stopCue();
     this.unregister();
-    if (this.ctx && this.ctx.state !== 'closed') {
-      void this.ctx.close();
-      this.ctx = null;
+    const ctx = this.ctx;
+    this.ctx = null;
+    if (ctx && ctx.state !== 'closed') {
+      void ctx.close().catch(() => undefined);
     }
   }
 }

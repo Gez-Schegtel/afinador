@@ -74,7 +74,7 @@ describe('ChordIdentifier', () => {
     expect(container.querySelector('.voicing-tab')?.textContent).toBe('x32010');
   });
 
-  it('renderiza el mástil horizontal con la 6ª cuerda arriba (low-top)', () => {
+  it('renderiza el mástil horizontal con la 1ª cuerda arriba y la 6ª abajo (high-top, como en tablaturas)', () => {
     act(() => {
       root.render(<ChordIdentifier onOpenInDictionary={vi.fn()} />);
     });
@@ -86,11 +86,12 @@ describe('ChordIdentifier', () => {
       expect(childRoles[0]).toBe('rowheader');
       expect(childRoles.slice(1).every((r) => r === 'gridcell')).toBe(true);
     }
-    expect(rows[0]?.getAttribute('data-string-index')).toBe('0');
-    expect(rows[0]?.textContent).toContain('6ª');
+    expect(rows[0]?.getAttribute('data-string-index')).toBe('5');
+    expect(rows[0]?.textContent).toContain('1ª');
     expect(rows[0]?.textContent).toContain('Mi');
-    expect(rows[5]?.getAttribute('data-string-index')).toBe('5');
-    expect(rows[5]?.textContent).toContain('1ª');
+    expect(rows[5]?.getAttribute('data-string-index')).toBe('0');
+    expect(rows[5]?.textContent).toContain('6ª');
+    expect(rows[5]?.textContent).toContain('Mi');
   });
 
   it('el botón de estado rota muda ↔ al aire, apaga trastes marcados y elimina la columna del traste 0', () => {
@@ -101,7 +102,7 @@ describe('ChordIdentifier', () => {
     expect(container.querySelector('button[data-fret="0"]')).toBeNull();
 
     const rows = [...container.querySelectorAll('.fretboard [role="row"]')];
-    const string6Btn = rows[0]?.querySelector('button.fb-state-btn') as HTMLButtonElement | null;
+    const string6Btn = rows[5]?.querySelector('button.fb-state-btn') as HTMLButtonElement | null;
     expect(string6Btn).not.toBeNull();
     expect(string6Btn!.getAttribute('data-string-state')).toBe('muted');
 
@@ -122,7 +123,7 @@ describe('ChordIdentifier', () => {
     const string5Fret3 = container.querySelector(
       'button[data-string-index="1"][data-fret="3"]'
     ) as HTMLButtonElement | null;
-    const string5Btn = rows[1]?.querySelector('button.fb-state-btn') as HTMLButtonElement | null;
+    const string5Btn = rows[4]?.querySelector('button.fb-state-btn') as HTMLButtonElement | null;
     expect(string5Fret3).not.toBeNull();
     expect(string5Btn).not.toBeNull();
 

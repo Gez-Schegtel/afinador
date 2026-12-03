@@ -45,6 +45,17 @@ test.describe('Identificador de acordes (Specs 005 y 018)', () => {
   test('marcar x32010 identifica Do mayor y «Limpiar» lo borra', async ({ page }) => {
     await openRoute(page, '#/acordes/identificar');
     const neck = page.getByRole('grid', { name: 'Mástil horizontal' });
+    const rows = neck.locator('[role="row"]');
+    await expect(rows.first()).toHaveAttribute('data-string-index', '5');
+    await expect(rows.first()).toContainText('1ª');
+    await expect(rows.last()).toHaveAttribute('data-string-index', '0');
+    await expect(rows.last()).toContainText('6ª');
+    const firstBox = await rows.first().getByRole('rowheader').boundingBox();
+    const lastBox = await rows.last().getByRole('rowheader').boundingBox();
+    expect(firstBox).not.toBeNull();
+    expect(lastBox).not.toBeNull();
+    expect(firstBox!.y).toBeLessThan(lastBox!.y);
+
     await neck.getByRole('button', { name: 'Cuerda 5, traste 3: Do' }).click();
     await neck.getByRole('button', { name: 'Cuerda 4, traste 2: Mi' }).click();
     await neck.getByRole('button', { name: /^Cuerda 3: muda/ }).click();
@@ -68,5 +79,7 @@ test.describe('Identificador de acordes (Specs 005 y 018)', () => {
     await expect(neck.getByRole('button', { name: 'Cuerda 5, traste 4: Do♯' })).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(page.getByText(/x4xxxx/)).toBeVisible();
+    await page.keyboard.press('ArrowDown');
+    await expect(neck.getByRole('button', { name: 'Cuerda 6, traste 4: Sol♯' })).toBeFocused();
   });
 });

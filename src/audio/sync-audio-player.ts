@@ -154,9 +154,10 @@ export class SyncAudioPlayer {
     this.gainNode?.disconnect();
     this.workletNode = null;
     this.gainNode = null;
-    if (this.ctx && this.ctx.state !== 'closed') {
-      void this.ctx.close();
-      this.ctx = null;
+    const ctx = this.ctx;
+    this.ctx = null;
+    if (ctx && ctx.state !== 'closed') {
+      void ctx.close().catch(() => undefined);
     }
   }
 }

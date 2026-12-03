@@ -234,4 +234,33 @@ describe('Tono de referencia audible y exclusión en AudioArbitrator (Spec 012)'
       vi.useRealTimers();
     }
   });
+
+  it('no deja un rechazo sin capturar si dispose() cierra el AudioContext durante resume()', async () => {
+    let rejectResume: ((reason?: unknown) => void) | null = null;
+    const ctx = new FakeAudioContext();
+    ctx.state = 'suspended';
+    ctx.resume = vi.fn(
+      () =>
+        new Promise<void>((_resolve, reject) => {
+          rejectResume = reject;
+        })
+    );
+    ctx.close = vi.fn(async () => {
+      ctx.closeCalls++;
+      ctx.state = 'closed';
+      rejectResume?.(new DOMException('Closed before resume completed', 'InvalidStateError'));
+    });
+
+    vi.stubGlobal('window', { AudioContext: function MockCtx() { return ctx; } });
+    const arb = new AudioArbitrator({ onBusyChange: () => {} });
+    const engine = new ReferenceToneEngine(arb);
+
+    const pending = engine.playChord([48, 52, 55], 440);
+    engine.dispose();
+    await expect(pending).resolves.toBeUndefined();
+
+    expect(ctx.closeCalls).toBe(1);
+    expect(ctx.oscillators).toHaveLength(0);
+    expect(arb.isActive('tone')).toBe(false);
+  });
 });

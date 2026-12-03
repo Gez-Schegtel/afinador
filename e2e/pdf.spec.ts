@@ -158,7 +158,10 @@ test.describe('Exportación de partituras a PDF (Spec 030)', () => {
     await nextBarBtn.click();
     await nextBarBtn.click();
     await expect(page.locator('.practice-time-counter')).toContainText('Compás 4/14');
-    const counterBefore = await page.locator('.practice-time-counter').textContent();
+    const scrubBefore = await page
+      .getByRole('slider', { name: 'Posición de reproducción' })
+      .inputValue();
+    expect(Number(scrubBefore)).toBeGreaterThan(0);
 
     await page.getByRole('button', { name: 'Imprimir / PDF' }).click();
     const dialog = page.getByRole('dialog', { name: 'Exportar a PDF' });
@@ -214,7 +217,11 @@ test.describe('Exportación de partituras a PDF (Spec 030)', () => {
     await page.emulateMedia({ media: 'screen' });
     await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
     await expect(dialog).toHaveCount(0);
-    await expect(page.locator('.practice-time-counter')).toHaveText(counterBefore!);
+    await expect(page.locator('.practice-time-counter')).toContainText('Compás 4/14');
+    await expect(page.locator('.practice-time-counter')).not.toContainText('00:00 /');
+    await expect(page.getByRole('slider', { name: 'Posición de reproducción' })).toHaveValue(
+      scrubBefore
+    );
   });
 
   test('Estudio: Exportar → PDF abre el diálogo y se cierra limpiamente con Esc', async ({ page }) => {

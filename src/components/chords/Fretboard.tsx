@@ -34,7 +34,7 @@ interface FretboardProps {
 
 /**
  * Mástil horizontal interactivo (Specs 005 y 018):
- * - Cuerdas en filas (por defecto la más grave arriba: `low-top`),
+ * - Cuerdas en filas (por defecto la más grave abajo: `high-top`, como en tablaturas),
  * - Botón de estado `○` / `×` / traste por cuerda fijo junto a la cejuela,
  * - Trastes 1..maxFret en columnas con marcas hasta el 24 y modo zurdo,
  * - Navegación con flechas entre casillas y activación accesible por teclado.
@@ -43,7 +43,7 @@ export function Fretboard({
   tuning,
   selection,
   maxFret = FRETBOARD_FRETS,
-  stringOrder = 'low-top',
+  stringOrder = 'high-top',
   leftHanded = false,
   onToggle,
   onCycleStringState,

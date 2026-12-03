@@ -39,6 +39,7 @@ const FIREFOX_ESCRITORIO = {
     firefoxUserPrefs: {
       'media.navigator.streams.fake': true,
       'media.navigator.permission.disabled': true,
+      'media.autoplay.default': 0,
     },
   },
   serviceWorkers: 'block' as const,

@@ -61,6 +61,20 @@ jobs:
       - name: Type check e2e
         run: npx tsc -p e2e
 
+      - name: Start virtual audio sink for Firefox Web Audio
+        run: |
+          if ! pactl info >/dev/null 2>&1; then
+            if ! command -v pulseaudio >/dev/null 2>&1 || ! command -v pactl >/dev/null 2>&1; then
+              sudo apt-get update
+              sudo apt-get install -y --no-install-recommends pulseaudio pulseaudio-utils
+            fi
+            pulseaudio --start --exit-idle-time=-1
+          fi
+          pactl load-module module-null-sink sink_name=ci_null_sink
+          pactl set-default-sink ci_null_sink
+          pactl info | grep -E "Server Name|Default Sink"
+          pactl list short sinks
+
       - name: Run end-to-end tests
         run: npm run e2e
 

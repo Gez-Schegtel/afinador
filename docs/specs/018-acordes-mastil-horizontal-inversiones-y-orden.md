@@ -35,8 +35,8 @@
 El mástil del identificador pasa a ser **horizontal**, como el diapasón en vivo del [Spec 012](./012-herramientas-practica-integradas.md) y el del gimnasio:
 
 - **Disposición:**
-  - cuerdas en filas, con la **más grave arriba**, como se ve el mástil al mirar la guitarra mientras se toca: la 6.ª cuerda arriba y la 1.ª abajo. Resulta más natural para armar un acorde que ya se sabe tocar;
-  - se diferencia de la tablatura y del gimnasio (aguda arriba), así que el número y el nombre de cada cuerda quedan siempre visibles junto a su botón de estado, para no confundir;
+  - cuerdas en filas, con la **más grave abajo** (`high-top`): la 1.ª cuerda arriba y la 6.ª abajo, igual que las tablaturas, el diapasón en vivo ([Spec 012](./012-herramientas-practica-integradas.md)) y el gimnasio de escalas ([Spec 015](./015-diapason-completo-y-posiciones.md)) *(actualizado el 03/12/2026)*;
+  - el número y el nombre de cada cuerda quedan siempre visibles junto a su botón de estado, manteniendo la coherencia visual en toda la app;
   - trastes en columnas, con la cejuela a la izquierda (a la derecha en modo para zurdos);
   - número de traste debajo y marcas en los trastes 3, 5, 7, 9, 12 (doble), 15, 17, 19, 21 y 24.
 - **Trastes visibles:** 0 a 15, como hoy, con la opción **«Ver mástil completo»** para llegar al traste del instrumento ([Spec 015](./015-diapason-completo-y-posiciones.md)).
@@ -129,7 +129,7 @@ Se reemplaza «abierta primero» por estas reglas:
   - `movableShapeName(voicing, tuning)`.
 - **`src/components/chords/Fretboard.tsx`:**
   - se rehace en horizontal y reutiliza la geometría de `LiveFretboard.tsx` y de `ScaleNeckMap.tsx` ([Spec 015](./015-diapason-completo-y-posiciones.md));
-  - la geometría compartida acepta el orden de cuerdas como parámetro (`stringOrder: 'high-top' | 'low-top'`); el identificador usa `low-top`;
+  - la geometría compartida acepta el orden de cuerdas como parámetro (`stringOrder: 'high-top' | 'low-top'`); el identificador usa `high-top` *(actualizado el 03/12/2026)*;
   - cada casilla sigue siendo un `<button>` con `aria-pressed` y etiqueta («Cuerda 5, traste 3: Do»);
   - el botón de estado de cuerda lleva `aria-label` («Cuerda 6: al aire»).
 - **`ChordIdentifier.tsx`, `ChordDictionary.tsx` y `ChordDiagram.tsx`:**
@@ -157,7 +157,7 @@ Se reemplaza «abierta primero» por estas reglas:
   - G/B incluye `x2003x` o `x20033`, y D/F♯ incluye `2x0232`;
   - el nombre de forma movible es «forma de Mi» para `133211` y «forma de La» para `x13331`.
 - [x] Test de componente del identificador (`ChordIdentifier.test.tsx`, `fretboard-geometry.test.ts`):
-  - la 6.ª cuerda (la más grave) es la primera fila (`low-top`);
+  - la 1.ª cuerda (la más aguda) es la primera fila y la 6.ª (la más grave) es la última (`high-top`);
   - el botón de estado rota al aire ↔ muda y desaparece la columna del traste 0;
   - marcar un traste y tocar el botón deja la cuerda muda;
   - ayuda única persistida en `afinador_chords_identify_hint`;
@@ -178,7 +178,7 @@ Se reemplaza «abierta primero» por estas reglas:
 
 Aprobadas tal cual se propusieron:
 
-1. **Cuerda grave arriba** en el mástil horizontal del identificador, como se ve la guitarra al tocar. El gimnasio y el diapasón en vivo siguen con la aguda arriba, como la tablatura.
+1. **Cuerda grave arriba** en el mástil horizontal del identificador, como se ve la guitarra al tocar. El gimnasio y el diapasón en vivo siguen con la aguda arriba, como la tablatura. *(Cambio del 03/12/2026: a pedido del usuario, el identificador pasa a **cuerda más grave abajo (`high-top`)** igual que las tablaturas, el diapasón en vivo y el gimnasio).*
 2. La cuerda al aire y la muda se marcan solo con el botón de estado; desaparece la fila «○» sobre el mástil.
 3. Trastes 0–15 visibles por defecto, con opción de mástil completo.
 4. Lista de primeras digitaciones de §2.4.

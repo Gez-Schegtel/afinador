@@ -351,7 +351,7 @@ export function ChordIdentifier({ onOpenInDictionary }: ChordIdentifierProps) {
           tuning={tuning}
           selection={selection}
           maxFret={maxFret}
-          stringOrder="low-top"
+          stringOrder="high-top"
           leftHanded={leftHanded}
           onToggle={toggle}
           onCycleStringState={cycleStringState}
