@@ -1,273 +1,251 @@
-# Auditoría — 28/11/2026 (segunda revisión completa)
+# Auditoría — 03/12/2026 (3.ª revisión completa)
 
-Revisión hecha después de los commits `3a0bcd8`, `8a77854`, `974c2e9` y `c6f7642`, que resolvieron la auditoría anterior.
-
-**Estado general:**
-
-- `npm run lint` sin avisos y `tsc` limpio.
-- 156 tests pasan; uno está omitido a propósito (el benchmark, que solo corre con `VITE_BENCH`).
-- La CI de GitHub (tests, Pages y APK) está en verde.
-- Ninguna sección se desborda horizontalmente en 412 ni en 1440 px, y no hay botones sin nombre accesible.
-
-**Cómo se verificó:**
-
-- Se volcaron y revisaron a mano, elemento por elemento:
-  - las 42 escalas: intervalos, grados, ortografía, notas características, acorde de acompañamiento y arpegio base;
-  - los 20 tipos de acorde;
-  - las 34 afinaciones;
-  - los 9 compases;
-  - los 16 ejercicios de fábrica, nota por nota.
-- Además se corrieron barridos automáticos:
-  - todas las posiciones de todas las escalas en 12 tónicas;
-  - armonización de las 19 escalas de 7 notas;
-  - 19 acordes comunes pasados por el identificador;
-  - digitaciones del diccionario.
-
-Prioridad: **Alta** = el usuario recibe algo incorrecto o muy limitado. **Media** = funciona, pero falta o confunde. **Baja** = detalle.
+- **Commit analizado:** `2de55c6` (`main`)
+- **Revisión anterior:** `28/11/2026` (ver `git show 4a35c85:AUDITORIA.md`)
+- **Alcance:** diagnóstico integral de código, teoría musical, DSP, pruebas, seguridad, accesibilidad, compilación Android/PWA, documentación y ficha de tienda, sin modificaciones de código ni nuevas especificaciones.
 
 ---
 
-## 1. Teoría musical
+## Mediciones automáticas (`2de55c6`)
 
-### Lo que está bien (verificado)
+### Suite, tipado, linter, E2E y CI
 
-- **Escalas:** las 42 tienen intervalos, fórmulas y ortografía correctos.
-  - Modos griegos, menor armónica y sus modos (frigio dominante, lidio ♯2, superlocrio 𝄫7), menor melódica y sus 7 modos, pentatónicas, blues, tonos enteros, disminuidas, hirajoshi, doble armónica y los 14 arpegios.
-  - El arpegio base de cada escala es correcto, por ejemplo la pentatónica menor da 1-♭3-5-♭7.
-- **Acordes:** los 20 tipos tienen bien la fórmula, el cifrado (°, +, m7♭5/ø7, °7 con 𝄫7, m(maj7)…) y el nombre en español.
-  - Las digitaciones abiertas clásicas aparecen primero: C `x32010`, G `320003`, D `xx0232`, A, E, Am, Em, Dm y todos los 7.ª.
-  - El identificador nombra bien las inversiones y los acordes sin 5.ª (C/E, Dm7 sin 5, Bm7♭5 = Dm6/B…).
-- **Afinaciones:** las 34 tienen las notas y octavas correctas (Drop, Open, DADGAD, 7 y 8 cuerdas, bajo de 4, 5 y 6, BEAD).
-- **Metrónomo:** los compases simples usan la negra como pulso, los compuestos la negra con puntillo y 3 corcheas, y los irregulares la corchea con agrupaciones 2+3, 3+2, 2+2+3, 2+3+2 y 3+2+2.
-- **Ejercicios de fábrica:** los 16 tienen todas las notas dentro de su escala o arpegio, digitaciones que se pueden tocar, acompañamiento acorde al modo y armadura correcta.
-  - Ejemplos de armadura: Mi blues con 1♯, Mi dórico en bajo con 2♯ y Do menor melódica escrita con Mi♭.
-  - El pedal tone y las tríadas por sweep son correctos.
-- **Notación:** la guitarra está en clave de Sol y el bajo en clave de Fa, ambos escritos una octava arriba de lo que suenan, como es la convención.
+| Verificación | Resultado medido | Observaciones |
+| :--- | :--- | :--- |
+| `npx tsc --noEmit` | Salida `0` | Sin errores en `src/` |
+| `npx tsc -p e2e` | Salida `0` | Sin errores en `e2e/` |
+| `npm run lint` (`oxlint`) | `0` advertencias, `0` errores | `269` archivos, `128` reglas |
+| `npm test -- --run` | `85 passed \| 2 skipped (87)` archivos · `376 passed \| 2 skipped (378)` tests | Los `2` omitidos son `.perf.test.ts` salvo `VITE_BENCH=1` |
+| `npm run e2e` (Playwright) | `169 passed`, `4 skipped` (`173` en `16` archivos) | Proyectos `movil`, `escritorio`, `firefox-escritorio`, `github-pages` (`5.1m` local, `4m35s` en CI) |
+| `npm run bench` | `detect(): 1.152 ms` promedio en `300` cuadros | Hardware de escritorio |
+| `VITE_BENCH=1` (`voicings.perf.test.ts`) | `generateAllVoicings() máx: 4.73 ms (Cm11)` | Dentro del presupuesto |
+| `npm audit --omit=dev` | `found 0 vulnerabilities` | Cero vulnerabilidades en producción |
+| `npm audit` | `6 vulnerabilities` (`4 moderate`, `1 high`, `1 critical`) | Solo en `devDependencies` (ver **`X5`**) |
+| GitHub Actions (`gh run list`, commit `2de55c6`) | `3/3` workflows en `success` | `Tests` (`47102674333`, `5m30s`), `Deploy PWA to GitHub Pages` (`47102674187`, `59s`), `Build Android APK` (`47102674039`, `1m55s`) |
 
-### Errores y mejoras
+### Cobertura (`npm run coverage` vs. umbrales en `vite.config.ts`)
 
-**T1. El acorde de acompañamiento choca con la escala en 3 casos (Alta) — [RESUELTO en Spec 016]**
-`scales.ts`, `droneQualityId`, `scale-generator.ts` (`buildDroneTrackForBars`):
-- Lidio aumentado usa `maj7#5` + `#11`, Alterada usa `7#5#9`, Arpegio `maj7♯5` usa `maj7#5`, Lidio dominante usa `7#11` y Lidio `♯2` usa `maj7#11`.
-- `buildDroneTrackForBars` toma todas las notas del tipo (con extensiones una octava arriba) sin recortar a 4 notas.
-- Verificado por tests en `scales.test.ts` y `scale-generator.test.ts` (42 escalas × 12/17 raíces).
+| Área | Cobertura de líneas medida | Conteo |
+| :--- | :--- | :--- |
+| Global (`lines` / `statements` / `branches` / `functions`) | `78.75%` / `76.89%` / `68.6%` / `71.59%` | `9399 / 11935` líneas |
+| `src/core/` | `91.79%` | `5054 / 5506` |
+| `src/storage/` | `75.77%` | `591 / 780` |
+| `src/audio/` | `86.68%` | `859 / 991` |
+| `src/shell` + `src/navigation/` | `86.65%` | `383 / 442` |
+| `src/{components,sections}/` | `59.45%` | `2495 / 4197` |
 
-**T2. Un 17,5 % de las posiciones 3NPS no son 3NPS (Alta) — [RESUELTO en Spec 015]**
-`scale-fingering.ts` (`listNpsPositions`): usa el tope real de trastes del instrumento (`20 / 21 / 22 / 24`), descarta las formas que no entran en lugar de sustituirlas por cajas en la cejuela y no ofrece 3NPS en arpegios ni cromática. Verificado en `scale-fingering.test.ts` (42 escalas × 12 tónicas × 7 instrumentos).
+Archivos por debajo de `25%` de cobertura (ver **`Q8`**): `BeatMapperView.tsx` (`0.0%`), `TrackInspector.tsx` (`1.9%`), `EditorPalette.tsx` (`8.6%`), `BackupPanel.tsx` (`12.8%`), `useEditorShortcuts.ts` (`21.1%`).
 
-**T3. El diccionario sugiere primero formas raras con cuerdas al aire (Media) — [RESUELTO en Spec 018]**
-`voicings.ts`: solo cuentan como posición `0` (abiertas reales) las formas con cuerdas al aire cuyos trastes pisados quedan en `1–3` y no apagan cuerdas agudas (sin cejilla partida sobre 3+ cuerdas en posición fundamental); el resto pasa a su traste inicial y se penalizan cuerdas agudas apagadas. Verificado en `voicings.test.ts` sobre las 15 primeras digitaciones de §2.4 (`F → 133211`, `Bm → x24432`, `F♯m → 244222`, `B♭ → x13331`, etc.).
+### Límites de tamaño de archivo (`src/file-size.test.ts`)
 
-**T4. Faltan acordes de uso frecuente (Media) — [RESUELTO en Spec 016]**
-`chords.ts`, `voicings.ts`, `chord-identify.ts`: catálogo ampliado de 20 a 45 tipos (+25 tipos en 7 grupos, incluidos `Oncenas y trecenas` y `Dominantes alterados`), alias `add2` en `add9`, `omittable` por tipo (5.ª y, en `m11`/`13`, 9.ª) y orden de lecturas actualizado (fundamental en el bajo primero).
+`MAX_LINES = 600` fuera de `LEGACY_FILE_LINE_CAPS`; `8` de los `10` archivos *legacy* quedaron con margen `0` (ver **`Q7`**):
 
-**T5. Otros detalles de teoría (Baja) — [RESUELTO en Specs 016, 017 y 020]**
+| Archivo (`LEGACY_FILE_LINE_CAPS`) | Líneas / Techo | Margen |
+| :--- | :--- | :--- |
+| `core/tabs/scale-generator.ts` | `1557 / 1557` | `0` |
+| `components/tabs/PracticePlayer.tsx` | `1490 / 1491` | `1` |
+| `core/tabs/factory-examples.ts` | `1144 / 1144` | `0` |
+| `components/tabs/ScaleGym.tsx` | `1132 / 1132` | `0` |
+| `core/rhythm/meters.ts` | `1012 / 1012` | `0` |
+| `core/tabs/scale-fingering.ts` | `806 / 806` | `0` |
+| `components/tabs/ScaleNeckMap.tsx` | `771 / 780` | `9` |
+| `core/tabs/exporters/musicxml-exporter.ts` | `713 / 713` | `0` |
+| `core/tabs/commands.ts` | `677 / 677` | `0` |
+| `sections/MetronomeSection.tsx` | `654 / 654` | `0` |
 
-- ~~**Arpegio dominante 9:** su 9.ª está etiquetada como «2» (`1 2 3 5 ♭7`); debería decir `1 3 5 ♭7 9`. Además, tiene 5 notas pero figura en la categoría «Cuatríadas».~~ **[RESUELTO en Spec 016]** (`arp-9` etiquetado `1 3 5 ♭7 9` y categoría «Arpegios de Cuatríadas y novenas»).
-- ~~**Cromático descendente:** se escribe con sostenidos (G♯ G F♯…). Lo convencional al bajar es usar bemoles (A♭ G G♭…).~~ **[RESUELTO en Spec 020]** (ortografía direccional en ejercicio 01 y Gimnasio, conservando tónica y naturales).
-- ~~**Armadura de la menor melódica:** Do menor melódica se escribe con armadura de Do mayor y un Mi♭ accidental. Las dos opciones son válidas, pero la convención académica es la armadura de Do menor (3♭) con La y Si naturales. Se podría preferir la tonalidad propia en escalas menores.~~ **[RESUELTO en Spec 020]** (`keySignatureForScale` usa la armadura de la menor paralela en `melodic-minor`, manteniendo la regla previa en sus modos).
-- ~~**Tensiones opcionales del acompañamiento:** `♯11` en lidio dominante y en lidio `♯2`; `♭9` en frigio (descartado por disonante).~~ **[RESUELTO en Spec 016]** (`7#11` en lidio dominante, `maj7#11` en lidio `♯2` y frigio se mantiene `m7`).
-- ~~**Agrupaciones de 5/4 y 6/4:** 5/4 suele marcarse 3+2 o 2+3 («Take Five»). Hoy los compases de negra no admiten agrupación (ver M1).~~ **[RESUELTO en Spec 017]** (agrupaciones configurables para compases simples y compuestos en `meters.ts`).
+Fuera de `LEGACY_FILE_LINE_CAPS`, bordean el límite de `600` líneas: `ChordDictionary.tsx` (`599`) y `TunerSection.tsx` (`595`).
 
-**T6. Notación (Baja) — [RESUELTO en Spec 020]**
+### Empaquetado PWA y recursos pesados (`dist/`)
 
-- ~~Falta el «8» debajo de la clave de Sol de la guitarra (`clefOttava`).~~ **[RESUELTO en Spec 020]** (`Ottavia._8vb` con `displayTranspositionPitch = 0` y `<clef-octave-change>-1</clef-octave-change>` en MusicXML).
-- ~~La pista de acompañamiento usa clave de Sol para notas que bajan hasta Do2: muchas líneas adicionales. Conviene clave de Fa o un sistema de dos pentagramas.~~ **[RESUELTO en Spec 020]** (sistema de 2 pentagramas `G2` `>= 60` / `F4` `< 60` en el puente alphaTab y exportaciones GP/MusicXML).
-
-**T7. Ejercicios de fábrica: contenido (Baja) — [RESUELTO en Spec 020]**
-
-- ~~**Títulos que prometen de más:** el 12 («Estudio Flamenco / Metal») y el 13 («Estudio Jazz») son una escala ascendente y descendente y una escala por terceras.~~ **[RESUELTO en Spec 020]** (renombrados el 12 y el 13; estudio andaluz real incorporado como ejercicio 26).
-- ~~**Nota repetida en el giro:** en las secuencias (05 grupos de 3, 06 terceras, 08 grupos de 4, 13 terceras) la nota más aguda se repite al empezar a bajar (Re5–Re5, Mi4–Mi4). Es habitual en métodos, pero se puede ofrecer el giro sin repetir.~~ **[RESUELTO en Spec 020]** (casilla «Repetir la nota del giro» activada por defecto).
-- ~~**II–V–I (15):** el arpegio de G7 arranca en Sol2 después de un Fa3 (salto de 10 semitonos hacia abajo) y usa la 4.ª y la 3.ª al aire. Con conducción de voces (G7 desde el Si o el Re más cercano) sería más musical y más fiel a «la misma zona del mástil».~~ **[RESUELTO en Spec 020]** (conducción de voces en trastes `2–8` sin cuerdas al aire).
-- ~~**Poco contenido para bajo:** hay un solo ejercicio de bajo de 16 (ver F4).~~ **[RESUELTO en Spec 020]** (3 ejercicios nuevos de bajo en 18, 19 y 20: total 4 de 26).
-
----
-
-## 2. Diapasón, posiciones y armonización
-
-### P1. Las posiciones se limitan a la primera parte del mástil (Alta) — [RESUELTO en Spec 015]
-
-`tunings.ts` (`defaultFretCount`: 22 guitarra, 20 bajo de 4, 24 bajos de 5/6; configurable `20/21/22/24`), `scale-fingering.ts` (`listScalePositions`, `migrateLegacyPosition`) y `ScaleGym.tsx`:
-
-- **Cajas (CAGED), 3NPS y 2 Octavas:** recorren todo el mástil ordenadas desde la cejuela y sin duplicados, incluyendo la octava alta cuando entra completa (p. ej. Mi menor pentatónica `12–15`, La jónico 3NPS con traste 10).
-- **Nombres CAGED:** el selector muestra `Posición N · trastes a–b · forma de X` en guitarra de 6 cuerdas estándar o estándar transportada, y `Posición N · trastes a–b` en el resto.
-- **Preservación y migración:** los 16 ejercicios de fábrica conservan exactamente sus notas (`factory-examples.test.ts`) y la posición guardada sin `neckFrets` se migra a la posición correspondiente. Verificado en `scale-fingering.test.ts` sobre 42 escalas × 12 tónicas × 7 instrumentos.
-
-### P2. Diapasón completo al elegir una escala (Alta, pedido) — [RESUELTO en Spec 015]
-
-Implementado en [`ScaleNeckMap.tsx`](./src/components/tabs/ScaleNeckMap.tsx), [`fretboard-geometry.ts`](./src/components/tabs/fretboard-geometry.ts), [`intervals.ts`](./src/core/music/intervals.ts), [`scale-generator.ts`](./src/core/tabs/scale-generator.ts) y [`ScaleGym.tsx`](./src/components/tabs/ScaleGym.tsx):
-
-- **Vista «Diapasón completo»:** muestra siempre del traste `0` al tope del instrumento (`20 / 21 / 22 / 24`), con todas las notas de la escala coloreadas por función y la posición elegida opaca.
-- **Franjas de posición tocables:** cada posición se dibuja como franja contorneada en carriles numerados sin solapamiento (la activa rellena), tocable/clicable para seleccionar la posición directamente, más botones `◀ Posición anterior` / `Posición siguiente ▶` y navegación por teclado `← / →`.
-- **Modos de etiqueta y vistas:** conmutador **Grado / Nota / Intervalo**, marcas simples (`3, 5, 7, 9, 15, 17, 19, 21`) y dobles (`12, 24`) con números siempre visibles, **Mástil vertical** opcional (cejuela arriba y cabecera fija de cuerdas) y modo para **Zurdos** compartido con [Spec 012](./docs/specs/012-herramientas-practica-integradas.md).
-- **Modo «Recorrido por el mástil» y «Escala diagonal (3NPS)»:** patrón `neck-tour` que conecta todas las posiciones de ida y vuelta sin repetir el tramo compartido y opción `diagonal3nps` en una sola pasada de graves a agudos cambiando en cada cuerda, válidos en `PPQ = 960` y resaltados sobre el diapasón.
-
-### P3. Acorde de cada grado de la escala (Media, pedido) — [RESUELTO en Spec 016]
-
-Implementado en [`src/core/music/harmony.ts`](./src/core/music/harmony.ts), [`ScaleGym.tsx`](./src/components/tabs/ScaleGym.tsx), [`reference-tone.ts`](./src/audio/reference-tone.ts) y [`routes.ts`](./src/navigation/routes.ts):
-
-- **Escalas de 7 notas (19 escalas × 12 tónicas):** tabla «Acordes de la escala» con grado romano, tríada o cuatríada (conmutables) y función tonal (`T / S / D` en los 7 modos diatónicos), construida con la ortografía de `spellScale` (p. ej. Do locrio → `E♭m7`, Do alterada → `D♭m(maj7)`).
-- **Pentatónicas, blues y hexatónicas:** panel «Acordes compatibles» con acordes cuyos tonos están contenidos en la escala (p. ej. La menor pentatónica: `Am`, `Am7`, `C`, `C6`, `Asus4`, `Dsus2`, `Em7`, `G6`, con `—` en funciones no compatibles).
-- **Simétricas (disminuidas T–S y S–T):** acorde sobre sus 4 centros simétricos. Arpegios: sin sección de armonía.
-- **Escucha y enlace al diccionario:** cada acorde se rasguea con `ReferenceToneEngine.playChord()` respetando `AudioArbitrator`, y «Ver en el diccionario» navega a `#/acordes/diccionario?raiz=&tipo=&afinacion=`.
-- **Escalas relativas («Mismas notas que…»):** enlaces tocables a los modos que comparten el mismo conjunto de notas (cerrado por defecto en móvil y abierto en escritorio). Verificado en `harmony.test.ts` y `ScaleGym.test.tsx`.
+- **Precache inicial PWA:** `27 entries` (`661.27 KiB`).
+- **Chunks principales y trabajadores:** `TabsSection-BEtTsx9t.js` (`1,667.34 kB`), `alphatab-audio.worklet-D3oj6nQL.js` (`1,254.36 kB`), `alphatab-render.worker-BgiPCTqn.js` (`1,254.36 kB`), `index-CddgQ0U9.js` (`338.87 kB`), `index-DoarvNtI.css` (`58.81 kB`), `ChordsSection` (`23K`), `MetronomeSection` (`15K`), `ChordDiagram` (`11K`), `pitch-worklet` (`7,4K`), `wsola.worklet` (`2,3K`), `metronome-timer.worker` (`175 B`).
+- **Activos locales de alphaTab (excluidos del precache inicial):** `sonivox.sf2` (`1,351.89 kB`), `Bravura.woff2` (`313.34 kB`).
 
 ---
 
-## 3. Metrónomo
+## Cómo se verificó y estado de la revisión anterior
 
-### M1. Metrónomo configurable en vez de compases fijos (Media, pedido) — [RESUELTO en Spec 017]
-
-`meters.ts`, `MetronomeContext.tsx`, `MetronomeSection.tsx`, `BeatLedGrid.tsx`: compás configurable (`1–32` sobre `2, 4, 8, 16`), 11 accesos rápidos (`2/4..12/8`), deducción automática de figura (`𝅗𝅥 / ♩ / ♩. / ♪ / ♪. / 𝅘𝅥𝅯` + opción `countSmallUnit`), agrupaciones automáticas en `{2, 3}` y `{2, 3, 4}` más entrada propia (`3+3+2+3`), LEDs-botón con rotación **fuerte / normal / silencio** + nivel `group` en dos filas desde `> 8` pulsos, subdivisiones en simples hasta seisillos y migración sin pérdida de los 9 compases v1 verificada en `meters.test.ts` (incluida deriva en `7/4` y `11/8`).
-
-### M2. Otras mejoras del metrónomo (Media/Baja) — [RESUELTO en Spec 017]
-
-- **Tap tempo** en `meters.ts` (`recordTap`: últimos 4 intervalos, reinicio tras `2 s`, botón y tecla `T`).
-- **Volumen (`0–100 %`) y 4 sonidos sintetizados** (`Clásico`, `Madera` con buffer preasignado, `Cencerro` y `Pitido`) en `metronome-engine.ts`.
-- **Subida progresiva de tempo** (`trainer`) y **compases mudos** (`gap` manteniendo eventos visuales) en `MetronomeTimeline` y `MetronomePracticeTools.tsx`.
-- **Carrera al iniciar corregida:** máquina de estados `'idle' | 'starting' | 'running'` + `startPromise` compartido en `metronome-engine.ts` y `runningRef` en `MetronomeContext.tsx` (verificado en `metronome-engine.test.ts` y doble toque en Chromium con `1` solo `AudioContext`).
-
----
-
-## 4. Técnico
-
-**X1. Exportador MIDI con pérdidas (Media) — [RESUELTO en Spec 021]**
-`practice-state.ts` (`playbackOrder`, tope 8 pasadas) y `exporters/midi-exporter.ts`:
-
-- ~~Las notas ligadas (`tieDestination`) se vuelven a atacar en vez de prolongarse.~~ Prolonga el *note-off* de la nota de origen (`pendingTies`).
-- ~~No aplica el *swing* (`tripletFeel`), así que los ejercicios 13 y 15 se exportan rectos.~~ Pares 2:1 / puntillo / *scottish* equivalente a `alphaTab` dejando intactos los tresillos reales.
-- ~~No desarrolla repeticiones ni casillas: una canción con «×2» suena una sola vez.~~ Recorre `playbackOrder` con repeticiones, casillas 1.ª/2.ª y D.C./D.S. al Fine/Coda.
-- ~~Los bends de más de un tono se recortan (no fija el rango de *pitch bend*).~~ Emite RPN 0 en `±12` semitonos y escala los bends a ese rango.
-- ~~La velocidad es fija por pista: ignora dinámicas, acentos y notas fantasma.~~ Calcula por nota dinámica (`ppp=30`..`fff=120`), acento (`+15`), fantasma (`−40`) y muerta (`25`, `1/32`).
-- ~~No escribe el volumen ni el paneo de la pista (CC7 y CC10).~~ Emite CC7 y CC10 en `tick 0`.
-
-**X2. Exportador MusicXML con pérdidas (Media) — [RESUELTO en Spec 021]**
-`exporters/musicxml-exporter.ts`: elevado a MusicXML `4.0` con `<attributes>` en cada cambio de armadura o compás, `<direction><sound tempo>`, `<tie>`/`<tied>`, `<barline><repeat>`/`<ending>`, `<tuplet>`, técnicas (`<hammer-on>`, `<pull-off>`, `<slide>`, `<bend>` + `<release>`, `<palm-mute>` + `<play>`, `<harmonic>`, `<staccato>`, `<accent>`, `<fingering>`), `<dynamics>`, `<harmony>`, `<lyric>` y `<sound><swing>`, verificado *round-trip* con `alphaTab`.
-
-**X3. Micrófono desconectado (Baja) — [RESUELTO en Spec 021; resta prueba manual Android]**
-`tuner-engine.ts`: escucha `ended` en las pistas de `MediaStream` y `statechange` (`suspended`/`interrupted`/`closed`) en `AudioContext`; con app visible intenta un `resume()` y si falla o la pista terminó, detiene el motor, quita los listeners, libera recursos y emite `MIC_LOST_MESSAGE` vía `onError`. Verificado con motor simulado en `tuner-engine.test.ts`; falta la prueba manual en dispositivo Android.
-
-**X4. Pendientes de la auditoría anterior [RESUELTO en Specs 022 y 023; queda alphaTab ×3 para Spec 025]**
-
-- ~~`ScoreEditor.tsx` (1546 líneas), `alphatab-bridge.ts` (~1360), `tabs-db.ts` (1223) y `TabsLibrary.tsx` (944) siguen sin dividir.~~ **[RESUELTO en Spec 022]** (divididos con reexportaciones intactas por debajo de 600 líneas: `ScoreEditor.tsx` en 527 + `editor/*` y `core/tabs/editor-shortcuts.ts`; `alphatab-bridge.ts` en 10 + `bridge/*`; `tabs-db.ts` en 258 + `storage/{kv-backend,library,setlists,backup,catalogs,revisions}.ts`; `TabsLibrary.tsx` en 428 + `library/*`; verificado en CI por `src/file-size.test.ts` con topes explícitos *ratchet* para las 11 excepciones preexistentes fuera de §2.1).
-- ~~`history.ts` (deshacer/rehacer del editor) no tiene tests propios.~~ **[RESUELTO en Spec 022]** (`history.test.ts` cubre límite de 150 pasos, reinicio de *redo*, batch vacío e ida/vuelta profunda; `100 %` de cobertura).
-- ~~oxlint tiene desactivados 12 avisos de estilo del React Compiler (9 `set-state-in-effect` y 3 `refs`).~~ **[RESUELTO en Spec 022]** (`react/set-state-in-effect` y `react/refs` activadas como `error`; `0 warnings and 0 errors` en `201` archivos sin excepciones nuevas).
-- alphaTab se empaqueta 3 veces (~4 MB). Ya no entra en el precache, pero se descarga al abrir Tablaturas.
-- ~~`npm audit`: 4 vulnerabilidades moderadas en `minimatch`, que el plugin de PWA usa solo al compilar. La corrección automática obliga a bajar el plugin a una versión vieja; hay que esperar una actualización.~~ **[RESUELTO en Spec 023]** (política formalizada en `GEMINI.md` §4.4, `npm audit --omit=dev --audit-level=moderate` activo en `.github/workflows/tests.yml` con `0` vulnerabilidades en producción y avisos solo de compilación documentados en `ROADMAP.md`).
+1. **Barrido teórico y de formatos:** verificación por script sobre `42` escalas × `17` raíces (armonización de 7 notas y acordes compatibles), `45` calidades de acorde × `17` raíces (`generateAllVoicings` + `identifyChord`), bajos alternados (`C/E`, `G/B`, `D/F#`, `C/D`, `Am/G` con `badBass = 0`), `26` ejemplos de fábrica (estructura, MIDI, MusicXML 4.0 y `.gp`), `7` afinaciones estándar + `2` personalizadas × `5` sistemas de posición × `42` escalas, `34` afinaciones, compases y entonación (`0` errores teóricos fuera de **`T8`** y **`X6`**).
+2. **Seguridad y red:** única petición externa HTTPS en [`src/storage/catalogs-remote.ts`](./src/storage/catalogs-remote.ts) (manual, reemplazada por `catalogs-remote-offline.ts` bajo `VITE_OFFLINE_ONLY=1`); [`src/audio/alphatab-runtime.ts:69`](./src/audio/alphatab-runtime.ts#L69) solo precarga activos del mismo origen; cero usos de `XMLHttpRequest`, `WebSocket`, `EventSource`, `innerHTML`, `eval` o `new Function`.
+3. **Inspección visual (`test-results/capturas-*`):** revisión en `412×915` y `1440×900` (`acordes-diccionario.png`, `metronomo.png`, `tablaturas-biblioteca.png`, `tablaturas-escalas.png`, `metronomo-fuera-de-su-seccion.png`, `practica-diapason-en-vivo.png`, `acordes-identificar.png`, `afinador.png`, `dialogo-pdf.png`).
+4. **Heredados del `28/11/2026`:**
+   - **Cerrados (`21` hallazgos resueltos, IDs no reutilizados):** `T1–T7`, `P1–P3`, `M1–M2`, `X1–X3`, `Q1–Q4`, `Q6`, `F1–F6`, `I1`.
+   - **Siguen abiertos (conservan ID):** **`Q5`** (checklist de publicación y firma Android) y **`X4`** (empaquetado triplicado de `@coderline/alphatab`).
+5. **Re-verificación de los 7 puntos solicitados el `03/12/2026`:**
+   - **Resueltos / descartados (no quedan abiertos):**
+     - *Fallos del job `e2e` en CI en `0a432d6`, `18ec6eb` y `210b7bc`:* **resuelto en `2de55c6`** (`Tests` `47102674333` pasó completo en `5m30s` con `e2e` verde en `4m35s`).
+     - *Supuestas pruebas manuales faltantes de Specs 027 y 028 en [`docs/pendientes-manuales.md`](./docs/pendientes-manuales.md):* **descartado**; ni la [Spec 027](./docs/specs/027-metronomo-visible-fuera-de-su-seccion.md) ni la Spec 028 contemplan pruebas manuales en su §5 (todos sus puntos son automatizados y figuran `[x]`).
+   - **Vigentes (registrados abajo):** vulnerabilidades de compilación `cross-spawn`/`tar` (**`X5`**), backlog del ROADMAP (**`D1`**), tabla de prompts toda en `☐` (**`D2`**), changelog y falta de aclaración de idioma en Fastlane (**`D3`**), y archivo `temp.md` suelto en la raíz (**`D5`**).
 
 ---
 
-## 5. Funcionalidades y contenido
+## 1. Teoría Musical y Funcionalidad
 
-**F1. Afinaciones personalizadas (Media) — [RESUELTO en Spec 019].** Editor [`TuningEditor.tsx`](./src/components/TuningEditor.tsx) conectado desde [`TuningPicker.tsx`](./src/components/TuningPicker.tsx) con núcleo puro [`custom-tunings.ts`](./src/core/music/custom-tunings.ts) y hook único [`useCustomTunings.ts`](./src/shell/useCustomTunings.ts): creación, edición y borrado con confirmación, «Partir de…», las 17 grafías, octavas `0–5`, `−1 st`/`+1 st`, frecuencia con `A4`, validación por instrumento (`F♯0–E5` guitarra / `F♯0–C4` bajo), avisos no bloqueantes si queda reentrante o ya existe en el catálogo, disponibilidad inmediata en afinador, diccionario, identificador, gimnasio, inspector y estudio, e inclusión sin duplicados en el backup completo (`tabs-db.ts`, verificado con Open C6 `C2 A2 C3 G3 C4 E4`).
+### T8 · `generateVoicings` trunca en 12 resultados y oculta cejillas estándar en zona media
 
-**F2. Diccionario de acordes (Media) — [RESUELTO en Spec 018]:**
-
-- ~~Inversiones y acordes con bajo (C/E, G/B, D/F♯).~~ Selector **Bajo** (`Fundamental`, `3.ª`, `5.ª`, `7.ª` y `Otra nota…`), `options.bass` en `voicings.ts` y parámetro `?bajo=` enlazado desde el identificador.
-- ~~Filtro por zona del mástil.~~ Chips **Todas · Abiertas · Trastes 1–5 · 5–9 · 9–12 · 12 y más** (`VoicingZone`).
-- ~~Formas «movibles» marcadas (forma de Mi, forma de La).~~ `movableShapeName` (CAGED de Do, La, Sol, Mi y Re sin cuerdas al aire en guitarra 6 estándar).
-- ~~Botón para escuchar el acorde.~~ Rasgueo `▶ Escuchar` con `ReferenceToneEngine` respetando `AudioArbitrator` (tanto en Diccionario como en Identificar).
-
-**F3. Gimnasio (Media) — [RESUELTO en Specs 015 y 016]:**
-
-- ~~P1, P2 y P3.~~ **P1, P2** en [Spec 015](./docs/specs/015-diapason-completo-y-posiciones.md) y **P3** en [Spec 016](./docs/specs/016-armonia-de-escalas-y-acordes-ampliados.md).
-- ~~Mostrar el nombre CAGED de cada caja.~~ Implementado en [Spec 015](./docs/specs/015-diapason-completo-y-posiciones.md).
-- ~~Progresiones de acompañamiento por modo en vez de un solo acorde pedal: dórico i–IV, mixolidio I–♭VII, frigio i–♭II, lidio I–II.~~ Selector **Sin acorde / Acorde pedal / Progresión del modo** en `scale-generator.ts` y `ScaleGym.tsx` ([Spec 016](./docs/specs/016-armonia-de-escalas-y-acordes-ampliados.md)).
-- ~~Modos relativos~~ («Mismas notas que…» navegables en [Spec 016](./docs/specs/016-armonia-de-escalas-y-acordes-ampliados.md)) y etiquetas **Grado / Nota / Intervalo** en el diapasón ([Spec 015](./docs/specs/015-diapason-completo-y-posiciones.md); nuevos estudios de fábrica en [Spec 020](./docs/specs/020-contenido-de-fabrica-y-notacion.md)).
-
-**F4. Más ejercicios de fábrica (Media) — [RESUELTO en Spec 020]:**
-
-- ~~**Bajo:** líneas de tónica-quinta, walking bass sobre II–V–I, octavas.~~ Ejercicios 18 (*shuffle blues* 12 compases), 19 (tónica-quinta-octava `I–V–vi–IV`) y 20 (*walking bass* con aproximaciones cromáticas marcadas).
-- ~~**Ritmo:** rasgueos y palm mute en corcheas y semicorcheas, un shuffle de blues de 12 compases (que hoy no existe, aunque está la escala de blues).~~ Ejercicios 17 (blues *shuffle boogie* 12 compases), 21 (rasgueo pop `I–V–vi–IV`) y 22 (galope Drop D *palm mute*).
-- ~~**7 cuerdas / Drop:** riffs en Drop D o 7 cuerdas.~~ Ejercicios 22 (Drop D) y 23 (guitarra 7 cuerdas en Si estándar).
-- ~~**Arpegios:** arpegios CAGED de un acorde a lo largo del mástil.~~ Ejercicio 24 (tríada de Do en las 5 formas CAGED) y ejercicio 25 (recorrido pentatónico en La).
-- ~~**Progresiones:** I–IV–V, I–V–vi–IV.~~ Cubierto en los ejercicios 17, 18, 19, 21 y 26 (cadencia andaluza `Am–G–F–E`).
-
-**F5. Catálogo de ejemplo (Baja) — [RESUELTO en Spec 020].** Botón **«Agregar catálogo de ejemplo»** en `CatalogsManager.tsx` usando `buildExampleCatalogPackage` (`CatalogManifestV1`, *Ejemplos Endurend*, 26 temas generados 100 % en memoria sin red).
-
-**F6. Afinador (Baja) — [RESUELTO en Specs 019 y 026]:**
-
-- ~~Guardar las afinaciones usadas recientemente.~~ **[RESUELTO en Spec 019]** (`afinador_recent_tunings`, últimas 3 por instrumento — catálogo o propias — mostradas arriba en `TuningPicker.tsx`).
-- ~~Avisar cuando el navegador no respeta los filtros de voz pedidos (`track.getSettings()`).~~ **[RESUELTO en Spec 026]** (`inspectAudioDiagnostics` en `tuner-engine.ts`, aviso no bloqueante `.voice-filter-warning` y panel `AudioDiagnosticsPanel.tsx` en escritorio).
-- ~~Un modo «octavación», ya anotado en el ROADMAP.~~ **[RESUELTO en Spec 026]** (Modo **Octavación** en `intonation.ts`, `useIntonationSession.ts` e `IntonationPanel.tsx`, más **Curva de afinación (`4 s`)** en `StabilityGraph.tsx`; resta prueba manual con guitarra real).
+- **Prioridad:** Media
+- **Estado:** Confirmado
+- **Ubicación:** [`src/core/music/voicings.ts:145-150`](./src/core/music/voicings.ts#L145-L150), [`src/core/music/voicings.ts:206-216`](./src/core/music/voicings.ts#L206-L216), [`src/core/music/voicings.ts:357-371`](./src/core/music/voicings.ts#L357-L371) y [`src/components/chords/ChordDictionary.tsx:317-324`](./src/components/chords/ChordDictionary.tsx#L317-L324)
+- **Evidencia:** en `DEFAULTS`, `perPosition = 2` y `maxResults = 12`. `generateVoicings()` recorre `byPosition` en orden ascendente de traste y corta con `result.slice(0, maxResults)` antes de cubrir trastes altos cuando el usuario no filtra por zona (`zone: 'all'`). Como los parciales de 4–5 cuerdas en posiciones bajas llenan el tope de `12` resultados, en guitarra de 6 cuerdas estándar el diccionario omite formas básicas de cejilla en posición media como `8-10-10-9-8-8` en `C` mayor y `10-12-12-11-10-10` en `D` mayor, que `generateAllVoicings()` sí devuelve.
+- **Propuesta de arreglo:** priorizar formas completas de 6/5 cuerdas o formas movibles clásicas frente a parciales al seleccionar el cupo global de `12` digitaciones, o distribuir los resultados entre zonas del mástil cuando `zone === 'all'`.
+- **Spec sugerida:** ajuste directo sobre [Spec 018](./docs/specs/018-acordes-mastil-horizontal-inversiones-y-orden.md) (con tests de regresión para cejillas estándar de `C` y `D` en el diccionario sin filtro de zona) o mini-spec si cambia el algoritmo de ordenación visible.
 
 ---
 
-## 6. Pedido posterior: identificador de acordes
+## 2. Calidad Técnica, Seguridad, Pruebas y Publicación
 
-**I1. Mástil del identificador (Media, pedido) — [RESUELTO en Spec 018]**
+### X6 · La importación MIDI coloca todas las notas en la cuerda 0 y recorta al traste 24
 
-Implementado en [`Fretboard.tsx`](./src/components/chords/Fretboard.tsx), [`fretboard-geometry.ts`](./src/components/tabs/fretboard-geometry.ts), [`ChordIdentifier.tsx`](./src/components/chords/ChordIdentifier.tsx) y `index.css`:
+- **Prioridad:** Alta
+- **Estado:** Confirmado
+- **Ubicación:** [`src/core/tabs/bridge/import-formats.ts:246-255`](./src/core/tabs/bridge/import-formats.ts#L246-L255)
+- **Evidencia:** el importador SMF fija `stringIndex: 0` para todas las notas importadas sin asignar cuerda en función de la afinación del instrumento, y recorta al traste `24` toda altura superior a `E4`. Al importar el MIDI del ejemplo #21 de fábrica, las `132/132` notas quedaron en la cuerda `0`, generando `25` tiempos con múltiples notas simultáneas colisionando sobre la misma cuerda y `13` notas recortadas al traste `24`.
+- **Propuesta de arreglo:** asignar automáticamente `stringIndex` y `fret` según las alturas de `tuning` disponibles (buscando trastes ejecutables en rango y distribuyendo acordes simultáneos entre cuerdas distintas de mayor a menor o por posición mínima), preservando las alturas reales sin colisiones ni recortes innecesarios.
+- **Spec sugerida:** spec corta (cambio de comportamiento en importación `.mid` de [Spec 008](./docs/specs/008-motor-tablaturas-y-modelo-canonico.md) / [Spec 021](./docs/specs/021-exportadores-fieles-y-microfono.md)) con test de ida y vuelta sobre el ejemplo #21 y acordes polifónicos.
 
-- Mástil horizontal con la **cuerda más grave arriba** (`low-top`), reutilizando `fretboard-geometry.ts`, número y nombre en español de cada cuerda siempre visibles, marcas hasta el traste 24, opción **«Ver mástil completo»**, **modo para zurdos** y navegación accesible con flechas del teclado.
-- Columna fija junto a la cejuela con botón de estado `○` / `×` / traste por cuerda (`>= 44 px`), ayuda única guardada en `afinador_chords_identify_hint` y eliminación de la vieja fila `0`. Verificado en `ChordIdentifier.test.tsx` y en Chromium (`412×915` y `1440×900`, guitarras 6/7/8, bajo 4 y zurdos).
+### Q5 · Publicación Android firmada y verificación en hardware real pendientes (heredado)
+
+- **Prioridad:** Alta
+- **Estado:** Confirmado
+- **Ubicación:** [`android/app/build.gradle`](./android/app/build.gradle), [`.github/workflows/build-apk.yml:49-95`](./.github/workflows/build-apk.yml#L49-L95) y [`docs/pendientes-manuales.md`](./docs/pendientes-manuales.md)
+- **Evidencia:** el flujo automatizado en CI compila los APK `fullRelease` y `offlineRelease`, pero los releases firmados con etiqueta `v*`, la carga de los *Secrets* del *keystore* (`ANDROID_KEYSTORE_BASE64`, etc.), la verificación en teléfono Android físico (micrófono real, `FLAG_KEEP_SCREEN_ON`, impresión/PDF nativo de `Spec 030`) y el alta en F-Droid siguen pendientes en [`docs/pendientes-manuales.md`](./docs/pendientes-manuales.md).
+- **Propuesta de arreglo:** ejecutar las pruebas manuales pendientes en dispositivo Android, configurar los *Secrets* de firma antes del primer tag `v*` y completar los metadatos/alta en F-Droid.
+- **Spec sugerida:** seguimiento operativo en [Spec 025](./docs/specs/025-empaquetado-android-y-f-droid.md) y [`docs/pendientes-manuales.md`](./docs/pendientes-manuales.md) (sin cambios de arquitectura).
+
+### X5 · Vulnerabilidades nuevas de compilación (`cross-spawn` crítica y `tar` alta)
+
+- **Prioridad:** Media
+- **Estado:** Confirmado
+- **Ubicación:** `package-lock.json` (`devDependencies`, vía `@capacitor/cli` y `vite-plugin-pwa`)
+- **Evidencia:** `npm audit --omit=dev` reporta `0` vulnerabilidades en producción, pero `npm audit` detecta `6` vulnerabilidades en herramientas de compilación:
+  - `cross-spawn` `7.0.0 - 7.0.6` (`critical`, `GHSA-ghv9-86vm-4v8m`), transitiva desde `@capacitor/cli -> @ionic/utils-subprocess` y `vite-plugin-pwa -> workbox-build -> glob -> foreground-child`. Versiones corregidas `7.1.1`/`7.1.2`/`8.0.0` publicadas el `28–29/11/2026` (elegibles desde el `12–13/12/2026` bajo la regla de 2 semanas de `GEMINI.md` §4.4).
+  - `tar <= 8.0.1` (`high`, 19 avisos `GHSA-25mm-r35j-6hgm`..`GHSA-9hmx-4f52-v64x`), versión instalada `7.5.24` vía `@capacitor/cli`. Versiones `8.0.2`..`8.1.2` publicadas entre `28/11/2026` y `03/12/2026` (elegibles desde el `12–17/12/2026`).
+  - Persistentes conocidas en `devDependencies`: `glob` (`GHSA-3g3m-2fjr-6pw4`) y `minimatch` (`GHSA-g3hv-75wg-m249`, `GHSA-c859-jr93-m5j4`).
+- **Propuesta de arreglo:** mantener el monitoreo en [`docs/pendientes-manuales.md`](./docs/pendientes-manuales.md) §6 y aplicar `overrides` o actualización compatible de `devDependencies` a partir del `12–17/12/2026`, verificando `npm run lint`, `npm test`, `npm run build` y `npm run cap:sync`.
+- **Spec sugerida:** mantenimiento directo bajo [Spec 023](./docs/specs/023-datos-seguros-y-actualizaciones.md) (sin spec nueva; documentado en [`ROADMAP.md`](./ROADMAP.md) y [`docs/pendientes-manuales.md`](./docs/pendientes-manuales.md)).
+
+### Q7 · Archivos *legacy* al límite de líneas bloquean nuevas features (Spec 029)
+
+- **Prioridad:** Media
+- **Estado:** Confirmado
+- **Ubicación:** [`src/file-size.test.ts:27-68`](./src/file-size.test.ts#L27-L68) y [`src/components/tabs/ScaleGym.tsx:1-1132`](./src/components/tabs/ScaleGym.tsx#L1-L1132)
+- **Evidencia:** `8` de `10` archivos en `LEGACY_FILE_LINE_CAPS` tienen margen `0` (`scale-generator.ts 1557`, `factory-examples.ts 1144`, `ScaleGym.tsx 1132`, `meters.ts 1012`, `scale-fingering.ts 806`, `musicxml-exporter.ts 713`, `commands.ts 677`, `MetronomeSection.tsx 654`), `PracticePlayer.tsx` queda a `1` línea (`1490/1491`) y `ChordDictionary.tsx` (`599/600`) y `TunerSection.tsx` (`595/600`) rozan `MAX_LINES`. Sin dividir responsabilidades, `ScaleGym.tsx` y `scale-fingering.ts` no admiten una sola línea adicional para implementar el borrador de `Spec 029`.
+- **Propuesta de arreglo:** dividir en módulos puros y subcomponentes (`<= 600` líneas) los archivos que vayan a recibir cambios próximos, empezando por `ScaleGym.tsx` (controles/armonía/vista) y `scale-fingering.ts` antes o al iniciar `Spec 029`.
+- **Spec sugerida:** refactor interno sin spec previa (`GEMINI.md` §1.2), acompañado del test existente `src/file-size.test.ts`.
+
+### Q8 · Cobertura `< 25%` en editor avanzado y helper temporal de `20 ms` en tests
+
+- **Prioridad:** Media
+- **Estado:** Confirmado
+- **Ubicación:** [`src/components/tabs/TabsLibrary.test.tsx:79-83`](./src/components/tabs/TabsLibrary.test.tsx#L79-L83) y módulo `src/components/tabs/`
+- **Evidencia:** `flushUi()` espera un tiempo fijo `setTimeout(r, 20)` para drenar promesas de `IndexedDB` en memoria, frágil bajo carga o instrumentación de cobertura; además, cinco módulos clave de edición y respaldo siguen debajo del `25%` de cobertura de líneas en `npm run coverage` (`BeatMapperView.tsx 0.0%`, `TrackInspector.tsx 1.9%`, `EditorPalette.tsx 8.6%`, `BackupPanel.tsx 12.8%`, `useEditorShortcuts.ts 21.1%`).
+- **Propuesta de arreglo:** reemplazar `setTimeout(r, 20)` por drenaje determinístico de microtareas o espera por estado observable del DOM (`waitFor`), y sumar pruebas unitarias/de componente para `BeatMapperView`, `TrackInspector`, `EditorPalette`, `BackupPanel` y `useEditorShortcuts`.
+- **Spec sugerida:** mejora interna de pruebas bajo [Spec 022](./docs/specs/022-calidad-de-codigo-y-tests.md) (sin spec nueva).
+
+### X4 · Empaquetado triplicado de `@coderline/alphatab` en Vite (heredado)
+
+- **Prioridad:** Baja
+- **Estado:** Confirmado
+- **Ubicación:** [`src/audio/alphatab-runtime.ts:8-10`](./src/audio/alphatab-runtime.ts#L8-L10) y [`vite.config.ts:173-182`](./vite.config.ts#L173-L182)
+- **Evidencia:** Vite/Rollup genera tres copias separadas del código de `@coderline/alphatab`: `TabsSection` (`1,667.34 kB`), `alphatab-render.worker` (`1,254.36 kB`) y `alphatab-audio.worklet` (`1,254.36 kB`), además de `sonivox.sf2` (`1,351.89 kB`) y `Bravura.woff2` (`313.34 kB`). Aunque quedan excluidos del precache inicial de la PWA, incrementan el tamaño total en disco y de descarga bajo demanda en Tablaturas.
+- **Propuesta de arreglo:** evaluar *entry points* más delgados en el *worker* y *worklet* o actualización de `@coderline/alphatab` cuando permita separar módulos de render, audio y núcleo sin requerir `SharedArrayBuffer`.
+- **Spec sugerida:** optimización interna de empaquetado bajo [Spec 022](./docs/specs/022-calidad-de-codigo-y-tests.md) / [Spec 023](./docs/specs/023-datos-seguros-y-actualizaciones.md).
 
 ---
 
-## 7. Revisión técnica complementaria
+## 3. Interfaz, Experiencia de Usuario y Accesibilidad
 
-Hallazgos de una segunda pasada por el código, después de escribir las specs 015–021.
+### U1 · Fondo externo ocre visible debajo del primer pliegue en escritorio
 
-**Q1. La biblioteca puede borrarse sin aviso (Alta antes de publicar; hoy no hay datos de usuarios en riesgo) — [RESUELTO en Spec 023].**
+- **Prioridad:** Media
+- **Estado:** Confirmado
+- **Ubicación:** [`src/index.css:47-52`](./src/index.css#L47-L52) y [`src/index.css:2308-2320`](./src/index.css#L2308-L2320)
+- **Evidencia:** en el diseño de escritorio (`>= 900 px`), el fondo exterior alrededor del chasis del pedal solo cubre hasta `100dvh`; al desplazarse verticalmente en secciones altas (por ejemplo en Tablaturas o Gimnasio de Escalas), la zona inferior fuera del chasis revierte al fondo ocre `--bg-chassis`, rompiendo la continuidad visual del escritorio.
+- **Propuesta de arreglo:** aplicar el fondo oscuro de escritorio de forma continua sobre `html, body` o usando `min-height: 100%` / `background-attachment: fixed` dentro de `@media (min-width: 900px)`, verificando en las capturas `1440×900` de `e2e`.
+- **Spec sugerida:** ajuste visual directo sobre [Spec 007](./docs/specs/007-identidad-visual-endurend.md) (`GEMINI.md` §1.2, sin spec nueva si mantiene contraste).
 
-- Implementado en [`storage-persistence.ts`](./src/storage/storage-persistence.ts), [`kv-backend.ts`](./src/storage/kv-backend.ts), [`StorageStatusBar.tsx`](./src/components/tabs/library/StorageStatusBar.tsx) y [`CatalogsManager.tsx`](./src/components/tabs/CatalogsManager.tsx): pedido automático de `navigator.storage.persist()` en el primer guardado propio (una vez por sesión si se rechaza; informativo en APK nativo), estado y cuota en Biblioteca → Backup, recordatorio descartable por 30 días desde `10` partituras propias, captura atómica de `QuotaExceededError` con el título y preaviso antes de descargar catálogos `> 80 %` del espacio disponible (resta prueba manual en Chrome instalada/no instalada y APK).
+### U2 · Detalles de maquetación móvil y escritorio en selectores, chips y cabecera
 
-**Q2. Sin tests en la interfaz (Media) — [RESUELTO en Spec 022].**
-
-- Cubiertos `history.ts` (`100 %`), los módulos de `src/audio/` (`tab-audio-engine`, `sync-audio-player` + `wsola.worklet`, `reference-tone`, `alphatab-runtime`, alcanzando **`87,78 %`** en `src/audio/`), `src/storage/` (**`73,12 %`**), núcleo (`src/core/`, **`91,43 %`** incluyendo `editor-shortcuts.ts`) e interfaz/secciones (`TunerSection`, `MetronomeSection`, `ChordDictionary`, `ChordIdentifier`, `TabsLibrary`, `ChordProView`, `TabsSection`, `AppShell`, alcanzando **`40,63 %`** en `src/components/` + `src/sections/`).
-- Agregado `@vitest/coverage-v8` (`5.1.1`) con `npm run coverage` y umbrales mínimos (`90 / 70 / 50 / 40 %`) en `vite.config.ts`, `.github/workflows/tests.yml` y `GEMINI.md` §5, más el test `src/file-size.test.ts` (`72` archivos activos / `303` tests pasando + `2` benchmarks omitidos; cobertura global `73,17 %`).
-- Ver [Spec 022](./docs/specs/022-calidad-de-codigo-y-tests.md).
-
-**Q3. La actualización automática puede cortar una edición (Media) — [RESUELTO en Spec 023].**
-
-- Implementado con `registerType: 'prompt'` en [`vite.config.ts`](./vite.config.ts), coordinador [`activity.ts`](./src/shell/activity.ts) (`audio` + `unsaved`, `whenIdle`, `flushPendingWork`), [`pwa-updates.ts`](./src/shell/pwa-updates.ts), banner [`PwaUpdateBanner.tsx`](./src/components/PwaUpdateBanner.tsx) con botón «Actualizar ahora», volcado inmediato del editor al ocultar la página o recargar ([`useEditorAutosave.ts`](./src/components/tabs/editor/useEditorAutosave.ts)) y migraciones versionadas en [`migrations.ts`](./src/storage/migrations.ts) con respaldo previo `backup_pre_vN` limpiado tras 3 arranques exitosos (verificado en `tabs-db.test.ts`, `activity.test.ts`, `ScoreEditor.test.tsx` y Chromium).
-
-**Q4. Accesibilidad sin criterio verificado (Media) — [RESUELTO en Spec 024].**
-
-- Contraste WCAG 2.2 AA (`>= 4,5:1` texto y `>= 3,0:1` bordes/gráficos) verificado automáticamente en `src/a11y-contrast.test.ts`; diagramas distinguidos por forma además de color (`FretboardNoteDot`, `ChordDiagram`) con descripciones puras (`src/core/music/a11y-descriptions.ts`).
-- `prefers-reduced-motion: reduce` aplicado en CSS, `TunerGauge.tsx` (aguja instantánea y estroboscopio estático) y `PracticePlayer.tsx` (`ScrollMode.OffScreen`); región `aria-live` del afinador limitada `<= 1/s`, «Avisos sonoros de afinado» optativos (desactivados por defecto), botón «Atajos de teclado» en todas las secciones, diálogos con trampa de foco y áreas móviles `>= 44×44 px` verificadas en `412×915` y `1440×900` (resta prueba manual con TalkBack y NVDA/Orca en [Spec 024](./docs/specs/024-accesibilidad.md) §5).
-
-**Q5. Android sin verificar en un dispositivo (Media — Spec 025 `En progreso`: parte de código lista).**
-
-- **Implementado en Spec 025 (parte de código):**
-  - Se quitó `FLAG_KEEP_SCREEN_ON` global de `MainActivity.java` y se agregó `KeepScreenOnPlugin.java` como respaldo nativo desde `wake-lock.ts` y `tab-audio-engine.ts` para mantener la pantalla encendida solo con audio activo.
-  - Se crearon los *flavors* `full` y `offline` en `android/app/build.gradle` y manifiestos (`offline` quita `android.permission.INTERNET`), `VITE_OFFLINE_ONLY=1` con exclusión real del `fetch` de catálogos (verificado en `src/offline-bundle.test.ts`) y compilación dual en `.github/workflows/build-apk.yml` con chequeo `aapt`.
-  - Se agregaron `scripts/capturas.mjs`, los metadatos completos de Fastlane en `es-AR` y `en-US`, y el protocolo reproducible de 8 pruebas + tabla vacía en `docs/verificacion-android.md`.
-- **Pendiente a cargo del usuario:** ejecutar las 8 pruebas reales en teléfono (incluidos costo `p95` del worklet, botón «Atrás» sin/con `@capacitor/app` y metrónomo en segundo plano), generar `release.jks` y cargar los 4 *Secrets* en GitHub, crear/subir el tag `v0.1.0` y abrir la solicitud en `fdroiddata`. Ver [Spec 025](./docs/specs/025-android-y-publicacion.md).
-
-**Q6. Atajo `F` sin implementar (Baja) — [RESUELTO en Spec 024].**
-
-- Agregado `'toggle-fretboard'` para `f`/`F` en `src/core/tabs/practice-shortcuts.ts`, conectado en `PracticePlayer.tsx` (`usePracticeShortcuts.ts`) y documentado en el diálogo «Atajos de teclado». Ver [Spec 024](./docs/specs/024-accesibilidad.md).
+- **Prioridad:** Baja
+- **Estado:** Confirmado
+- **Ubicación:** [`src/components/tabs/ScaleGym.tsx:524-620`](./src/components/tabs/ScaleGym.tsx#L524-L620), [`src/sections/MetronomeSection.tsx:575-591`](./src/sections/MetronomeSection.tsx#L575-L591) y [`src/index.css:113-150`](./src/index.css#L113-L150), [`src/index.css:218-246`](./src/index.css#L218-L246), [`src/index.css:1800-1830`](./src/index.css#L1800-L1830), [`src/index.css:2627-2631`](./src/index.css#L2627-L2631)
+- **Evidencia:** al revisar las capturas `test-results/capturas-*` en `412×915` y `1440×900` se observan cuatro detalles menores de espaciado/envoltura:
+  1. En `412×915`, las grillas de 2 columnas `.gym-row-2` en `ScaleGym.tsx` dejan poco ancho a los `<select>` con nombres largos de escalas/digitaciones y los truncan.
+  2. En `412×915`, `.chip-btn { flex: 1 1 auto }` dentro de `.preset-chips` estira el botón `Seisillos` a ancho completo cuando salta solo a una segunda fila.
+  3. Densidad/separación ajustada entre el subtítulo de cabecera y la insignia del sol, así como entre el LED de pulso de `Spec 027` y la etiqueta de «Tablaturas» en la barra de navegación estrecha, y entre título/subtítulo de Tablaturas.
+- **Propuesta de arreglo:** ajustar apilamiento/ancho mínimo en `.gym-row-2` bajo móvil estrecho, limitar el estiramiento de la última fila en `.preset-chips` (por ejemplo con *grid* o `flex-grow` acotado respetando `min-height: 44px` en `< 900 px`), y afinar el espaciado en cabecera y `.section-nav-btn`.
+- **Spec sugerida:** ajuste visual menor (`GEMINI.md` §1.2) validado con capturas `412×915` y `1440×900` de `npm run e2e`.
 
 ---
 
-## Specs escritas
+## 4. Documentación, Ficha de Tienda e Higiene del Repositorio
 
-Cada punto quedó en una spec, **aprobadas el 28/11/2026** con las decisiones propuestas. En la 016 el catálogo se amplió a pedido: 25 tipos de acorde nuevos en lugar de 11 (GEMINI §1.2):
+### D1 · Backlog del `ROADMAP.md` desactualizado respecto a lo implementado
 
-| Spec | Cubre |
-|---|---|
-| [015 — Diapasón completo y posiciones](./docs/specs/015-diapason-completo-y-posiciones.md) | P1, P2, T2 |
-| [016 — Armonía de las escalas y acordes ampliados](./docs/specs/016-armonia-de-escalas-y-acordes-ampliados.md) | T1, T4, T5 (acompañamientos, arpegio de 9.ª), P3, F3 |
-| [017 — Metrónomo configurable](./docs/specs/017-metronomo-configurable.md) | M1, M2, T5 (agrupaciones de 5/4 y 6/4) |
-| [018 — Acordes: mástil horizontal, orden e inversiones](./docs/specs/018-acordes-mastil-horizontal-inversiones-y-orden.md) | I1, T3, F2 |
-| [019 — Afinaciones personalizadas](./docs/specs/019-afinaciones-personalizadas.md) | F1, F6 (recientes) |
-| [020 — Contenido de fábrica y notación](./docs/specs/020-contenido-de-fabrica-y-notacion.md) | T5 (cromática, menor melódica), T6, T7, F4, F5 |
-| [021 — Exportadores fieles y micrófono](./docs/specs/021-exportadores-fieles-y-microfono.md) | X1, X2, X3 |
-| [022 — Calidad del código y tests](./docs/specs/022-calidad-de-codigo-y-tests.md) | X4 (componentes grandes, `history.ts`, avisos de oxlint), Q2 |
-| [023 — Datos seguros y actualizaciones](./docs/specs/023-datos-seguros-y-actualizaciones.md) | Q1, Q3, X4 (política para `npm audit`) |
-| [024 — Accesibilidad](./docs/specs/024-accesibilidad.md) | Q4, Q6 |
-| [025 — Android y publicación](./docs/specs/025-android-y-publicacion.md) | Q5 |
-| [026 — Afinador: octavación y diagnóstico](./docs/specs/026-afinador-octavacion-y-diagnostico-de-audio.md) | F6 (aviso de filtros de voz y modo octavación) |
+- **Prioridad:** Media
+- **Estado:** Confirmado
+- **Ubicación:** [`ROADMAP.md:162`](./ROADMAP.md#L162), [`ROADMAP.md:175-182`](./ROADMAP.md#L175-L182) y [`ROADMAP.md:197`](./ROADMAP.md#L197)
+- **Evidencia:** el backlog mantiene casillas `[ ]` desactualizadas para trabajo ya realizado o desfasado (metadatos Fastlane, variante sin `INTERNET` y `FLAG_KEEP_SCREEN_ON`, además de seguir listando el bloque de `Specs 015–026` como `[ ]` en la línea 182 cuando ya figuran implementadas en las fases superiores y en [`docs/specs/README.md`](./docs/specs/README.md)).
+- **Propuesta de arreglo:** depurar el backlog de [`ROADMAP.md`](./ROADMAP.md) moviendo lo completado al historial/fases o cerrando sus casillas y dejando exclusivamente los pendientes reales de esta auditoría y la publicación móvil/F-Droid.
+- **Spec sugerida:** actualización documental directa (en la tarea posterior a la auditoría).
 
-Sin spec propia queda solo el empaquetado triple de alphaTab (X4). Depende de cómo alphaTab separa sus entradas, y se va a medir durante el [Spec 025](./docs/specs/025-android-y-publicacion.md) (costo real en el teléfono) antes de decidir si vale la pena.
+### D2 · Tabla de `docs/prompts-implementacion.md` con todas las etapas en `☐`
+
+- **Prioridad:** Media
+- **Estado:** Confirmado
+- **Ubicación:** [`docs/prompts-implementacion.md:12-36`](./docs/prompts-implementacion.md#L12-L36)
+- **Evidencia:** las filas de etapas `1–23` en la tabla resumen están todas marcadas `☐` aunque las Specs `015–028` y `030` ya están implementadas y `029` permanece como borrador.
+- **Propuesta de arreglo:** actualizar la columna de estado de [`docs/prompts-implementacion.md:12-36`](./docs/prompts-implementacion.md#L12-L36) marcando como completadas las etapas ya ejecutadas y dejando abiertas únicamente las que sigan pendientes.
+- **Spec sugerida:** actualización documental directa.
+
+### D3 · Metadatos de Fastlane sin Specs 027/030 y sin aviso de idioma en `en-US`
+
+- **Prioridad:** Media
+- **Estado:** Confirmado
+- **Ubicación:** [`fastlane/metadata/android/es-AR/changelogs/100.txt`](./fastlane/metadata/android/es-AR/changelogs/100.txt), [`fastlane/metadata/android/en-US/changelogs/100.txt`](./fastlane/metadata/android/en-US/changelogs/100.txt) y [`fastlane/metadata/android/en-US/full_description.txt`](./fastlane/metadata/android/en-US/full_description.txt)
+- **Evidencia:** el changelog `100.txt` en ambos idiomas omite dos funciones visibles recientes —el metrónomo visible fuera de su sección ([Spec 027](./docs/specs/027-metronomo-visible-fuera-de-su-seccion.md)) y la exportación vectorial de partituras a PDF sin recortes ([Spec 030](./docs/specs/030-exportar-partituras-a-pdf.md))— y la descripción en inglés (`en-US/`) no aclara que la interfaz de la aplicación está disponible solo en español.
+- **Propuesta de arreglo:** actualizar `100.txt` en `es-AR` y `en-US` resumiendo Specs 027 y 030, y agregar una aclaración explícita en `en-US/full_description.txt` indicando que la UI está en español (*Spanish-only interface*).
+- **Spec sugerida:** actualización documental / ficha F-Droid bajo [Spec 025](./docs/specs/025-empaquetado-android-y-f-droid.md).
+
+### D4 · Cifras medidas y alcance desactualizados en `README.md` y `docs/pendientes-manuales.md`
+
+- **Prioridad:** Baja
+- **Estado:** Confirmado
+- **Ubicación:** [`README.md:39`](./README.md#L39), [`README.md:154`](./README.md#L154) y [`docs/pendientes-manuales.md:3`](./docs/pendientes-manuales.md#L3)
+- **Evidencia:** `README.md:39` cita `~1.3 ms` por cuadro frente a `1.152 ms` medidos con `npm run bench` en `2de55c6`; `README.md:154` menciona un precache anterior de `540 KiB` frente a `661.27 KiB` (`27 entries`) en la compilación actual; y `docs/pendientes-manuales.md:3` presenta el alcance como `Specs 001–028` cuando la §1 ya incluye la prueba Android de `Spec 030`.
+- **Propuesta de arreglo:** sincronizar esos números medidos en `README.md` y actualizar el encabezado de `docs/pendientes-manuales.md:3` para abarcar hasta `Spec 030`.
+- **Spec sugerida:** mantenimiento documental directo (`GEMINI.md` §1.3).
+
+### D5 · Archivo temporal `temp.md` suelto en la raíz del repositorio
+
+- **Prioridad:** Baja
+- **Estado:** Confirmado
+- **Ubicación:** `temp.md` (raíz, `411 B` sin seguimiento en git)
+- **Evidencia:** existe `temp.md` sin rastrear en la raíz de trabajo; si es un apunte temporal, conviene incorporarlo a documentación formal o eliminarlo para mantener limpio el árbol antes de etiquetar un *release*.
+- **Propuesta de arreglo:** revisar su contenido manualmente y eliminarlo (o mover lo útil a `docs/`), registrado como recordatorio en [`docs/pendientes-manuales.md`](./docs/pendientes-manuales.md).
+- **Spec sugerida:** higiene operativa (sin spec).
+
+---
 
 ## Orden sugerido
 
-1. **Spec 016, parte de los acompañamientos (T1), y Spec 015:** corrigen errores musicales concretos (acompañamientos que chocan, 3NPS que cae en cajas) y cumplen los pedidos del mástil completo y las posiciones.
-2. **Spec 016 completo:** acordes de cada grado y catálogo ampliado.
-3. **Spec 017:** metrónomo configurable.
-4. **Spec 018:** identificador horizontal y diccionario.
-5. **Specs 020, 019 y 021**, según prioridad.
-6. **Specs 022, 024 y 026:** calidad, accesibilidad y afinador.
-7. **Specs 023 y 025, antes de publicar `v0.1.0`:** hoy no hay datos de usuarios que proteger (confirmado el 28/11/2026). La 023 tiene que estar lista antes de que haya gente guardando partituras en la versión publicada.
+1. **Corregir bugs funcionales y visuales con mayor impacto al usuario:** **`X6`** (importación MIDI en múltiples cuerdas y sin recortes), **`T8`** (priorización de cejillas estándar en `generateVoicings` sin filtrar por zona) y **`U1`** (continuidad del fondo en escritorio).
+2. **Habilitar la evolución limpia de Escalas y mejorar cobertura:** **`Q7`** (desdoblar `ScaleGym.tsx` y `scale-fingering.ts` antes de `Spec 029`), **`Q8`** (quitar `setTimeout(20)` en `TabsLibrary.test.tsx` y subir cobertura `< 25%` del editor/backup) y **`U2`** (ajustes de maquetación móvil/cabecera).
+3. **Poner al día documentación de gestión y tienda antes de la próxima etiqueta:** **`D1`**, **`D2`**, **`D3`** y **`D4`**, más la limpieza manual de **`D5`**.
+4. **Publicación y mantenimiento programado:** completar **`Q5`** (pruebas en dispositivo Android real, *Secrets* de firma y F-Droid), vigilar **`X5`** para actualizar `cross-spawn`/`tar` a partir del **`12–17/12/2026`**, y evaluar **`X4`** cuando `@coderline/alphatab` permita desacoplar su empaquetado.
+
+---
+
+## Último ID usado por prefijo
+
+| Prefijo | Área | Último ID usado | Abiertos actualmente |
+| :--- | :--- | :--- | :--- |
+| `T` | Teoría musical | `T8` | `T8` |
+| `P` | Práctica y afinador | `P3` | *(ninguno)* |
+| `M` | Metrónomo y ritmo | `M2` | *(ninguno)* |
+| `X` | Exportación, importación, seguridad y bundle | `X6` | `X4`, `X5`, `X6` |
+| `Q` | Calidad de código, pruebas y publicación | `Q8` | `Q5`, `Q7`, `Q8` |
+| `F` | Catálogo, afinaciones y biblioteca | `F6` | *(ninguno)* |
+| `I` | Interfaz histórica (revisión 1) | `I1` | *(ninguno)* |
+| `U` | Interfaz, UX y accesibilidad | `U2` | `U1`, `U2` |
+| `D` | Documentación, Fastlane e higiene | `D5` | `D1`, `D2`, `D3`, `D4`, `D5` |

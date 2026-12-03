@@ -10,7 +10,7 @@
 - **Depende de:** [Spec 001](./001-modo-manual-y-consola-desktop.md) (modo Manual con nota objetivo), [Spec 002](./002-afinaciones.md) y [Spec 021](./021-exportadores-fieles-y-microfono.md) (micrófono desconectado)
 - **Origen:**
   - el ítem de backlog «Spec futuro — Monitor de Estabilidad Temporal (Octavación / Quintaje)» de [`ROADMAP.md`](../../ROADMAP.md);
-  - el punto F6 de [`AUDITORIA.md`](../../AUDITORIA.md).
+  - el punto F6 de la auditoría del 28/11/2026 (ver `git show 4a35c85:AUDITORIA.md`).
 
 ---
 

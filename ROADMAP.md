@@ -179,7 +179,7 @@ Registro cronológico de lo construido hasta el momento y próximos hitos planif
   - si la WebView soporta la *Screen Wake Lock API*: en ese caso, reemplazar `FLAG_KEEP_SCREEN_ON` (hoy mantiene la pantalla encendida aunque el afinador esté detenido) por el bloqueo que ya usa la web;
   - el permiso `INTERNET` hoy solo lo usan los Catálogos Externos (a pedido del usuario, `GEMINI.md` §4.1): evaluar un *flavor* F-Droid sin ese permiso que deje solo la importación `.zip` de catálogos.
 - [ ] **Publicación en F-Droid:** preparar metadatos Fastlane (ícono, capturas y descripción en español/inglés) y abrir solicitud en el repositorio de F-Droid.
-- [ ] **Specs 015–026 (de la [auditoría del 28/11/2026](./AUDITORIA.md), aprobadas el 28/11/2026; orden y prompts en [`docs/prompts-implementacion.md`](./docs/prompts-implementacion.md)):**
+- [ ] **Specs 015–026 (de la auditoría del 28/11/2026 (ver `git show 4a35c85:AUDITORIA.md`), aprobadas el 28/11/2026; orden y prompts en [`docs/prompts-implementacion.md`](./docs/prompts-implementacion.md)):**
   - ~~[Spec 015](./docs/specs/015-diapason-completo-y-posiciones.md)~~ — **Implementado** en **Fase 18** (posiciones por todo el mástil, CAGED, diapasón completo y recorrido);
   - ~~[Spec 016](./docs/specs/016-armonia-de-escalas-y-acordes-ampliados.md)~~ — **Implementado** en **Fase 19** (catálogo de 20 a 45 tipos, acompañamientos correctos, armonía por grado, acordes compatibles, relativas y progresiones modales);
   - ~~[Spec 017](./docs/specs/017-metronomo-configurable.md)~~ — **Implementado** en **Fase 21** (cualquier compás, acentos por pulso, subdivisiones en simples, timbres/volumen, *tap tempo*, subida progresiva y compases mudos);

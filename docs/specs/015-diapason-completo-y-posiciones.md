@@ -8,7 +8,7 @@
   - Tablaturas (`src/core/tabs/scale-fingering.ts`, `scale-generator.ts`, `factory-examples.ts`)
   - UI (`ScaleGym.tsx`, nuevo `ScaleNeckMap.tsx`, `index.css`)
 - **Depende de:** [Spec 002](./002-afinaciones.md) (afinaciones) y [Spec 010](./010-generador-escalas-modos-arpegios.md) (gimnasio de escalas, al que modifica)
-- **Origen:** [`AUDITORIA.md`](../../AUDITORIA.md), puntos P1, P2 y T2.
+- **Origen:** auditoría del 28/11/2026 (ver `git show 4a35c85:AUDITORIA.md`), puntos P1, P2 y T2.
 
 > **Pedidos originales:**
 > - «Me gustaría que para las escalas estén todas las posiciones. Lo veo muy limitadas a la primera parte del mástil de la guitarra.»

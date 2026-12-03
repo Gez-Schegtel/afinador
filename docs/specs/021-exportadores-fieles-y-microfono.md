@@ -11,7 +11,7 @@
   - [Spec 001](./001-modo-manual-y-consola-desktop.md): afinador.
   - [Spec 008](./008-motor-tablaturas-y-modelo-canonico.md): modelo, ligaduras, *swing* y ortografía.
   - [Spec 014](./014-edicion-avanzada-exportacion-y-beat-mapper.md): exportadores.
-- **Origen:** [`AUDITORIA.md`](../../AUDITORIA.md), puntos X1, X2 y X3.
+- **Origen:** auditoría del 28/11/2026 (ver `git show 4a35c85:AUDITORIA.md`), puntos X1, X2 y X3.
 
 ---
 

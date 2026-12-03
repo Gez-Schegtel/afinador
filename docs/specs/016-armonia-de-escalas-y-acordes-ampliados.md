@@ -13,7 +13,7 @@
   - [Spec 005](./005-identificador-de-acordes.md): identificador.
   - [Spec 010](./010-generador-escalas-modos-arpegios.md): gimnasio y acompañamiento.
   - [Spec 012](./012-herramientas-practica-integradas.md): tonos de referencia.
-- **Origen:** [`AUDITORIA.md`](../../AUDITORIA.md), puntos T1, T4, T5 y P3, y parte de F3.
+- **Origen:** auditoría del 28/11/2026 (ver `git show 4a35c85:AUDITORIA.md`), puntos T1, T4, T5 y P3, y parte de F3.
 
 > **Pedido original:** «Cuando se elige una escala, me gustaría que diga a qué acorde le corresponde cada grado de dicha escala.»
 

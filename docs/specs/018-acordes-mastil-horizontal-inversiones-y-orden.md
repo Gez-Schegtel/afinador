@@ -8,7 +8,7 @@
   - UI: `src/components/chords/Fretboard.tsx`, `ChordIdentifier.tsx`, `ChordDictionary.tsx`, `ChordDiagram.tsx`, `src/components/tabs/fretboard-geometry.ts`, `index.css`
   - Audio: rasgueo con `src/audio/reference-tone.ts`
 - **Depende de:** [Spec 003](./003-acordes.md) (diccionario), [Spec 005](./005-identificador-de-acordes.md) (identificador), [Spec 012](./012-herramientas-practica-integradas.md) (tonos de referencia) y [Spec 016](./016-armonia-de-escalas-y-acordes-ampliados.md) (catálogo ampliado y enlaces al diccionario)
-- **Origen:** [`AUDITORIA.md`](../../AUDITORIA.md), puntos T3 y F2.
+- **Origen:** auditoría del 28/11/2026 (ver `git show 4a35c85:AUDITORIA.md`), puntos T3 y F2.
 
 > **Pedido original:** «En la parte de identificar los acordes, me parece mejor que la guitarra aparezca de forma horizontal. Se me hace que es más fácil así ingresar las notas en el mástil para armar los acordes. También debería notarse mejor que se pueden escribir notas al aire. Así como está no parece que se puedan ingresar notas al aire porque no parece un "botón" o no parece un lugar clickeable.»
 

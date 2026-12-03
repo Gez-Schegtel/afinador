@@ -10,7 +10,7 @@
   - UI: `TabsLibrary.tsx`, `index.css`
   - Dependencias: `package.json`, Dependabot
 - **Depende de:** [Spec 009](./009-reproductor-practica-y-biblioteca-byot.md) (biblioteca en IndexedDB), [Spec 013](./013-editor-tablaturas-nucleo.md) (guardado automático) y [Spec 006](./006-navegacion-por-secciones.md) (coordinación de audio)
-- **Origen:** revisión técnica del 28/11/2026 (complemento de [`AUDITORIA.md`](../../AUDITORIA.md), punto X4).
+- **Origen:** revisión técnica del 28/11/2026 (complemento de auditoría del 28/11/2026, ver `git show 4a35c85:AUDITORIA.md`, punto X4).
 
 ---
 

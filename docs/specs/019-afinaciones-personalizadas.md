@@ -8,7 +8,7 @@
   - UI: `src/components/TuningPicker.tsx`, nuevo `TuningEditor.tsx`, `index.css`
   - Persistencia: `localStorage`
 - **Depende de:** [Spec 002](./002-afinaciones.md) (catálogo de afinaciones y ortografía)
-- **Origen:** [`AUDITORIA.md`](../../AUDITORIA.md), puntos F1 y F6.
+- **Origen:** auditoría del 28/11/2026 (ver `git show 4a35c85:AUDITORIA.md`), puntos F1 y F6.
 
 ---
 

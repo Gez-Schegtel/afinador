@@ -13,7 +13,7 @@
   - [Spec 011](./011-catalogos-externos-json.md): catálogos.
   - [Spec 015](./015-diapason-completo-y-posiciones.md): posiciones por todo el mástil.
   - [Spec 016](./016-armonia-de-escalas-y-acordes-ampliados.md): armonización y acordes nuevos.
-- **Origen:** [`AUDITORIA.md`](../../AUDITORIA.md), puntos T5 (notación), T6, T7, F4 y F5.
+- **Origen:** auditoría del 28/11/2026 (ver `git show 4a35c85:AUDITORIA.md`), puntos T5 (notación), T6, T7, F4 y F5.
 
 ---
 

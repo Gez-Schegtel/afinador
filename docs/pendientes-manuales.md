@@ -33,7 +33,7 @@ Referencia: [Spec 026 — Afinador: Modo Octavación, Monitor de Estabilidad y D
   1. Activá **«Curva de afinación»** y verificá con notas reales el trazado en tiempo real (`-25` a `+25 cents`) y el resumen ataque → *sustain* al decaer la nota.
   2. En escritorio (`>= 900 px`), revisá el panel de diagnóstico de entrada (`AudioContext.sampleRate`, factor de decimación y ajustes reales `echoCancellation`, `noiseSuppression` y `autoGainControl` de `track.getSettings()`).
 
-*Al completar:* tildá la prueba manual en [`Spec 026`](./specs/026-afinador-octavacion-y-diagnostico-de-audio.md) §5 y quitá la nota «resta prueba manual con guitarra real» de [`docs/specs/README.md`](./specs/README.md), [`ROADMAP.md`](../ROADMAP.md) y [`AUDITORIA.md`](../AUDITORIA.md).
+*Al completar:* tildá la prueba manual en [`Spec 026`](./specs/026-afinador-octavacion-y-diagnostico-de-audio.md) §5 y quitá la nota «resta prueba manual con guitarra real» de [`docs/specs/README.md`](./specs/README.md) y [`ROADMAP.md`](../ROADMAP.md).
 
 ---
 
@@ -48,7 +48,7 @@ Referencia: [Spec 024 — Accesibilidad](./specs/024-accesibilidad.md) (§5).
   4. **Arrancar y detener el Metrónomo** ajustando compás y BPM.
 - [ ] **Teclado físico y trampa de foco:** verificá apertura, trampa de foco, cierre con `Esc` y retorno al botón disparador en todos los diálogos modales (**Atajos de teclado**, **+ Crear afinación…**, **Exportar**, **Bend**, **Importar**, **Revisiones**), además del atajo **`F`** en **Tablaturas → Práctica**.
 
-*Al completar:* tildá la revisión con lector de pantalla en [`Spec 024`](./specs/024-accesibilidad.md) §5 y actualizá [`docs/specs/README.md`](./specs/README.md), [`ROADMAP.md`](../ROADMAP.md) y [`AUDITORIA.md`](../AUDITORIA.md).
+*Al completar:* tildá la revisión con lector de pantalla en [`Spec 024`](./specs/024-accesibilidad.md) §5 y actualizá [`docs/specs/README.md`](./specs/README.md) y [`ROADMAP.md`](../ROADMAP.md).
 
 ---
 
@@ -61,7 +61,7 @@ Referencia: [Spec 023 — Datos Seguros y Actualizaciones sin Pérdidas](./specs
 - [ ] **APK Android (Capacitor):** comprobá en **Biblioteca → Backup** el mensaje *«Los datos se guardan en la app.»* (sin pedir permiso web).
 - [ ] *(Recomendado)* **Banner de actualización PWA:** con la PWA abierta en GitHub Pages tras un nuevo despliegue, comprobá que aparece *«Hay una versión nueva…»* con el botón **«Actualizar ahora»** y que la página **no** recarga mientras haya audio activo o cambios sin guardar en el editor.
 
-*Al completar:* tildá la prueba manual en [`Spec 023`](./specs/023-datos-seguros-y-actualizaciones.md) §5 y actualizá [`docs/specs/README.md`](./specs/README.md), [`ROADMAP.md`](../ROADMAP.md) y [`AUDITORIA.md`](../AUDITORIA.md).
+*Al completar:* tildá la prueba manual en [`Spec 023`](./specs/023-datos-seguros-y-actualizaciones.md) §5 y actualizá [`docs/specs/README.md`](./specs/README.md) y [`ROADMAP.md`](../ROADMAP.md).
 
 ---
 
@@ -122,9 +122,10 @@ Referencia: [`README.md`](../README.md) §6 y [Spec 025](./specs/025-android-y-p
 
 - [ ] **Dependabot y `devDependencies` ([`GEMINI.md`](../GEMINI.md) §4.4 · [Spec 023](./specs/023-datos-seguros-y-actualizaciones.md)):**
   - Revisar los PR semanales de [`.github/dependabot.yml`](../.github/dependabot.yml) respetando el mínimo de **2 semanas** desde la publicación de cada paquete.
-  - Vigilar cuándo aparece actualización compatible sin vulnerabilidades para `minimatch` (`GHSA-g3hv-75wg-m249`, `GHSA-c859-jr93-m5j4`) y `glob` (`GHSA-3g3m-2fjr-6pw4`), aceptadas temporalmente solo en tiempo de compilación.
+  - Vigilar cuándo aparece actualización compatible sin vulnerabilidades para `minimatch` (`GHSA-g3hv-75wg-m249`, `GHSA-c859-jr93-m5j4`), `glob` (`GHSA-3g3m-2fjr-6pw4`), `cross-spawn` (`GHSA-ghv9-86vm-4v8m`, crítica, elegible `12–13/12/2026`) y `tar` (`<= 8.0.1`, alta, `19` avisos vía `@capacitor/cli`, elegible `12–17/12/2026`), aceptadas temporalmente solo en tiempo de compilación (`X5` en [`AUDITORIA.md`](../AUDITORIA.md)).
   - Recordar que los saltos de versión mayor de `@capacitor/*`, `gradle-wrapper` y `com.android.tools.build:gradle` están ignorados en Dependabot: deben hacerse manualmente con `npx cap migrate` probando el build del APK.
 - [ ] **Aprobación de futuras specs en borrador:** revisar y aprobar (o pedir cambios) de [`Spec 029` — Gimnasio de Escalas: elegir desde qué tónica empieza la escala](./specs/029-escalas-empezar-desde-una-tonica.md) cuando quieras implementarla.
+- [ ] **Limpieza de archivo temporal suelto (`D5`):** revisar `temp.md` en la raíz del repositorio y eliminarlo o incorporar su contenido útil en `docs/`.
 
 > **Nota histórica (pruebas manuales previas ya completadas):** las comprobaciones manuales de [`Spec 004`](./specs/004-metrónomo.md) §5 (activar el micrófono detiene el metrónomo) y [`Spec 017`](./specs/017-metronomo-configurable.md) §5 (doble toque rápido en «Iniciar» crea un solo contexto de audio) ya figuran tildadas y verificadas.
 

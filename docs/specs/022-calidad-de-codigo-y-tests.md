@@ -9,7 +9,7 @@
   - Componentes y secciones
   - CI: `.github/workflows/tests.yml`, `.oxlintrc.json`, `package.json`
 - **Depende de:** [Spec 008](./008-motor-tablaturas-y-modelo-canonico.md), [Spec 009](./009-reproductor-practica-y-biblioteca-byot.md), [Spec 013](./013-editor-tablaturas-nucleo.md) y [Spec 014](./014-edicion-avanzada-exportacion-y-beat-mapper.md). No cambia el comportamiento de ninguna.
-- **Origen:** [`AUDITORIA.md`](../../AUDITORIA.md), punto X4.
+- **Origen:** auditoría del 28/11/2026 (ver `git show 4a35c85:AUDITORIA.md`), punto X4.
 
 ---
 

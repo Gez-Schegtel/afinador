@@ -11,7 +11,7 @@
 - **Depende de:**
   - [Spec 004](./004-metrónomo.md): lo reemplaza en las secciones de compases y controles, y conserva su precisión temporal (§2.3) y su convivencia con el afinador (§2.4).
   - [Spec 006](./006-navegacion-por-secciones.md).
-- **Origen:** [`AUDITORIA.md`](../../AUDITORIA.md), puntos M1 y M2.
+- **Origen:** auditoría del 28/11/2026 (ver `git show 4a35c85:AUDITORIA.md`), puntos M1 y M2.
 
 > **Pedido original:** «Al metrónomo le faltan más compases. Por ejemplo, no tiene 7/4. ¿No se puede hacer un metrónomo configurable y listo en vez de tener predeterminados los compases? Analizá si conviene o es posible tener esta funcionalidad, así es más práctico que tener una serie de compases definidos.»
 
