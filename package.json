@@ -36,7 +36,7 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "@axe-core/playwright": "^4.14.0",
+    "@axe-core/playwright": "^4.14.1",
     "@capacitor/cli": "^8.6.3",
     "@playwright/test": "^1.65.1",
     "@types/react": "^19.3.3",
