@@ -5,6 +5,8 @@
  * RPN 0 (±12 st), velocidades expresivas y volumen/paneo CC7/CC10 (Specs 014 y 021).
  */
 
+import { strToU8 } from 'fflate';
+import { formatEndurendTuningText } from '../bridge/midi-fretting';
 import {
   scoreBeatTicks,
   type DynamicLevel,
@@ -264,6 +266,29 @@ export function exportMidiBytes(doc: ScoreDocument): Uint8Array {
       track.bars.some((b) =>
         b.voices.some((v) => v.beats.some((bt) => bt.notes.some((n) => n.bendPoints.length > 0)))
       );
+
+    // Nombre de pista (FF 03) y afinación embebida (FF 01, Spec 031) al inicio de la pista
+    const trimmedName = track.name.trim();
+    if (trimmedName.length > 0) {
+      const nameBytes = Array.from(strToU8(trimmedName));
+      events.push({
+        tick: 0,
+        priority: -2,
+        bytes: [0xff, 0x03, ...writeVarLen(nameBytes.length), ...nameBytes],
+      });
+    }
+    if (
+      (track.family === 'guitar' || track.family === 'bass') &&
+      !track.isPercussion &&
+      track.tuning.length > 0
+    ) {
+      const tuningBytes = Array.from(strToU8(formatEndurendTuningText(track.tuning)));
+      events.push({
+        tick: 0,
+        priority: -1,
+        bytes: [0xff, 0x01, ...writeVarLen(tuningBytes.length), ...tuningBytes],
+      });
+    }
 
     // Volumen (CC7) y Paneo (CC10) + Program Change + RPN 0 (±12 st si hay bends) al inicio de la pista
     const cc7 = track.mix.mute ? 0 : clampByte(track.mix.volume * 127);

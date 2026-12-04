@@ -34,7 +34,7 @@ Un prompt por etapa, en el orden recomendado. Cada bloque ya incluye el **flujo 
 | 21 | Spec 028, etapa 2: Firefox y auditoría axe | ✓ |
 | 22 | Spec 030: exportar partituras a PDF sin recortes | ✓ |
 | 23 | Auditoría D1–D5 + X5: documentación, ficha de tienda y limpieza | ✓ |
-| 24 | Spec 031: importación MIDI con cuerdas (auditoría X6) | ☐ |
+| 24 | Spec 031: importación MIDI con cuerdas (auditoría X6) | ✓ |
 | 25 | Spec 032: digitaciones por todo el mástil (auditoría T8) | ☐ |
 | 26 | Auditoría U1–U2: ajustes visuales | ☐ |
 | 27 | Auditoría Q7: dividir ScaleGym.tsx y scale-fingering.ts | ☐ |

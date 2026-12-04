@@ -1,5 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { useRef, useState } from 'react';
+import type {
+  MidiFileInspection,
+  MidiImportReport,
+  MidiTrackTuningOverride,
+} from '../../../core/tabs/bridge/midi-import-report';
+import { formatMidiImportReport } from '../../../core/tabs/bridge/midi-import-report';
 import type { ScoreDocument } from '../../../core/tabs/model';
 import { useCustomTunings } from '../../../shell/useCustomTunings';
 import { useDialogFocusTrap } from '../../../shell/useDialogFocusTrap';
@@ -10,6 +16,7 @@ import type {
   TabsLibraryService,
 } from '../../../storage/tabs-db';
 import { BackupPanel, runFullBackupExport } from './BackupPanel';
+import { MidiImportDialog } from './MidiImportDialog';
 import { StorageStatusBar } from './StorageStatusBar';
 
 export interface PendingSingleImport {
@@ -18,16 +25,33 @@ export interface PendingSingleImport {
   readonly preview: ImportSingleResult;
 }
 
+export interface PendingMidiImport {
+  readonly fileName: string;
+  readonly bytes: Uint8Array;
+  readonly inspection: MidiFileInspection;
+}
+
+export interface MidiImportReportState {
+  readonly fileName: string;
+  readonly title: string;
+  readonly report: MidiImportReport;
+}
+
 interface ImportPanelProps {
   libraryService: TabsLibraryService;
   ownScoreCount: number;
   dragging: boolean;
   pendingSingle: PendingSingleImport | null;
+  pendingMidi: PendingMidiImport | null;
+  midiReportState: MidiImportReportState | null;
   batchReport: BatchImportSummary | null;
   statusMsg: string | null;
   onIncomingFiles: (files: FileList | File[]) => Promise<void>;
   onConfirmImportSingle: () => Promise<void>;
   onCancelPendingSingle: () => void;
+  onConfirmMidiImport: (trackTunings: Readonly<Record<number, MidiTrackTuningOverride>>) => Promise<void>;
+  onCancelPendingMidi: () => void;
+  onDismissMidiReport: () => void;
   onOpenDocument: (
     doc: ScoreDocument,
     opts?: {
@@ -46,11 +70,16 @@ export function ImportPanel({
   ownScoreCount,
   dragging,
   pendingSingle,
+  pendingMidi,
+  midiReportState,
   batchReport,
   statusMsg,
   onIncomingFiles,
   onConfirmImportSingle,
   onCancelPendingSingle,
+  onConfirmMidiImport,
+  onCancelPendingMidi,
+  onDismissMidiReport,
   onOpenDocument,
   onRefreshLibrary,
   onStatusMsg,
@@ -114,6 +143,16 @@ export function ImportPanel({
         onBackupNow={handleBackupNow}
       />
 
+      {pendingMidi && (
+        <MidiImportDialog
+          fileName={pendingMidi.fileName}
+          inspection={pendingMidi.inspection}
+          customTunings={customTunings}
+          onConfirm={(trackTunings) => void onConfirmMidiImport(trackTunings)}
+          onCancel={onCancelPendingMidi}
+        />
+      )}
+
       {pendingSingle?.preview.entry && (
         <PendingImportDialog
           pendingSingle={pendingSingle}
@@ -123,11 +162,46 @@ export function ImportPanel({
         />
       )}
 
+      {midiReportState && (
+        <MidiReportBanner state={midiReportState} onDismiss={onDismissMidiReport} />
+      )}
+
       {batchReport && (
-        <div className="info-banner">
+        <div className="info-banner" role="status" aria-live="polite">
           Lote procesado: <strong>{batchReport.imported.length}</strong> importados ·{' '}
           <strong>{batchReport.duplicates.length}</strong> duplicados omitidos ·{' '}
           <strong>{batchReport.errors.length}</strong> con error
+          {batchReport.midiReports && batchReport.midiReports.length > 0 && (
+            <ul className="midi-import-report-list">
+              {batchReport.midiReports.map((item, idx) => {
+                const formatted = formatMidiImportReport(item.report);
+                if (!formatted.hasChanges) {
+                  return (
+                    <li key={`${item.fileName}-${idx}`}>
+                      <code>{item.fileName}</code>: Importado sin cambios
+                    </li>
+                  );
+                }
+                return (
+                  <li key={`${item.fileName}-${idx}`}>
+                    <details className="midi-batch-details">
+                      <summary>
+                        <code>{item.fileName}</code>: ajustes aplicados en{' '}
+                        {formatted.tracks.length} pista(s)
+                      </summary>
+                      <ul className="midi-import-report-list">
+                        {formatted.tracks.flatMap((tr) =>
+                          tr.lines.map((line, li) => (
+                            <li key={`${tr.trackIndex}-${li}`}>{line}</li>
+                          ))
+                        )}
+                      </ul>
+                    </details>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
           {batchReport.errors.length > 0 && (
             <ul className="batch-error-list">
               {batchReport.errors.map((err, i) => (
@@ -205,6 +279,37 @@ function PendingImportDialog({
           </button>
         </div>
       </div>
+    </div>
+  );
+}
+
+function MidiReportBanner({
+  state,
+  onDismiss,
+}: {
+  readonly state: MidiImportReportState;
+  readonly onDismiss: () => void;
+}) {
+  const formatted = formatMidiImportReport(state.report);
+  return (
+    <div className="midi-import-report" role="status" aria-live="polite">
+      <div className="midi-import-report-header">
+        <strong>
+          {state.title} ({state.fileName})
+        </strong>
+        <button type="button" className="chip-btn" onClick={onDismiss}>
+          Cerrar
+        </button>
+      </div>
+      {!formatted.hasChanges ? (
+        <p className="tuning-changes">Importado sin cambios</p>
+      ) : (
+        <ul className="midi-import-report-list">
+          {formatted.tracks.flatMap((tr) =>
+            tr.lines.map((line, li) => <li key={`${tr.trackIndex}-${li}`}>{line}</li>)
+          )}
+        </ul>
+      )}
     </div>
   );
 }

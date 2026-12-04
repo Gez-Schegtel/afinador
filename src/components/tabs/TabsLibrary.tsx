@@ -1,12 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { useState, type DragEvent } from 'react';
 import {
+  inspectMidiBytes,
+  isMidiFileName,
+  type MidiTrackTuningOverride,
+} from '../../core/tabs/alphatab-bridge';
+import {
   DEFAULT_LIBRARY_FILTERS,
   filterLibraryEntries,
   type LibraryFilterCriteria,
   type LibrarySourceFilter,
 } from '../../core/tabs/library-filters';
 import type { DifficultyLevel, ScoreDocument, TrackFamily } from '../../core/tabs/model';
+import { useCustomTunings } from '../../shell/useCustomTunings';
 import {
   TabsLibraryService,
   countUserOwnedEntries,
@@ -16,7 +22,12 @@ import {
   type SetlistRecord,
   type TabIndexEntry,
 } from '../../storage/tabs-db';
-import { ImportPanel, type PendingSingleImport } from './library/ImportPanel';
+import {
+  ImportPanel,
+  type MidiImportReportState,
+  type PendingMidiImport,
+  type PendingSingleImport,
+} from './library/ImportPanel';
 import { LibraryList } from './library/LibraryList';
 import { SetlistsPanel } from './library/SetlistsPanel';
 
@@ -87,8 +98,11 @@ export function TabsLibrary({
     hasSyncAudioOnly: false,
     offlineOnly: false,
   });
+  const { customTunings } = useCustomTunings();
   const [dragging, setDragging] = useState(false);
   const [pendingSingle, setPendingSingle] = useState<PendingSingleImport | null>(null);
+  const [pendingMidi, setPendingMidi] = useState<PendingMidiImport | null>(null);
+  const [midiReportState, setMidiReportState] = useState<MidiImportReportState | null>(null);
   const [batchReport, setBatchReport] = useState<BatchImportSummary | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
 
@@ -97,12 +111,29 @@ export function TabsLibrary({
     if (files.length === 0) return;
     setBatchReport(null);
     setPendingSingle(null);
+    setPendingMidi(null);
+    setMidiReportState(null);
     setStatusMsg(null);
 
     if (files.length === 1 && !files[0]!.name.toLowerCase().endsWith('.zip')) {
       const f = files[0]!;
       const bytes = new Uint8Array(await f.arrayBuffer());
-      const preview = await libraryService.importFileBytes(bytes, f.name, { temporary: true });
+      if (isMidiFileName(f.name)) {
+        try {
+          const inspection = inspectMidiBytes(bytes, f.name, customTunings);
+          if (inspection.needsTuningDialog) {
+            setPendingMidi({ fileName: f.name, bytes, inspection });
+            return;
+          }
+        } catch (err) {
+          setStatusMsg(err instanceof Error ? err.message : 'No se pudo leer el archivo MIDI.');
+          return;
+        }
+      }
+      const preview = await libraryService.importFileBytes(bytes, f.name, {
+        temporary: true,
+        midiOptions: { customTunings },
+      });
       if (preview.status === 'error') {
         setStatusMsg(preview.error ?? 'No se pudo leer el archivo.');
         return;
@@ -114,7 +145,7 @@ export function TabsLibrary({
     const loaded = await Promise.all(
       files.map(async (f) => ({ name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) }))
     );
-    const summary = await libraryService.importBatchOrZip(loaded);
+    const summary = await libraryService.importBatchOrZip(loaded, { customTunings });
     setBatchReport(summary);
     await onRefreshLibrary();
   };
@@ -129,7 +160,9 @@ export function TabsLibrary({
 
   const confirmImportSingle = async () => {
     if (!pendingSingle) return;
-    const res = await libraryService.importFileBytes(pendingSingle.bytes, pendingSingle.fileName);
+    const res = await libraryService.importFileBytes(pendingSingle.bytes, pendingSingle.fileName, {
+      midiOptions: { customTunings },
+    });
     setPendingSingle(null);
     if (res.status === 'duplicate' && res.existingId) {
       setStatusMsg('Ese tema ya está en tu biblioteca.');
@@ -142,7 +175,42 @@ export function TabsLibrary({
       return;
     }
     await onRefreshLibrary();
+    if (res.midiReport) {
+      setMidiReportState({
+        fileName: pendingSingle.fileName,
+        title: res.entry?.title ?? pendingSingle.fileName,
+        report: res.midiReport,
+      });
+    }
     setStatusMsg(`«${res.entry?.title ?? pendingSingle.fileName}» guardado en Mi Biblioteca.`);
+  };
+
+  const confirmMidiImport = async (trackTunings: Readonly<Record<number, MidiTrackTuningOverride>>) => {
+    if (!pendingMidi) return;
+    const { bytes, fileName } = pendingMidi;
+    const res = await libraryService.importFileBytes(bytes, fileName, {
+      midiOptions: { trackTunings, customTunings },
+    });
+    setPendingMidi(null);
+    if (res.status === 'duplicate' && res.existingId) {
+      setStatusMsg('Ese tema ya está en tu biblioteca.');
+      const existing = await libraryService.getDocument(res.existingId);
+      if (existing) onOpenDocument(existing.document, { chordProText: existing.chordProText });
+      return;
+    }
+    if (res.status === 'error') {
+      setStatusMsg(res.error ?? 'Error al importar.');
+      return;
+    }
+    await onRefreshLibrary();
+    if (res.midiReport) {
+      setMidiReportState({
+        fileName,
+        title: res.entry?.title ?? fileName,
+        report: res.midiReport,
+      });
+    }
+    setStatusMsg(`«${res.entry?.title ?? fileName}» guardado en Mi Biblioteca.`);
   };
 
   const openEntry = async (
@@ -191,11 +259,16 @@ export function TabsLibrary({
         ownScoreCount={ownScoreCount}
         dragging={dragging}
         pendingSingle={pendingSingle}
+        pendingMidi={pendingMidi}
+        midiReportState={midiReportState}
         batchReport={batchReport}
         statusMsg={statusMsg}
         onIncomingFiles={handleIncomingFiles}
         onConfirmImportSingle={confirmImportSingle}
         onCancelPendingSingle={() => setPendingSingle(null)}
+        onConfirmMidiImport={confirmMidiImport}
+        onCancelPendingMidi={() => setPendingMidi(null)}
+        onDismissMidiReport={() => setMidiReportState(null)}
         onOpenDocument={onOpenDocument}
         onRefreshLibrary={onRefreshLibrary}
         onStatusMsg={setStatusMsg}

@@ -6,7 +6,12 @@
 
 import { strFromU8 } from 'fflate';
 import { formatPitchName, type SpelledNote } from '../core/music/spelling';
-import { parseScoreBytes } from '../core/tabs/alphatab-bridge';
+import type { TuningDefinition } from '../core/music/tunings';
+import {
+  parseScoreBytesWithReport,
+  type MidiImportOptions,
+  type MidiImportReport,
+} from '../core/tabs/alphatab-bridge';
 import { getFactoryExamples } from '../core/tabs/factory-examples';
 import { createEmptyScoreDocument, type ScoreDocument } from '../core/tabs/model';
 import { unzipWithLimits } from '../core/tabs/safe-zip';
@@ -25,6 +30,7 @@ import {
   isQuotaExceededError,
   writeBatchAtomic,
   type BatchImportSummary,
+  type BatchMidiReportItem,
   type ImportSingleResult,
   type RecentPlaybackEntry,
   type SavedLoopPreset,
@@ -264,24 +270,32 @@ export async function importFileBytes(
   backend: TabsKVBackend,
   bytes: Uint8Array,
   fileName: string,
-  options: { temporary?: boolean } = {}
+  options: { temporary?: boolean; midiOptions?: MidiImportOptions } = {}
 ): Promise<ImportSingleResult> {
   let parsedTitle = fileName;
   try {
     const lower = fileName.toLowerCase();
     let doc: ScoreDocument;
     let chordProText: string | undefined;
+    let midiReport: MidiImportReport | undefined;
 
     if (lower.endsWith('.cho') || lower.endsWith('.chopro')) {
       const parsed = parseChordProStub(strFromU8(bytes), fileName);
       doc = parsed.document;
       chordProText = parsed.chordProText;
     } else {
-      doc = parseScoreBytes(bytes, fileName, {
-        kind: 'byot',
-        sourceName: 'Importado local',
-        importedAt: new Date().toISOString(),
-      });
+      const parsed = parseScoreBytesWithReport(
+        bytes,
+        fileName,
+        {
+          kind: 'byot',
+          sourceName: 'Importado local',
+          importedAt: new Date().toISOString(),
+        },
+        options.midiOptions
+      );
+      doc = parsed.document;
+      midiReport = parsed.midiReport;
     }
     parsedTitle = doc.title || fileName;
 
@@ -300,6 +314,7 @@ export async function importFileBytes(
         entry: tempEntry,
         document: finalDoc,
         chordProText,
+        ...(midiReport ? { midiReport } : {}),
       };
     }
 
@@ -326,6 +341,7 @@ export async function importFileBytes(
       entry: saved,
       document: finalDoc,
       chordProText,
+      ...(midiReport ? { midiReport } : {}),
     };
   } catch (err) {
     const msg =
@@ -346,11 +362,13 @@ export async function importFileBytes(
 
 export async function importBatchOrZip(
   backend: TabsKVBackend,
-  files: readonly { name: string; bytes: Uint8Array }[]
+  files: readonly { name: string; bytes: Uint8Array }[],
+  options: { customTunings?: readonly TuningDefinition[] } = {}
 ): Promise<BatchImportSummary> {
   const imported: TabIndexEntry[] = [];
   const duplicates: { fileName: string; existingId: string }[] = [];
   const errors: { fileName: string; message: string }[] = [];
+  const midiReports: BatchMidiReportItem[] = [];
 
   const candidates: Array<{ name: string; bytes: Uint8Array }> = [];
   for (const file of files) {
@@ -381,16 +399,31 @@ export async function importBatchOrZip(
   }
 
   for (const item of candidates) {
-    const res = await importFileBytes(backend, item.bytes, item.name);
-    if (res.status === 'imported' && res.entry) imported.push(res.entry);
-    else if (res.status === 'duplicate' && res.existingId) {
+    const res = await importFileBytes(backend, item.bytes, item.name, {
+      midiOptions: { customTunings: options.customTunings },
+    });
+    if (res.status === 'imported' && res.entry) {
+      imported.push(res.entry);
+      if (res.midiReport) {
+        midiReports.push({
+          fileName: item.name,
+          title: res.entry.title,
+          report: res.midiReport,
+        });
+      }
+    } else if (res.status === 'duplicate' && res.existingId) {
       duplicates.push({ fileName: item.name, existingId: res.existingId });
     } else if (res.status === 'error') {
       errors.push({ fileName: item.name, message: res.error ?? 'Error al importar' });
     }
   }
 
-  return { imported, duplicates, errors };
+  return {
+    imported,
+    duplicates,
+    errors,
+    ...(midiReports.length > 0 ? { midiReports } : {}),
+  };
 }
 
 export async function toggleFavorite(backend: TabsKVBackend, docId: string): Promise<boolean> {

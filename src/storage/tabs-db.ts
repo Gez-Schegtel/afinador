@@ -6,6 +6,7 @@
  */
 
 import type { TuningDefinition } from '../core/music/tunings';
+import type { MidiImportOptions } from '../core/tabs/alphatab-bridge';
 import type { BeatSyncMap } from '../core/tabs/beat-sync';
 import type { ScoreDocument } from '../core/tabs/model';
 import * as backupOps from './backup';
@@ -39,6 +40,7 @@ export {
   isQuotaExceededError,
   writeBatchAtomic,
   type BatchImportSummary,
+  type BatchMidiReportItem,
   type CatalogSourceRecord,
   type FullBackupManifest,
   type ImportSingleResult,
@@ -141,15 +143,16 @@ export class TabsLibraryService {
   public importFileBytes(
     bytes: Uint8Array,
     fileName: string,
-    options: { temporary?: boolean } = {}
+    options: { temporary?: boolean; midiOptions?: MidiImportOptions } = {}
   ): Promise<ImportSingleResult> {
     return libraryOps.importFileBytes(this.backend, bytes, fileName, options);
   }
 
   public importBatchOrZip(
-    files: readonly { name: string; bytes: Uint8Array }[]
+    files: readonly { name: string; bytes: Uint8Array }[],
+    options: { customTunings?: readonly TuningDefinition[] } = {}
   ): Promise<BatchImportSummary> {
-    return libraryOps.importBatchOrZip(this.backend, files);
+    return libraryOps.importBatchOrZip(this.backend, files, options);
   }
 
   public toggleFavorite(docId: string): Promise<boolean> {

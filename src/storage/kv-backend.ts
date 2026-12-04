@@ -5,6 +5,7 @@
  */
 
 import type { StoredCustomTuning } from '../core/music/custom-tunings';
+import type { MidiImportReport } from '../core/tabs/bridge/midi-fretting';
 import type { CatalogManifestV1 } from '../core/tabs/catalog-manifest';
 import type { DifficultyLevel, ScoreDocument, ScoreOriginKind, TrackFamily } from '../core/tabs/model';
 import { recordSuccessfulDbBoot, runIdbUpgradeMigrations } from './migrations';
@@ -378,13 +379,21 @@ export interface ImportSingleResult {
   readonly existingId?: string;
   readonly document?: ScoreDocument;
   readonly chordProText?: string;
+  readonly midiReport?: MidiImportReport;
   readonly error?: string;
+}
+
+export interface BatchMidiReportItem {
+  readonly fileName: string;
+  readonly title: string;
+  readonly report: MidiImportReport;
 }
 
 export interface BatchImportSummary {
   readonly imported: readonly TabIndexEntry[];
   readonly duplicates: readonly { fileName: string; existingId: string }[];
   readonly errors: readonly { fileName: string; message: string }[];
+  readonly midiReports?: readonly BatchMidiReportItem[];
 }
 
 export interface SetlistPackageManifest {

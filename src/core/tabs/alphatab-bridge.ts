@@ -7,4 +7,23 @@
 
 export { alphaTabScoreToDocument, type BridgeImportOptions } from './bridge/from-alphatab';
 export { documentToAlphaTabScore } from './bridge/to-alphatab';
-export { parseScoreBytes } from './bridge/import-formats';
+export {
+  inspectMidiBytes,
+  isMidiFileName,
+  parseScoreBytes,
+  parseScoreBytesWithReport,
+  type ParsedScoreWithReport,
+} from './bridge/import-formats';
+export {
+  formatBarList,
+  formatMidiImportReport,
+  formatMidiImportTrackLines,
+  type FormattedMidiImportReport,
+  type MidiFileInspection,
+  type MidiImportOptions,
+  type MidiImportReport,
+  type MidiImportTrackReport,
+  type MidiTrackInspection,
+  type MidiTrackTuningOverride,
+  type MidiTuningSource,
+} from './bridge/midi-fretting';

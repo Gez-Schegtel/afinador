@@ -97,11 +97,11 @@ Fuera de `LEGACY_FILE_LINE_CAPS`, bordean el límite de `600` líneas: `ChordDic
 ### X6 · La importación MIDI coloca todas las notas en la cuerda 0 y recorta al traste 24
 
 - **Prioridad:** Alta
-- **Estado:** Confirmado
-- **Ubicación:** [`src/core/tabs/bridge/import-formats.ts:246-255`](./src/core/tabs/bridge/import-formats.ts#L246-L255)
-- **Evidencia:** el importador SMF fija `stringIndex: 0` para todas las notas importadas sin asignar cuerda en función de la afinación del instrumento, y recorta al traste `24` toda altura superior a `E4`. Al importar el MIDI del ejemplo #21 de fábrica, las `132/132` notas quedaron en la cuerda `0`, generando `25` tiempos con múltiples notas simultáneas colisionando sobre la misma cuerda y `13` notas recortadas al traste `24`.
-- **Propuesta de arreglo:** asignar automáticamente `stringIndex` y `fret` según las alturas de `tuning` disponibles (buscando trastes ejecutables en rango y distribuyendo acordes simultáneos entre cuerdas distintas de mayor a menor o por posición mínima), preservando las alturas reales sin colisiones ni recortes innecesarios.
-- **Spec sugerida:** spec corta (cambio de comportamiento en importación `.mid` de [Spec 008](./docs/specs/008-motor-tablaturas-y-modelo-canonico.md) / [Spec 021](./docs/specs/021-exportadores-fieles-y-microfono.md)) con test de ida y vuelta sobre el ejemplo #21 y acordes polifónicos.
+- **Estado:** Resuelto (03/12/2026 — [Spec 031](./docs/specs/031-importacion-midi-con-cuerdas.md))
+- **Ubicación:** [`src/core/tabs/bridge/midi-fretting.ts`](./src/core/tabs/bridge/midi-fretting.ts), [`src/core/tabs/bridge/midi-import.ts`](./src/core/tabs/bridge/midi-import.ts), [`src/core/tabs/exporters/midi-exporter.ts`](./src/core/tabs/exporters/midi-exporter.ts) y [`src/components/tabs/library/MidiImportDialog.tsx`](./src/components/tabs/library/MidiImportDialog.tsx)
+- **Evidencia:** el importador SMF fijaba `stringIndex: 0` para todas las notas importadas sin asignar cuerda en función de la afinación del instrumento, y recortaba al traste `24` toda altura superior a `E4`. Al importar el MIDI del ejemplo #21 de fábrica, las `132/132` notas quedaron en la cuerda `0`, generando `25` tiempos con múltiples notas simultáneas colisionando sobre la misma cuerda y `13` notas recortadas al traste `24`.
+- **Resolución:** implementado `assignFrets` (apertura `<= 4` trastes, continuidad entre tiempos, tope `24` trastes, desplazamiento de octava y descarte con registro de compases), escritura/lectura de `FF 03` y `FF 01` (`endurend:tuning=…`) en `midi-exporter.ts`/`midi-import.ts`, diálogo `MidiImportDialog` con sugerencia automática (`suggestTuning`) e informe `aria-live="polite"` en Biblioteca. Verificado con regresión de #21 (`0` colisiones, `0` desajustes), *round-trip* de los `26` ejemplos de fábrica y recorrido E2E.
+- **Spec sugerida:** [Spec 031](./docs/specs/031-importacion-midi-con-cuerdas.md) (`Implementado`).
 
 ### Q5 · Publicación Android firmada y verificación en hardware real pendientes (heredado)
 
@@ -234,7 +234,7 @@ Fuera de `LEGACY_FILE_LINE_CAPS`, bordean el límite de `600` líneas: `ChordDic
 
 ## Orden sugerido
 
-1. **Corregir bugs funcionales y visuales con mayor impacto al usuario:** **`X6`** (importación MIDI en múltiples cuerdas y sin recortes), **`T8`** (priorización de cejillas estándar en `generateVoicings` sin filtrar por zona) y **`U1`** (continuidad del fondo en escritorio).
+1. **Corregir bugs funcionales y visuales con mayor impacto al usuario:** ~~**`X6`** (resuelto en Spec 031 el 03/12/2026)~~, **`T8`** (priorización de cejillas estándar en `generateVoicings` sin filtrar por zona) y **`U1`** (continuidad del fondo en escritorio).
 2. **Habilitar la evolución limpia de Escalas y mejorar cobertura:** **`Q7`** (desdoblar `ScaleGym.tsx` y `scale-fingering.ts` antes de `Spec 029`), **`Q8`** (quitar `setTimeout(20)` en `TabsLibrary.test.tsx` y subir cobertura `< 25%` del editor/backup) y **`U2`** (ajustes de maquetación móvil/cabecera).
 3. ~~**Poner al día documentación de gestión y tienda antes de la próxima etiqueta:** **`D1`**, **`D2`**, **`D3`** y **`D4`**, más la limpieza manual de **`D5`**.~~ *(Resueltos el 03/12/2026.)*
 4. **Publicación y mantenimiento programado:** completar **`Q5`** (pruebas en dispositivo Android real, *Secrets* de firma y F-Droid), vigilar **`X5`** para actualizar `cross-spawn`/`tar` a partir del **`12–17/12/2026`**, y evaluar **`X4`** cuando `@coderline/alphatab` permita desacoplar su empaquetado.
@@ -248,7 +248,7 @@ Fuera de `LEGACY_FILE_LINE_CAPS`, bordean el límite de `600` líneas: `ChordDic
 | `T` | Teoría musical | `T8` | `T8` |
 | `P` | Posiciones y diapasón | `P3` | *(ninguno)* |
 | `M` | Metrónomo y ritmo | `M2` | *(ninguno)* |
-| `X` | Exportación, importación, seguridad y bundle | `X6` | `X4`, `X5`, `X6` |
+| `X` | Exportación, importación, seguridad y bundle | `X6` | `X4`, `X5` |
 | `Q` | Calidad de código, pruebas y publicación | `Q8` | `Q5`, `Q7`, `Q8` |
 | `F` | Catálogo, afinaciones y biblioteca | `F6` | *(ninguno)* |
 | `I` | Interfaz histórica (revisión 1) | `I1` | *(ninguno)* |

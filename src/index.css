@@ -3969,13 +3969,15 @@ select {
   }
 }
 
-.modal-backdrop.pdf-export-backdrop {
+.modal-backdrop.pdf-export-backdrop,
+.modal-backdrop.midi-import-backdrop {
   padding: 0;
   align-items: stretch;
   justify-content: center;
 }
 
-.pdf-export-modal {
+.pdf-export-modal,
+.midi-import-modal {
   width: 100%;
   max-width: 100%;
   height: 100dvh;
@@ -3986,6 +3988,78 @@ select {
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+
+.midi-track-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.midi-track-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--bg-screen);
+  border: 1px solid var(--border-chassis);
+}
+
+.midi-track-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.midi-suggestion-hint {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+.midi-import-report {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-chassis);
+  border-left: 4px solid var(--select);
+  color: var(--text-primary);
+  font-size: 0.84rem;
+}
+
+.midi-import-report-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.midi-import-report-header .chip-btn,
+.midi-import-modal .pdf-export-close,
+.midi-import-modal .pdf-export-actions .chip-btn {
+  flex: 0 0 auto;
+  padding: 6px 14px;
+}
+
+.midi-import-modal .pdf-export-title {
+  margin: 0;
+}
+
+.midi-import-report-list {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.midi-batch-details summary {
+  cursor: pointer;
 }
 
 .pdf-export-title {
@@ -4058,13 +4132,22 @@ select {
 }
 
 @media (min-width: 900px) {
-  .modal-backdrop.pdf-export-backdrop {
+  .modal-backdrop.pdf-export-backdrop,
+  .modal-backdrop.midi-import-backdrop {
     padding: 24px;
     align-items: center;
   }
 
   .pdf-export-modal {
     max-width: 480px;
+    height: auto;
+    max-height: 92dvh;
+    border-radius: 16px;
+    padding: 18px;
+  }
+
+  .midi-import-modal {
+    max-width: 560px;
     height: auto;
     max-height: 92dvh;
     border-radius: 16px;

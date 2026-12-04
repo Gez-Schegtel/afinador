@@ -14,6 +14,45 @@ async function openFactoryExample(page: Page, title: string): Promise<void> {
   await expect(page.getByRole('region', { name: new RegExp(`^Partitura: ${title}`) })).toBeVisible();
 }
 
+function buildExternalDropDMidiBuffer(): Buffer {
+  const writeU32 = (n: number) => [(n >>> 24) & 0xff, (n >>> 16) & 0xff, (n >>> 8) & 0xff, n & 0xff];
+  const writeU16 = (n: number) => [(n >>> 8) & 0xff, n & 0xff];
+  const writeVar = (v: number) => {
+    let val = Math.max(0, Math.trunc(v));
+    const buf = [val & 0x7f];
+    while ((val >>>= 7) > 0) buf.push((val & 0x7f) | 0x80);
+    return buf.reverse();
+  };
+  const encodeChunk = (evs: { tick: number; bytes: number[] }[]) => {
+    const sorted = [...evs].sort((a, b) => a.tick - b.tick);
+    const data: number[] = [];
+    let prev = 0;
+    for (const ev of sorted) {
+      data.push(...writeVar(ev.tick - prev), ...ev.bytes);
+      prev = ev.tick;
+    }
+    data.push(0x00, 0xff, 0x2f, 0x00);
+    return [0x4d, 0x54, 0x72, 0x6b, ...writeU32(data.length), ...data];
+  };
+  const meta = encodeChunk([
+    { tick: 0, bytes: [0xff, 0x58, 0x04, 4, 2, 24, 8] },
+    { tick: 0, bytes: [0xff, 0x51, 0x03, 0x07, 0xa1, 0x20] },
+  ]);
+  const nameBytes = Array.from(new TextEncoder().encode('Guitarra Demo'));
+  const evs: { tick: number; bytes: number[] }[] = [
+    { tick: 0, bytes: [0xff, 0x03, ...writeVar(nameBytes.length), ...nameBytes] },
+    { tick: 0, bytes: [0xc0, 25] },
+  ];
+  [38, 45, 50, 57].forEach((midi, idx) => {
+    const tick = idx * 480;
+    evs.push({ tick, bytes: [0x90, midi, 96] });
+    evs.push({ tick: tick + 480, bytes: [0x80, midi, 0] });
+  });
+  const track = encodeChunk(evs);
+  const header = [0x4d, 0x54, 0x68, 0x64, 0, 0, 0, 6, ...writeU16(1), ...writeU16(2), ...writeU16(480)];
+  return Buffer.from([...header, ...meta, ...track]);
+}
+
 test.describe('Biblioteca (Spec 009)', () => {
   test('el subtítulo coincide con la cantidad de ejemplos de fábrica', async ({ page }) => {
     await openRoute(page, '#/tablaturas');
@@ -39,6 +78,44 @@ test.describe('Biblioteca (Spec 009)', () => {
     await page.getByRole('button', { name: 'Marcar favorito' }).first().click();
     await page.getByRole('tab', { name: 'Favoritos' }).click();
     await expect(page.getByRole('button', { name: 'Practicar' })).toHaveCount(1);
+  });
+
+  test('importar MIDI sin afinación: elegir en diálogo, ver informe y abrir en Práctica (Spec 031)', async ({
+    page,
+  }, testInfo) => {
+    await openRoute(page, '#/tablaturas');
+    const fileInput = page.locator('.dropzone-card input[type="file"][multiple]');
+    await fileInput.setInputFiles({
+      name: 'demo-drop-d.mid',
+      mimeType: 'audio/midi',
+      buffer: buildExternalDropDMidiBuffer(),
+    });
+
+    const dialog = page.getByRole('dialog', { name: 'Importar MIDI' });
+    await expect(dialog).toBeVisible();
+    const tuningSelect = dialog.getByLabel('Afinación');
+    await expect(tuningSelect).toHaveValue('guitar6-drop-d');
+    await expect(dialog).toContainText('Sugerida: la nota más grave es D2');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await page.screenshot({ path: testInfo.outputPath('dialogo-midi.png'), fullPage: true });
+
+    await tuningSelect.selectOption('guitar6-whole-down');
+    await dialog.getByRole('button', { name: 'Importar' }).click();
+
+    const report = page.locator('.midi-import-report');
+    await expect(report).toBeVisible();
+    await expect(report).toHaveAttribute('aria-live', 'polite');
+    await expect(report).toContainText('Guitarra Demo: D estándar (elegida al importar)');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await page.screenshot({ path: testInfo.outputPath('informe-midi.png'), fullPage: true });
+
+    const card = page
+      .getByText('demo-drop-d', { exact: true })
+      .locator('xpath=ancestor::*[.//button[normalize-space()="Practicar"]][1]');
+    await card.getByRole('button', { name: 'Practicar' }).click();
+    await expect(page.getByRole('region', { name: /^Partitura: demo-drop-d/ })).toBeVisible();
+    await expect(page.locator('.score-viewport svg').first()).toBeVisible({ timeout: 15_000 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   });
 });
 

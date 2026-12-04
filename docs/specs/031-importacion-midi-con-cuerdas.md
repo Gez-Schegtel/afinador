@@ -1,7 +1,7 @@
 # Spec 031 — Importación MIDI: Asignar Cuerda y Traste a Cada Nota
 
 - **ID:** `031`
-- **Estado:** `Aprobado` <!-- Borrador | Aprobado | En progreso | Implementado -->
+- **Estado:** `Implementado` <!-- Borrador | Aprobado | En progreso | Implementado -->
 - **Fecha:** `2026-12-03`
 - **Áreas afectadas:**
   - Núcleo puro: nuevo `src/core/tabs/bridge/midi-fretting.ts`; `src/core/tabs/bridge/import-formats.ts` (`parseMidiBytesToDocument`); `src/core/tabs/exporters/midi-exporter.ts` (afinación dentro del archivo)
@@ -113,20 +113,20 @@ Ninguna nueva: el documento importado se guarda como hoy.
 
 ## 5. Criterios de Aceptación y Tests
 
-- [ ] `suggestTuning`: `D2` → Drop D; `B1` en guitarra → 7 cuerdas; `B0` en bajo → 5 cuerdas; sin notas debajo de `E2` → estándar.
-- [ ] Ida y vuelta con afinación: exportar en Drop D y en 7 cuerdas, volver a importar y obtener la misma afinación sin diálogo.
-- [ ] `midi-fretting.test.ts`:
+- [x] `suggestTuning`: `D2` → Drop D; `B1` en guitarra → 7 cuerdas; `B0` en bajo → 5 cuerdas; sin notas debajo de `E2` → estándar.
+- [x] Ida y vuelta con afinación: exportar en Drop D y en 7 cuerdas, volver a importar y obtener la misma afinación sin diálogo.
+- [x] `midi-fretting.test.ts`:
   - acordes de 3 a 6 notas en cuerdas distintas y con apertura `<= 4`;
   - continuidad en una escala ascendente: no salta de cuerda sin necesidad;
   - nota más grave que la cuerda más grave y nota más aguda que la más aguda en el traste 24: se mueven de octava y se informan;
   - 7 notas simultáneas en 6 cuerdas: se omite 1 y se informa;
   - bajo de 4 cuerdas.
-- [ ] Regresión de §1 con ida y vuelta: exportar a MIDI el ejercicio #21 y volver a importarlo. Resultado esperado:
+- [x] Regresión de §1 con ida y vuelta: exportar a MIDI el ejercicio #21 y volver a importarlo. Resultado esperado:
   - `0` tiempos con dos notas en la misma cuerda;
   - `midi` de cada nota igual al original, salvo las movidas de octava;
   - ninguna nota en un traste mayor a 24.
-- [ ] Ida y vuelta de los 26 ejercicios de fábrica sin colisiones de cuerda.
-- [ ] Informe: cada tipo de cambio de §2.3 aparece cuando ocurre, con sus compases, y «Importado sin cambios» cuando no hubo ninguno.
-- [ ] `MidiImportDialog.test.tsx`: sugerencia preseleccionada, cambio de afinación, `Esc` y cancelar.
-- [ ] Recorrido E2E en `412×915` y `1440×900`: importar un `.mid` sin afinación, elegir una en el diálogo, ver el informe y abrir la partitura en Práctica sin errores.
-- [ ] Actualización de `README.md`, `ROADMAP.md`, `AUDITORIA.md` (X6 resuelto) y estado de este spec a `Implementado`.
+- [x] Ida y vuelta de los 26 ejercicios de fábrica sin colisiones de cuerda.
+- [x] Informe: cada tipo de cambio de §2.3 aparece cuando ocurre, con sus compases, y «Importado sin cambios» cuando no hubo ninguno.
+- [x] `MidiImportDialog.test.tsx`: sugerencia preseleccionada, cambio de afinación, `Esc` y cancelar.
+- [x] Recorrido E2E en `412×915` y `1440×900`: importar un `.mid` sin afinación, elegir una en el diálogo, ver el informe y abrir la partitura en Práctica sin errores.
+- [x] Actualización de `README.md`, `ROADMAP.md`, `AUDITORIA.md` (X6 resuelto) y estado de este spec a `Implementado`.
