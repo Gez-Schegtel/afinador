@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { ReferenceToneEngine, loadConfiguredA4Hz } from '../../audio/reference-tone';
-import { describeVoicing } from '../../core/music/a11y-descriptions';
 import {
   CHORD_GROUP_LABELS,
   CHORD_GROUP_ORDER,
@@ -11,7 +10,6 @@ import {
   chordSymbol,
   findQuality,
   findRootIndex,
-  formatOmittedDegrees,
   formulaLabels,
   moreCommonEnharmonic,
   simplestSpellings,
@@ -39,15 +37,13 @@ import {
 import {
   VOICING_ZONE_LABELS,
   VOICING_ZONE_ORDER,
-  generateVoicings,
-  movableShapeName,
-  voicingTab,
   type Voicing,
   type VoicingZone,
 } from '../../core/music/voicings';
 import { useCustomTunings } from '../../shell/useCustomTunings';
 import { TuningPicker } from '../TuningPicker';
-import { ChordDiagram } from './ChordDiagram';
+import { VoicingGrid } from './VoicingGrid';
+import { useVoicingPages } from './useVoicingPages';
 
 export type LabelMode = 'degree' | 'note';
 export type BassPreset = 'root' | 'third' | 'fifth' | 'seventh';
@@ -314,14 +310,17 @@ export function ChordDictionary({ state, onChange }: ChordDictionaryProps) {
 
   const enharmonic = useMemo(() => moreCommonEnharmonic(root, quality), [root, quality]);
   const midis = useMemo(() => tuningMidis(tuning), [tuning]);
-  const voicings = useMemo(
-    () =>
-      generateVoicings(midis, root, quality, {
-        bass: bassSpec.isAlternate ? bassSpec.pitch : undefined,
-        zone: state.zone,
-      }),
-    [midis, root, quality, bassSpec.isAlternate, bassSpec.pitch, state.zone]
-  );
+  const resetKey = `${tuning.id}|${state.rootIndex}|${quality.id}|${
+    bassSpec.isAlternate ? formatPitchName(bassSpec.pitch) : 'root'
+  }|${state.zone}`;
+  const { visibleVoicings, totalCount, hasMore, showMore, registerCardRef } = useVoicingPages({
+    midis,
+    root,
+    quality,
+    bass: bassSpec.isAlternate ? bassSpec.pitch : undefined,
+    zone: state.zone,
+    resetKey,
+  });
 
   // Grado y nota escrita de cada clase de altura del acorde (más bajo ajeno si lo hay).
   const labelByPc = useMemo(() => {
@@ -508,7 +507,11 @@ export function ChordDictionary({ state, onChange }: ChordDictionaryProps) {
 
       <section className="chords-main" aria-label={`Digitaciones de ${symbol}`}>
         <div className="target-summary-header">
-          <span className="calibration-label">DIGITACIONES ({voicings.length})</span>
+          <span className="calibration-label">
+            {hasMore
+              ? `DIGITACIONES (${visibleVoicings.length} de ${totalCount})`
+              : `DIGITACIONES (${totalCount})`}
+          </span>
           <div className="mode-switch" role="group" aria-label="Rótulos de los puntos">
             <button
               type="button"
@@ -543,56 +546,21 @@ export function ChordDictionary({ state, onChange }: ChordDictionaryProps) {
           ))}
         </div>
 
-        {voicings.length === 0 ? (
-          <p className="idle-hint">
-            No hay digitaciones cómodas (≤ 4 trastes y 4 dedos) en esa zona para este acorde y bajo
-            en esta afinación.
-          </p>
-        ) : (
-          <div className="voicing-grid">
-            {voicings.map((v) => {
-              const tab = voicingTab(v.frets);
-              const info = v.midis.map((m) => (m === null ? null : labelByPc.get(mod12(m)) ?? null));
-              const shape = movableShapeName(v, midis, root);
-              const diagramAria = describeVoicing(v, tuning, {
-                root,
-                quality,
-                bass: bassSpec.isAlternate ? bassSpec.pitch : undefined,
-              });
-              return (
-                <figure key={tab} className="voicing-card">
-                  <ChordDiagram
-                    frets={v.frets}
-                    labels={info.map((x) =>
-                      x ? (state.labelMode === 'degree' ? x.degree : x.note) : null
-                    )}
-                    rootStrings={info.map((x) => x?.isRoot ?? false)}
-                    barre={v.barre}
-                    ariaLabel={diagramAria}
-                  />
-                  <figcaption>
-                    <span className="voicing-tab">{tab}</span>
-                    <span className="voicing-position">
-                      {v.position === 0 ? 'Posición abierta' : `Traste ${v.position}`}
-                      {v.omittedDegrees.length > 0
-                        ? ` · ${formatOmittedDegrees(v.omittedDegrees, 'short')}`
-                        : ''}
-                    </span>
-                    {shape && <span className="voicing-shape-badge">{shape}</span>}
-                    <button
-                      type="button"
-                      className="chip-btn voicing-play-btn"
-                      aria-label={`Escuchar ${symbol}, cifrado ${tab}`}
-                      onClick={() => playVoicing(v)}
-                    >
-                      ▶ Escuchar
-                    </button>
-                  </figcaption>
-                </figure>
-              );
-            })}
-          </div>
-        )}
+        <VoicingGrid
+          voicings={visibleVoicings}
+          hasMore={hasMore}
+          tuning={tuning}
+          midis={midis}
+          root={root}
+          quality={quality}
+          bassPitch={bassSpec.isAlternate ? bassSpec.pitch : undefined}
+          symbol={symbol}
+          labelMode={state.labelMode}
+          labelByPc={labelByPc}
+          onPlayVoicing={playVoicing}
+          onShowMore={showMore}
+          registerCardRef={registerCardRef}
+        />
       </section>
     </div>
   );

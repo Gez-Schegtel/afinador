@@ -84,11 +84,12 @@ Fuera de `LEGACY_FILE_LINE_CAPS`, bordean el límite de `600` líneas: `ChordDic
 ### T8 · `generateVoicings` trunca en 12 resultados y oculta cejillas estándar en zona media
 
 - **Prioridad:** Media
-- **Estado:** Confirmado
-- **Ubicación:** [`src/core/music/voicings.ts:145-150`](./src/core/music/voicings.ts#L145-L150), [`src/core/music/voicings.ts:206-216`](./src/core/music/voicings.ts#L206-L216), [`src/core/music/voicings.ts:357-371`](./src/core/music/voicings.ts#L357-L371) y [`src/components/chords/ChordDictionary.tsx:317-324`](./src/components/chords/ChordDictionary.tsx#L317-L324)
+- **Estado:** Resuelto (04/12/2026 — [Spec 032](./docs/specs/032-diccionario-digitaciones-en-todo-el-mastil.md))
+- **Ubicación:** [`src/core/music/voicings.ts`](./src/core/music/voicings.ts), [`src/components/chords/useVoicingPages.ts`](./src/components/chords/useVoicingPages.ts), [`src/components/chords/VoicingGrid.tsx`](./src/components/chords/VoicingGrid.tsx) y [`src/components/chords/ChordDictionary.tsx`](./src/components/chords/ChordDictionary.tsx)
 - **Evidencia:** en `DEFAULTS`, `perPosition = 2` y `maxResults = 12`. `generateVoicings()` recorre `byPosition` en orden ascendente de traste y corta con `result.slice(0, maxResults)` antes de cubrir trastes altos cuando el usuario no filtra por zona (`zone: 'all'`). Como los parciales de 4–5 cuerdas en posiciones bajas llenan el tope de `12` resultados, en guitarra de 6 cuerdas estándar el diccionario omite formas básicas de cejilla en posición media como `8-10-10-9-8-8` en `C` mayor y `10-12-12-11-10-10` en `D` mayor, que `generateAllVoicings()` sí devuelve.
 - **Propuesta de arreglo:** priorizar formas completas de 6/5 cuerdas o formas movibles clásicas frente a parciales al seleccionar el cupo global de `12` digitaciones, o distribuir los resultados entre zonas del mástil cuando `zone === 'all'`.
-- **Spec sugerida:** ajuste directo sobre [Spec 018](./docs/specs/018-acordes-mastil-horizontal-inversiones-y-orden.md) (con tests de regresión para cejillas estándar de `C` y `D` en el diccionario sin filtro de zona) o mini-spec si cambia el algoritmo de ordenación visible.
+- **Resolución:** implementada la **Spec 032** con `selectVoicingsAcrossNeck` y `orderVoicingsForPaging` en [`voicings.ts`](./src/core/music/voicings.ts) (abiertas primero, al menos la mejor forma completa/movible de cada zona `1–5`, `5–9`, `9–12` y `12+`, cupo restante alternando zonas y orden por traste ascendente; verificado el barrido de `45 × 17` en guitarra 6, guitarra 7 y bajo 4 sin duplicados y todos los tests del Spec 018 intactos) más el botón accesible **«Mostrar más digitaciones»** en [`useVoicingPages.ts`](./src/components/chords/useVoicingPages.ts) y [`VoicingGrid.tsx`](./src/components/chords/VoicingGrid.tsx) (manteniendo `ChordDictionary.tsx` en `567` líneas), verificado por tests de componente y recorrido E2E en [`e2e/acordes.spec.ts`](./e2e/acordes.spec.ts).
+- **Spec sugerida:** [Spec 032](./docs/specs/032-diccionario-digitaciones-en-todo-el-mastil.md).
 
 ---
 
@@ -234,7 +235,7 @@ Fuera de `LEGACY_FILE_LINE_CAPS`, bordean el límite de `600` líneas: `ChordDic
 
 ## Orden sugerido
 
-1. **Corregir bugs funcionales y visuales con mayor impacto al usuario:** ~~**`X6`** (resuelto en Spec 031 el 03/12/2026)~~, **`T8`** (priorización de cejillas estándar en `generateVoicings` sin filtrar por zona) y **`U1`** (continuidad del fondo en escritorio).
+1. **Corregir bugs funcionales y visuales con mayor impacto al usuario:** ~~**`X6`** (resuelto en Spec 031 el 03/12/2026)~~, ~~**`T8`** (resuelto en Spec 032 el 04/12/2026)~~ y **`U1`** (continuidad del fondo en escritorio).
 2. **Habilitar la evolución limpia de Escalas y mejorar cobertura:** **`Q7`** (desdoblar `ScaleGym.tsx` y `scale-fingering.ts` antes de `Spec 029`), **`Q8`** (quitar `setTimeout(20)` en `TabsLibrary.test.tsx` y subir cobertura `< 25%` del editor/backup) y **`U2`** (ajustes de maquetación móvil/cabecera).
 3. ~~**Poner al día documentación de gestión y tienda antes de la próxima etiqueta:** **`D1`**, **`D2`**, **`D3`** y **`D4`**, más la limpieza manual de **`D5`**.~~ *(Resueltos el 03/12/2026.)*
 4. **Publicación y mantenimiento programado:** completar **`Q5`** (pruebas en dispositivo Android real, *Secrets* de firma y F-Droid), vigilar **`X5`** para actualizar `cross-spawn`/`tar` a partir del **`12–17/12/2026`**, y evaluar **`X4`** cuando `@coderline/alphatab` permita desacoplar su empaquetado.
@@ -245,7 +246,7 @@ Fuera de `LEGACY_FILE_LINE_CAPS`, bordean el límite de `600` líneas: `ChordDic
 
 | Prefijo | Área | Último ID usado | Abiertos actualmente |
 | :--- | :--- | :--- | :--- |
-| `T` | Teoría musical | `T8` | `T8` |
+| `T` | Teoría musical | `T8` | *(ninguno)* |
 | `P` | Posiciones y diapasón | `P3` | *(ninguno)* |
 | `M` | Metrónomo y ritmo | `M2` | *(ninguno)* |
 | `X` | Exportación, importación, seguridad y bundle | `X6` | `X4`, `X5` |

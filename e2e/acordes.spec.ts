@@ -39,6 +39,45 @@ test.describe('Diccionario de acordes (Spec 003)', () => {
       .click();
     await expect(page.getByRole('grid', { name: 'Mástil horizontal' })).toBeVisible();
   });
+
+  test('reparte las 12 digitaciones iniciales por el mástil y permite «Mostrar más digitaciones» (Spec 032)', async ({
+    page,
+    isMobile,
+  }) => {
+    await openRoute(page, '#/acordes/diccionario');
+    const voicings = page.getByRole('region', { name: 'Digitaciones de C' });
+    await expect(voicings).toBeVisible();
+    await expect(voicings.locator('.calibration-label')).toHaveText(/DIGITACIONES \(12 de \d+\)/);
+
+    const tabs = voicings.locator('.voicing-card .voicing-tab');
+    await expect(tabs).toHaveCount(12);
+    await expect(tabs.first()).toHaveText('x32010');
+    await expect(tabs.filter({ hasText: '8-10-10-9-8-8' })).toHaveCount(1);
+
+    const moreBtn = voicings.getByRole('button', { name: 'Mostrar más digitaciones' });
+    await expect(moreBtn).toBeVisible();
+    if (isMobile) {
+      const box = await moreBtn.boundingBox();
+      expect(box).not.toBeNull();
+      expect(box!.width).toBeGreaterThanOrEqual(44);
+      expect(box!.height).toBeGreaterThanOrEqual(44);
+    }
+
+    await moreBtn.click();
+    await expect(tabs).toHaveCount(24);
+    await expect(voicings.locator('.calibration-label')).toHaveText(/DIGITACIONES \(24 de \d+\)/);
+    await expect(voicings.locator('.voicing-card').nth(12)).toBeFocused();
+    const afterClickTabs = await tabs.allTextContents();
+    expect(new Set(afterClickTabs).size).toBe(24);
+
+    // Al cambiar de acorde vuelve a mostrar 12 y muestra la cejilla media del nuevo acorde.
+    await page.getByRole('combobox', { name: 'Raíz' }).selectOption({ label: 'D · Re' });
+    const dVoicings = page.getByRole('region', { name: 'Digitaciones de D' });
+    await expect(dVoicings.locator('.voicing-card')).toHaveCount(12);
+    await expect(dVoicings.locator('.voicing-tab').filter({ hasText: '10-12-12-11-10-10' })).toHaveCount(
+      1
+    );
+  });
 });
 
 test.describe('Identificador de acordes (Specs 005 y 018)', () => {

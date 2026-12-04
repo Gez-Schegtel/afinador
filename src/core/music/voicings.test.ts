@@ -18,6 +18,8 @@ import {
   generateVoicings,
   matchesVoicingZone,
   movableShapeName,
+  orderVoicingsForPaging,
+  selectVoicingsAcrossNeck,
   voicingTab,
   type Voicing,
 } from './voicings';
@@ -289,5 +291,97 @@ describe('Generador de digitaciones (Spec 003)', () => {
       expect(list.length, zone).toBeGreaterThan(0);
       expect(list.every((v) => matchesVoicingZone(v, zone)), zone).toBe(true);
     }
+  });
+});
+
+describe('Reparto por todo el mástil y paginación (Spec 032)', () => {
+  it('con zona «Todas», C mayor y D mayor incluyen cejillas básicas en la zona media y mantienen abiertas primero', () => {
+    const maj = findQuality('maj')!;
+    const cShown = generateVoicings(STANDARD, parsePitchName('C'), maj);
+    const cTabs = cShown.map((v) => voicingTab(v.frets));
+    expect(cTabs[0]).toBe('x32010');
+    expect(cTabs).toContain('x35553');
+    expect(cTabs).toContain('8-10-10-9-8-8');
+
+    const dShown = generateVoicings(STANDARD, parsePitchName('D'), maj);
+    const dTabs = dShown.map((v) => voicingTab(v.frets));
+    expect(dTabs[0]).toBe('xx0232');
+    expect(dTabs).toContain('x57775');
+    expect(dTabs).toContain('10-12-12-11-10-10');
+  });
+
+  it('cubre todas las zonas con digitaciones en 45 tipos × 17 raíces (guitarra 6, guitarra 7 y bajo 4)', () => {
+    const instruments = [
+      { name: 'guitar6', midis: STANDARD },
+      { name: 'guitar7', midis: tuningMidis(findTuning('guitar7-standard')!) },
+      { name: 'bass4', midis: tuningMidis(standardTuningFor('bass4')) },
+    ] as const;
+    const zones = ['open', '1-5', '5-9', '9-12', '12+'] as const;
+
+    for (const inst of instruments) {
+      for (const root of DICTIONARY_ROOTS) {
+        for (const q of CHORD_QUALITIES) {
+          const all = generateAllVoicings(inst.midis, root, q);
+          const shown = generateVoicings(inst.midis, root, q);
+          const label = `${inst.name} ${root.letter}${root.accidental} ${q.id}`;
+
+          expect(shown.length, label).toBeLessThanOrEqual(12);
+          const tabs = shown.map((v) => voicingTab(v.frets));
+          expect(new Set(tabs).size, label).toBe(shown.length);
+
+          for (let i = 1; i < shown.length; i++) {
+            expect(shown[i]!.position, label).toBeGreaterThanOrEqual(shown[i - 1]!.position);
+          }
+
+          const populatedZones = zones.filter((z) => all.some((v) => matchesVoicingZone(v, z)));
+          if (populatedZones.length <= 12) {
+            for (const z of populatedZones) {
+              expect(
+                shown.some((v) => matchesVoicingZone(v, z)),
+                `${label} zona ${z}`
+              ).toBe(true);
+            }
+          }
+        }
+      }
+    }
+  });
+
+  it('selectVoicingsAcrossNeck y orderVoicingsForPaging manejan límites y devuelven páginas sin duplicados', () => {
+    expect(selectVoicingsAcrossNeck([], { maxResults: 12 })).toEqual([]);
+    const cRoot = parsePitchName('C');
+    const maj = findQuality('maj')!;
+    const allC = generateAllVoicings(STANDARD, cRoot, maj);
+    expect(selectVoicingsAcrossNeck(allC, { maxResults: 0 })).toEqual([]);
+    expect(
+      selectVoicingsAcrossNeck(allC, { maxResults: 2, tuningMidis: STANDARD, root: cRoot }).length
+    ).toBe(2);
+
+    const pagedAll = orderVoicingsForPaging(allC, {
+      zone: 'all',
+      pageSize: 12,
+      tuningMidis: STANDARD,
+      root: cRoot,
+    });
+    const shownAll = generateVoicings(STANDARD, cRoot, maj);
+    expect(pagedAll.slice(0, 12).map((v) => voicingTab(v.frets))).toEqual(
+      shownAll.map((v) => voicingTab(v.frets))
+    );
+    expect(pagedAll.length).toBe(allC.length);
+    expect(new Set(pagedAll.map((v) => voicingTab(v.frets))).size).toBe(allC.length);
+
+    const allZone15 = generateAllVoicings(STANDARD, cRoot, maj, { zone: '1-5' });
+    const shownZone15 = generateVoicings(STANDARD, cRoot, maj, { zone: '1-5' });
+    const pagedZone15 = orderVoicingsForPaging(allC, {
+      zone: '1-5',
+      pageSize: 12,
+      tuningMidis: STANDARD,
+      root: cRoot,
+    });
+    expect(pagedZone15.length).toBe(allZone15.length);
+    expect(pagedZone15.slice(0, shownZone15.length).map((v) => voicingTab(v.frets))).toEqual(
+      shownZone15.map((v) => voicingTab(v.frets))
+    );
+    expect(new Set(pagedZone15.map((v) => voicingTab(v.frets))).size).toBe(allZone15.length);
   });
 });

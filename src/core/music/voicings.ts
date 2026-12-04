@@ -354,20 +354,207 @@ export function generateVoicings(
     dfs(0);
   }
 
+  if (zone === 'all' && Number.isFinite(maxResults)) {
+    return selectVoicingsAcrossNeck(found.values(), {
+      maxResults,
+      perPosition,
+      tuningMidis,
+      root,
+    });
+  }
+  return selectVoicingsByPosition(found.values(), {
+    zone,
+    perPosition,
+    maxResults,
+  });
+}
+
+const NON_OPEN_ZONES: readonly Exclude<VoicingZone, 'all' | 'open'>[] = [
+  '1-5',
+  '5-9',
+  '9-12',
+  '12+',
+];
+
+function voicingKey(v: Voicing): string {
+  return v.frets.map((f) => (f === null ? 'x' : f)).join(',');
+}
+
+function soundingCount(v: Voicing): number {
+  let count = 0;
+  for (const f of v.frets) {
+    if (f !== null) count++;
+  }
+  return count;
+}
+
+function primaryZoneIndex(v: Voicing): number {
+  if (v.position === 0) return 0;
+  if (v.position <= 5) return 1;
+  if (v.position <= 9) return 2;
+  if (v.position <= 12) return 3;
+  return 4;
+}
+
+function selectVoicingsByPosition(
+  found: Iterable<Voicing>,
+  options: { zone?: VoicingZone; perPosition?: number; maxResults?: number } = {}
+): Voicing[] {
+  const zone = options.zone ?? 'all';
+  const perPosition = options.perPosition ?? DEFAULTS.perPosition;
+  const maxResults = options.maxResults ?? DEFAULTS.maxResults;
   const byPosition = new Map<number, Voicing[]>();
-  for (const v of found.values()) {
+  for (const v of found) {
     if (!matchesVoicingZone(v, zone)) continue;
     const list = byPosition.get(v.position) ?? [];
     list.push(v);
     byPosition.set(v.position, list);
   }
-
   const result: Voicing[] = [];
   for (const position of [...byPosition.keys()].sort((a, b) => a - b)) {
     const list = byPosition.get(position)!.sort((a, b) => a.score - b.score);
     result.push(...list.slice(0, perPosition));
   }
   return result.slice(0, maxResults);
+}
+
+export interface SelectVoicingsAcrossNeckOptions {
+  readonly maxResults?: number;
+  readonly perPosition?: number;
+  readonly tuningMidis?: readonly number[];
+  readonly root?: PitchName | number;
+}
+
+/**
+ * Selecciona hasta `maxResults` digitaciones repartidas por todo el mástil (Spec 032 §2):
+ * 1. Formas abiertas reales primero (`position === 0`), por puntaje.
+ * 2. Al menos la mejor forma completa/movible de cada zona con digitaciones (`1–5`, `5–9`, `9–12`, `12+`).
+ * 3. Cupo restante alternando entre zonas, respetando `perPosition` y sin repetidas.
+ * 4. Presentación final: abiertas primero y luego de traste más bajo a más alto.
+ */
+export function selectVoicingsAcrossNeck(
+  found: Iterable<Voicing>,
+  options: SelectVoicingsAcrossNeckOptions = {}
+): Voicing[] {
+  const maxResults = options.maxResults ?? DEFAULTS.maxResults;
+  const perPosition = options.perPosition ?? DEFAULTS.perPosition;
+  const all = Array.isArray(found) ? found : [...found];
+  if (all.length === 0 || maxResults <= 0) return [];
+
+  const entries = all.map((voicing) => {
+    const fullThreshold = Math.min(5, voicing.frets.length);
+    const isFull = soundingCount(voicing) >= fullThreshold;
+    const hasName =
+      options.tuningMidis !== undefined &&
+      movableShapeName(voicing, options.tuningMidis, options.root) !== null;
+    const tier = isFull && hasName ? 0 : isFull ? 1 : hasName ? 2 : 3;
+    return { voicing, key: voicingKey(voicing), tier };
+  });
+
+  const selected: Voicing[] = [];
+  const seen = new Set<string>();
+  const posCount = new Map<number, number>();
+
+  const tryPick = (entry: (typeof entries)[number]): boolean => {
+    if (selected.length >= maxResults) return false;
+    if (seen.has(entry.key)) return false;
+    const count = posCount.get(entry.voicing.position) ?? 0;
+    if (count >= perPosition) return false;
+    seen.add(entry.key);
+    posCount.set(entry.voicing.position, count + 1);
+    selected.push(entry.voicing);
+    return true;
+  };
+
+  // 1. Formas abiertas reales primero (Spec 018 §2.4).
+  const open = entries
+    .filter((entry) => entry.voicing.position === 0)
+    .sort((a, b) => a.voicing.score - b.voicing.score);
+  for (const entry of open) {
+    if (!tryPick(entry) && selected.length >= maxResults) break;
+  }
+
+  // 2 y 3. Colas priorizadas por zona (formas completas y movibles con nombre antes que parciales).
+  const cmpZone = (a: (typeof entries)[number], b: (typeof entries)[number]): number =>
+    a.tier - b.tier || a.voicing.score - b.voicing.score || a.voicing.position - b.voicing.position;
+
+  const zoneBuckets = NON_OPEN_ZONES.map((zone) => ({
+    items: entries.filter((entry) => matchesVoicingZone(entry.voicing, zone)).sort(cmpZone),
+    cursor: 0,
+  }));
+
+  const pickNextFromBucket = (bucket: (typeof zoneBuckets)[number]): boolean => {
+    while (bucket.cursor < bucket.items.length) {
+      const candidate = bucket.items[bucket.cursor++]!;
+      if (tryPick(candidate)) return true;
+    }
+    return false;
+  };
+
+  // Cada zona aporta al menos su mejor forma disponible.
+  for (const bucket of zoneBuckets) {
+    if (selected.length >= maxResults) break;
+    pickNextFromBucket(bucket);
+  }
+
+  // Cupo restante alternando entre zonas.
+  while (selected.length < maxResults) {
+    let progress = false;
+    for (const bucket of zoneBuckets) {
+      if (selected.length >= maxResults) break;
+      if (pickNextFromBucket(bucket)) progress = true;
+    }
+    if (!progress) break;
+  }
+
+  // 5. Orden de presentación: abiertas primero y luego de menor a mayor traste.
+  return selected.sort((a, b) => a.position - b.position || a.score - b.score);
+}
+
+export interface OrderVoicingsForPagingOptions {
+  readonly zone?: VoicingZone;
+  readonly pageSize?: number;
+  readonly perPosition?: number;
+  readonly tuningMidis?: readonly number[];
+  readonly root?: PitchName | number;
+}
+
+/**
+ * Ordena las digitaciones completas de un acorde para paginación (Spec 032 §2.1):
+ * las primeras `pageSize` coinciden con la selección principal (reparto en «Todas» o zona filtrada)
+ * y el resto sigue por zona y puntaje, sin repetir digitaciones ya mostradas.
+ */
+export function orderVoicingsForPaging(
+  allForChord: readonly Voicing[],
+  options: OrderVoicingsForPagingOptions = {}
+): Voicing[] {
+  const zone = options.zone ?? 'all';
+  const pageSize = options.pageSize ?? DEFAULTS.maxResults;
+  const perPosition = options.perPosition ?? DEFAULTS.perPosition;
+
+  const pool = allForChord.filter((v) => matchesVoicingZone(v, zone));
+  const firstPage =
+    zone === 'all'
+      ? selectVoicingsAcrossNeck(pool, {
+          maxResults: pageSize,
+          perPosition,
+          tuningMidis: options.tuningMidis,
+          root: options.root,
+        })
+      : selectVoicingsByPosition(pool, { zone, maxResults: pageSize, perPosition });
+
+  const shownKeys = new Set(firstPage.map(voicingKey));
+  const remaining = pool.filter((v) => !shownKeys.has(voicingKey(v)));
+  if (zone === 'all') {
+    remaining.sort(
+      (a, b) =>
+        primaryZoneIndex(a) - primaryZoneIndex(b) || a.score - b.score || a.position - b.position
+    );
+  } else {
+    remaining.sort((a, b) => a.score - b.score || a.position - b.position);
+  }
+
+  return [...firstPage, ...remaining];
 }
 
 /** Todas las digitaciones válidas sin recortar (para tests y análisis). */

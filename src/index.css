@@ -996,6 +996,20 @@ select {
   min-height: 28px;
 }
 
+.voicing-more-wrap {
+  display: flex;
+  justify-content: center;
+  margin-top: 12px;
+}
+
+.voicing-more-wrap .voicing-more-btn {
+  flex: none;
+  padding: 8px 18px;
+  font-size: 0.78rem;
+  min-height: 44px;
+  min-width: 44px;
+}
+
 .identify-actions {
   display: flex;
   flex-wrap: wrap;
