@@ -159,22 +159,30 @@ Fuera de `LEGACY_FILE_LINE_CAPS`, bordean el límite de `600` líneas: `ChordDic
 ### U1 · Fondo externo ocre visible debajo del primer pliegue en escritorio
 
 - **Prioridad:** Media
-- **Estado:** Confirmado
-- **Ubicación:** [`src/index.css:47-52`](./src/index.css#L47-L52) y [`src/index.css:2308-2320`](./src/index.css#L2308-L2320)
+- **Estado:** Resuelto (05/12/2026)
+- **Ubicación:** [`src/index.css:47-52`](./src/index.css#L47-L52) y [`src/index.css:2322-2339`](./src/index.css#L2322-L2339)
 - **Evidencia:** en el diseño de escritorio (`>= 900 px`), el fondo exterior alrededor del chasis del pedal solo cubre hasta `100dvh`; al desplazarse verticalmente en secciones altas (por ejemplo en Tablaturas o Gimnasio de Escalas), la zona inferior fuera del chasis revierte al fondo ocre `--bg-chassis`, rompiendo la continuidad visual del escritorio.
 - **Propuesta de arreglo:** aplicar el fondo oscuro de escritorio de forma continua sobre `html, body` o usando `min-height: 100%` / `background-attachment: fixed` dentro de `@media (min-width: 900px)`, verificando en las capturas `1440×900` de `e2e`.
+- **Resolución:** trasladados `background-color: var(--bg-outer)` y el `radial-gradient` con `background-attachment: fixed` a `html` (y `background: transparent` en `body`) dentro de `@media (min-width: 900px)` en [`src/index.css`](./src/index.css), verificado visualmente en `1440×900` sobre Tablaturas/Gimnasio y mediante aserción E2E en [`e2e/navegacion.spec.ts`](./e2e/navegacion.spec.ts).
 - **Spec sugerida:** ajuste visual directo sobre [Spec 007](./docs/specs/007-identidad-visual-endurend.md) (`GEMINI.md` §1.2, sin spec nueva si mantiene contraste).
 
 ### U2 · Detalles de maquetación móvil y escritorio en selectores, chips y cabecera
 
 - **Prioridad:** Baja
-- **Estado:** Confirmado
-- **Ubicación:** [`src/components/tabs/ScaleGym.tsx:524-620`](./src/components/tabs/ScaleGym.tsx#L524-L620), [`src/sections/MetronomeSection.tsx:575-591`](./src/sections/MetronomeSection.tsx#L575-L591) y [`src/index.css:113-150`](./src/index.css#L113-L150), [`src/index.css:218-246`](./src/index.css#L218-L246), [`src/index.css:1800-1830`](./src/index.css#L1800-L1830), [`src/index.css:2627-2631`](./src/index.css#L2627-L2631)
+- **Estado:** Resuelto (05/12/2026)
+- **Ubicación:** [`src/components/tabs/ScaleGym.tsx:524-620`](./src/components/tabs/ScaleGym.tsx#L524-L620), [`src/sections/MetronomeSection.tsx:575-591`](./src/sections/MetronomeSection.tsx#L575-L591) y [`src/index.css`](./src/index.css)
 - **Evidencia:** al revisar las capturas `test-results/capturas-*` en `412×915` y `1440×900` se observan cuatro detalles menores de espaciado/envoltura:
   1. En `412×915`, las grillas de 2 columnas `.gym-row-2` en `ScaleGym.tsx` dejan poco ancho a los `<select>` con nombres largos de escalas/digitaciones y los truncan.
   2. En `412×915`, `.chip-btn { flex: 1 1 auto }` dentro de `.preset-chips` estira el botón `Seisillos` a ancho completo cuando salta solo a una segunda fila.
   3. Densidad/separación ajustada entre el subtítulo de cabecera y la insignia del sol, así como entre el LED de pulso de `Spec 027` y la etiqueta de «Tablaturas» en la barra de navegación estrecha, y entre título/subtítulo de Tablaturas.
 - **Propuesta de arreglo:** ajustar apilamiento/ancho mínimo en `.gym-row-2` bajo móvil estrecho, limitar el estiramiento de la última fila en `.preset-chips` (por ejemplo con *grid* o `flex-grow` acotado respetando `min-height: 44px` en `< 900 px`), y afinar el espaciado en cabecera y `.section-nav-btn`.
+- **Resolución:** resuelto tocando únicamente [`src/index.css`](./src/index.css) (sin sumar líneas a `ScaleGym.tsx` ni `MetronomeSection.tsx` y conservando `>= 44×44 px` en móvil y los contrastes de [`a11y-contrast.test.ts`](./src/a11y-contrast.test.ts)):
+  - `.gym-controls .gym-row-2` a 1 columna (`minmax(0, 1fr)`) para leer completos los selectores del Gimnasio en móvil y escritorio (`380 px`);
+  - `.sub-sound-block .preset-chips .chip-btn` con `flex: 0 1 auto` y `padding: 6px 12px` en `@media (max-width: 899px)` para que «Seisillos» no ocupe el ancho completo;
+  - `.pedal-header` (`align-items: flex-start`) + `.brand { flex: 1 1 160px }` en `@media (max-width: 899px)` para envolver subtítulos largos a la izquierda sin empujar «Atajos de teclado» ni invadir el sol;
+  - `.section-nav` flexible en `361–899 px` para dar aire al LED del metrónomo respecto a «Tablaturas».
+  - **Descartado:** el espaciado propio de título/subtítulo dentro de Tablaturas (`Biblioteca Local (BYOT)` / Práctica / Gimnasio) y la cabecera de escritorio (`1440×900`) se ven equilibrados y legibles en las capturas, por lo que no se modificaron.
+  - Verificado con aserciones E2E en [`e2e/tablaturas.spec.ts`](./e2e/tablaturas.spec.ts) y [`e2e/metronomo.spec.ts`](./e2e/metronomo.spec.ts) más revisión visual «antes vs. después».
 - **Spec sugerida:** ajuste visual menor (`GEMINI.md` §1.2) validado con capturas `412×915` y `1440×900` de `npm run e2e`.
 
 ---
@@ -235,8 +243,8 @@ Fuera de `LEGACY_FILE_LINE_CAPS`, bordean el límite de `600` líneas: `ChordDic
 
 ## Orden sugerido
 
-1. **Corregir bugs funcionales y visuales con mayor impacto al usuario:** ~~**`X6`** (resuelto en Spec 031 el 03/12/2026)~~, ~~**`T8`** (resuelto en Spec 032 el 04/12/2026)~~ y **`U1`** (continuidad del fondo en escritorio).
-2. **Habilitar la evolución limpia de Escalas y mejorar cobertura:** **`Q7`** (desdoblar `ScaleGym.tsx` y `scale-fingering.ts` antes de `Spec 029`), **`Q8`** (quitar `setTimeout(20)` en `TabsLibrary.test.tsx` y subir cobertura `< 25%` del editor/backup) y **`U2`** (ajustes de maquetación móvil/cabecera).
+1. ~~**Corregir bugs funcionales y visuales con mayor impacto al usuario:** **`X6`** (resuelto en Spec 031 el 03/12/2026), **`T8`** (resuelto en Spec 032 el 04/12/2026) y **`U1`** (resuelto el 05/12/2026).~~
+2. **Habilitar la evolución limpia de Escalas y mejorar cobertura:** **`Q7`** (desdoblar `ScaleGym.tsx` y `scale-fingering.ts` antes de `Spec 029`), **`Q8`** (quitar `setTimeout(20)` en `TabsLibrary.test.tsx` y subir cobertura `< 25%` del editor/backup) y ~~**`U2`** (resuelto el 05/12/2026; espaciados internos de Tablaturas descartados tras revisar capturas)~~.
 3. ~~**Poner al día documentación de gestión y tienda antes de la próxima etiqueta:** **`D1`**, **`D2`**, **`D3`** y **`D4`**, más la limpieza manual de **`D5`**.~~ *(Resueltos el 03/12/2026.)*
 4. **Publicación y mantenimiento programado:** completar **`Q5`** (pruebas en dispositivo Android real, *Secrets* de firma y F-Droid), vigilar **`X5`** para actualizar `cross-spawn`/`tar` a partir del **`12–17/12/2026`**, y evaluar **`X4`** cuando `@coderline/alphatab` permita desacoplar su empaquetado.
 
@@ -253,5 +261,5 @@ Fuera de `LEGACY_FILE_LINE_CAPS`, bordean el límite de `600` líneas: `ChordDic
 | `Q` | Calidad de código, pruebas y publicación | `Q8` | `Q5`, `Q7`, `Q8` |
 | `F` | Catálogo, afinaciones y biblioteca | `F6` | *(ninguno)* |
 | `I` | Interfaz histórica (revisión 1) | `I1` | *(ninguno)* |
-| `U` | Interfaz, UX y accesibilidad | `U2` | `U1`, `U2` |
+| `U` | Interfaz, UX y accesibilidad | `U2` | *(ninguno)* |
 | `D` | Documentación, Fastlane e higiene | `D5` | *(ninguno)* |

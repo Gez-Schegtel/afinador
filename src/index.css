@@ -2320,17 +2320,22 @@ select {
 
 /* Consola de estudio de 2 columnas para escritorio (>= 900px), dejando < 900px móvil intacto */
 @media (min-width: 900px) {
-  body {
-    display: flex;
-    align-items: flex-start;
-    justify-content: center;
-    padding: 28px;
-    background: radial-gradient(
+  html {
+    background-color: var(--bg-outer);
+    background-image: radial-gradient(
       circle at 50% 30%,
       #3a1742 0%,
       var(--bg-outer) 75%
     );
     background-attachment: fixed;
+  }
+
+  body {
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 28px;
+    background: transparent;
   }
 
   /* #root es el ítem flexible del body: sin ancho fijo tomaría el de su contenido */
@@ -2642,6 +2647,11 @@ select {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
+}
+
+/* En el Gimnasio los nombres de escalas, digitaciones y patrones necesitan ancho completo (U2) */
+.gym-controls .gym-row-2 {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .gym-field {
@@ -3954,6 +3964,25 @@ select {
 @media (max-width: 899px) {
   .pedal-header {
     flex-wrap: wrap;
+    align-items: flex-start;
+  }
+
+  .pedal-header .brand {
+    flex: 1 1 160px;
+  }
+
+  .pedal-header .brand-subtitle {
+    line-height: 1.3;
+  }
+
+  .sub-sound-block .preset-chips {
+    justify-content: flex-start;
+  }
+
+  .sub-sound-block .preset-chips .chip-btn {
+    flex: 0 1 auto;
+    padding: 6px 12px;
+    min-width: 44px;
   }
 
   .tuner-diagnostics-card {
@@ -3980,6 +4009,25 @@ select {
   .pdf-export-close {
     min-width: 44px;
     min-height: 44px;
+  }
+}
+
+/* En móviles (> 360px), repartir espacio por contenido para que el LED de pulso tenga margen (U2) */
+@media (min-width: 361px) and (max-width: 899px) {
+  .section-nav {
+    display: flex;
+  }
+
+  .section-nav-btn {
+    flex: 1 1 auto;
+    padding: 0 6px;
+    white-space: nowrap;
+  }
+
+  .metronome-beat-led.is-in-nav {
+    width: 8px;
+    height: 8px;
+    margin-left: 4px;
   }
 }
 

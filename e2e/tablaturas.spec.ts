@@ -189,6 +189,22 @@ test.describe('Gimnasio de escalas (Specs 010 y 015)', () => {
       await expect(labels.getByRole('button', { name: mode })).toHaveAttribute('aria-pressed', 'true');
     }
   });
+
+  test('los selectores del gimnasio tienen ancho suficiente sin truncarse en móvil ni escritorio (U2)', async ({
+    page,
+  }) => {
+    await openRoute(page, '#/tablaturas/escalas');
+    const controls = page.locator('.gym-controls');
+    for (const label of ['Digitación', 'Patrón melódico', 'Escala / Arpegio'] as const) {
+      const box = await controls.getByLabel(label).boundingBox();
+      expect(box, label).not.toBeNull();
+      expect(box!.width, `${label} truncado (${box!.width}px)`).toBeGreaterThanOrEqual(260);
+    }
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth
+    );
+    expect(overflow).toBeLessThanOrEqual(1);
+  });
 });
 
 test.describe('Editor (Spec 013)', () => {

@@ -36,7 +36,7 @@ Un prompt por etapa, en el orden recomendado. Cada bloque ya incluye el **flujo 
 | 23 | Auditoría D1–D5 + X5: documentación, ficha de tienda y limpieza | ✓ |
 | 24 | Spec 031: importación MIDI con cuerdas (auditoría X6) | ✓ |
 | 25 | Spec 032: digitaciones por todo el mástil (auditoría T8) | ✓ |
-| 26 | Auditoría U1–U2: ajustes visuales | ☐ |
+| 26 | Auditoría U1–U2: ajustes visuales | ✓ |
 | 27 | Auditoría Q7: dividir ScaleGym.tsx y scale-fingering.ts | ☐ |
 | 28 | Spec 029: empezar la escala desde una tónica | ☐ |
 | 29 | Auditoría Q8: tests del editor avanzado y del backup | ☐ |

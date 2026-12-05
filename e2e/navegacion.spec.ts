@@ -60,6 +60,31 @@ test.describe('Navegación entre secciones (Spec 006)', () => {
       expect(overflow, `desborde horizontal en ${hash}`).toBeLessThanOrEqual(1);
     }
   });
+
+  test('en escritorio el fondo exterior es continuo y oscuro en secciones altas (U1)', async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, 'solo escritorio (>= 900 px)');
+    await openRoute(page, '#/tablaturas');
+    await expect(page.getByRole('tab', { name: /^Fábrica \([1-9]\d*\)$/ })).toBeVisible();
+    const styles = await page.evaluate(() => {
+      window.scrollTo(0, document.documentElement.scrollHeight);
+      const html = getComputedStyle(document.documentElement);
+      const body = getComputedStyle(document.body);
+      return {
+        htmlBg: html.backgroundColor,
+        htmlImg: html.backgroundImage,
+        bodyBg: body.backgroundColor,
+        scrollHeight: document.documentElement.scrollHeight,
+        innerHeight: window.innerHeight,
+      };
+    });
+    expect(styles.scrollHeight).toBeGreaterThan(styles.innerHeight);
+    expect(styles.htmlBg).toBe('rgb(26, 11, 31)');
+    expect(styles.htmlImg).toContain('radial-gradient');
+    expect(styles.bodyBg).toBe('rgba(0, 0, 0, 0)');
+  });
 });
 
 test.describe('Guardas de Spec 028 §2.4', () => {

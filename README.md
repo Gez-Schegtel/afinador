@@ -151,7 +151,7 @@ npm run android:usb
 npm run build
 ```
 
-Para instalarla **sin conexión** en Android: abrí la app en Chrome (`localhost:5173` por USB o tu URL HTTPS), tocá el menú `⋮` → **«Instalar aplicación» / «Agregar a la pantalla principal»**. El *Service Worker* guarda el afinador, los acordes y el metrónomo en la primera visita (`666,25 KiB`, `27` archivos). La sección Tablaturas (motor `alphaTab`, SoundFont y fuente de partituras, unos `5,5 MB`) se guarda la primera vez que la abrís con conexión; desde ahí también funciona sin red.
+Para instalarla **sin conexión** en Android: abrí la app en Chrome (`localhost:5173` por USB o tu URL HTTPS), tocá el menú `⋮` → **«Instalar aplicación» / «Agregar a la pantalla principal»**. El *Service Worker* guarda el afinador, los acordes y el metrónomo en la primera visita (`666,80 KiB`, `27` archivos). La sección Tablaturas (motor `alphaTab`, SoundFont y fuente de partituras, unos `5,5 MB`) se guarda la primera vez que la abrís con conexión; desde ahí también funciona sin red.
 
 **Red:** la app no hace pedidos a otros servidores, salvo cuando vos conectás un **Catálogo Externo** por `https://` y tocás «Conectar» o «Descargar» ([Spec 011](./docs/specs/011-catalogos-externos-json.md)). Esas descargas tienen tope (`5 MB` el `catalog.json`, `32 MB` cada partitura) y los `.zip` se rechazan si descomprimidos superan `256 MB`. La variante `offline` para Android (`VITE_OFFLINE_ONLY=1`, destinada a F-Droid) excluye del bundle ese código remoto y omite el permiso `INTERNET` del sistema operativo ([Spec 025](./docs/specs/025-android-y-publicacion.md)).
 

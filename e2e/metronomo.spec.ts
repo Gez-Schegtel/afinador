@@ -44,6 +44,23 @@ test.describe('Metrónomo (Specs 004 y 017)', () => {
     await expect(page.getByRole('button', { name: 'Restablecer acentos' })).toBeEnabled();
   });
 
+  test('en celular «Seisillos» no se estira a ancho completo y mantiene área táctil >= 44×44 px (U2)', async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, 'solo celular (< 900 px)');
+    await openRoute(page, '#/metronomo');
+    const group = page.getByRole('group', { name: 'Subdivisión' });
+    const seisillos = group.getByRole('button', { name: 'Seisillos' });
+    const groupBox = await group.boundingBox();
+    const seisillosBox = await seisillos.boundingBox();
+    expect(groupBox).not.toBeNull();
+    expect(seisillosBox).not.toBeNull();
+    expect(seisillosBox!.width).toBeGreaterThanOrEqual(44);
+    expect(seisillosBox!.height).toBeGreaterThanOrEqual(44);
+    expect(seisillosBox!.width).toBeLessThan(groupBox!.width * 0.6);
+  });
+
   test('tap tempo fija un BPM aproximado', async ({ page }) => {
     await openRoute(page, '#/metronomo');
     const tap = page.getByRole('button', { name: 'Tap', exact: true });
@@ -110,5 +127,49 @@ test.describe('Metrónomo fuera de su sección (Spec 027)', () => {
     await page.getByRole('button', { name: '▶ Reproducir' }).click();
     await expect(page.getByText('Se detuvo el metrónomo para reproducir la tablatura.')).toBeVisible();
     await expect(miniBar(page)).toHaveCount(0);
+  });
+
+  test('en celular el LED del metrónomo no pisa «Tablaturas» y la cabecera no envuelve «Atajos de teclado» (U2)', async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, 'solo celular (< 900 px)');
+    await startMetronome(page);
+
+    const logoBoxMetro = await page.locator('.brand-logo').boundingBox();
+    const shortcutsBoxMetro = await page
+      .getByRole('button', { name: 'Atajos de teclado' })
+      .boundingBox();
+    expect(logoBoxMetro).not.toBeNull();
+    expect(shortcutsBoxMetro).not.toBeNull();
+    expect(shortcutsBoxMetro!.y).toBeLessThan(logoBoxMetro!.y + logoBoxMetro!.height);
+
+    await page
+      .getByRole('navigation', { name: 'Secciones' })
+      .getByRole('link', { name: 'Tablaturas' })
+      .click();
+    await expect(miniBar(page)).toBeVisible();
+
+    const logoBoxTabs = await page.locator('.brand-logo').boundingBox();
+    const shortcutsBoxTabs = await page
+      .getByRole('button', { name: 'Atajos de teclado' })
+      .boundingBox();
+    expect(logoBoxTabs).not.toBeNull();
+    expect(shortcutsBoxTabs).not.toBeNull();
+    expect(shortcutsBoxTabs!.y).toBeLessThan(logoBoxTabs!.y + logoBoxTabs!.height);
+
+    const ledBox = await page.locator('.section-nav .metronome-beat-led').boundingBox();
+    const metroBox = await navMetronome(page).boundingBox();
+    const tabsBox = await page
+      .getByRole('navigation', { name: 'Secciones' })
+      .getByRole('link', { name: 'Tablaturas' })
+      .boundingBox();
+    expect(ledBox).not.toBeNull();
+    expect(metroBox).not.toBeNull();
+    expect(tabsBox).not.toBeNull();
+    expect(ledBox!.x + ledBox!.width).toBeLessThanOrEqual(metroBox!.x + metroBox!.width - 2);
+    expect(ledBox!.x + ledBox!.width + 2).toBeLessThan(tabsBox!.x);
+
+    await miniBar(page).getByRole('button', { name: 'Detener' }).click();
   });
 });
