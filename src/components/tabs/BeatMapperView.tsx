@@ -10,7 +10,6 @@ import { SyncAudioPlayer, type DecodedAudioInfo } from '../../audio/sync-audio-p
 import {
   addOrMoveSyncAnchor,
   audioTimeToBarTick,
-  barTickToAudioTime,
   createEmptyBeatSyncMap,
   interpolateBeatSyncBars,
   nudgeSyncAnchor,
@@ -217,8 +216,14 @@ export function BeatMapperView({
 
   const handleLoadAudio = async (file: File | undefined) => {
     if (!file || !playerRef.current) return;
-    const bytes = new Uint8Array(await file.arrayBuffer());
-    const info = await playerRef.current.loadAudioBytes(bytes, file.name);
+    let info: DecodedAudioInfo;
+    try {
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      info = await playerRef.current.loadAudioBytes(bytes, file.name);
+    } catch (err) {
+      setStatusMsg(`No se pudo cargar el audio: ${err instanceof Error ? err.message : String(err)}`);
+      return;
+    }
     setAudioInfo(info);
     setSyncMap((prev) => ({ ...prev, audioFileName: file.name }));
     setStatusMsg(`Audio cargado localmente (${info.fileName}, ${info.durationSec.toFixed(1)} s). Nunca sale de tu dispositivo.`);
@@ -236,9 +241,12 @@ export function BeatMapperView({
     URL.revokeObjectURL(url);
   };
 
+  // Mismo tempo de respaldo que `barTickToAudioTime`: el tiempo que muestra el selector de compás es
+  // el mismo al que salta el audio, en cualquier compás (3/4, 6/8…).
+  const fallbackBpm = doc.masterBars[0]?.tempoChanges[0]?.bpm ?? 100;
   const interpolated = useMemo(
-    () => interpolateBeatSyncBars(syncMap.anchors, doc.masterBars.length),
-    [syncMap.anchors, doc.masterBars.length]
+    () => interpolateBeatSyncBars(syncMap.anchors, doc.masterBars.length, fallbackBpm),
+    [syncMap.anchors, doc.masterBars.length, fallbackBpm]
   );
 
   return (
@@ -267,7 +275,15 @@ export function BeatMapperView({
           <button
             type="button"
             className="chip-btn"
-            onClick={() => void onSaveSyncMap(syncMap).then(() => setStatusMsg('Sincronización guardada en IndexedDB.'))}
+            onClick={() =>
+              void onSaveSyncMap(syncMap).then(
+                () => setStatusMsg('Sincronización guardada en IndexedDB.'),
+                (err: unknown) =>
+                  setStatusMsg(
+                    `No se pudo guardar la sincronización: ${err instanceof Error ? err.message : String(err)}`
+                  )
+              )
+            }
           >
             Guardar Sync
           </button>
@@ -328,7 +344,10 @@ export function BeatMapperView({
                 playerRef.current.pause();
                 setIsPlaying(false);
               } else {
-                void playerRef.current.play().then(() => setIsPlaying(true));
+                void playerRef.current.play().then(
+                  () => setIsPlaying(true),
+                  () => setStatusMsg('No se pudo reproducir el audio.')
+                );
               }
             }}
           >
@@ -364,7 +383,7 @@ export function BeatMapperView({
               onChange={(e) => {
                 const idx = Number(e.target.value);
                 setSelectedBar(idx);
-                const targetT = barTickToAudioTime(syncMap, doc.masterBars, idx * 3840);
+                const targetT = interpolated[idx]?.timeSec ?? 0;
                 currentTimeRef.current = targetT;
                 setCurrentTimeSec(targetT);
                 playerRef.current?.seek(targetT);

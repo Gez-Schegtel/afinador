@@ -34,7 +34,7 @@
 | `src/shell` + `src/navigation/` | `86.65%` | `383 / 442` |
 | `src/{components,sections}/` | `59.45%` | `2495 / 4197` |
 
-Archivos por debajo de `25%` de cobertura (ver **`Q8`**): `BeatMapperView.tsx` (`0.0%`), `TrackInspector.tsx` (`1.9%`), `EditorPalette.tsx` (`8.6%`), `BackupPanel.tsx` (`12.8%`), `useEditorShortcuts.ts` (`21.1%`).
+Archivos que estaban por debajo de `25%` de cobertura (ver **`Q8`**, resuelto el 05/12/2026): `BeatMapperView.tsx` (`0.0%` → `62.2%`), `TrackInspector.tsx` (`1.9%` → `100%`), `EditorPalette.tsx` (`8.6%` → `97.7%`), `BackupPanel.tsx` (`12.8%` → `97.7%`), `useEditorShortcuts.ts` (`21.1%` → `100%`).
 
 ### Límites de tamaño de archivo (`src/file-size.test.ts`)
 
@@ -138,14 +138,22 @@ Fuera de `LEGACY_FILE_LINE_CAPS`, bordean el límite de `600` líneas: `ChordDic
   - Quedan únicamente los `8` archivos *legacy* restantes en `LEGACY_FILE_LINE_CAPS` (`scale-generator.ts`, `PracticePlayer.tsx`, `factory-examples.ts`, `meters.ts`, `ScaleNeckMap.tsx`, `musicxml-exporter.ts`, `commands.ts`, `MetronomeSection.tsx`), que se dividirán bajo demanda cuando una spec los modifique.
 - **Spec sugerida:** refactor interno sin spec previa (`GEMINI.md` §1.2), acompañado del test existente `src/file-size.test.ts`.
 
-### Q8 · Cobertura `< 25%` en editor avanzado y helper temporal de `20 ms` en tests
+### ~~Q8 · Cobertura `< 25%` en editor avanzado y helper temporal de `20 ms` en tests~~
 
 - **Prioridad:** Media
-- **Estado:** Confirmado
+- **Estado:** Resuelto el 05/12/2026 (prompt 29)
 - **Ubicación:** [`src/components/tabs/TabsLibrary.test.tsx:79-83`](./src/components/tabs/TabsLibrary.test.tsx#L79-L83) y módulo `src/components/tabs/`
 - **Evidencia:** `flushUi()` espera un tiempo fijo `setTimeout(r, 20)` para drenar promesas de `IndexedDB` en memoria, frágil bajo carga o instrumentación de cobertura; además, cinco módulos clave de edición y respaldo siguen debajo del `25%` de cobertura de líneas en `npm run coverage` (`BeatMapperView.tsx 0.0%`, `TrackInspector.tsx 1.9%`, `EditorPalette.tsx 8.6%`, `BackupPanel.tsx 12.8%`, `useEditorShortcuts.ts 21.1%`).
 - **Propuesta de arreglo:** reemplazar `setTimeout(r, 20)` por drenaje determinístico de microtareas o espera por estado observable del DOM (`waitFor`), y sumar pruebas unitarias/de componente para `BeatMapperView`, `TrackInspector`, `EditorPalette`, `BackupPanel` y `useEditorShortcuts`.
 - **Spec sugerida:** mejora interna de pruebas bajo [Spec 022](./docs/specs/022-calidad-de-codigo-y-tests.md) (sin spec nueva).
+- **Resolución:**
+  - `flushUi()` reemplazado por `waitForUi(condición, qué)`, que espera un estado observable del DOM (texto o botón visible) turno a turno y falla con un mensaje claro: `0` fallos en `20` corridas seguidas de `TabsLibrary.test.tsx` y `0` en otras `20` con cobertura instrumentada.
+  - Tests de componente nuevos (`BeatMapperView.test.tsx`, `TrackInspector.test.tsx`, `EditorPalette.test.tsx`, `useEditorShortcuts.test.tsx`, `BackupPanel.test.tsx`; `44` tests junto con `TabsLibrary`). Cobertura de líneas medida antes → después: `BeatMapperView.tsx` `0.0%` → `62.2%`, `TrackInspector.tsx` `1.9%` → `100%`, `EditorPalette.tsx` `8.6%` → `97.7%`, `BackupPanel.tsx` `12.8%` → `97.7%`, `useEditorShortcuts.ts` `21.1%` → `100%`. Total de `src/{components,sections}/`: `60.66%` → `67.39%` (`2962 / 4395` líneas); global `81.85%`. El umbral de `src/{components,sections}/**` en `vite.config.ts` se mantiene en `40%` (subirlo queda a decisión del usuario).
+  - Errores encontrados y arreglados directamente, cada uno con su test de regresión:
+    - `BackupPanel`: un fallo al exportar el backup quedaba silencioso; ahora muestra «No se pudo exportar el backup: …» (mismo mensaje en `ImportPanel`).
+    - `EditorPalette`: «BPM compás» acotaba cada tecla a `25–350`, así que escribir `120` sobre el campo vacío dejaba `350`; ahora aplica el tempo cuando el número es válido y lo acota al salir del campo.
+    - `TrackInspector`: el tipo de pista se mostraba en inglés («guitar», «bass»); sumar cuerdas agregaba siempre Si1 (ahora una 4.ª justa debajo de la más grave: Si0 en el bajo, Fa♯1 en la guitarra de 8); un bajo de 6 cuerdas mostraba afinaciones de guitarra; «Dupl.» y «×» ganaron nombre accesible con el nombre de la pista.
+    - `BeatMapperView`: un audio que no se podía decodificar, un guardado fallido o una reproducción rechazada no avisaban nada; elegir un compás en 3/4 (o cualquier compás no 4/4) llevaba el audio a un tiempo distinto del que mostraba el selector.
 
 ### X4 · Empaquetado triplicado de `@coderline/alphatab` en Vite (heredado)
 
@@ -249,7 +257,7 @@ Fuera de `LEGACY_FILE_LINE_CAPS`, bordean el límite de `600` líneas: `ChordDic
 ## Orden sugerido
 
 1. ~~**Corregir bugs funcionales y visuales con mayor impacto al usuario:** **`X6`** (resuelto en Spec 031 el 03/12/2026), **`T8`** (resuelto en Spec 032 el 04/12/2026) y **`U1`** (resuelto el 05/12/2026).~~
-2. **Habilitar la evolución limpia de Escalas y mejorar cobertura:** ~~**`Q7` (parcial)** (`ScaleGym.tsx` y `scale-fingering.ts` divididos el 05/12/2026; quedan 8 archivos *legacy* bajo techo en `LEGACY_FILE_LINE_CAPS` para dividir cuando una spec los toque)~~, **`Q8`** (quitar `setTimeout(20)` en `TabsLibrary.test.tsx` y subir cobertura `< 25%` del editor/backup) y ~~**`U2`** (resuelto el 05/12/2026; espaciados internos de Tablaturas descartados tras revisar capturas)~~.
+2. **Habilitar la evolución limpia de Escalas y mejorar cobertura:** ~~**`Q7` (parcial)** (`ScaleGym.tsx` y `scale-fingering.ts` divididos el 05/12/2026; quedan 8 archivos *legacy* bajo techo en `LEGACY_FILE_LINE_CAPS` para dividir cuando una spec los toque)~~, ~~**`Q8`** (resuelto el 05/12/2026: esperas por estado observable y cobertura del editor/backup `>= 62%`)~~ y ~~**`U2`** (resuelto el 05/12/2026; espaciados internos de Tablaturas descartados tras revisar capturas)~~.
 3. ~~**Poner al día documentación de gestión y tienda antes de la próxima etiqueta:** **`D1`**, **`D2`**, **`D3`** y **`D4`**, más la limpieza manual de **`D5`**.~~ *(Resueltos el 03/12/2026.)*
 4. **Publicación y mantenimiento programado:** completar **`Q5`** (pruebas en dispositivo Android real, *Secrets* de firma y F-Droid), vigilar **`X5`** para actualizar `cross-spawn`/`tar` a partir del **`12–17/12/2026`**, y evaluar **`X4`** cuando `@coderline/alphatab` permita desacoplar su empaquetado.
 
@@ -263,7 +271,7 @@ Fuera de `LEGACY_FILE_LINE_CAPS`, bordean el límite de `600` líneas: `ChordDic
 | `P` | Posiciones y diapasón | `P3` | *(ninguno)* |
 | `M` | Metrónomo y ritmo | `M2` | *(ninguno)* |
 | `X` | Exportación, importación, seguridad y bundle | `X6` | `X4`, `X5` |
-| `Q` | Calidad de código, pruebas y publicación | `Q8` | `Q5`, `Q7 (parcial: 8 legacy)`, `Q8` |
+| `Q` | Calidad de código, pruebas y publicación | `Q8` | `Q5`, `Q7 (parcial: 8 legacy)` |
 | `F` | Catálogo, afinaciones y biblioteca | `F6` | *(ninguno)* |
 | `I` | Interfaz histórica (revisión 1) | `I1` | *(ninguno)* |
 | `U` | Interfaz, UX y accesibilidad | `U2` | *(ninguno)* |

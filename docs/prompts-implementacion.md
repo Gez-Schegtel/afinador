@@ -39,7 +39,7 @@ Un prompt por etapa, en el orden recomendado. Cada bloque ya incluye el **flujo 
 | 26 | Auditoría U1–U2: ajustes visuales | ✓ |
 | 27 | Auditoría Q7: dividir ScaleGym.tsx y scale-fingering.ts | ✓ |
 | 28 | Spec 029: empezar la escala desde una tónica | ✓ |
-| 29 | Auditoría Q8: tests del editor avanzado y del backup | ☐ |
+| 29 | Auditoría Q8: tests del editor avanzado y del backup | ✓ |
 | 30 | Auditoría X5: vulnerabilidades de compilación (no antes del 17/12/2026) | ☐ |
 
 ---

@@ -76,11 +76,24 @@ afterEach(() => {
   container.remove();
 });
 
-async function flushUi(): Promise<void> {
-  await act(async () => {
-    await new Promise((r) => setTimeout(r, 20));
-  });
+/**
+ * Espera a que el DOM muestre el estado esperado (Q8): cede el turno al bucle de eventos dentro de
+ * `act` hasta que `condition()` se cumpla, con un tope por cantidad de vueltas y no por tiempo, así
+ * no depende de la velocidad de la máquina ni de la instrumentación de cobertura.
+ */
+async function waitForUi(condition: () => boolean, what: string): Promise<void> {
+  for (let turn = 0; turn < 1000; turn++) {
+    if (condition()) return;
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 0));
+    });
+  }
+  throw new Error(`La interfaz nunca llegó a: ${what}`);
 }
+
+const hasText = (text: string) => () => container.textContent?.includes(text) ?? false;
+const hasButton = (text: string) => () =>
+  [...container.querySelectorAll('button')].some((b) => b.textContent?.trim() === text);
 
 function buttonByText(text: string): HTMLButtonElement {
   const btn = [...container.querySelectorAll('button')].find(
@@ -149,7 +162,10 @@ describe('TabsLibrary (Spec 009 / Spec 011 / Spec 022 §2.2)', () => {
     await act(async () => {
       fileInput.dispatchEvent(new Event('change', { bubbles: true }));
     });
-    await flushUi();
+    await waitForUi(
+      () => container.querySelector('.instant-drop-preview')?.textContent?.includes('120 BPM') ?? false,
+      'vista previa del archivo soltado'
+    );
 
     const preview = container.querySelector('.instant-drop-preview');
     expect(preview?.textContent).toContain('Riff Prueba 022');
@@ -158,7 +174,7 @@ describe('TabsLibrary (Spec 009 / Spec 011 / Spec 022 §2.2)', () => {
     await act(async () => {
       buttonByText('Importar a Mi Biblioteca').click();
     });
-    await flushUi();
+    await waitForUi(hasButton('Todos (27)'), 'biblioteca con la pieza importada');
 
     expect(buttonByText('Todos (27)')).toBeTruthy();
     expect(container.querySelectorAll('.library-item')).toHaveLength(27);
@@ -202,7 +218,10 @@ describe('TabsLibrary (Spec 009 / Spec 011 / Spec 022 §2.2)', () => {
     await act(async () => {
       favBtn.click();
     });
-    await flushUi();
+    await waitForUi(
+      () => container.querySelector('button[aria-label="Quitar favorito"]') !== null,
+      'favorito marcado'
+    );
     expect(container.querySelector('button[aria-label="Quitar favorito"]')).not.toBeNull();
 
     // Pestaña Favoritos muestra el tema marcado
@@ -237,7 +256,7 @@ describe('TabsLibrary (Spec 009 / Spec 011 / Spec 022 §2.2)', () => {
     await act(async () => {
       buttonByText('Guardar').click();
     });
-    await flushUi();
+    await waitForUi(hasText('Tema Renombrado'), 'título editado');
     expect(container.textContent).toContain('Tema Renombrado');
 
     // Crear Setlist, asignar el tema desde la vista principal y administrarlo en Setlists
@@ -252,7 +271,7 @@ describe('TabsLibrary (Spec 009 / Spec 011 / Spec 022 §2.2)', () => {
     await act(async () => {
       buttonByText('Crear Setlist').click();
     });
-    await flushUi();
+    await waitForUi(hasButton('Setlists (1)'), 'setlist creado');
     expect(buttonByText('Setlists (1)')).toBeTruthy();
 
     act(() => {
@@ -264,23 +283,22 @@ describe('TabsLibrary (Spec 009 / Spec 011 / Spec 022 §2.2)', () => {
       addSelect.value = setlistOption;
       addSelect.dispatchEvent(new Event('change', { bubbles: true }));
     });
-    await flushUi();
 
     act(() => {
       buttonByText('Setlists (1)').click();
     });
-    expect(container.textContent).toContain('Ensayo Sábado (1 temas)');
+    await waitForUi(hasText('Ensayo Sábado (1 temas)'), 'tema agregado al setlist');
 
     await act(async () => {
       buttonByText('Quitar').click();
     });
-    await flushUi();
+    await waitForUi(hasText('Ensayo Sábado (0 temas)'), 'tema quitado del setlist');
     expect(container.textContent).toContain('Ensayo Sábado (0 temas)');
 
     await act(async () => {
       buttonByText('Eliminar').click();
     });
-    await flushUi();
+    await waitForUi(hasButton('Setlists (0)'), 'setlist eliminado');
     expect(buttonByText('Setlists (0)')).toBeTruthy();
 
     // Eliminar tema de Mis Tabs
@@ -290,7 +308,7 @@ describe('TabsLibrary (Spec 009 / Spec 011 / Spec 022 §2.2)', () => {
     await act(async () => {
       buttonByText('Borrar').click();
     });
-    await flushUi();
+    await waitForUi(hasButton('Todos (26)'), 'tema borrado');
     expect(buttonByText('Todos (26)')).toBeTruthy();
 
     // Pestaña Historial vacía
@@ -334,7 +352,10 @@ describe('TabsLibrary (Spec 009 / Spec 011 / Spec 022 §2.2)', () => {
           <LibraryHarness libraryService={db} initialEntries={[...ownEntries, ...factoryEntries]} />
         );
       });
-      await flushUi();
+      await waitForUi(
+        () => hasText('Usás 12,4 MB de 1,2 GB disponibles')() && hasText('El navegador podría borrar')(),
+        'estado del almacenamiento'
+      );
 
       expect(container.textContent).toContain(
         'El navegador podría borrar tu biblioteca si le falta espacio. Instalá la app o hacé un backup'
@@ -362,7 +383,7 @@ describe('TabsLibrary (Spec 009 / Spec 011 / Spec 022 §2.2)', () => {
           <LibraryHarness libraryService={db} initialEntries={[...ownEntries, ...factoryEntries]} />
         );
       });
-      await flushUi();
+      await waitForUi(hasText('Los datos se guardan en la app'), 'aviso de la app nativa');
 
       expect(container.textContent).toContain('Los datos se guardan en la app');
       expect(container.querySelector('.backup-reminder-banner')).toBeNull();

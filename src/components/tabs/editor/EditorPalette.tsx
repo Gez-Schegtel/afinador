@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import type { SetStateAction } from 'react';
+import { useState, type SetStateAction } from 'react';
 import {
   createDeleteBarCommand,
   createDeleteNoteOrBeatCommand,
@@ -71,6 +71,12 @@ export function EditorPalette({
   onToggleInstrumentInput,
   onToggleSplitChordPro,
 }: EditorPaletteProps) {
+  // Borrador del tempo mientras se escribe: un valor intermedio («», «1», «12») no se acota ni se
+  // aplica; el tempo cambia apenas el número es válido y, al salir, se acota a 25–350 (Q8).
+  const [bpmDraft, setBpmDraft] = useState<string | null>(null);
+  const applyBpm = (bpm: number) =>
+    onDispatchCommand(createUpdateMasterBarCommand(cursor.barIndex, { bpm }));
+
   return (
     <aside className="panel-card editor-palette" aria-label="Paleta contextual de edición">
       <strong>Duración activa</strong>
@@ -317,12 +323,19 @@ export function EditorPalette({
           <input
             type="number"
             className="target-select"
-            value={currentMasterBar?.tempoChanges[0]?.bpm ?? 100}
-            onChange={(e) =>
-              onDispatchCommand(
-                createUpdateMasterBarCommand(cursor.barIndex, { bpm: Number(e.target.value) })
-              )
-            }
+            min={25}
+            max={350}
+            value={bpmDraft ?? currentMasterBar?.tempoChanges[0]?.bpm ?? 100}
+            onChange={(e) => {
+              const bpm = Number(e.target.value);
+              setBpmDraft(e.target.value);
+              if (e.target.value !== '' && bpm >= 25 && bpm <= 350) applyBpm(bpm);
+            }}
+            onBlur={() => {
+              const bpm = Number(bpmDraft);
+              if (bpmDraft && Number.isFinite(bpm) && (bpm < 25 || bpm > 350)) applyBpm(bpm);
+              setBpmDraft(null);
+            }}
           />
         </label>
         <label className="gym-field">

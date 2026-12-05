@@ -7,7 +7,6 @@
 
 import {
   formatPitchName,
-  parseSpelledNote,
   spelledToMidi,
   defaultSharpPitchName,
   spellMidi,
@@ -41,6 +40,15 @@ export const GM_PROGRAM_PRESETS: ReadonlyArray<{ program: number; label: string 
   { program: 89, label: '89 · Pad Ambiental' },
 ];
 
+/** Tipo de pista en español (la interfaz es solo en español). */
+const TRACK_FAMILY_LABELS: Readonly<Record<TrackFamily, string>> = {
+  guitar: 'Guitarra',
+  bass: 'Bajo',
+  drums: 'Batería',
+  keyboard: 'Teclado',
+  other: 'Otro',
+};
+
 interface TrackInspectorProps {
   tracks: readonly ScoreTrack[];
   activeTrackIndex: number;
@@ -59,6 +67,7 @@ interface TrackInspectorProps {
 
 function guessCatalogSelection(
   tuning: readonly SpelledNote[],
+  family: TrackFamily,
   customTunings: readonly TuningDefinition[]
 ): {
   instrument: InstrumentId;
@@ -73,7 +82,9 @@ function guessCatalogSelection(
           ? 'guitar7'
           : tuning.length === 8
             ? 'guitar8'
-            : 'guitar6';
+            : family === 'bass'
+              ? 'bass6'
+              : 'guitar6';
   const targetMidis = tuning.map(spelledToMidi);
   const matching = tuningsForInstrument(defaultInst, customTunings).find((cand) => {
     const candMidis = tuningMidis(cand);
@@ -98,13 +109,17 @@ export function TrackInspector({
   const active = tracks[activeTrackIndex] ?? tracks[0];
   if (!active) return null;
 
-  const catalogGuess = guessCatalogSelection(active.tuning, customTunings);
+  const catalogGuess = guessCatalogSelection(active.tuning, active.family, customTunings);
 
   const handleStringCountChange = (count: number) => {
     const nextCount = Math.max(4, Math.min(8, count));
     const cur = [...active.tuning];
+    // Cada cuerda nueva va una 4.ª justa debajo de la más grave: Si1 bajo el Mi2 de la guitarra,
+    // Fa♯1 bajo el Si1 de la de 8 y Si0 bajo el Mi1 del bajo.
     while (cur.length < nextCount) {
-      cur.unshift(parseSpelledNote('B1'));
+      const lowest = cur[0] ? spelledToMidi(cur[0]) : 40;
+      const midi = Math.max(21, lowest - 5);
+      cur.unshift(spellMidi(midi, defaultSharpPitchName(midi)));
     }
     if (cur.length > nextCount) {
       cur.splice(0, cur.length - nextCount);
@@ -169,7 +184,7 @@ export function TrackInspector({
               className={`chip-btn ${idx === activeTrackIndex ? 'is-active' : ''}`}
               onClick={() => onSelectTrack(idx)}
             >
-              {idx + 1}. {track.name} ({track.isPercussion ? 'Percusión' : track.family})
+              {idx + 1}. {track.name} ({track.isPercussion ? 'Percusión' : TRACK_FAMILY_LABELS[track.family]})
             </button>
             <button
               type="button"
@@ -194,6 +209,7 @@ export function TrackInspector({
               className="chip-btn"
               onClick={() => onDuplicateTrack(idx)}
               title="Duplicar pista"
+              aria-label={`Duplicar ${track.name}`}
             >
               Dupl.
             </button>
@@ -203,6 +219,7 @@ export function TrackInspector({
                 className="chip-btn"
                 onClick={() => onRemoveTrack(idx)}
                 title="Eliminar pista"
+                aria-label={`Eliminar ${track.name}`}
               >
                 ×
               </button>

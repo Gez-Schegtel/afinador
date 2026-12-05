@@ -15,7 +15,7 @@ import type {
   RecentPlaybackEntry,
   TabsLibraryService,
 } from '../../../storage/tabs-db';
-import { BackupPanel, runFullBackupExport } from './BackupPanel';
+import { BackupPanel, backupExportErrorMessage, runFullBackupExport } from './BackupPanel';
 import { MidiImportDialog } from './MidiImportDialog';
 import { StorageStatusBar } from './StorageStatusBar';
 
@@ -94,7 +94,7 @@ export function ImportPanel({
       setBackupVersion((v) => v + 1);
       onStatusMsg('Backup exportado correctamente.');
     } catch (err) {
-      onStatusMsg(err instanceof Error ? err.message : 'No se pudo exportar el backup.');
+      onStatusMsg(backupExportErrorMessage(err));
     }
   };
 

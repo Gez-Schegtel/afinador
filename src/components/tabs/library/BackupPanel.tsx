@@ -18,6 +18,13 @@ export function downloadUint8(bytes: Uint8Array, fileName: string, mime = 'appli
   URL.revokeObjectURL(url);
 }
 
+/** Aviso para el usuario cuando falla la exportación del backup (auditoría Q8). */
+export function backupExportErrorMessage(err: unknown): string {
+  return err instanceof Error && err.message
+    ? `No se pudo exportar el backup: ${err.message}`
+    : 'No se pudo exportar el backup.';
+}
+
 export async function runFullBackupExport(
   libraryService: TabsLibraryService,
   customTunings: readonly TuningDefinition[]
@@ -44,7 +51,12 @@ export function BackupPanel({
   const backupImportRef = useRef<HTMLInputElement | null>(null);
 
   const handleExportBackup = async () => {
-    await runFullBackupExport(libraryService, customTunings);
+    try {
+      await runFullBackupExport(libraryService, customTunings);
+    } catch (err) {
+      onStatusMsg(backupExportErrorMessage(err));
+      return;
+    }
     onBackupExported?.();
     onStatusMsg('Backup exportado correctamente.');
   };
