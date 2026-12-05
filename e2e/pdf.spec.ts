@@ -219,9 +219,12 @@ test.describe('Exportación de partituras a PDF (Spec 030)', () => {
     await expect(dialog).toHaveCount(0);
     await expect(page.locator('.practice-time-counter')).toContainText('Compás 4/14');
     await expect(page.locator('.practice-time-counter')).not.toContainText('00:00 /');
-    await expect(page.getByRole('slider', { name: 'Posición de reproducción' })).toHaveValue(
-      scrubBefore
-    );
+    // alphaTab redondea la posición al volver de la vista de impresión: ±1 tick (~0,5 ms) es la
+    // misma posición para quien toca y antes hacía fallar la CI al azar (11520 vs 11521).
+    const scrub = page.getByRole('slider', { name: 'Posición de reproducción' });
+    await expect
+      .poll(async () => Math.abs(Number(await scrub.inputValue()) - Number(scrubBefore)))
+      .toBeLessThanOrEqual(1);
   });
 
   test('Estudio: Exportar → PDF abre el diálogo y se cierra limpiamente con Esc', async ({ page }) => {

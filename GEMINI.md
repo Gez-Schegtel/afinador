@@ -77,4 +77,6 @@ git status
 
 El build de GitHub Pages va **antes** de `cap:sync`: así `dist/` termina compilado con la base `/` que usa Capacitor, y un `npx cap copy` / `cap run` posterior no empaqueta rutas `/afinador/…` (que dejarían el APK en blanco).
 
+**Después de cada `push` a `main`, controlá GitHub Actions** con `gh run list --limit 3` y `gh run watch <id> --exit-status` hasta que terminen los tres flujos del commit (`Tests`, `Deploy PWA to GitHub Pages` y `Build Android APK`). La tarea no está terminada con un flujo en rojo: si falla, mirá el motivo con `gh run view <id> --log-failed` (o `gh api repos/<dueño>/<repo>/actions/jobs/<job>/logs` cuando ese comando no muestra nada) y arreglalo, o anotá el diagnóstico en [`ROADMAP.md`](./ROADMAP.md) si es una falla ajena al cambio (por ejemplo, un test inestable de la CI). Las corridas de las ramas de Dependabot también cuentan: un PR en rojo no se fusiona.
+
 Si modificaste interfaz o estilos (`src/components/`, `src/App.tsx`, `src/index.css`), verificá visualmente tanto escritorio (`1440×900`) como móvil (`412×915`) antes de dar la tarea por finalizada.
