@@ -50,7 +50,7 @@ const SHORTCUT_GROUPS: readonly ShortcutGroup[] = [
     matchesRoute: (r) => r.section === 'tabs' && r.subRoute === 'scales',
     items: [
       { keys: '← / →', description: 'Cambiar de posición en el mapa del diapasón' },
-      { keys: 'Enter / Espacio', description: 'Seleccionar franja de posición enfocada' },
+      { keys: 'Enter / Espacio', description: 'Elegir la franja de posición o la tónica enfocada' },
     ],
   },
   {

@@ -123,24 +123,19 @@ export function createAlphaTabSettings(theme: ScoreTheme = 'endurend-dark'): alp
 
   settings.display.scale = 1.0;
   settings.display.layoutMode = alphaTab.LayoutMode.Page;
-  // Título legible sin desbordar pantallas móviles de 412px
-  const titleFont = settings.display.resources.elementFonts.get(
-    alphaTab.NotationElement.ScoreTitle
-  );
-  if (titleFont) {
-    settings.display.resources.elementFonts.set(
-      alphaTab.NotationElement.ScoreTitle,
-      titleFont.withSize(21)
-    );
-  }
-  const subFont = settings.display.resources.elementFonts.get(
-    alphaTab.NotationElement.ScoreSubTitle
-  );
-  if (subFont) {
-    settings.display.resources.elementFonts.set(
-      alphaTab.NotationElement.ScoreSubTitle,
-      subFont.withSize(13)
-    );
+  // alphaTab separa las líneas del encabezado exactamente por el tamaño de la letra (interlineado
+  // 1,0, sin ajuste posible): título, subtítulo y créditos van en HTML (`ScoreSheetHeader.tsx`).
+  for (const el of [
+    alphaTab.NotationElement.ScoreTitle,
+    alphaTab.NotationElement.ScoreSubTitle,
+    alphaTab.NotationElement.ScoreArtist,
+    alphaTab.NotationElement.ScoreAlbum,
+    alphaTab.NotationElement.ScoreWords,
+    alphaTab.NotationElement.ScoreMusic,
+    alphaTab.NotationElement.ScoreWordsAndMusic,
+    alphaTab.NotationElement.ScoreCopyright,
+  ]) {
+    settings.notation.elements.set(el, false);
   }
   applyScoreTheme(settings, theme);
 

@@ -74,6 +74,7 @@ import { DiffViewer } from './DiffViewer';
 import { ExportScorePanel } from './ExportScorePanel';
 import { LiveFretboard } from './LiveFretboard';
 import { PdfExportDialog } from './PdfExportDialog';
+import { ScoreSheetHeader } from './ScoreSheetHeader';
 import {
   LoopsDrawer,
   MixerDrawer,
@@ -1115,10 +1116,8 @@ export function PracticePlayer({
                 if (isPlaying && prefs.autoScroll && !scrolledAway) setScrolledAway(true);
               }}
             >
-              <div
-                ref={viewportRef}
-                className={`score-viewport ${prefs.leftHanded ? 'is-lefthanded' : ''}`}
-              />
+              <ScoreSheetHeader doc={doc} />
+              <div ref={viewportRef} className={`score-viewport ${prefs.leftHanded ? 'is-lefthanded' : ''}`} />
             </div>
           </div>
         </section>

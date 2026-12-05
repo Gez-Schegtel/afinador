@@ -48,6 +48,20 @@ describe('alphatab-runtime (Spec 008 / Spec 022 §2.2)', () => {
     await expect(warmTabsOfflineCache()).resolves.toBeUndefined();
   });
 
+  it('en pantalla oculta el encabezado de alphaTab (interlineado 1,0 fijo) y deja la afinación', () => {
+    const settings = createAlphaTabSettings('endurend-dark');
+    for (const el of [
+      alphaTab.NotationElement.ScoreTitle,
+      alphaTab.NotationElement.ScoreSubTitle,
+      alphaTab.NotationElement.ScoreArtist,
+      alphaTab.NotationElement.ScoreAlbum,
+      alphaTab.NotationElement.ScoreCopyright,
+    ]) {
+      expect(settings.notation.isNotationElementVisible(el)).toBe(false);
+    }
+    expect(settings.notation.isNotationElementVisible(alphaTab.NotationElement.GuitarTuning)).toBe(true);
+  });
+
   it('createPrintSettings desactiva carga diferida y reproductor y aplica tema negro sobre blanco (Spec 030)', () => {
     vi.stubGlobal('Worker', vi.fn());
 

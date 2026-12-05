@@ -187,6 +187,7 @@ Fuera de `LEGACY_FILE_LINE_CAPS`, bordean el límite de `600` líneas: `ChordDic
   - `.section-nav` flexible en `361–899 px` para dar aire al LED del metrónomo respecto a «Tablaturas».
   - **Descartado:** el espaciado propio de título/subtítulo dentro de Tablaturas (`Biblioteca Local (BYOT)` / Práctica / Gimnasio) y la cabecera de escritorio (`1440×900`) se ven equilibrados y legibles en las capturas, por lo que no se modificaron.
   - Verificado con aserciones E2E en [`e2e/tablaturas.spec.ts`](./e2e/tablaturas.spec.ts) y [`e2e/metronomo.spec.ts`](./e2e/metronomo.spec.ts) más revisión visual «antes vs. después».
+  - **Complemento (05/12/2026, pedido del usuario con capturas):** el encabezado de las partituras (título, subtítulo, artista y álbum) se veía pegado porque alphaTab `1.9.0` separa esas líneas exactamente por el tamaño de la letra (interlineado `1,0`, sin ajuste en `Settings`). `createAlphaTabSettings` ya no lo dibuja y [`ScoreSheetHeader.tsx`](./src/components/tabs/ScoreSheetHeader.tsx) lo muestra en HTML (interlineado `1,35`, colores del tema) en Práctica y en la vista previa del Editor; el PDF ya tenía encabezado propio. También se separaron los títulos de grupo del menú «Atajos de teclado» (`.shortcuts-group`, `gap: 8px`), que no tenían estilos.
 - **Spec sugerida:** ajuste visual menor (`GEMINI.md` §1.2) validado con capturas `412×915` y `1440×900` de `npm run e2e`.
 
 ---

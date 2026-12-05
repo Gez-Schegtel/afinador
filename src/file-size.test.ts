@@ -30,7 +30,7 @@ const LEGACY_FILE_LINE_CAPS: Readonly<Record<string, { max: number; reason: stri
     reason: 'Generador procedimental de escalas y ejercicios (fuera de Spec 022 §2.1)',
   },
   'components/tabs/PracticePlayer.tsx': {
-    max: 1491,
+    max: 1489,
     reason: 'Reproductor de práctica (paneles ya extraídos a PracticeDrawers.tsx; fuera de §2.1)',
   },
   'core/tabs/factory-examples.ts': {

@@ -43,6 +43,7 @@ import { EditorToolbar } from './editor/EditorToolbar';
 import { useEditorAutosave } from './editor/useEditorAutosave';
 import { useEditorCaret } from './editor/useEditorCaret';
 import { useEditorShortcuts } from './editor/useEditorShortcuts';
+import { ScoreSheetHeader } from './ScoreSheetHeader';
 
 interface ScoreEditorProps {
   doc: ScoreDocument;
@@ -488,6 +489,7 @@ export function ScoreEditor({
                 Vista previa en pentagrama/tablatura ({activeTrack?.name ?? 'Pista'} ·{' '}
                 {activeTrack?.tuning.map(formatPitchName).join(' ') || 'Percusión'})
               </div>
+              <ScoreSheetHeader doc={doc} />
               <div ref={previewContainerRef} className="score-viewport" />
             </section>
           </main>
