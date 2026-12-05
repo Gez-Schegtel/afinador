@@ -1,0 +1,151 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import { useMemo } from 'react';
+import type { ScaleCategory, ScaleDefinition } from '../../../core/music/scales';
+import { formatPitchName, spelledToMidi, type PitchName } from '../../../core/music/spelling';
+import type { TuningDefinition } from '../../../core/music/tunings';
+import {
+  buildFretboardScaleMap,
+  type FrettedScaleNote,
+  type ScalePosition,
+} from '../../../core/tabs/scale-fingering';
+import type { ChordDictionaryParams } from '../../../navigation/routes';
+import { ScaleNeckMap, type NeckLabelMode } from '../ScaleNeckMap';
+import { ScaleHarmonyPanel } from './ScaleHarmonyPanel';
+
+interface ScaleGymPreviewProps {
+  readonly scaleDef: ScaleDefinition;
+  readonly rootPitch: PitchName;
+  readonly spelledNotes: readonly PitchName[];
+  readonly tuningDef: TuningDefinition;
+  readonly maxFret: number;
+  readonly positions: readonly ScalePosition[];
+  readonly position: number;
+  readonly chordPcs: ReadonlySet<number>;
+  readonly harmonyMode: 'triads' | 'sevenths';
+  readonly labelMode: NeckLabelMode;
+  readonly leftHanded: boolean;
+  readonly verticalNeck: boolean;
+  readonly highlightNotes?: readonly FrettedScaleNote[];
+  readonly highlightSummary?: string;
+  readonly tourNoteCount: number;
+  readonly onChangeHarmonyMode: (mode: 'triads' | 'sevenths') => void;
+  readonly onSelectRelativeScale: (
+    scaleId: string,
+    category: ScaleCategory | undefined,
+    rootPc: number
+  ) => void;
+  readonly onOpenInDictionary?: (params: ChordDictionaryParams) => void;
+  readonly onSelectPosition: (nextPos: number) => void;
+  readonly onChangeLabelMode: (mode: NeckLabelMode) => void;
+  readonly onToggleLeftHanded: (next: boolean) => void;
+  readonly onToggleVerticalNeck: (next: boolean) => void;
+}
+
+/** Vista de ficha teórica, armonía y diapasón completo del Gimnasio de Escalas. */
+export function ScaleGymPreview({
+  scaleDef,
+  rootPitch,
+  spelledNotes,
+  tuningDef,
+  maxFret,
+  positions,
+  position,
+  chordPcs,
+  harmonyMode,
+  labelMode,
+  leftHanded,
+  verticalNeck,
+  highlightNotes,
+  highlightSummary,
+  tourNoteCount,
+  onChangeHarmonyMode,
+  onSelectRelativeScale,
+  onOpenInDictionary,
+  onSelectPosition,
+  onChangeLabelMode,
+  onToggleLeftHanded,
+  onToggleVerticalNeck,
+}: ScaleGymPreviewProps) {
+  // El diagrama muestra siempre el mástil entero desde el traste 0 hasta el último configurado.
+  const fullMap = useMemo(
+    () => buildFretboardScaleMap(tuningDef.notes, rootPitch, scaleDef, maxFret),
+    [tuningDef, rootPitch, scaleDef, maxFret]
+  );
+
+  return (
+    <div className="panel-card gym-preview">
+      <div className="chord-info-card">
+        <div className="gym-theory-head">
+          <strong className="chord-name">
+            {scaleDef.name} en {formatPitchName(rootPitch)}
+          </strong>
+          <span className="chord-alt">{scaleDef.description}</span>
+        </div>
+        <dl className="chord-facts">
+          <div>
+            <dt>Fórmula de grados</dt>
+            <dd>{scaleDef.degreeLabels.join('  ')}</dd>
+          </div>
+          <div>
+            <dt>Notas escritas</dt>
+            <dd>{spelledNotes.map(formatPitchName).join('  ')}</dd>
+          </div>
+        </dl>
+        {scaleDef.characteristicDegrees.length > 0 && (
+          <p className="chord-alt">
+            Nota(s) característica(s): <strong>{scaleDef.characteristicDegrees.join(', ')}</strong>
+          </p>
+        )}
+      </div>
+
+      <ScaleHarmonyPanel
+        rootPitch={rootPitch}
+        scaleDef={scaleDef}
+        spelledNotes={spelledNotes}
+        tuningId={tuningDef.id}
+        harmonyMode={harmonyMode}
+        onChangeHarmonyMode={onChangeHarmonyMode}
+        onSelectRelativeScale={onSelectRelativeScale}
+        onOpenInDictionary={onOpenInDictionary}
+      />
+
+      <div className="gym-legend">
+        <span className="legend-pill is-root">1 Tónica</span>
+        <span className="legend-pill is-chord">Acorde base</span>
+        <span className="legend-pill is-char">Característica modal</span>
+        <span className="legend-pill is-scale">Posición elegida (opaco = mástil)</span>
+      </div>
+
+      <ScaleNeckMap
+        tuning={tuningDef.notes}
+        maxFret={maxFret}
+        fullMap={fullMap}
+        positions={positions}
+        activePosition={position}
+        chordPcs={chordPcs}
+        scaleName={scaleDef.name}
+        rootLabel={formatPitchName(rootPitch)}
+        labelMode={labelMode}
+        leftHanded={leftHanded}
+        verticalNeck={verticalNeck}
+        highlightNotes={highlightNotes}
+        highlightSummary={highlightSummary}
+        onSelectPosition={onSelectPosition}
+        onChangeLabelMode={onChangeLabelMode}
+        onToggleLeftHanded={onToggleLeftHanded}
+        onToggleVerticalNeck={onToggleVerticalNeck}
+      />
+
+      <p className="tuning-changes">
+        Notas digitadas en la secuencia: {tourNoteCount} · Afinación:{' '}
+        {tuningDef.notes
+          .map(
+            (n) =>
+              `${n.letter}${n.accidental === -1 ? '♭' : n.accidental === 1 ? '♯' : ''}${n.octave}`
+          )
+          .join(' ')}{' '}
+        ({spelledToMidi(tuningDef.notes[0]!)})
+      </p>
+    </div>
+  );
+}

@@ -37,17 +37,9 @@ const LEGACY_FILE_LINE_CAPS: Readonly<Record<string, { max: number; reason: stri
     max: 1144,
     reason: 'Catálogo declarativo de 26 ejercicios de fábrica de Specs 010 y 020',
   },
-  'components/tabs/ScaleGym.tsx': {
-    max: 1132,
-    reason: 'Gimnasio de escalas y armonía de Specs 010/015/016 (fuera de §2.1)',
-  },
   'core/rhythm/meters.ts': {
     max: 1012,
     reason: 'Núcleo puro de compases y timeline v2 de Spec 017 (fuera de §2.1)',
-  },
-  'core/tabs/scale-fingering.ts': {
-    max: 806,
-    reason: 'Algoritmos de digitaciones 3NPS/CAGED/sweep de Specs 010 y 015',
   },
   'components/tabs/ScaleNeckMap.tsx': {
     max: 780,

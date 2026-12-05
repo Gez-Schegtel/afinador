@@ -128,10 +128,14 @@ Fuera de `LEGACY_FILE_LINE_CAPS`, bordean el límite de `600` líneas: `ChordDic
 ### Q7 · Archivos *legacy* al límite de líneas bloquean nuevas features (Spec 029)
 
 - **Prioridad:** Media
-- **Estado:** Confirmado
-- **Ubicación:** [`src/file-size.test.ts:27-68`](./src/file-size.test.ts#L27-L68) y [`src/components/tabs/ScaleGym.tsx:1-1132`](./src/components/tabs/ScaleGym.tsx#L1-L1132)
-- **Evidencia:** `8` de `10` archivos en `LEGACY_FILE_LINE_CAPS` tienen margen `0` (`scale-generator.ts 1557`, `factory-examples.ts 1144`, `ScaleGym.tsx 1132`, `meters.ts 1012`, `scale-fingering.ts 806`, `musicxml-exporter.ts 713`, `commands.ts 677`, `MetronomeSection.tsx 654`), `PracticePlayer.tsx` queda a `1` línea (`1490/1491`) y `ChordDictionary.tsx` (`599/600`) y `TunerSection.tsx` (`595/600`) rozan `MAX_LINES`. Sin dividir responsabilidades, `ScaleGym.tsx` y `scale-fingering.ts` no admiten una sola línea adicional para implementar el borrador de `Spec 029`.
-- **Propuesta de arreglo:** dividir en módulos puros y subcomponentes (`<= 600` líneas) los archivos que vayan a recibir cambios próximos, empezando por `ScaleGym.tsx` (controles/armonía/vista) y `scale-fingering.ts` antes o al iniciar `Spec 029`.
+- **Estado:** Resuelto parcialmente (05/12/2026)
+- **Ubicación:** [`src/file-size.test.ts:27-60`](./src/file-size.test.ts#L27-L60), [`src/components/tabs/ScaleGym.tsx`](./src/components/tabs/ScaleGym.tsx) y [`src/core/tabs/scale-fingering.ts`](./src/core/tabs/scale-fingering.ts)
+- **Evidencia:** `8` de `10` archivos en `LEGACY_FILE_LINE_CAPS` tenían margen `0` (`scale-generator.ts 1557`, `factory-examples.ts 1144`, `ScaleGym.tsx 1132`, `meters.ts 1012`, `scale-fingering.ts 806`, `musicxml-exporter.ts 713`, `commands.ts 677`, `MetronomeSection.tsx 654`), y sin dividir `ScaleGym.tsx` y `scale-fingering.ts` no se podía implementar `Spec 029`.
+- **Propuesta de arreglo:** dividir en módulos puros y subcomponentes (`<= 600` líneas) los archivos que vayan a recibir cambios próximos, empezando por `ScaleGym.tsx` y `scale-fingering.ts` antes de `Spec 029`.
+- **Resolución:** divididos los dos archivos que requería [Spec 029](./docs/specs/029-escalas-empezar-desde-una-tonica.md) y retiradas sus excepciones de `LEGACY_FILE_LINE_CAPS` en [`src/file-size.test.ts`](./src/file-size.test.ts), manteniendo reexportaciones intactas y cero cambios de comportamiento:
+  - `src/core/tabs/scale-fingering.ts` (`806` → fachada de `23` líneas) + [`src/core/tabs/fingering/`](./src/core/tabs/fingering/types.ts) (`types.ts` `69`, `fretboard-map.ts` `111`, `caged.ts` `160`, `nps.ts` `91`, `two-octaves.ts` `125`, `single-string.ts` `65`, `sweep.ts` `124`, `positions.ts` `146`, todos puros);
+  - `src/components/tabs/ScaleGym.tsx` (`1132` → fachada de `93` líneas) + [`src/components/tabs/gym/`](./src/components/tabs/gym/useScaleGymState.ts) (`useScaleGymState.ts` `387`, `ScaleGymControls.tsx` `438`, `ScaleHarmonyPanel.tsx` `326`, `ScaleGymPreview.tsx` `151`).
+  - Quedan únicamente los `8` archivos *legacy* restantes en `LEGACY_FILE_LINE_CAPS` (`scale-generator.ts`, `PracticePlayer.tsx`, `factory-examples.ts`, `meters.ts`, `ScaleNeckMap.tsx`, `musicxml-exporter.ts`, `commands.ts`, `MetronomeSection.tsx`), que se dividirán bajo demanda cuando una spec los modifique.
 - **Spec sugerida:** refactor interno sin spec previa (`GEMINI.md` §1.2), acompañado del test existente `src/file-size.test.ts`.
 
 ### Q8 · Cobertura `< 25%` en editor avanzado y helper temporal de `20 ms` en tests
@@ -244,7 +248,7 @@ Fuera de `LEGACY_FILE_LINE_CAPS`, bordean el límite de `600` líneas: `ChordDic
 ## Orden sugerido
 
 1. ~~**Corregir bugs funcionales y visuales con mayor impacto al usuario:** **`X6`** (resuelto en Spec 031 el 03/12/2026), **`T8`** (resuelto en Spec 032 el 04/12/2026) y **`U1`** (resuelto el 05/12/2026).~~
-2. **Habilitar la evolución limpia de Escalas y mejorar cobertura:** **`Q7`** (desdoblar `ScaleGym.tsx` y `scale-fingering.ts` antes de `Spec 029`), **`Q8`** (quitar `setTimeout(20)` en `TabsLibrary.test.tsx` y subir cobertura `< 25%` del editor/backup) y ~~**`U2`** (resuelto el 05/12/2026; espaciados internos de Tablaturas descartados tras revisar capturas)~~.
+2. **Habilitar la evolución limpia de Escalas y mejorar cobertura:** ~~**`Q7` (parcial)** (`ScaleGym.tsx` y `scale-fingering.ts` divididos el 05/12/2026; quedan 8 archivos *legacy* bajo techo en `LEGACY_FILE_LINE_CAPS` para dividir cuando una spec los toque)~~, **`Q8`** (quitar `setTimeout(20)` en `TabsLibrary.test.tsx` y subir cobertura `< 25%` del editor/backup) y ~~**`U2`** (resuelto el 05/12/2026; espaciados internos de Tablaturas descartados tras revisar capturas)~~.
 3. ~~**Poner al día documentación de gestión y tienda antes de la próxima etiqueta:** **`D1`**, **`D2`**, **`D3`** y **`D4`**, más la limpieza manual de **`D5`**.~~ *(Resueltos el 03/12/2026.)*
 4. **Publicación y mantenimiento programado:** completar **`Q5`** (pruebas en dispositivo Android real, *Secrets* de firma y F-Droid), vigilar **`X5`** para actualizar `cross-spawn`/`tar` a partir del **`12–17/12/2026`**, y evaluar **`X4`** cuando `@coderline/alphatab` permita desacoplar su empaquetado.
 
@@ -258,7 +262,7 @@ Fuera de `LEGACY_FILE_LINE_CAPS`, bordean el límite de `600` líneas: `ChordDic
 | `P` | Posiciones y diapasón | `P3` | *(ninguno)* |
 | `M` | Metrónomo y ritmo | `M2` | *(ninguno)* |
 | `X` | Exportación, importación, seguridad y bundle | `X6` | `X4`, `X5` |
-| `Q` | Calidad de código, pruebas y publicación | `Q8` | `Q5`, `Q7`, `Q8` |
+| `Q` | Calidad de código, pruebas y publicación | `Q8` | `Q5`, `Q7 (parcial: 8 legacy)`, `Q8` |
 | `F` | Catálogo, afinaciones y biblioteca | `F6` | *(ninguno)* |
 | `I` | Interfaz histórica (revisión 1) | `I1` | *(ninguno)* |
 | `U` | Interfaz, UX y accesibilidad | `U2` | *(ninguno)* |

@@ -37,7 +37,7 @@ Un prompt por etapa, en el orden recomendado. Cada bloque ya incluye el **flujo 
 | 24 | Spec 031: importación MIDI con cuerdas (auditoría X6) | ✓ |
 | 25 | Spec 032: digitaciones por todo el mástil (auditoría T8) | ✓ |
 | 26 | Auditoría U1–U2: ajustes visuales | ✓ |
-| 27 | Auditoría Q7: dividir ScaleGym.tsx y scale-fingering.ts | ☐ |
+| 27 | Auditoría Q7: dividir ScaleGym.tsx y scale-fingering.ts | ✓ |
 | 28 | Spec 029: empezar la escala desde una tónica | ☐ |
 | 29 | Auditoría Q8: tests del editor avanzado y del backup | ☐ |
 | 30 | Auditoría X5: vulnerabilidades de compilación (no antes del 17/12/2026) | ☐ |
@@ -1264,7 +1264,7 @@ src/core/tabs/scale-fingering.ts (806) en módulos de 600 líneas o menos.
 
 ## 28 · Spec 029: empezar la escala desde una tónica
 
-*Requiere haber corrido antes el prompt 27: `ScaleGym.tsx` y `scale-fingering.ts` no tenían margen de líneas (auditoría Q7).*
+*Listo para implementar: `ScaleGym.tsx` y `scale-fingering.ts` ya fueron divididos en `<= 600` líneas en el prompt 27 (auditoría Q7); solo `ScaleNeckMap.tsx` mantiene techo *legacy*.*
 
 ```
 Implementá la Spec 029 completa (docs/specs/029-escalas-empezar-desde-una-tonica.md).
@@ -1277,8 +1277,9 @@ Cuidado:
   applyMelodicPattern(…, fromRoot = true): reutilizá esa misma lógica, no la dupliques.
 - No cambies la numeración ni las ventanas de las posiciones del Spec 015, ni las notas de los 26
   ejercicios de fábrica (el test de notas antes/después tiene que seguir pasando).
-- scale-fingering.ts, ScaleGym.tsx y ScaleNeckMap.tsx tienen techo en LEGACY_FILE_LINE_CAPS
-  (file-size.test.ts): si crecen, extraé código a un módulo nuevo en lugar de subir el techo.
+- ScaleNeckMap.tsx tiene techo en LEGACY_FILE_LINE_CAPS (file-size.test.ts): si crece, extraé
+  código a un módulo nuevo en lugar de subir el techo. ScaleGym.tsx (gym/) y scale-fingering.ts
+  (fingering/) ya están divididos bajo el límite común de 600 líneas.
 - Tónicas tocables con área táctil ≥ 44×44 px en celular, nombre accesible y navegación con Tab y
   Enter (Spec 024), también en modo zurdo y mástil vertical.
 Tests: los de §5, más un recorrido en e2e/tablaturas.spec.ts: Mi blues menor, tocar la tónica de
