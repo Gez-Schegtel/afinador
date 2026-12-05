@@ -48,7 +48,7 @@ Archivos por debajo de `25%` de cobertura (ver **`Q8`**): `BeatMapperView.tsx` (
 | `components/tabs/ScaleGym.tsx` | `1132 / 1132` | `0` |
 | `core/rhythm/meters.ts` | `1012 / 1012` | `0` |
 | `core/tabs/scale-fingering.ts` | `806 / 806` | `0` |
-| `components/tabs/ScaleNeckMap.tsx` | `771 / 780` | `9` |
+| `components/tabs/ScaleNeckMap.tsx` | `771 / 780` (`766 / 766` tras Spec 029, 05/12/2026) | `9` |
 | `core/tabs/exporters/musicxml-exporter.ts` | `713 / 713` | `0` |
 | `core/tabs/commands.ts` | `677 / 677` | `0` |
 | `sections/MetronomeSection.tsx` | `654 / 654` | `0` |

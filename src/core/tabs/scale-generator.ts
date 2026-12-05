@@ -48,6 +48,7 @@ import {
 import {
   buildFretboardScaleMap,
   computeScaleFingering,
+  firstRootIndex,
   isFingeringSystemAvailable,
   listScalePositions,
   type FingeringRequest,
@@ -205,7 +206,7 @@ export function applyMelodicPattern(
 ): FrettedScaleNote[] {
   if (notes.length === 0) return [];
 
-  const firstRoot = fromRoot ? notes.findIndex((n) => n.role === 'root') : -1;
+  const firstRoot = fromRoot ? firstRootIndex(notes) : -1;
   if (firstRoot > 0 && pattern === 'asc-desc') {
     const k = notes.length;
     return [
@@ -398,8 +399,7 @@ export function buildNeckTourSegments(
   const pos0 = positions[0]!;
   if (pos0.notes.length === 0) return [];
 
-  const rootIdx = fromRoot ? pos0.notes.findIndex((n) => n.role === 'root') : 0;
-  const firstRoot = rootIdx >= 0 ? rootIdx : 0;
+  const firstRoot = Math.max(0, fromRoot ? firstRootIndex(pos0.notes) : 0);
 
   if (positions.length === 1) {
     const up = pos0.notes.slice(firstRoot);

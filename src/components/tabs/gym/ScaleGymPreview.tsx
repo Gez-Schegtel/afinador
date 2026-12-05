@@ -28,6 +28,8 @@ interface ScaleGymPreviewProps {
   readonly highlightNotes?: readonly FrettedScaleNote[];
   readonly highlightSummary?: string;
   readonly tourNoteCount: number;
+  /** Aviso breve al tocar una tónica que no empieza ninguna posición (Spec 029 §2.2). */
+  readonly neckNotice?: string | null;
   readonly onChangeHarmonyMode: (mode: 'triads' | 'sevenths') => void;
   readonly onSelectRelativeScale: (
     scaleId: string,
@@ -35,7 +37,7 @@ interface ScaleGymPreviewProps {
     rootPc: number
   ) => void;
   readonly onOpenInDictionary?: (params: ChordDictionaryParams) => void;
-  readonly onSelectPosition: (nextPos: number) => void;
+  readonly onSelectPosition: (nextPos: number, origin?: { exact: boolean }) => void;
   readonly onChangeLabelMode: (mode: NeckLabelMode) => void;
   readonly onToggleLeftHanded: (next: boolean) => void;
   readonly onToggleVerticalNeck: (next: boolean) => void;
@@ -58,6 +60,7 @@ export function ScaleGymPreview({
   highlightNotes,
   highlightSummary,
   tourNoteCount,
+  neckNotice,
   onChangeHarmonyMode,
   onSelectRelativeScale,
   onOpenInDictionary,
@@ -135,6 +138,9 @@ export function ScaleGymPreview({
         onToggleLeftHanded={onToggleLeftHanded}
         onToggleVerticalNeck={onToggleVerticalNeck}
       />
+      <p className="info-banner neck-root-notice" role="status">
+        {neckNotice ?? ''}
+      </p>
 
       <p className="tuning-changes">
         Notas digitadas en la secuencia: {tourNoteCount} · Afinación:{' '}

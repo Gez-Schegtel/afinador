@@ -11,10 +11,17 @@ export {
   type FretboardNoteRole,
   type FrettedScaleNote,
   type ScalePosition,
+  type StartRoot,
   type SweepFormRequest,
 } from './fingering/types';
 export { buildFretboardScaleMap, isFingeringSystemAvailable } from './fingering/fretboard-map';
 export { listSweepForms } from './fingering/sweep';
+export {
+  findPositionStartingAt,
+  firstRootIndex,
+  formatStartRoot,
+} from './fingering/start-root';
+export { formatPositionLabel } from './fingering/fretboard-map';
 export {
   computeScaleFingering,
   fingeringPositionCount,

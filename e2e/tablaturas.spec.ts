@@ -181,6 +181,45 @@ test.describe('Gimnasio de escalas (Specs 010 y 015)', () => {
     );
   });
 
+  test('tocar una tónica del mástil empieza la escala desde ahí (Spec 029)', async ({ page }) => {
+    await openRoute(page, '#/tablaturas/escalas');
+    await page.getByRole('combobox', { name: 'Escala / Arpegio' }).selectOption('blues-minor');
+    await page.getByRole('combobox', { name: 'Tonalidad' }).selectOption('4');
+    await expect(page.getByRole('combobox', { name: 'Digitación' })).toHaveValue('caged');
+    const position = page.getByRole('combobox', { name: 'Posición' });
+    await expect(page.getByText('También podés tocar una tónica del mástil para empezar desde ahí.')).toBeVisible();
+
+    const name = 'Tónica Mi, 5.ª cuerda, traste 7. Empezar desde aquí';
+    const neck = page.locator('.scale-neck-box');
+    // Área táctil de al menos 44 × 44 px (Spec 024) en horizontal, zurdo y vertical.
+    for (const toggle of [null, 'Zurdo', 'Mástil vertical', 'Zurdo'] as const) {
+      if (toggle) await neck.getByRole('button', { name: toggle, exact: true }).click();
+      const target = neck.getByRole('button', { name });
+      await target.scrollIntoViewIfNeeded();
+      const box = await target.boundingBox();
+      expect(box, `${toggle ?? 'horizontal'}`).not.toBeNull();
+      expect(box!.width, `${toggle ?? 'horizontal'}`).toBeGreaterThanOrEqual(44);
+      expect(box!.height, `${toggle ?? 'horizontal'}`).toBeGreaterThanOrEqual(44);
+    }
+    await neck.getByRole('button', { name: 'Mástil vertical', exact: true }).click();
+
+    await neck.getByRole('button', { name }).click();
+    await expect(position).toHaveValue('4');
+    await expect(position.locator('option:checked')).toHaveText(/^Posición 4 · trastes 7–11 · desde 5\.ª cuerda, traste 7/);
+    await expect(neck.getByText('Posición 4 · trastes 7–11 · desde 5.ª cuerda, traste 7 · forma de Lam')).toBeVisible();
+
+    // El ejercicio generado empieza en esa nota: 5.ª cuerda (5.ª fila de la grilla), traste 7.
+    await page.getByRole('button', { name: 'Abrir en Editor' }).click();
+    const firstBeat = page
+      .getByRole('region', { name: 'Editor rápido de compases' })
+      .locator('.editor-beat-col')
+      .first();
+    const cells = firstBeat.locator('.editor-cell-btn');
+    await expect(cells).toHaveCount(6);
+    await expect(cells.nth(4)).toHaveText('7');
+    for (const i of [0, 1, 2, 3, 5]) await expect(cells.nth(i)).not.toHaveText(/\d/);
+  });
+
   test('cambiar la etiqueta de las notas del diapasón', async ({ page }) => {
     await openRoute(page, '#/tablaturas/escalas');
     const labels = page.getByRole('group', { name: 'Etiqueta de notas' });

@@ -1,13 +1,13 @@
 # Spec 029 — Gimnasio de Escalas: Elegir Desde Qué Tónica Empieza la Escala
 
 - **ID:** `029`
-- **Estado:** `Aprobado` <!-- Borrador | Aprobado | En progreso | Implementado -->
+- **Estado:** `Implementado` <!-- Borrador | Aprobado | En progreso | Implementado -->
 - **Fecha:** `2026-12-03`
 - **Áreas afectadas:**
   - Tablaturas (`src/core/tabs/scale-fingering.ts`)
   - UI (`ScaleGym.tsx`, `ScaleNeckMap.tsx`, `index.css`)
 - **Depende de:** [Spec 010](./010-generador-escalas-modos-arpegios.md) (gimnasio de escalas) y [Spec 015](./015-diapason-completo-y-posiciones.md) (posiciones a lo largo de todo el mástil)
-- **Origen:** pedido del usuario del 03/12/2026.
+- **Origen:** pedido del usuario del 03/12/2026. Aprobado el 03/12/2026; implementado el 05/12/2026 (prompt 28).
 
 > **Pedido original:** «¿Existe la opción de mover de dónde empieza la escala? O sea, la escala de blues se toca desde la cuerda al aire, por ejemplo, pero ponele que la quiero empezar desde el traste 12 o desde el traste 7 de la quinta cuerda.»
 
@@ -99,12 +99,28 @@ Sin estado nuevo: la tónica de partida se deriva de la posición elegida, que y
 
 ## 5. Criterios de Aceptación y Tests
 
-- [ ] `scale-fingering.test.ts`:
+- [x] `scale-fingering.test.ts`:
   - toda posición de los sistemas CAGED, 3NPS y «2 Octavas desde tónica» con alguna tónica tiene `startRoot` igual a la primera tónica que usa `applyMelodicPattern(…, fromRoot = true)`;
   - Mi blues menor, guitarra estándar, 22 trastes: la posición que empieza en 6.ª cuerda traste 12 es la Posición 6 de CAGED, y la que empieza en 5.ª cuerda traste 7 es la Posición 4 de CAGED y la Posición 2 de «2 Octavas desde tónica»;
   - `findPositionStartingAt` aplica la regla de §2.2 (coincidencia exacta, luego la posición que la contiene, luego `undefined`);
   - se cumple en guitarras de 6/7/8, bajos de 4/5/6 y Drop D (las cuerdas se numeran desde la más aguda).
-- [ ] `ScaleNeckMap.test.tsx`: tocar una tónica (clic y `Enter`) llama a `onSelectPosition` con la posición correcta; las tónicas tienen nombre accesible.
-- [ ] `ScaleGym.test.tsx`: el título del ejercicio generado incluye la tónica de partida.
-- [ ] Verificación visual en móvil (`412×915`) y escritorio (`1440×900`): selector legible y tónicas tocables, también en modo zurdo y mástil vertical.
-- [ ] Actualización de `README.md`, `ROADMAP.md` y cambio de estado de este spec a `Implementado`.
+- [x] `ScaleNeckMap.test.tsx`: tocar una tónica (clic y `Enter`) llama a `onSelectPosition` con la posición correcta; las tónicas tienen nombre accesible.
+- [x] `ScaleGym.test.tsx`: el título del ejercicio generado incluye la tónica de partida.
+- [x] Verificación visual en móvil (`412×915`) y escritorio (`1440×900`): selector legible y tónicas tocables, también en modo zurdo y mástil vertical.
+- [x] Actualización de `README.md`, `ROADMAP.md` y cambio de estado de este spec a `Implementado`.
+- [x] `e2e/tablaturas.spec.ts`: en Mi blues menor, tocar la tónica de la 5.ª cuerda traste 7 elige la Posición 4 de CAGED, el ejercicio generado (grilla del editor) empieza en esa nota y la tónica mide al menos `44 × 44 px` en horizontal, zurdo y vertical, en `412×915` y `1440×900`.
+
+---
+
+## 6. Notas de Implementación (05/12/2026)
+
+Precisiones que §2–§3 no resolvían, sin cambiar sus decisiones:
+
+1. **Una sola regla de «primera tónica»:** `firstRootIndex()` (`src/core/tabs/fingering/start-root.ts`) la usan `startRoot`, `applyMelodicPattern(…, fromRoot)` y el recorrido por el mástil, así el nombre y el ejercicio no pueden divergir.
+2. **Empates en §2.2:** en CAGED, dos posiciones vecinas pueden empezar en la misma tónica (Mi blues menor: Posiciones 3 «forma de Dom» y 4 «forma de Lam» desde la 5.ª cuerda, traste 7; Posiciones 5 y 6 desde la 6.ª cuerda, traste 12). Gana la que tiene la tónica más cerca de su traste más bajo (bajo el índice) y, a igual distancia, la de número más bajo. Así se cumplen los ejemplos de §1 y §5 (Posiciones 4 y 6).
+3. **Título del ejercicio (§2.3):** la tónica se suma solo con «Empezar y terminar en la tónica» activada; sin esa opción el ejercicio no empieza ahí y el título queda como antes.
+4. **Aviso de §2.2:** aparece debajo del diapasón (`role="status"`) y se borra al elegir otra posición o cambiar de escala, tonalidad, afinación, trastes o sistema.
+5. **Tónicas tocables:** botones transparentes de `48–51` unidades en horizontal (según los trastes, para que el mínimo de `780 px` de ancho del SVG dé `>= 44 px`) y `52` en vertical; anillo visible al enfocar con el teclado (y al pasar el puntero en equipos con mouse). Solo aparecen en CAGED, 3NPS y «2 Octavas».
+6. **Selector en celular (§2.4):** medido a `412 px`, ni el nombre sin forma CAGED entraba con la letra de los demás selectores (`337–352 px` para `332 px` útiles); el selector de posición usa `0.78rem` y peso `600` (`308–322 px`).
+7. **Pendiente de decisión — selector en escritorio:** la columna de controles mide `380 px` fijos en `>= 900 px`, así que el nombre completo de §2.4 (`~403–433 px`) también se corta en escritorio. Se respetó §2.4 (nombre completo; la lista desplegable lo muestra entero y la leyenda del diapasón también); la alternativa es usar en escritorio el mismo nombre sin forma que en celular.
+

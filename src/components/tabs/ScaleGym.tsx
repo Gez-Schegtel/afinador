@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+import { useState } from 'react';
 import type { ScoreDocument } from '../../core/tabs/model';
 import type { ChordDictionaryParams } from '../../navigation/routes';
 import type { NeckLabelMode } from './ScaleNeckMap';
@@ -21,6 +22,22 @@ export function ScaleGym({
   onOpenInDictionary,
 }: ScaleGymProps) {
   const gym = useScaleGymState();
+  // El aviso de Spec 029 §2.2 vale solo mientras siga elegida la misma posición de la misma escala.
+  const noticeKeyFor = (pos: number) =>
+    [gym.system, gym.scaleDef.id, gym.rootPitch, gym.tuningDef.id, gym.state.neckFrets, pos].join('|');
+  const [rootNotice, setRootNotice] = useState<{ key: string; text: string } | null>(null);
+
+  const handleSelectPosition = (nextPos: number, origin?: { exact: boolean }) => {
+    gym.setState((prev) => ({ ...prev, position: nextPos }));
+    setRootNotice(
+      origin?.exact === false
+        ? {
+            key: noticeKeyFor(nextPos),
+            text: `Ninguna posición empieza en esta nota; se eligió la Posición ${nextPos}, que la incluye.`,
+          }
+        : null
+    );
+  };
 
   const handleSave = async () => {
     const doc = gym.buildCurrentDoc();
@@ -67,6 +84,7 @@ export function ScaleGym({
         highlightNotes={gym.useDiagonal ? gym.diagonalSequence : undefined}
         highlightSummary={gym.highlightSummary}
         tourNoteCount={gym.tourNoteCount}
+        neckNotice={rootNotice?.key === noticeKeyFor(gym.position) ? rootNotice.text : null}
         onChangeHarmonyMode={(harmonyMode) =>
           gym.setState((prev) => ({ ...prev, harmonyMode }))
         }
@@ -79,7 +97,7 @@ export function ScaleGym({
           }))
         }
         onOpenInDictionary={onOpenInDictionary}
-        onSelectPosition={(nextPos) => gym.setState((prev) => ({ ...prev, position: nextPos }))}
+        onSelectPosition={handleSelectPosition}
         onChangeLabelMode={(labelMode: NeckLabelMode) =>
           gym.setState((prev) => ({ ...prev, labelMode }))
         }

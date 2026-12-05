@@ -15,8 +15,11 @@ import {
   type NeckFretCount,
   type TuningDefinition,
 } from '../../../core/music/tunings';
+import { useMediaQuery } from '../../../shell/useMediaQuery';
 import {
   FINGERING_SYSTEM_LABELS,
+  formatPositionLabel,
+  formatStartRoot,
   isFingeringSystemAvailable,
   type FingeringSystem,
   type ScalePosition,
@@ -78,6 +81,20 @@ export function ScaleGymControls({
   onSave,
   onEdit,
 }: ScaleGymControlsProps) {
+  // En celular el nombre completo no entra en el selector: la forma CAGED queda en la leyenda del
+  // diapasón (Spec 029 §2.4).
+  const isMobile = useMediaQuery('(max-width: 899px)');
+  const positionOptionText = (pos: ScalePosition) =>
+    isMobile && pos.shapeName
+      ? formatPositionLabel(
+          pos.index,
+          pos.minFret,
+          pos.maxFret,
+          undefined,
+          pos.startRoot ? formatStartRoot(pos.startRoot, tuningDef.notes.length) : undefined
+        )
+      : pos.label;
+
   return (
     <div className="panel-card gym-controls">
       <div className="target-header">
@@ -213,22 +230,29 @@ export function ScaleGymControls({
           </select>
         </label>
       ) : (
-        <label className="gym-field">
-          <span>Posición</span>
-          <select
-            className="target-select"
-            value={position}
-            onChange={(e) =>
-              setState((prev) => ({ ...prev, position: Number(e.target.value) }))
-            }
-          >
-            {positions.map((pos) => (
-              <option key={pos.index} value={pos.index}>
-                {pos.label}
-              </option>
-            ))}
-          </select>
-        </label>
+        <>
+          <label className="gym-field">
+            <span>Posición</span>
+            <select
+              className="target-select gym-position-select"
+              value={position}
+              onChange={(e) =>
+                setState((prev) => ({ ...prev, position: Number(e.target.value) }))
+              }
+            >
+              {positions.map((pos) => (
+                <option key={pos.index} value={pos.index}>
+                  {positionOptionText(pos)}
+                </option>
+              ))}
+            </select>
+          </label>
+          {positions.some((p) => p.startRoot) && (
+            <p className="tuning-changes gym-hint">
+              También podés tocar una tónica del mástil para empezar desde ahí.
+            </p>
+          )}
+        </>
       )}
 
       {system === 'sweep' && (

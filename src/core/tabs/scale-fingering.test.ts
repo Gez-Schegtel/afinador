@@ -5,13 +5,16 @@ import { mod12, parsePitchName, pitchClassOf } from '../music/spelling';
 import { defaultFretCount, findTuning } from '../music/tunings';
 import {
   computeScaleFingering,
+  findPositionStartingAt,
   fingeringPositionCount,
   isFingeringSystemAvailable,
   listScalePositions,
   listSweepForms,
   migrateLegacyPosition,
   type FingeringSystem,
+  type ScalePosition,
 } from './scale-fingering';
+import { applyMelodicPattern } from './scale-generator';
 
 describe('Algoritmos determinísticos de digitación de escalas y arpegios (Spec 010)', () => {
   const instruments = [
@@ -341,7 +344,7 @@ describe('Algoritmos determinísticos de digitación de escalas y arpegios (Spec
       'Re 10-14',
       'Do 12-16',
     ]);
-    expect(cMajor[0]!.label).toBe('Posición 1 · trastes 0–3 · forma de Do');
+    expect(cMajor[0]!.label).toBe('Posición 1 · trastes 0–3 · desde 5.ª cuerda, traste 3 · forma de Do');
 
     const aMinPenta = listScalePositions({
       tuning: gtr6,
@@ -360,7 +363,7 @@ describe('Algoritmos determinísticos de digitación de escalas y arpegios (Spec
       'Solm 14-17',
       'Mim 17-20',
     ]);
-    expect(aMinPenta[2]!.label).toBe('Posición 3 · trastes 5–8 · forma de Mim');
+    expect(aMinPenta[2]!.label).toBe('Posición 3 · trastes 5–8 · desde 6.ª cuerda, traste 5 · forma de Mim');
 
     const aAeolian = listScalePositions({
       tuning: gtr6,
@@ -425,5 +428,145 @@ describe('Algoritmos determinísticos de digitación de escalas y arpegios (Spec
         99
       )
     ).toBe(1);
+  });
+});
+
+describe('Tónica de partida de cada posición (Spec 029)', () => {
+  const START_SYSTEMS: FingeringSystem[] = ['caged', '3nps', 'two-octaves'];
+  const TUNINGS = [
+    'guitar6-standard',
+    'guitar6-drop-d',
+    'guitar7-standard',
+    'guitar8-standard',
+    'bass4-standard',
+    'bass5-standard',
+    'bass6-standard',
+  ];
+  const bluesE = (tuningId: string, system: FingeringSystem) =>
+    listScalePositions({
+      tuning: findTuning(tuningId)!.notes,
+      root: parsePitchName('E'),
+      scale: findScale('blues-minor')!,
+      system,
+      maxFret: 22,
+    });
+
+  it('startRoot coincide con la primera tónica que usa applyMelodicPattern(…, fromRoot = true) en 6/7/8 cuerdas, bajos y Drop D', () => {
+    const cases: Array<[string, string]> = [
+      ['blues-minor', 'E'],
+      ['ionian', 'C'],
+      ['dorian', 'D'],
+      ['pentatonic-minor', 'A'],
+      ['arp-maj7', 'G'],
+    ];
+    let checked = 0;
+    for (const tuningId of TUNINGS) {
+      const tuning = findTuning(tuningId)!;
+      for (const system of START_SYSTEMS) {
+        for (const [scaleId, rootName] of cases) {
+          const positions = listScalePositions({
+            tuning: tuning.notes,
+            root: parsePitchName(rootName),
+            scale: findScale(scaleId)!,
+            system,
+            maxFret: defaultFretCount(tuning.instrument),
+          });
+          for (const p of positions) {
+            const hasRoot = p.notes.some((n) => n.role === 'root');
+            if (!hasRoot) {
+              expect(p.startRoot).toBeUndefined();
+              continue;
+            }
+            const first = applyMelodicPattern(p.notes, 'asc', true)[0]!;
+            expect(p.startRoot, `${tuningId} ${system} ${scaleId} ${p.label}`).toEqual({
+              stringIndex: first.stringIndex,
+              fret: first.fret,
+            });
+            const stringNumber = tuning.notes.length - first.stringIndex;
+            const startText =
+              first.fret === 0
+                ? `desde ${stringNumber}.ª cuerda al aire`
+                : `desde ${stringNumber}.ª cuerda, traste ${first.fret}`;
+            expect(p.label).toContain(` · ${startText}`);
+            checked++;
+          }
+        }
+      }
+    }
+    expect(checked).toBeGreaterThan(300);
+  });
+
+  it('el nombre suma la tónica de partida antes de la forma CAGED (§2.1)', () => {
+    const caged = bluesE('guitar6-standard', 'caged');
+    expect(caged[0]!.label).toBe('Posición 1 · trastes 0–3 · desde 6.ª cuerda al aire · forma de Mim');
+    expect(caged[3]!.label).toBe('Posición 4 · trastes 7–11 · desde 5.ª cuerda, traste 7 · forma de Lam');
+    expect(caged[5]!.label).toBe('Posición 6 · trastes 12–15 · desde 6.ª cuerda, traste 12 · forma de Mim');
+  });
+
+  it('Mi blues menor (22 trastes): 6.ª traste 12 → CAGED Pos. 6; 5.ª traste 7 → CAGED Pos. 4 y 2 Octavas Pos. 2', () => {
+    // stringIndex 0 = 6.ª cuerda (la más grave) en guitarra de 6.
+    expect(findPositionStartingAt(bluesE('guitar6-standard', 'caged'), 0, 12)?.index).toBe(6);
+    expect(findPositionStartingAt(bluesE('guitar6-standard', 'caged'), 1, 7)?.index).toBe(4);
+    const twoOct = bluesE('guitar6-standard', 'two-octaves');
+    const pos = findPositionStartingAt(twoOct, 1, 7)!;
+    expect(pos.index).toBe(2);
+    expect(pos.startRoot).toEqual({ stringIndex: 1, fret: 7 });
+    expect(pos.label).toBe('Posición 2 · trastes 5–12 · desde 5.ª cuerda, traste 7');
+  });
+
+  it('findPositionStartingAt: coincidencia exacta, luego la posición de menor número que la contiene, luego undefined', () => {
+    const note = (stringIndex: number, fret: number, role: 'root' | 'scale') => ({
+      stringIndex,
+      fret,
+      midi: 40 + fret,
+      pitch: parsePitchName('E'),
+      degreeLabel: role === 'root' ? '1' : '5',
+      role,
+    });
+    const pos = (index: number, notes: ReturnType<typeof note>[], start?: [number, number]): ScalePosition => ({
+      index,
+      minFret: 0,
+      maxFret: 12,
+      label: `Posición ${index}`,
+      notes,
+      ...(start ? { startRoot: { stringIndex: start[0], fret: start[1] } } : {}),
+    });
+    const positions = [
+      pos(1, [note(0, 0, 'root'), note(4, 2, 'root')], [0, 0]),
+      pos(2, [note(0, 5, 'scale'), note(4, 2, 'root')], [4, 2]),
+      pos(3, [note(5, 0, 'root'), note(4, 2, 'root')], [5, 0]),
+    ];
+    // Exacta aunque otra de número menor también la contenga.
+    expect(findPositionStartingAt(positions, 4, 2)?.index).toBe(2);
+    // Empate de tónica de partida: gana la que la tiene más cerca de su traste más bajo.
+    const tied = [
+      { ...pos(1, [note(1, 7, 'root')], [1, 7]), minFret: 4, maxFret: 8 },
+      { ...pos(2, [note(1, 7, 'root')], [1, 7]), minFret: 7, maxFret: 11 },
+      { ...pos(3, [note(1, 7, 'root')], [1, 7]), minFret: 7, maxFret: 12 },
+    ];
+    expect(findPositionStartingAt(tied, 1, 7)?.index).toBe(2);
+    expect(findPositionStartingAt(positions, 5, 0)?.index).toBe(3);
+    // Sin coincidencia exacta: la de menor número que la contiene.
+    expect(findPositionStartingAt(positions.slice(2), 4, 2)?.index).toBe(3);
+    expect(findPositionStartingAt([positions[2]!, positions[0]!], 4, 2)?.index).toBe(1);
+    // Ninguna la contiene.
+    expect(findPositionStartingAt(positions, 3, 9)).toBeUndefined();
+  });
+
+  it('una tónica de la 1.ª cuerda en CAGED no empieza ninguna posición y cae en la de menor número que la contiene', () => {
+    const caged = bluesE('guitar6-standard', 'caged');
+    expect(caged.some((p) => p.startRoot?.stringIndex === 5 && p.startRoot.fret === 12)).toBe(false);
+    const containing = caged.filter((p) => p.notes.some((n) => n.stringIndex === 5 && n.fret === 12));
+    expect(containing.length).toBeGreaterThan(0);
+    expect(findPositionStartingAt(caged, 5, 12)?.index).toBe(Math.min(...containing.map((p) => p.index)));
+  });
+
+  it('«Horizontal en 1 cuerda» y «Sweep Picking» no cambian: sin startRoot', () => {
+    for (const system of ['single-string', 'sweep'] as const) {
+      for (const p of bluesE('guitar6-standard', system)) {
+        expect(p.startRoot).toBeUndefined();
+        expect(p.label).not.toMatch(/desde \d\.ª cuerda/);
+      }
+    }
   });
 });

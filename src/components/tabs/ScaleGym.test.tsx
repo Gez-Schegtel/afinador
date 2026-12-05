@@ -65,13 +65,13 @@ describe('Gimnasio de Escalas (Specs 010 y 015)', () => {
     renderGym({ scaleId: 'dorian', rootPc: 2, system: '3nps', neckFrets: 22 });
     const opts3nps = optionTexts(field('Posición'));
     expect(opts3nps).toHaveLength(11);
-    expect(opts3nps[0]).toBe('Posición 1 · trastes 0–5');
+    expect(opts3nps[0]).toBe('Posición 1 · trastes 0–5 · desde 4.ª cuerda al aire');
     expect(opts3nps[0]).not.toContain('forma de');
 
     choose(field('Digitación'), 'caged');
     const optsCaged = optionTexts(field('Posición'));
     expect(optsCaged).toHaveLength(9);
-    expect(optsCaged[0]).toMatch(/^Posición 1 · trastes 0–3 · forma de Rem$/);
+    expect(optsCaged[0]).toMatch(/^Posición 1 · trastes 0–3 · desde 4\.ª cuerda al aire · forma de Rem$/);
   });
 
   it('con la cromática no ofrece 3NPS y usa cajas aunque estuviera guardado', () => {
@@ -141,7 +141,9 @@ describe('Gimnasio de Escalas (Specs 010 y 015)', () => {
     renderGym({ scaleId: 'pentatonic-minor', rootPc: 9, system: 'caged', position: 1 });
     const posSelect = field('Posición');
     expect(posSelect.value).toBe('3');
-    expect(posSelect.selectedOptions[0]?.text).toBe('Posición 3 · trastes 5–8 · forma de Mim');
+    expect(posSelect.selectedOptions[0]?.text).toBe(
+      'Posición 3 · trastes 5–8 · desde 6.ª cuerda, traste 5 · forma de Mim'
+    );
   });
 
   it('permite elegir posición tocando franjas, botones ◀ ▶ y flechas del teclado, y persiste etiquetas, vertical y zurdo (Spec 015 §2.4)', () => {
@@ -348,5 +350,56 @@ describe('Gimnasio de Escalas (Specs 010 y 015)', () => {
       l.textContent?.includes('Repetir la nota del giro')
     );
     expect(hiddenRepeat).toBeUndefined();
+  });
+});
+
+describe('Gimnasio de Escalas: empezar desde una tónica (Spec 029)', () => {
+  const practice = (onPractice: ReturnType<typeof renderGym>) => {
+    const button = [...container.querySelectorAll('button')].find((b) => b.textContent === 'Practicar ahora')!;
+    act(() => button.click());
+    return onPractice.mock.calls[onPractice.mock.calls.length - 1]![0];
+  };
+
+  it('el título del ejercicio generado suma la tónica de partida (§2.3)', () => {
+    const onPractice = renderGym({ scaleId: 'blues-minor', rootPc: 4, system: 'caged', position: 4, neckFrets: 22 });
+    const doc = practice(onPractice);
+    expect(doc.subtitle).toBe('Caja / Posición fija (CAGED) · Pos. 4 (desde 5.ª cuerda, traste 7) · Estándar');
+    const firstNote = doc.tracks[0]!.bars[0]!.voices[0]!.beats[0]!.notes[0]!;
+    expect({ stringIndex: firstNote.stringIndex, fret: firstNote.fret }).toEqual({ stringIndex: 1, fret: 7 });
+  });
+
+  it('sin «Empezar y terminar en la tónica» el título no promete una tónica de partida', () => {
+    const onPractice = renderGym({
+      scaleId: 'blues-minor',
+      rootPc: 4,
+      system: 'caged',
+      position: 4,
+      neckFrets: 22,
+      fromRoot: false,
+    });
+    expect(practice(onPractice).subtitle).toBe('Caja / Posición fija (CAGED) · Pos. 4 · Estándar');
+  });
+
+  it('tocar una tónica del mástil elige su posición; si ninguna empieza ahí, avisa cuál eligió (§2.2)', () => {
+    renderGym({ scaleId: 'blues-minor', rootPc: 4, system: 'caged', position: 1, neckFrets: 22 });
+    expect(container.textContent).toContain('También podés tocar una tónica del mástil para empezar desde ahí');
+
+    act(() => {
+      container.querySelector('[data-root-target="1:7"]')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+    expect(field('Posición').value).toBe('4');
+    expect(container.textContent).not.toContain('Ninguna posición empieza en esta nota');
+
+    act(() => {
+      container.querySelector('[data-root-target="5:12"]')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+    const chosen = field('Posición').value;
+    expect(container.querySelector('[role="status"].neck-root-notice')?.textContent).toBe(
+      `Ninguna posición empieza en esta nota; se eligió la Posición ${chosen}, que la incluye.`
+    );
+
+    // Elegir otra posición por otro medio borra el aviso.
+    choose(field('Posición'), '2');
+    expect(container.textContent).not.toContain('Ninguna posición empieza en esta nota');
   });
 });

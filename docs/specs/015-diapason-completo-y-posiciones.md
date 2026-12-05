@@ -105,6 +105,8 @@ En el selector y sobre el diagrama, cada posición muestra su zona:
 
 En afinaciones Drop, Open u otras, en 3NPS, en «2 Octavas» y en bajo, no se muestra nombre CAGED, solo la zona.
 
+> **Actualización ([Spec 029](./029-escalas-empezar-desde-una-tonica.md), 05/12/2026):** en CAGED, 3NPS y «2 Octavas» el nombre suma la tónica de partida antes de la forma («Posición 4 · trastes 7–11 · desde 5.ª cuerda, traste 7 · forma de Lam»), y las tónicas del diapasón completo se pueden tocar para elegir la posición que empieza en ellas. La numeración y las ventanas de este spec no cambian.
+
 ### 2.4 Diagrama: diapasón completo
 
 El diagrama del gimnasio pasa a mostrar **el mástil entero**, desde el traste 0 hasta el último del instrumento:

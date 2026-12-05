@@ -10,6 +10,7 @@ import {
 } from './fretboard-map';
 import { listNpsPositions } from './nps';
 import { listSingleStringPositions } from './single-string';
+import { withStartRoots } from './start-root';
 import { listSweepPositions } from './sweep';
 import { listTwoOctavesPositions } from './two-octaves';
 import type { FingeringRequest, FingeringSystem, FrettedScaleNote, ScalePosition } from './types';
@@ -24,9 +25,15 @@ export function listScalePositions(req: Omit<FingeringRequest, 'position'>): Sca
 
   switch (req.system) {
     case '3nps':
-      return listNpsPositions(req.tuning, req.root, req.scale, maxFret);
+      return withStartRoots(
+        listNpsPositions(req.tuning, req.root, req.scale, maxFret),
+        req.tuning.length
+      );
     case 'two-octaves':
-      return listTwoOctavesPositions(req.tuning, req.root, req.scale, maxFret);
+      return withStartRoots(
+        listTwoOctavesPositions(req.tuning, req.root, req.scale, maxFret),
+        req.tuning.length
+      );
     case 'single-string':
       return listSingleStringPositions(
         req.tuning,
@@ -39,7 +46,10 @@ export function listScalePositions(req: Omit<FingeringRequest, 'position'>): Sca
       return listSweepPositions(req.tuning, req.root, req.scale, req.sweepStrings, maxFret);
     case 'caged':
     default:
-      return listBoxPositions(req.tuning, req.root, req.scale, maxFret);
+      return withStartRoots(
+        listBoxPositions(req.tuning, req.root, req.scale, maxFret),
+        req.tuning.length
+      );
   }
 }
 

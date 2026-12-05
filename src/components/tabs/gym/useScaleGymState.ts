@@ -32,6 +32,7 @@ import {
 } from '../../../core/music/tunings';
 import {
   FINGERING_SYSTEM_LABELS,
+  formatStartRoot,
   isFingeringSystemAvailable,
   listScalePositions,
   migrateLegacyPosition,
@@ -325,6 +326,10 @@ export function useScaleGymState() {
     savePracticePreferences({ ...currentPrefs, leftHanded: next });
   };
 
+  // Tónica de partida en el título (Spec 029 §2.3), solo si el ejercicio de verdad empieza ahí.
+  const startRoot = state.fromRoot ? positions[position - 1]?.startRoot : undefined;
+  const startText = startRoot ? ` (desde ${formatStartRoot(startRoot, tuningDef.notes.length)})` : '';
+
   const buildCurrentDoc = () =>
     generateScaleExercise({
       id: `gym-${scaleDef.id}-${formatPitchName(rootPitch)}-${state.system}-${Date.now().toString(36)}`,
@@ -333,7 +338,7 @@ export function useScaleGymState() {
         ? `Escala diagonal (3NPS) · ${tuningDef.name}`
         : isNeckTour
           ? `${FINGERING_SYSTEM_LABELS[system]} · Recorrido (${positions.length} pos.) · ${tuningDef.name}`
-          : `${FINGERING_SYSTEM_LABELS[system]} · Pos. ${position} · ${tuningDef.name}`,
+          : `${FINGERING_SYSTEM_LABELS[system]} · Pos. ${position}${startText} · ${tuningDef.name}`,
       bpm: state.bpm,
       tuning: tuningDef.notes,
       instrumentFamily: tuningDef.instrument.startsWith('bass') ? 'bass' : 'guitar',

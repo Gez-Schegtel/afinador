@@ -6,7 +6,8 @@
  * - Conmutador de etiqueta por Grado, Nota (ortografía de escala) o Intervalo,
  * - Marcas simples (3, 5, 7, 9, 15, 17, 19, 21) y dobles (12, 24) + números siempre visibles,
  * - Modo para zurdos compartido con Spec 012 y opción de mástil vertical (Spec 015 §2.4),
- * - Auto-centrado horizontal/vertical, botones ◀ / ▶ y navegación por teclado ← / →.
+ * - Auto-centrado horizontal/vertical, botones ◀ / ▶ y navegación por teclado ← / →,
+ * - Tónicas tocables para empezar la escala desde ahí (Spec 029 §2.2).
  */
 
 import { useEffect, useMemo, useRef, type KeyboardEvent } from 'react';
@@ -33,14 +34,10 @@ import {
   horizontalFretWireX,
   stringVisualRow,
 } from './fretboard-geometry';
+import { ScaleNeckRootTargets } from './ScaleNeckRootTargets';
+import { ScaleNeckToolbar, type NeckLabelMode } from './ScaleNeckToolbar';
 
-export type NeckLabelMode = 'degree' | 'note' | 'interval';
-
-const LABEL_MODE_TITLES: Readonly<Record<NeckLabelMode, string>> = {
-  degree: 'Grado',
-  note: 'Nota',
-  interval: 'Intervalo',
-};
+export type { NeckLabelMode };
 
 export interface ScaleNeckMapProps {
   readonly tuning: readonly SpelledNote[];
@@ -57,7 +54,8 @@ export interface ScaleNeckMapProps {
   /** Trayectoria explícita a resaltar sobre el mástil completo (p. ej. Escala diagonal 3NPS). */
   readonly highlightNotes?: readonly FrettedScaleNote[];
   readonly highlightSummary?: string;
-  readonly onSelectPosition: (position: number) => void;
+  /** `origin` llega solo al tocar una tónica: `exact` indica si alguna posición empieza en ella. */
+  readonly onSelectPosition: (position: number, origin?: { exact: boolean }) => void;
   readonly onChangeLabelMode: (mode: NeckLabelMode) => void;
   readonly onToggleLeftHanded: (leftHanded: boolean) => void;
   readonly onToggleVerticalNeck: (vertical: boolean) => void;
@@ -251,39 +249,14 @@ export function ScaleNeckMap({
 
   return (
     <div className="scale-neck-box">
-      <div className="neck-toolbar">
-        <div className="neck-label-switch" role="group" aria-label="Etiqueta de notas">
-          {(['degree', 'note', 'interval'] as const).map((mode) => (
-            <button
-              key={mode}
-              type="button"
-              className={labelMode === mode ? 'chip-btn is-active' : 'chip-btn'}
-              aria-pressed={labelMode === mode}
-              onClick={() => onChangeLabelMode(mode)}
-            >
-              {LABEL_MODE_TITLES[mode]}
-            </button>
-          ))}
-        </div>
-        <div className="neck-view-toggles">
-          <button
-            type="button"
-            className={verticalNeck ? 'chip-btn is-active' : 'chip-btn'}
-            aria-pressed={verticalNeck}
-            onClick={() => onToggleVerticalNeck(!verticalNeck)}
-          >
-            Mástil vertical
-          </button>
-          <button
-            type="button"
-            className={leftHanded ? 'chip-btn is-active' : 'chip-btn'}
-            aria-pressed={leftHanded}
-            onClick={() => onToggleLeftHanded(!leftHanded)}
-          >
-            Zurdo
-          </button>
-        </div>
-      </div>
+      <ScaleNeckToolbar
+        labelMode={labelMode}
+        leftHanded={leftHanded}
+        verticalNeck={verticalNeck}
+        onChangeLabelMode={onChangeLabelMode}
+        onToggleLeftHanded={onToggleLeftHanded}
+        onToggleVerticalNeck={onToggleVerticalNeck}
+      />
 
       <div
         className={verticalNeck ? 'neck-viewport is-vertical' : 'neck-viewport'}
@@ -522,6 +495,17 @@ export function ScaleNeckMap({
                 />
               );
             })}
+            <ScaleNeckRootTargets
+              fullMap={fullMap}
+              positions={positions}
+              stringCount={strCount}
+              hitSize={Math.max(48, Math.ceil((44 * geom.width) / 780))}
+              centerOf={(n) => ({
+                cx: horizontalFretCenterX(n.fret, maxFret, geom.fretW, geom.padL, leftHanded),
+                cy: geom.neckTop + stringVisualRow(n.stringIndex, strCount, 'high-top') * geom.strH,
+              })}
+              onSelectPosition={onSelectPosition}
+            />
           </svg>
         ) : (
           <>
@@ -737,6 +721,17 @@ export function ScaleNeckMap({
                 />
               );
             })}
+            <ScaleNeckRootTargets
+              fullMap={fullMap}
+              positions={positions}
+              stringCount={strCount}
+              hitSize={52}
+              centerOf={(n) => ({
+                cx: geom.neckLeft + (leftHanded ? strCount - 1 - n.stringIndex : n.stringIndex) * geom.colW,
+                cy: geom.padTop + n.fret * geom.fretH + geom.fretH * 0.5,
+              })}
+              onSelectPosition={onSelectPosition}
+            />
             </svg>
           </>
         )}

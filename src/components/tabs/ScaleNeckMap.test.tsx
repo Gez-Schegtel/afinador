@@ -54,7 +54,7 @@ function buildFixture(opts?: {
   const q = findQuality(scaleDef.droneQualityId);
   const chordPcs = q ? new Set(chordPitchClasses(rootPitch, q)) : new Set<number>();
 
-  const onSelectPosition = vi.fn<(position: number) => void>();
+  const onSelectPosition = vi.fn<(position: number, origin?: { exact: boolean }) => void>();
   const onChangeLabelMode = vi.fn<(mode: NeckLabelMode) => void>();
   const onToggleLeftHanded = vi.fn<(leftHanded: boolean) => void>();
   const onToggleVerticalNeck = vi.fn<(vertical: boolean) => void>();
@@ -247,5 +247,72 @@ describe('ScaleNeckMap (Spec 015 §2.4)', () => {
     expect(vertSvg?.getAttribute('role')).toBe('group');
     expect(vertSvg?.getAttribute('aria-label')).toContain('Mapa vertical');
     expect(vertSvg?.querySelector('[data-position-band][tabindex="0"]')).not.toBeNull();
+  });
+});
+
+describe('ScaleNeckMap: tocar una tónica para empezar desde ahí (Spec 029 §2.2)', () => {
+  const rootTarget = (key: string) => container.querySelector<SVGElement>(`[data-root-target="${key}"]`);
+
+  for (const [mode, opts] of [
+    ['horizontal', { leftHanded: false, verticalNeck: false }],
+    ['zurdo', { leftHanded: true, verticalNeck: false }],
+    ['vertical', { leftHanded: false, verticalNeck: true }],
+    ['vertical zurdo', { leftHanded: true, verticalNeck: true }],
+  ] as const) {
+    it(`en mástil ${mode}, clic y Enter en la tónica de la 5.ª cuerda traste 7 eligen la Posición 4 de Mi blues`, () => {
+      const { onSelectPosition } = buildFixture({ scaleId: 'blues-minor', root: 'E', ...opts });
+      const target = rootTarget('1:7')!;
+      expect(target).not.toBeNull();
+      expect(target.getAttribute('role')).toBe('button');
+      expect(target.getAttribute('tabindex')).toBe('0');
+      expect(target.getAttribute('aria-label')).toBe('Tónica Mi, 5.ª cuerda, traste 7. Empezar desde aquí');
+
+      act(() => {
+        target.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      });
+      expect(onSelectPosition).toHaveBeenLastCalledWith(4, { exact: true });
+
+      onSelectPosition.mockClear();
+      act(() => {
+        rootTarget('0:12')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      });
+      expect(onSelectPosition).toHaveBeenCalledTimes(1);
+      expect(onSelectPosition).toHaveBeenLastCalledWith(6, { exact: true });
+    });
+  }
+
+  it('cada tónica del mástil tiene nombre accesible, también al aire', () => {
+    buildFixture({ scaleId: 'blues-minor', root: 'E' });
+    const targets = [...container.querySelectorAll('[data-root-target]')];
+    expect(targets.length).toBeGreaterThan(6);
+    for (const t of targets) {
+      expect(t.getAttribute('aria-label')).toMatch(
+        /^Tónica Mi, [1-6]\.ª cuerda(, traste \d+| al aire)\. Empezar desde aquí$/
+      );
+    }
+    expect(rootTarget('0:0')!.getAttribute('aria-label')).toBe(
+      'Tónica Mi, 6.ª cuerda al aire. Empezar desde aquí'
+    );
+  });
+
+  it('una tónica que no empieza ninguna posición elige la de menor número que la contiene y lo avisa', () => {
+    const { positions, onSelectPosition } = buildFixture({ scaleId: 'blues-minor', root: 'E' });
+    const containing = positions.filter((p) => p.notes.some((n) => n.stringIndex === 5 && n.fret === 12));
+    act(() => {
+      rootTarget('5:12')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+    expect(onSelectPosition).toHaveBeenLastCalledWith(Math.min(...containing.map((p) => p.index)), {
+      exact: false,
+    });
+  });
+
+  it('las franjas siguen eligiendo la posición sin pasar por la tónica', () => {
+    const { onSelectPosition } = buildFixture({ scaleId: 'blues-minor', root: 'E' });
+    act(() => {
+      container
+        .querySelector('[data-position-band="3"]')!
+        .dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+    expect(onSelectPosition).toHaveBeenCalledWith(3);
   });
 });

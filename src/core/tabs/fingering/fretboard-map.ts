@@ -96,10 +96,12 @@ export function formatPositionLabel(
   index: number,
   minFret: number,
   maxFret: number,
-  shapeName?: string
+  shapeName?: string,
+  startRootText?: string
 ): string {
-  const base = `Posición ${index} · trastes ${minFret}–${maxFret}`;
-  return shapeName ? `${base} · forma de ${shapeName}` : base;
+  let label = `Posición ${index} · trastes ${minFret}–${maxFret}`;
+  if (startRootText) label += ` · desde ${startRootText}`;
+  return shapeName ? `${label} · forma de ${shapeName}` : label;
 }
 
 /** Sistemas que tienen sentido para la escala (3NPS solo en escalas de 5 a 8 notas, no arpegios). */

@@ -2669,6 +2669,13 @@ select {
   line-height: 1.35;
 }
 
+/* El nombre de la posición suma la tónica de partida (Spec 029 §2.4): letra apenas menor para que
+   «Posición 8 · trastes 16–20 · desde 5.ª cuerda, traste 19» entre a 412 px. */
+.gym-position-select {
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
 .gym-actions {
   display: flex;
   flex-wrap: wrap;
@@ -2976,6 +2983,34 @@ select {
 
 .neck-position-band:hover rect:first-child {
   stroke: var(--select);
+}
+
+/* Tónicas tocables (Spec 029 §2.2): área táctil transparente, anillo visible solo al enfocar o pasar. */
+.neck-root-target {
+  cursor: pointer;
+  outline: none;
+}
+
+.neck-root-target:focus-visible {
+  stroke: var(--select);
+  stroke-width: 2.5;
+}
+
+@media (hover: hover) {
+  .neck-root-target:hover {
+    stroke: var(--select);
+    stroke-width: 2.5;
+  }
+}
+
+.neck-root-notice {
+  margin: 8px 0 0;
+}
+
+.neck-root-notice:empty {
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
 
 .neck-nav-bar {
