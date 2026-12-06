@@ -7,7 +7,7 @@
   - Núcleo puro: `src/core/music/voicings.ts` (`generateVoicings`)
   - Interfaz: `src/components/chords/ChordDictionary.tsx` (sin cambios de diseño; está en `599/600` líneas)
 - **Depende de:** [Spec 003](./003-acordes.md) (diccionario) y [Spec 018](./018-acordes-mastil-horizontal-inversiones-y-orden.md) (orden idiomático y zonas)
-- **Origen:** [Auditoría del 03/12/2026](../../AUDITORIA.md), hallazgo **T8** (prioridad Media).
+- **Origen:** Auditoría del 03/12/2026 (ver `git show 066e68b:AUDITORIA.md`), hallazgo **T8** (prioridad Media).
 
 ---
 

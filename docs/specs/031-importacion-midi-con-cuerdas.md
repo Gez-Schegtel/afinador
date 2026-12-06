@@ -7,7 +7,7 @@
   - Núcleo puro: nuevo `src/core/tabs/bridge/midi-fretting.ts`; `src/core/tabs/bridge/import-formats.ts` (`parseMidiBytesToDocument`); `src/core/tabs/exporters/midi-exporter.ts` (afinación dentro del archivo)
   - Biblioteca: `src/storage/library.ts`, `src/components/tabs/library/ImportPanel.tsx` y nuevo `MidiImportDialog.tsx` (afinación por pista e informe de cambios)
 - **Depende de:** [Spec 008](./008-motor-tablaturas-y-modelo-canonico.md) (modelo canónico), [Spec 009](./009-reproductor-practica-y-biblioteca-byot.md) (importación) y [Spec 021](./021-exportadores-fieles-y-microfono.md) (exportador MIDI)
-- **Origen:** [Auditoría del 03/12/2026](../../AUDITORIA.md), hallazgo **X6** (prioridad Alta).
+- **Origen:** Auditoría del 03/12/2026 (ver `git show 066e68b:AUDITORIA.md`), hallazgo **X6** (prioridad Alta).
 
 ---
 

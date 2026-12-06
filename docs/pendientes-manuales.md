@@ -123,7 +123,13 @@ Referencia: [`README.md`](../README.md) §6 y [Spec 025](./specs/025-android-y-p
 - [ ] **Dependabot y `devDependencies` ([`GEMINI.md`](../GEMINI.md) §4.4 · [Spec 023](./specs/023-datos-seguros-y-actualizaciones.md)):**
   - Revisar los PR semanales de [`.github/dependabot.yml`](../.github/dependabot.yml) respetando el mínimo de **2 semanas** desde la publicación de cada paquete.
   - Vigilar cuándo aparece actualización compatible sin vulnerabilidades para `minimatch` (`GHSA-g3hv-75wg-m249`, `GHSA-c859-jr93-m5j4`) y `glob` (`GHSA-3g3m-2fjr-6pw4`), y aplicar (no antes del `17/12/2026`, regla de 2 semanas de `GEMINI.md` §4.4) la actualización/override para `cross-spawn` (`7.0.0 - 7.0.6`, crítica, `GHSA-ghv9-86vm-4v8m`, elegible desde `12–13/12/2026`) y `tar` (`<= 8.0.1`, instalada `7.5.24`, alta vía `@capacitor/cli`, elegible desde `12–17/12/2026`; `19` avisos: `GHSA-25mm-r35j-6hgm`, `GHSA-mhqm-9wj8-w7r4`, `GHSA-jmj2-9c5q-vw73`, `GHSA-hqgx-p3r3-2cfg`, `GHSA-gvrf-jx37-rjv5`, `GHSA-6wwr-g865-f46r`, `GHSA-4pf9-5fpx-xmr6`, `GHSA-3wwj-8j6r-q339`, `GHSA-98v3-7xjr-fg83`, `GHSA-wpwg-r92p-fjjh`, `GHSA-rgjp-p5j7-w36x`, `GHSA-qv2w-fc3h-pm27`, `GHSA-p96f-8xj2-g85p`, `GHSA-mpg7-vg3p-wc3m`, `GHSA-ffhw-4r4q-5cwv`, `GHSA-7c32-79xj-j3jp`, `GHSA-72fp-85cc-g945`, `GHSA-xm6h-2993-3ch9`, `GHSA-9hmx-4f52-v64x`), aceptadas temporalmente solo en tiempo de compilación (`X5` en [`AUDITORIA.md`](../AUDITORIA.md)).
+  - Capacitor `9.1.0` ya está publicado (instalado `8.6.3`): es salto mayor, a hacer a mano cuando convenga.
   - Recordar que los saltos de versión mayor de `@capacitor/*`, `gradle-wrapper` y `com.android.tools.build:gradle` están ignorados en Dependabot: deben hacerse manualmente con `npx cap migrate` probando el build del APK.
+- [ ] **Decisiones pendientes de la auditoría del 05/12/2026 ([`AUDITORIA.md`](../AUDITORIA.md)):**
+  - `U3`: en escritorio, ¿el selector de posición del Gimnasio muestra el nombre sin «forma de Y» (como en móvil) o se ensancha la columna de `380 px`?
+  - `T9`–`T11`: aprobar (o no) el cambio de orden de lecturas del identificador (tríada completa antes que sexta sin 5.ª) y la nueva ortografía de la escala alterada; cambian reglas escritas de Spec 005/016.
+  - Ideas `F7`–`F11`: elegir cuáles pasan a spec.
+- [ ] **Después de cada `push`:** controlar GitHub Actions (`gh run list --limit 3`) hasta ver los tres flujos en verde ([`GEMINI.md`](../GEMINI.md) §5).
 
 > **Nota histórica (pruebas manuales previas ya completadas):** las comprobaciones manuales de [`Spec 004`](./specs/004-metrónomo.md) §5 (activar el micrófono detiene el metrónomo) y [`Spec 017`](./specs/017-metronomo-configurable.md) §5 (doble toque rápido en «Iniciar» crea un solo contexto de audio) ya figuran tildadas y verificadas.
 
