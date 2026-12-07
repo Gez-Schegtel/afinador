@@ -119,7 +119,8 @@ describe('Generador de digitaciones (Spec 003)', () => {
     }
     expect(total).toBeGreaterThan(1000);
     expect(chordsWithoutVoicings).toBe(0);
-  });
+    // Tope propio: el barrido tarda ~4,7 s solo y bastante más con la cobertura en paralelo (Q9).
+  }, 90_000);
 
   it('conserva fundamental, 3ª/sus, 7ª y extensión característica en los 25 tipos nuevos (Spec 016)', () => {
     const newIds = [
@@ -310,37 +311,39 @@ describe('Reparto por todo el mástil y paginación (Spec 032)', () => {
     expect(dTabs).toContain('10-12-12-11-10-10');
   });
 
-  it('cubre todas las zonas con digitaciones en 45 tipos × 17 raíces (guitarra 6, guitarra 7 y bajo 4)', () => {
-    const instruments = [
-      { name: 'guitar6', midis: STANDARD },
-      { name: 'guitar7', midis: tuningMidis(findTuning('guitar7-standard')!) },
-      { name: 'bass4', midis: tuningMidis(standardTuningFor('bass4')) },
-    ] as const;
+  // Un test por instrumento: el barrido completo en uno solo tardaba ~4,5 s y, con la cobertura
+  // corriendo en paralelo, llegó a pasar el tope global de 30 s (auditoría Q9).
+  const ZONE_SWEEP_INSTRUMENTS = [
+    { name: 'guitar6', midis: () => STANDARD },
+    { name: 'guitar7', midis: () => tuningMidis(findTuning('guitar7-standard')!) },
+    { name: 'bass4', midis: () => tuningMidis(standardTuningFor('bass4')) },
+  ] as const;
+
+  it.each(ZONE_SWEEP_INSTRUMENTS)('cubre todas las zonas con digitaciones en 45 tipos × 17 raíces ($name)', (instrument) => {
     const zones = ['open', '1-5', '5-9', '9-12', '12+'] as const;
+    const inst = { name: instrument.name, midis: instrument.midis() };
 
-    for (const inst of instruments) {
-      for (const root of DICTIONARY_ROOTS) {
-        for (const q of CHORD_QUALITIES) {
-          const all = generateAllVoicings(inst.midis, root, q);
-          const shown = generateVoicings(inst.midis, root, q);
-          const label = `${inst.name} ${root.letter}${root.accidental} ${q.id}`;
+    for (const root of DICTIONARY_ROOTS) {
+      for (const q of CHORD_QUALITIES) {
+        const all = generateAllVoicings(inst.midis, root, q);
+        const shown = generateVoicings(inst.midis, root, q);
+        const label = `${inst.name} ${root.letter}${root.accidental} ${q.id}`;
 
-          expect(shown.length, label).toBeLessThanOrEqual(12);
-          const tabs = shown.map((v) => voicingTab(v.frets));
-          expect(new Set(tabs).size, label).toBe(shown.length);
+        expect(shown.length, label).toBeLessThanOrEqual(12);
+        const tabs = shown.map((v) => voicingTab(v.frets));
+        expect(new Set(tabs).size, label).toBe(shown.length);
 
-          for (let i = 1; i < shown.length; i++) {
-            expect(shown[i]!.position, label).toBeGreaterThanOrEqual(shown[i - 1]!.position);
-          }
+        for (let i = 1; i < shown.length; i++) {
+          expect(shown[i]!.position, label).toBeGreaterThanOrEqual(shown[i - 1]!.position);
+        }
 
-          const populatedZones = zones.filter((z) => all.some((v) => matchesVoicingZone(v, z)));
-          if (populatedZones.length <= 12) {
-            for (const z of populatedZones) {
-              expect(
-                shown.some((v) => matchesVoicingZone(v, z)),
-                `${label} zona ${z}`
-              ).toBe(true);
-            }
+        const populatedZones = zones.filter((z) => all.some((v) => matchesVoicingZone(v, z)));
+        if (populatedZones.length <= 12) {
+          for (const z of populatedZones) {
+            expect(
+              shown.some((v) => matchesVoicingZone(v, z)),
+              `${label} zona ${z}`
+            ).toBe(true);
           }
         }
       }

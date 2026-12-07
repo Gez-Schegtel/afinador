@@ -127,8 +127,10 @@ Referencia: [`README.md`](../README.md) §6 y [Spec 025](./specs/025-android-y-p
   - Recordar que los saltos de versión mayor de `@capacitor/*`, `gradle-wrapper` y `com.android.tools.build:gradle` están ignorados en Dependabot: deben hacerse manualmente con `npx cap migrate` probando el build del APK.
 - [ ] **Decisiones pendientes de la auditoría del 05/12/2026 ([`AUDITORIA.md`](../AUDITORIA.md)):**
   - `U3`: en escritorio, ¿el selector de posición del Gimnasio muestra el nombre sin «forma de Y» (como en móvil) o se ensancha la columna de `380 px`?
-  - `T9`–`T11`: aprobar (o no) el cambio de orden de lecturas del identificador (tríada completa antes que sexta sin 5.ª) y la nueva ortografía de la escala alterada; cambian reglas escritas de Spec 005/016.
-  - Ideas `F7`–`F11`: elegir cuáles pasan a spec.
+  - `T9`–`T11`: aprobar (o no) [Spec 033](./specs/033-correcciones-de-teoria-identificador-y-escala-alterada.md) (tríada invertida antes que sexta sin 5.ª y escala alterada con 7 letras); enmienda reglas escritas de Spec 005/016.
+  - Ideas `F7`–`F11`: aprobar, posponer o descartar las specs en `Borrador` [034](./specs/034-entrenamiento-auditivo.md) (oído), [035](./specs/035-tonalidad-a-partir-de-acordes.md) (tonalidad), [036](./specs/036-progresiones-para-acompanar.md) (progresiones), [037](./specs/037-registro-de-practica-local.md) (registro de práctica) y [038](./specs/038-ukelele-mandolina-y-charango.md) (ukelele, mandolina y charango; ver sus decisiones de §6).
+  - [Spec 039](./specs/039-nombres-de-notas-en-ingles.md) (nombres de notas en cifrado inglés): aprobar; propone quitar la píldora «Mi» del afinador y escribir «A menor séptima» en lugar de «La menor séptima».
+  - Prompts listos para cada spec en [`prompts-implementacion.md`](./prompts-implementacion.md) (30–39); pegalos recién después de aprobar la spec correspondiente.
 - [ ] **Después de cada `push`:** controlar GitHub Actions (`gh run list --limit 3`) hasta ver los tres flujos en verde ([`GEMINI.md`](../GEMINI.md) §5).
 
 > **Nota histórica (pruebas manuales previas ya completadas):** las comprobaciones manuales de [`Spec 004`](./specs/004-metrónomo.md) §5 (activar el micrófono detiene el metrónomo) y [`Spec 017`](./specs/017-metronomo-configurable.md) §5 (doble toque rápido en «Iniciar» crea un solo contexto de audio) ya figuran tildadas y verificadas.

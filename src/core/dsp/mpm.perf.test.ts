@@ -15,11 +15,22 @@ describe.skipIf(!import.meta.env.VITE_BENCH)('Rendimiento de MPMDetector', () =>
     }
     const detector = new MPMDetector(8192);
     for (let i = 0; i < 50; i++) detector.detect(signal, sampleRate);
+    // Mediana de 7 tandas de 300 cuadros: una sola tanda dio 1,19 ms y 2,31 ms en dos corridas
+    // seguidas (auditoría Q9); la mediana descarta las tandas que coinciden con otra carga.
     const runs = 300;
-    const t0 = performance.now();
-    for (let i = 0; i < runs; i++) detector.detect(signal, sampleRate);
-    const meanMs = (performance.now() - t0) / runs;
-    console.log(`detect(): ${meanMs.toFixed(3)} ms promedio en ${runs} cuadros`);
+    const batches = 7;
+    const batchMeans: number[] = [];
+    for (let b = 0; b < batches; b++) {
+      const t0 = performance.now();
+      for (let i = 0; i < runs; i++) detector.detect(signal, sampleRate);
+      batchMeans.push((performance.now() - t0) / runs);
+    }
+    batchMeans.sort((a, b) => a - b);
+    const meanMs = batchMeans[Math.floor(batches / 2)]!;
+    console.log(
+      `detect(): ${meanMs.toFixed(3)} ms mediana de ${batches} tandas de ${runs} cuadros ` +
+        `(mín. ${batchMeans[0]!.toFixed(3)} ms, máx. ${batchMeans[batches - 1]!.toFixed(3)} ms)`
+    );
     expect(meanMs).toBeGreaterThan(0);
   });
 });

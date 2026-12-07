@@ -250,10 +250,10 @@ export function BeatMapperView({
   );
 
   return (
-    <section className="panel-card beatmapper-panel" aria-label="Beat-Mapper Manual y WSOLA">
+    <section className="panel-card beatmapper-panel" aria-label="Sincronizar con tu audio">
       <div className="tabs-toolbar">
         <div>
-          <strong>Beat-Mapper Manual + WSOLA (Sin SharedArrayBuffer · Cero IA)</strong>
+          <strong>Sincronizar con tu audio</strong>
           <div className="tuning-changes">
             Pulsá <strong>B</strong> en tiempo real en cada compás, ajustá ±10 ms y mezclá Audio↔Sintetizador.
           </div>
@@ -277,7 +277,7 @@ export function BeatMapperView({
             className="chip-btn"
             onClick={() =>
               void onSaveSyncMap(syncMap).then(
-                () => setStatusMsg('Sincronización guardada en IndexedDB.'),
+                () => setStatusMsg('Sincronización guardada en este dispositivo.'),
                 (err: unknown) =>
                   setStatusMsg(
                     `No se pudo guardar la sincronización: ${err instanceof Error ? err.message : String(err)}`
@@ -398,7 +398,7 @@ export function BeatMapperView({
           </label>
 
           <label className="tabs-theme-label">
-            <span>Velocidad WSOLA ({speedPct}%)</span>
+            <span>Velocidad sin cambiar la afinación ({speedPct}%)</span>
             <input
               type="range"
               min={15}

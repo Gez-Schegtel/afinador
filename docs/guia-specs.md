@@ -61,7 +61,7 @@ Complementa [`GEMINI.md`](../GEMINI.md) §1 y la [plantilla](./specs/000-plantil
 
 ## 4. Prompt de implementación
 
-Cuando el usuario aprueba una spec, se agrega su prompt en [`prompts-implementacion.md`](./prompts-implementacion.md):
+Cuando el usuario aprueba una spec (o pide los prompts antes, en cuyo caso el prompt frena si la spec sigue en `Borrador`), se agrega su prompt en [`prompts-implementacion.md`](./prompts-implementacion.md). Los prompts ya completados se borran del archivo (quedan en git):
 
 1. **Fila nueva en la tabla** con `☐`, que se cambia por `✓` cuando la etapa queda commiteada.
 2. **Sección `## N · Spec NNN: título`.** Antes del bloque de código, una línea en cursiva que diga cuándo pegarlo:

@@ -38,6 +38,9 @@ test.describe('Los ajustes sobreviven a una recarga', () => {
   test('favoritos de la biblioteca (IndexedDB)', async ({ page }) => {
     await openRoute(page, '#/tablaturas');
     await page.getByRole('button', { name: 'Marcar favorito' }).first().click();
+    // La estrella cambia recién después de escribir en IndexedDB y releer la biblioteca:
+    // esperarla evita recargar antes de que el favorito quede guardado (auditoría Q9).
+    await expect(page.getByRole('button', { name: 'Quitar favorito' })).toHaveCount(1);
     await page.reload();
     await page.getByRole('tab', { name: 'Favoritos' }).click();
     await expect(page.getByRole('button', { name: 'Practicar' })).toHaveCount(1);

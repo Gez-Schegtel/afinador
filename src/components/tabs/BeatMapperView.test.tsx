@@ -114,6 +114,16 @@ describe('BeatMapperView (Spec 014): sincronizar audio propio con la partitura',
     expect(p.pause).toHaveBeenCalledTimes(1);
   });
 
+  it('habla en términos de quien toca, sin nombres técnicos internos (regresión U4)', () => {
+    mount();
+    const text = container.textContent ?? '';
+    expect(text).toContain('Sincronizar con tu audio');
+    expect(text).toContain('Velocidad sin cambiar la afinación');
+    for (const jargon of ['WSOLA', 'SharedArrayBuffer', 'IndexedDB', 'Cero IA']) {
+      expect(text).not.toContain(jargon);
+    }
+  });
+
   it('un audio que no se puede decodificar muestra el error (regresión Q8)', async () => {
     player.failDecode = true;
     mount();
@@ -150,7 +160,7 @@ describe('BeatMapperView (Spec 014): sincronizar audio propio con la partitura',
       [0, 1.5],
       [1, 3.5],
     ]);
-    expect(status()).toBe('Sincronización guardada en IndexedDB.');
+    expect(status()).toBe('Sincronización guardada en este dispositivo.');
   });
 
   it('si guardar falla, lo avisa (regresión Q8)', async () => {

@@ -68,7 +68,7 @@ Revisión anterior: 03/12/2026, ver `git show 066e68b:AUDITORIA.md`.
 
   Las tres notas de Am/C forman una tríada completa; un «C6» al que le falta la 5.ª es una lectura mucho menos probable. Las tríadas mayores en inversión (`C/E`, `G/B`) salen bien porque no tienen esa alternativa. Formas muy comunes en guitarra (Am/C, Dm/F, Em/G) reciben un nombre principal engañoso.
 - **Propuesta de arreglo:** ordenar primero por grados omitidos (lectura completa antes que incompleta) y recién después por raíz en el bajo. Así `C E G A` sigue siendo `C6` antes que `Am7/C` (las dos completas) y `C E A` pasa a ser `Am/C` antes que `C6 sin 5`. Revisar los tests de `chord-identify.test.ts` y del e2e de Acordes que fijan el orden actual.
-- **Spec sugerida:** cambia una regla escrita de Spec 016 §2.1 / Spec 005 §5: necesita spec nueva o enmienda aprobada por el usuario.
+- **Spec sugerida:** cambia una regla escrita de Spec 016 §2.1 / Spec 005 §5. **Escrita el 07/12/2026:** [Spec 033](./docs/specs/033-correcciones-de-teoria-identificador-y-escala-alterada.md) (`Borrador`), con la regla acotada a tríadas: la propuesta de arriba cambiaba `2264` de `11357` digitaciones y empeoraba formas comunes como `C7sus4` sin 5.ª.
 
 ### T10 · Escala alterada: ortografía con letras repetidas que rompe su armonización y sus números romanos
 
@@ -83,7 +83,7 @@ Revisión anterior: 03/12/2026, ver `git show 066e68b:AUDITORIA.md`.
 
   Las alturas (clases de altura) son correctas en todos los casos; lo que falla es la ortografía y el número romano que ve el usuario.
 - **Propuesta de arreglo:** escribir la escala con siete letras distintas, como 7.º modo de la menor melódica (`1 ♭2 ♭3 ♭4 ♭5 ♭6 ♭7` → `C D♭ E♭ F♭ G♭ A♭ B♭`), y mostrar aparte las etiquetas de jazz (`♭9 ♯9 3 ♯11 ♭13`) en los grados característicos y en el acorde pedal `7♯5♯9`. Así la armonización queda `iø7 = Cm7♭5 [C E♭ G♭ B♭]`, `♭ii(maj7) = D♭m(maj7)`…, igual que en el resto de los modos. Para raíces como La♯, extender a las dobles alteraciones repetidas la regla de raíz enarmónica más simple que `spellScale` ya aplica a las triples.
-- **Spec sugerida:** cambio de teoría musical (escala y armonía): spec nueva o enmienda de [Spec 016](./docs/specs/016-armonia-de-escalas-y-acordes-ampliados.md), agrupando `T10` y `T11`.
+- **Spec sugerida:** cambio de teoría musical (escala y armonía), agrupando `T10` y `T11`: [Spec 033](./docs/specs/033-correcciones-de-teoria-identificador-y-escala-alterada.md) (`Borrador`, 07/12/2026).
 
 ### T11 · Detalles menores de ortografía enarmónica en armonía y relativas
 
@@ -103,7 +103,7 @@ Revisión anterior: 03/12/2026, ver `git show 066e68b:AUDITORIA.md`.
 ### Q9 · Pruebas inestables en la CI y en local
 
 - **Prioridad:** Media
-- **Estado:** Confirmado, salvo el error de alphaTab (Sospecha, verificar)
+- **Estado:** Resuelto parcialmente (07/12/2026): favoritos, barridos de `voicings.test.ts` y `npm run bench` corregidos; queda el error de alphaTab (Sospecha, verificar)
 - **Ubicación:** [`e2e/pdf.spec.ts`](./e2e/pdf.spec.ts), [`e2e/mono.spec.ts:83`](./e2e/mono.spec.ts#L83), [`e2e/persistencia.spec.ts:38`](./e2e/persistencia.spec.ts#L38), [`src/core/music/voicings.test.ts`](./src/core/music/voicings.test.ts) y [`vite.config.ts:119`](./vite.config.ts#L119) (`testTimeout: 30000`)
 - **Evidencia:**
   - `Tests` falló `9` veces entre el `03/12` y el `05/12/2026` (entre otras, corridas `47497627355`, `47411541332`, `47411519317`, `47411471886` y `47271084638`), siempre en el trabajo `e2e`. El caso repetido fue `pdf.spec.ts` «ejemplo de fábrica más largo (14 compases)»: `Expected: "11520"`, `Received: "11521"` en la posición restaurada. **Corregido el 05/12/2026** (`066e68b`): el test acepta ±1 tick (unos `0,5 ms`).
@@ -169,7 +169,7 @@ Revisión anterior: 03/12/2026, ver `git show 066e68b:AUDITORIA.md`.
 ### U4 · El Beat-Mapper habla en términos técnicos
 
 - **Prioridad:** Baja
-- **Estado:** Confirmado
+- **Estado:** Resuelto (07/12/2026): textos nuevos y test de regresión
 - **Ubicación:** [`src/components/tabs/BeatMapperView.tsx`](./src/components/tabs/BeatMapperView.tsx)
 - **Evidencia:** el título dice «Beat-Mapper Manual + WSOLA (Sin SharedArrayBuffer · Cero IA)», el control se llama «Velocidad WSOLA» y el aviso al guardar es «Sincronización guardada en IndexedDB.». Para quien toca, «WSOLA», «SharedArrayBuffer» e «IndexedDB» no dicen nada.
 - **Propuesta de arreglo:** por ejemplo, «Sincronizar con tu audio», «Velocidad (sin cambiar la afinación)» y «Sincronización guardada en este dispositivo.».
@@ -186,7 +186,7 @@ Revisión anterior: 03/12/2026, ver `git show 066e68b:AUDITORIA.md`.
 
 ## 5. Ideas de funcionalidades
 
-Ideas apoyadas en lo que ya existe en el núcleo puro; cada una necesita su spec (`GEMINI.md` §1.2). Van ordenadas por valor para quien estudia frente al esfuerzo estimado.
+Ideas apoyadas en lo que ya existe en el núcleo puro; cada una necesita su spec (`GEMINI.md` §1.2). **07/12/2026:** escritas en `Borrador` como Specs [034](./docs/specs/034-entrenamiento-auditivo.md) (F7), [035](./docs/specs/035-tonalidad-a-partir-de-acordes.md) (F8), [036](./docs/specs/036-progresiones-para-acompanar.md) (F9), [037](./docs/specs/037-registro-de-practica-local.md) (F10) y [038](./docs/specs/038-ukelele-mandolina-y-charango.md) (F11). Van ordenadas por valor para quien estudia frente al esfuerzo estimado.
 
 ### F7 · Entrenamiento auditivo (intervalos, acordes y modos)
 
@@ -235,8 +235,8 @@ Ideas apoyadas en lo que ya existe en el núcleo puro; cada una necesita su spec
 | `P` | Posiciones y diapasón | `P3` | *(ninguno)* |
 | `M` | Metrónomo y ritmo | `M2` | *(ninguno)* |
 | `X` | Exportación, importación, seguridad y bundle | `X6` | `X4`, `X5` |
-| `Q` | Calidad de código, pruebas y publicación | `Q9` | `Q5`, `Q7 (parcial: 8 legacy)`, `Q9` |
+| `Q` | Calidad de código, pruebas y publicación | `Q9` | `Q5`, `Q7 (parcial: 8 legacy)`, `Q9 (parcial: error staves)` |
 | `F` | Funcionalidades, catálogo y biblioteca | `F11` | `F7`–`F11` (ideas) |
 | `I` | Identificador (revisión 1) | `I1` | *(ninguno)* |
-| `U` | Interfaz, UX y accesibilidad | `U4` | `U3`, `U4` |
+| `U` | Interfaz, UX y accesibilidad | `U4` | `U3` |
 | `D` | Documentación, Fastlane e higiene | `D6` | *(ninguno)* |

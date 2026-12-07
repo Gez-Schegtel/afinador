@@ -1,0 +1,99 @@
+# Spec 039 — Nombres de Notas Uniformes en Cifrado Inglés (C D E F G A B)
+
+- **ID:** `039`
+- **Estado:** `Borrador` <!-- Borrador | Aprobado | En progreso | Implementado -->
+- **Fecha:** `2026-12-07`
+- **Áreas afectadas:**
+  - Núcleo puro: `src/core/music/spelling.ts` (`LATIN_LETTER_NAMES`, `latinPitchName`), `chords.ts` (`chordNameEs`, `chordNameWithBassEs`), `harmony.ts` (relativas y modos), `notes.ts` (`latinName`), `a11y-descriptions.ts`, `custom-tunings.ts`, `tunings.ts` (descripciones), `src/core/tabs/fingering/caged.ts` (nombres de formas), `src/core/music/voicings.ts` (`movableShapeName`), `src/core/tabs/factory-examples.ts` (subtítulos)
+  - Interfaz: `TunerGauge.tsx`, `TargetNoteControl.tsx`, `chords/ChordDictionary.tsx`, `chords/ChordIdentifier.tsx`, `chords/Fretboard.tsx`, `tabs/ScaleNeckMap.tsx`, `tabs/ScaleNeckRootTargets.tsx`, `tabs/gym/ScaleHarmonyPanel.tsx`
+- **Depende de:** [Spec 002](./002-afinaciones.md), [Spec 003](./003-acordes.md), [Spec 005](./005-identificador-de-acordes.md), [Spec 010](./010-generador-escalas-modos-arpegios.md), [Spec 015](./015-diapason-completo-y-posiciones.md), [Spec 016](./016-armonia-de-escalas-y-acordes-ampliados.md), [Spec 024](./024-accesibilidad.md) (lector de pantalla), [Spec 029](./029-escalas-empezar-desde-una-tonica.md)
+- **Origen:** pedido del usuario del 07/12/2026.
+
+> **Pedido original:** «Fijate que en la parte de tablaturas -> escalas el nombre de las notas está en español. Me parece que lo mejor es estandarizar todos los nombres en inglés para que sea uniforme la nomenclatura. Hacé la spec.»
+
+---
+
+## 1. Problema / Motivación
+
+La app mezcla dos nomenclaturas para la misma nota. En la misma pantalla del Gimnasio de Escalas (captura del usuario del 07/12/2026, mástil de La menor):
+
+- las cuerdas del mástil, la afinación («E2 A2 D3 G3 B3 E4») y el selector de tonalidad están en cifrado inglés;
+- las posiciones CAGED dicen «1 · Mim», «4 · Lam», «8 · Dom» y el nombre de la posición «… forma de Lam»;
+- con la etiqueta «Nota», el diapasón muestra «Do», «Mi♭»…
+
+**Inventario del 07/12/2026** (`grep` de `latinPitchName` / `LATIN_LETTER_NAMES` y de textos fijos):
+
+| Dónde se ve | Ejemplo hoy | Origen |
+| :--- | :--- | :--- |
+| Gimnasio: etiqueta «Nota» del diapasón | `Mi♭` | `ScaleNeckMap.tsx` |
+| Gimnasio: posiciones CAGED y nombre de la posición | `4 · Lam`, `forma de Lam` | `caged.ts`, `fretboard-map.ts` |
+| Gimnasio: tónicas tocables (lector de pantalla) | «Tónica Do, …» | `ScaleNeckRootTargets.tsx` |
+| Gimnasio: panel de armonía y relativas | `Do (I)`, «Re dórico = 2.º modo de Do mayor» | `ScaleHarmonyPanel.tsx`, `harmony.ts` |
+| Diccionario: raíz y bajo | `C · Do`, `/E · Mi` | `ChordDictionary.tsx` |
+| Diccionario e identificador: nombre del acorde | «La menor séptima, con bajo en Do (1ª inversión)» | `chords.ts` |
+| Diccionario: digitaciones | «forma de Mi», «forma de La» | `voicings.ts` |
+| Identificador: mástil (cuerdas al aire y notas) | «Cuerda 6: al aire (Mi)» | `Fretboard.tsx`, `ChordIdentifier.tsx` |
+| Afinador: nota detectada y objetivo | píldora `Mi` junto a `E2`; «OBJETIVO: E2 (Mi)» | `TunerGauge.tsx`, `notes.ts`, `TargetNoteControl.tsx` |
+| Afinaciones propias | «Mi2 · 82.41 Hz» | `custom-tunings.ts` |
+| Descripciones del catálogo de afinaciones | «Re mayor al aire» (Open D) | `tunings.ts` |
+| Ejercicios de fábrica | «La menor / La mayor · 5 y 3 cuerdas» | `factory-examples.ts` |
+| Lector de pantalla del afinador y los diagramas | «Mi, afinado» | `a11y-descriptions.ts` |
+
+El cifrado inglés ya es el principal en tablaturas, cifrados de acordes, afinaciones y exportaciones (MusicXML, ChordPro); lo que hay que cambiar son los textos que todavía usan Do–Re–Mi.
+
+## 2. Propuesta Funcional y UX (Móvil y PC)
+
+### 2.1 Regla
+
+**Toda nota se nombra con las letras `C D E F G A B`**, con `♯`, `♭`, `𝄪`, `𝄫` y, cuando importa la altura, la octava (`E2`). Lo que **no** cambia:
+
+- **El resto de la interfaz sigue en español:** calidades y grados se escriben en español detrás de la letra. «La menor séptima» pasa a **«A menor séptima»**; «forma de Mi» pasa a **«forma de E»**; «Re dórico» pasa a **«D dórico»**.
+- **Formas CAGED en cifrado:** `Mim` → `Em`, `Lam` → `Am`, `Dom` → `Cm`, `Solm` → `Gm`, `Rem` → `Dm` (y `Mi` → `E`, etc. en mayor). Coincide con el nombre «CAGED», que ya está en inglés.
+- **Datos del usuario:** títulos de partituras, catálogos y afinaciones propias que el usuario escribió no se tocan.
+
+### 2.2 Afinador
+
+- La píldora con el nombre latino junto a la nota grande (`E2` + `Mi`) **se quita**; queda solo `E2`.
+- «OBJETIVO: E2 (Mi)» pasa a «OBJETIVO: E2».
+- El selector de nota objetivo («C · Do») muestra solo «C».
+
+### 2.3 Lector de pantalla
+
+Los lectores de pantalla en español leen mal los símbolos sueltos («C♯» se oye como «ce» o «ce numeral», según el motor). Las descripciones accesibles (`aria-label`, regiones `aria-live` y `a11y-descriptions.ts`) usan una forma hablada: **«C sostenido»**, **«B bemol»**, **«F doble sostenido»**, **«E 2»**. El texto visible sigue con los símbolos. Que se pronuncie bien se verifica con TalkBack y NVDA/Orca (prueba manual).
+
+### 2.4 Celular y escritorio
+
+Sin cambios de diseño. Los textos nuevos son iguales o más cortos que los de hoy (`Lam` → `Am`, `La menor` → `A menor`); se vuelve a comprobar que el nombre de la posición del Gimnasio no se corte en `412 px`.
+
+### 2.5 Persistencia
+
+No se guarda nada nuevo. Las claves y los valores guardados ya usan letras inglesas (`root: "A"`), así que no hace falta migración. Si quedara algún valor guardado con nombre latino, se lee igual.
+
+## 3. Impacto Técnico
+
+- **`spelling.ts`:** `latinPitchName` y `LATIN_LETTER_NAMES` dejan de usarse en la interfaz. Se agrega `spokenPitchName(pitch, octave?)` (puro) para §2.3. `LATIN_LETTER_NAMES` se elimina si no queda ningún uso (lo decide el `grep` final); si algún import/export lo necesita (p. ej. leer notas latinas de archivos importados), se conserva solo ahí.
+- **`chords.ts`:** `chordNameEs` y `chordNameWithBassEs` usan `formatPitchName` para la raíz y el bajo.
+- **`notes.ts`:** el campo `latinName` se elimina junto con la píldora de `TunerGauge.tsx`, o se deja de mostrar; se elige lo que deje menos código muerto.
+- **`caged.ts` y `voicings.ts`:** nombres de forma en cifrado (`Em`, `forma de E`).
+- **Techos de líneas:** `factory-examples.ts` (`1144`) y `ScaleNeckMap.tsx` (`766`) están en `LEGACY_FILE_LINE_CAPS` con margen `0`: los cambios ahí son reemplazos de texto dentro de la misma línea, sin sumar líneas.
+- **Tests:** muchos tests fijan los textos actuales (`'forma de Mi'`, `'La menor, con bajo en Do (1ª inversión)'`, `'Tónica Do'`, e2e del Gimnasio y del afinador). Se actualizan con los textos nuevos; no se borran.
+- **Documentación:** `README.md` y las specs que citan textos visibles (p. ej. Spec 029 «forma de Lam», Spec 005 «La menor séptima…») suman una nota que remite a esta spec; los ejemplos históricos no se reescriben.
+- **Red y dependencias:** ninguna.
+- **Alternativa descartada:** un ajuste «Nombres de notas: C D E / Do Re Mi». Duplica cada texto y cada test y es lo contrario de uniformar; queda como idea si algún usuario lo pide (§4).
+
+## 4. Fuera de Alcance
+
+- Traducir la interfaz al inglés (solo cambian los nombres de notas).
+- Un ajuste para volver a Do–Re–Mi.
+- Notación alemana (`H`) u otras.
+- Cambiar títulos o textos de catálogos externos y partituras del usuario.
+
+## 5. Criterios de Aceptación y Tests
+
+- [ ] **Regresión del pedido:** test de componente del Gimnasio que falla hoy: en La menor, las posiciones CAGED se llaman `Em`, `Am`…, el nombre de la posición dice «forma de Am» y la etiqueta «Nota» muestra `E♭`/`C`, nunca `Do`, `Re`, `Mi`, `Fa`, `Sol`, `La` ni `Si` como nota.
+- [ ] Test que recorre las salidas de texto del núcleo (`chordNameEs`, `chordNameWithBassEs`, relativas de `harmony.ts`, `movableShapeName`, nombres CAGED, descripciones de `tunings.ts`, `custom-tunings.ts`) para las 17 raíces y verifica que no aparece ningún nombre latino de nota.
+- [ ] `spokenPitchName`: `C♯` → «C sostenido», `B♭` → «B bemol», `F𝄪` → «F doble sostenido», con y sin octava.
+- [ ] E2E: en `#/tablaturas/escalas`, `#/acordes/diccionario`, `#/acordes/identificar` y `#/afinador`, el texto visible no contiene nombres latinos de notas (lista de palabras completas, para no confundir «La» artículo ni «Si» condicional: se buscan en los elementos de notas, no en toda la página), en `412×915` y `1440×900`.
+- [ ] Verificación visual en `412×915` y `1440×900`, en especial el selector de posición del Gimnasio y el afinador sin la píldora.
+- [ ] Prueba manual en [`pendientes-manuales.md`](../pendientes-manuales.md): con TalkBack y NVDA u Orca, las notas alteradas se leen «C sostenido» / «B bemol».
+- [ ] `README.md`, `ROADMAP.md`, índice de specs.
