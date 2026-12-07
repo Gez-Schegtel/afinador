@@ -66,7 +66,7 @@ El título de la tablatura generada suma la tónica de partida:
 ### 2.4 Celular y escritorio
 
 - **Celular (`< 900px`):** si el nombre completo no entra en el selector a `412 px` de ancho, la forma CAGED pasa a la leyenda del diagrama y el selector muestra «Posición 4 · trastes 7–11 · desde 5.ª cuerda, traste 7».
-- **Escritorio (`>= 900px`):** el nombre completo en el selector.
+- **Escritorio (`>= 900px`):** ~~el nombre completo en el selector~~. **Enmienda del 07/12/2026 (auditoría U3, decisión del usuario):** también el nombre sin la forma CAGED, porque el completo no entra en la columna de `380 px`; la forma sigue en la leyenda del diagrama.
 
 ### 2.5 Persistencia / Estado
 
@@ -122,5 +122,5 @@ Precisiones que §2–§3 no resolvían, sin cambiar sus decisiones:
 4. **Aviso de §2.2:** aparece debajo del diapasón (`role="status"`) y se borra al elegir otra posición o cambiar de escala, tonalidad, afinación, trastes o sistema.
 5. **Tónicas tocables:** botones transparentes de `48–51` unidades en horizontal (según los trastes, para que el mínimo de `780 px` de ancho del SVG dé `>= 44 px`) y `52` en vertical; anillo visible al enfocar con el teclado (y al pasar el puntero en equipos con mouse). Solo aparecen en CAGED, 3NPS y «2 Octavas».
 6. **Selector en celular (§2.4):** medido a `412 px`, ni el nombre sin forma CAGED entraba con la letra de los demás selectores (`337–352 px` para `332 px` útiles); el selector de posición usa `0.78rem` y peso `600` (`308–322 px`).
-7. **Pendiente de decisión — selector en escritorio:** la columna de controles mide `380 px` fijos en `>= 900 px`, así que el nombre completo de §2.4 (`~403–433 px`) también se corta en escritorio. Se respetó §2.4 (nombre completo; la lista desplegable lo muestra entero y la leyenda del diapasón también); la alternativa es usar en escritorio el mismo nombre sin forma que en celular.
+7. **Selector en escritorio (resuelto el 07/12/2026, auditoría U3):** la columna de controles mide `380 px` fijos en `>= 900px` y el nombre completo de §2.4 (`~403–433 px`) se cortaba. El usuario eligió mostrar en escritorio el mismo nombre sin forma que en celular.
 

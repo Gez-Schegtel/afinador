@@ -1,7 +1,7 @@
 # Spec 034 — Entrenamiento Auditivo: Reconocer Intervalos, Acordes y Modos de Oído
 
 - **ID:** `034`
-- **Estado:** `Borrador` <!-- Borrador | Aprobado | En progreso | Implementado -->
+- **Estado:** `Aprobado` <!-- Borrador | Aprobado | En progreso | Implementado -->
 - **Fecha:** `2026-12-07`
 - **Áreas afectadas:**
   - Núcleo puro nuevo: `src/core/music/ear-training.ts` (generación de preguntas y corrección)

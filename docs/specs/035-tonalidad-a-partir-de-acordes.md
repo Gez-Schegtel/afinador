@@ -1,7 +1,7 @@
 # Spec 035 — «¿En qué Tonalidad Estoy?»: Tonalidades y Funciones a Partir de una Lista de Acordes
 
 - **ID:** `035`
-- **Estado:** `Borrador` <!-- Borrador | Aprobado | En progreso | Implementado -->
+- **Estado:** `Aprobado` <!-- Borrador | Aprobado | En progreso | Implementado -->
 - **Fecha:** `2026-12-07`
 - **Áreas afectadas:**
   - Núcleo puro nuevo: `src/core/music/key-finder.ts`

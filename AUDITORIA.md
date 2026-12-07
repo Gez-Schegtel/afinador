@@ -160,7 +160,7 @@ Revisión anterior: 03/12/2026, ver `git show 066e68b:AUDITORIA.md`.
 ### U3 · El nombre completo de la posición se corta en el selector de escritorio (Spec 029)
 
 - **Prioridad:** Baja
-- **Estado:** Confirmado (pendiente de decisión del usuario)
+- **Estado:** Resuelto (07/12/2026): el usuario eligió el nombre sin la forma también en escritorio
 - **Ubicación:** [`src/components/tabs/gym/ScaleGymControls.tsx`](./src/components/tabs/gym/ScaleGymControls.tsx) (`.gym-position-select`) y [Spec 029](./docs/specs/029-escalas-empezar-desde-una-tonica.md) §6
 - **Evidencia:** en `1440×900` la columna de controles mide `380 px` y el nombre «Posición N · trastes a–b · desde X.ª cuerda, traste F · forma de Y» no entra; en móvil ya se omite «forma de Y».
 - **Propuesta de arreglo:** usar también en escritorio el nombre sin la forma (la forma sigue visible en el mapa del mástil), o ensanchar la columna.
@@ -186,7 +186,7 @@ Revisión anterior: 03/12/2026, ver `git show 066e68b:AUDITORIA.md`.
 
 ## 5. Ideas de funcionalidades
 
-Ideas apoyadas en lo que ya existe en el núcleo puro; cada una necesita su spec (`GEMINI.md` §1.2). **07/12/2026:** escritas en `Borrador` como Specs [034](./docs/specs/034-entrenamiento-auditivo.md) (F7), [035](./docs/specs/035-tonalidad-a-partir-de-acordes.md) (F8), [036](./docs/specs/036-progresiones-para-acompanar.md) (F9), [037](./docs/specs/037-registro-de-practica-local.md) (F10) y [038](./docs/specs/038-ukelele-mandolina-y-charango.md) (F11). Van ordenadas por valor para quien estudia frente al esfuerzo estimado.
+Ideas apoyadas en lo que ya existe en el núcleo puro; cada una necesita su spec (`GEMINI.md` §1.2). **07/12/2026:** escritas en `Borrador` como Specs [034](./docs/specs/034-entrenamiento-auditivo.md) (F7), [035](./docs/specs/035-tonalidad-a-partir-de-acordes.md) (F8), [036](./docs/specs/036-progresiones-para-acompanar.md) (F9), [037](./docs/specs/037-registro-de-practica-local.md) (F10) y [038](./docs/specs/038-ukelele-mandolina-y-charango.md) (F11). El 07/12/2026 el usuario aprobó la 033–037 y la 039, y descartó la 038 (F11). Van ordenadas por valor para quien estudia frente al esfuerzo estimado.
 
 ### F7 · Entrenamiento auditivo (intervalos, acordes y modos)
 
@@ -238,5 +238,5 @@ Ideas apoyadas en lo que ya existe en el núcleo puro; cada una necesita su spec
 | `Q` | Calidad de código, pruebas y publicación | `Q9` | `Q5`, `Q7 (parcial: 8 legacy)`, `Q9 (parcial: error staves)` |
 | `F` | Funcionalidades, catálogo y biblioteca | `F11` | `F7`–`F11` (ideas) |
 | `I` | Identificador (revisión 1) | `I1` | *(ninguno)* |
-| `U` | Interfaz, UX y accesibilidad | `U4` | `U3` |
+| `U` | Interfaz, UX y accesibilidad | `U4` | *(ninguno)* |
 | `D` | Documentación, Fastlane e higiene | `D6` | *(ninguno)* |

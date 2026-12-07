@@ -1,7 +1,7 @@
 # Spec 033 — Correcciones de Teoría: Tríadas Invertidas en el Identificador y Ortografía de la Escala Alterada
 
 - **ID:** `033`
-- **Estado:** `Borrador` <!-- Borrador | Aprobado | En progreso | Implementado -->
+- **Estado:** `Aprobado` <!-- Borrador | Aprobado | En progreso | Implementado -->
 - **Fecha:** `2026-12-07`
 - **Áreas afectadas:**
   - Núcleo puro: `src/core/music/chord-identify.ts` (orden de lecturas), `src/core/music/scales.ts` (fórmula de `altered` y `spellScale`), `src/core/music/harmony.ts` (`harmonizeScale`, `relativeScales`)

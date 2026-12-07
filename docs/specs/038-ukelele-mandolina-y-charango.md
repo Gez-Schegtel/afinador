@@ -1,7 +1,9 @@
 # Spec 038 — Más Instrumentos de Cuerda: Ukelele, Mandolina y Charango
 
 - **ID:** `038`
-- **Estado:** `Borrador` <!-- Borrador | Aprobado | En progreso | Implementado -->
+- **Estado:** `Descartado` <!-- Borrador | Aprobado | En progreso | Implementado -->
+
+> **Descartada por el usuario el 07/12/2026:** «No me interesan nuevos instrumentos.» Se conserva como registro del análisis; no hay prompt de implementación.
 - **Fecha:** `2026-12-07`
 - **Áreas afectadas:**
   - Núcleo puro: `src/core/music/tunings.ts` (instrumentos, familias, afinaciones y trastes), `src/core/music/voicings.ts` (cuerdas reentrantes), `src/core/music/guided-tuning.ts`, `src/core/music/custom-tunings.ts`

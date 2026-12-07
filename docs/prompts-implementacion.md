@@ -4,9 +4,9 @@ Un prompt por etapa, en el orden recomendado. Cada bloque ya incluye el **flujo 
 
 **Antes de pegar cada uno:**
 
-- **Aprobá la spec primero.** Las Specs 033–039 están en `Borrador`: cada prompt frena si su spec no figura como `Aprobado`. Si cambiás de idea sobre algo, editá primero la spec y después pegá el prompt.
+- **Aprobá la spec primero.** Las Specs 033–037 y 039 están aprobadas (07/12/2026); la 038 se descartó. Cada prompt igual frena si su spec no figura como `Aprobado`. Si cambiás de idea sobre algo, editá primero la spec y después pegá el prompt.
 - Si preferís revisar antes de que se publique la web, cambiá al final «Un solo commit con push a main» por «Un solo commit sin push».
-- Los prompts 32, 34, 35, 37 y 39 terminan con pruebas manuales tuyas (lector de pantalla, teléfono o instrumento real). La spec queda *En progreso* hasta que las hagas; después avisá para cerrarla.
+- Los prompts 32, 34 y 35 terminan con pruebas manuales tuyas (lector de pantalla, teléfono o instrumento real). La spec queda *En progreso* hasta que las hagas; después avisá para cerrarla.
 - La Spec 025 (Android y publicación, `En progreso`) no tiene prompt: lo que falta son pasos manuales tuyos ([`pendientes-manuales.md`](./pendientes-manuales.md)).
 - El checklist incluye `npm run e2e` (Spec 028). La primera vez instalá el navegador con `npx playwright install chromium`.
 
@@ -19,9 +19,6 @@ Un prompt por etapa, en el orden recomendado. Cada bloque ya incluye el **flujo 
 | 34 | Spec 034: entrenamiento auditivo | ☐ |
 | 35 | Spec 036: progresiones para acompañar | ☐ |
 | 36 | Spec 037: registro de práctica local | ☐ |
-| 37 | Spec 038, etapa 1 de 3: afinador y ukelele | ☐ |
-| 38 | Spec 038, etapa 2 de 3: acordes en ukelele y mandolina | ☐ |
-| 39 | Spec 038, etapa 3 de 3: charango y Tablaturas | ☐ |
 
 ---
 
@@ -147,6 +144,9 @@ Orden sugerido:
    factory-examples.ts y los componentes de la tabla. Texto visible con formatPitchName;
    aria-label y aria-live con spokenPitchName.
 4. Afinador: quitá la píldora latina y «(Mi)» del objetivo (§2.2).
+4b. Acordes (§2.1.1): solo el cifrado visible («Am7/C (1ª inversión)») y el nombre completo en una
+   leyenda reutilizable (ChordNameTooltip): puntero, foco con Tab y toque en celular; Esc y tocar
+   fuera la cierran; aria-describedby con la forma hablada. No uses el atributo title.
 5. grep final de latinPitchName, LATIN_LETTER_NAMES y de «forma de Mi/La/Do/Sol/Re»: no debe
    quedar ningún uso visible. Eliminá lo que quede muerto.
 
@@ -358,142 +358,6 @@ dispositivo. Medí el tamaño del registro por año de uso simulado y anotalo en
 E2E con el reloj de Playwright: 40 s de partitura + 40 s de metrónomo → «Hoy: 1 min», también
 después de recargar.
 Cierre: spec en Implementado, README (función, tamaño medido y nota de privacidad), ROADMAP e índice.
-
-— Flujo común —
-- Antes de tocar código, leé ROADMAP.md, docs/specs/README.md, la spec indicada y las specs de las
-  que depende (GEMINI.md §1.1).
-- Tests primero, sobre el código actual, verificando que fallen por la razón esperada. Si un test
-  existente cambia porque la spec lo pide, explicame cuál y por qué; nunca lo cambies para tapar una
-  regresión.
-- src/core/dsp y src/core/music siguen 100% puros (§2.4). Sin asignaciones por cuadro en el audio
-  (§2.1). Sin pedidos a servidores externos (§4.1). Dependencias nuevas solo si la spec las prevé,
-  con una versión publicada hace al menos 2 semanas.
-- Documentación en el mismo commit, con todo lo que cambie de forma visible: README.md (solo valores
-  medidos), specs afectadas, AUDITORIA.md (si corresponde) y ROADMAP.md.
-- Si tocás UI: verificación visual en 1440×900 y 412×915 con las capturas de npm run e2e
-  (test-results/), sin desplazamiento horizontal. No dejes capturas en el repositorio.
-- Checklist en este orden, con salida 0: npm run lint · npm test -- --run · npm run coverage ·
-  npm run e2e · VITE_BASE_PATH=/afinador/ npm run build · npm run cap:sync · git status
-- Al terminar: estado de la spec al día, hito en ROADMAP.md y README.md al día.
-- Un solo commit con push a main. Después detenete y resumime qué cambió y qué quedó pendiente.
-  Si algo falla tras 3 intentos, frená sin commitear y dejame el diagnóstico.
-```
-
----
-
-## 37 · Spec 038, etapa 1 de 3: afinador y ukelele
-
-*Requiere que el usuario haya respondido las decisiones de §6 de la spec. No corre en paralelo con prompts que toquen tunings.ts. Termina con una prueba manual con un ukelele real.*
-
-```
-Implementá la etapa 1 de la Spec 038 (docs/specs/038-ukelele-mandolina-y-charango.md), §2.2.
-
-Antes de empezar, confirmá en la spec y en docs/specs/README.md que esté Aprobada. Si sigue en
-Borrador, frená y preguntame: no la implementes sin aprobación (GEMINI.md §1.2). Si está aprobada,
-pasala a En progreso. No cambies las decisiones de §2 y §3.
-Si §6 todavía tiene decisiones sin responder, frená y preguntame.
-
-Orden sugerido:
-1. Antes de programar: inventario de los 17 archivos que miran family y de cada uso de [0] sobre
-   cuerdas («índice 0 = más grave»). Anotalo en la spec (§3).
-2. tunings.ts: instrumentos, familias, courses, reentrant, trastes por instrumento y afinaciones
-   de §2.1 (las que §6 haya confirmado). Tests de alturas MIDI y de valores guardados desconocidos.
-3. lowestSoundingIndex (puro) y su uso donde el inventario lo pida para el afinador.
-4. Afinador guiado en orden físico (4.ª → 1.ª) con señales sintéticas; regresión del modo
-   octavación. TuningPicker con el grupo «Otros instrumentos» y afinaciones propias (Spec 019).
-
-Cuidado: guitarras y bajos no cambian en nada (barrido de no regresión). No habilites todavía el
-diccionario para ukelele: eso es la etapa 2.
-Pendiente manual: afinar un ukelele real (pendientes-manuales.md).
-Cierre: spec En progreso (etapa 1 de 3), README, ROADMAP e índice.
-
-— Flujo común —
-- Antes de tocar código, leé ROADMAP.md, docs/specs/README.md, la spec indicada y las specs de las
-  que depende (GEMINI.md §1.1).
-- Tests primero, sobre el código actual, verificando que fallen por la razón esperada. Si un test
-  existente cambia porque la spec lo pide, explicame cuál y por qué; nunca lo cambies para tapar una
-  regresión.
-- src/core/dsp y src/core/music siguen 100% puros (§2.4). Sin asignaciones por cuadro en el audio
-  (§2.1). Sin pedidos a servidores externos (§4.1). Dependencias nuevas solo si la spec las prevé,
-  con una versión publicada hace al menos 2 semanas.
-- Documentación en el mismo commit, con todo lo que cambie de forma visible: README.md (solo valores
-  medidos), specs afectadas, AUDITORIA.md (si corresponde) y ROADMAP.md.
-- Si tocás UI: verificación visual en 1440×900 y 412×915 con las capturas de npm run e2e
-  (test-results/), sin desplazamiento horizontal. No dejes capturas en el repositorio.
-- Checklist en este orden, con salida 0: npm run lint · npm test -- --run · npm run coverage ·
-  npm run e2e · VITE_BASE_PATH=/afinador/ npm run build · npm run cap:sync · git status
-- Al terminar: estado de la spec al día, hito en ROADMAP.md y README.md al día.
-- Un solo commit con push a main. Después detenete y resumime qué cambió y qué quedó pendiente.
-  Si algo falla tras 3 intentos, frená sin commitear y dejame el diagnóstico.
-```
-
----
-
-## 38 · Spec 038, etapa 2 de 3: acordes en ukelele y mandolina
-
-*Requiere el 37.*
-
-```
-Implementá la etapa 2 de la Spec 038 (docs/specs/038-ukelele-mandolina-y-charango.md), §2.3.
-
-Confirmá que la etapa 1 esté commiteada y la spec En progreso. No cambies las decisiones de §2 y §3.
-
-Orden sugerido:
-1. Tests primero en voicings.test.ts: en ukelele estándar C incluye 0003, Am 2000, F 2010 y G 0232,
-   con el bajo en la nota más grave que suena y sin formas CAGED con nombre; barrido 17 × 45 en
-   ukelele y mandolina (anotá los acordes sin digitación posible).
-2. voicings.ts: bajo por nota más grave que suena, mínimo de cuerdas por instrumento, sin CAGED
-   fuera de guitarra.
-3. Diccionario, identificador, Fretboard y ChordDiagram con 4 cuerdas y nota al aire visible en
-   las reentrantes; chord-identify.test.ts con 0003 → C y 2010 → F.
-
-Cuidado: barrido de no regresión de guitarras y bajos (mismas digitaciones que antes). Medí el
-costo de generateVoicings en ukelele con VITE_BENCH=1 y anotalo.
-Cierre: spec En progreso (etapa 2 de 3), README, ROADMAP e índice.
-
-— Flujo común —
-- Antes de tocar código, leé ROADMAP.md, docs/specs/README.md, la spec indicada y las specs de las
-  que depende (GEMINI.md §1.1).
-- Tests primero, sobre el código actual, verificando que fallen por la razón esperada. Si un test
-  existente cambia porque la spec lo pide, explicame cuál y por qué; nunca lo cambies para tapar una
-  regresión.
-- src/core/dsp y src/core/music siguen 100% puros (§2.4). Sin asignaciones por cuadro en el audio
-  (§2.1). Sin pedidos a servidores externos (§4.1). Dependencias nuevas solo si la spec las prevé,
-  con una versión publicada hace al menos 2 semanas.
-- Documentación en el mismo commit, con todo lo que cambie de forma visible: README.md (solo valores
-  medidos), specs afectadas, AUDITORIA.md (si corresponde) y ROADMAP.md.
-- Si tocás UI: verificación visual en 1440×900 y 412×915 con las capturas de npm run e2e
-  (test-results/), sin desplazamiento horizontal. No dejes capturas en el repositorio.
-- Checklist en este orden, con salida 0: npm run lint · npm test -- --run · npm run coverage ·
-  npm run e2e · VITE_BASE_PATH=/afinador/ npm run build · npm run cap:sync · git status
-- Al terminar: estado de la spec al día, hito en ROADMAP.md y README.md al día.
-- Un solo commit con push a main. Después detenete y resumime qué cambió y qué quedó pendiente.
-  Si algo falla tras 3 intentos, frená sin commitear y dejame el diagnóstico.
-```
-
----
-
-## 39 · Spec 038, etapa 3 de 3: charango y Tablaturas
-
-*Requiere el 38 y que §6.3 de la spec confirme que hace falta Tablaturas. Termina con una prueba manual con un charango real.*
-
-```
-Implementá la etapa 3 de la Spec 038 (docs/specs/038-ukelele-mandolina-y-charango.md), §2.4.
-
-Confirmá que las etapas 1 y 2 estén commiteadas. Si §6.3 dice que no hace falta Tablaturas, hacé
-solo la parte del charango (afinador, diccionario e identificador) y cerrá la spec.
-
-Orden sugerido:
-1. Charango en afinador (10 cuerdas, por orden y cuerda), diccionario e identificador; el 3.er
-   orden en octava cuenta por su nota más grave (E4).
-2. TrackFamily y pistas de ukelele, mandolina y charango en el editor, la importación (incluida la
-   MIDI de Spec 031) y las exportaciones, con su afinación. Round-trip de un ejercicio por
-   instrumento.
-
-Cuidado: commands.ts (677), musicxml-exporter.ts (713), scale-generator.ts (1557) y
-PracticePlayer.tsx (1489) tienen techo legacy con margen 0: reemplazá líneas o extraé código.
-Pendiente manual: afinar un charango real (pendientes-manuales.md).
-Cierre: spec en Implementado, README, ROADMAP e índice.
 
 — Flujo común —
 - Antes de tocar código, leé ROADMAP.md, docs/specs/README.md, la spec indicada y las specs de las

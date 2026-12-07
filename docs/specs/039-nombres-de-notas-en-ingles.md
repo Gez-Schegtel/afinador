@@ -1,7 +1,7 @@
 # Spec 039 — Nombres de Notas Uniformes en Cifrado Inglés (C D E F G A B)
 
 - **ID:** `039`
-- **Estado:** `Borrador` <!-- Borrador | Aprobado | En progreso | Implementado -->
+- **Estado:** `Aprobado` <!-- Borrador | Aprobado | En progreso | Implementado -->
 - **Fecha:** `2026-12-07`
 - **Áreas afectadas:**
   - Núcleo puro: `src/core/music/spelling.ts` (`LATIN_LETTER_NAMES`, `latinPitchName`), `chords.ts` (`chordNameEs`, `chordNameWithBassEs`), `harmony.ts` (relativas y modos), `notes.ts` (`latinName`), `a11y-descriptions.ts`, `custom-tunings.ts`, `tunings.ts` (descripciones), `src/core/tabs/fingering/caged.ts` (nombres de formas), `src/core/music/voicings.ts` (`movableShapeName`), `src/core/tabs/factory-examples.ts` (subtítulos)
@@ -47,9 +47,20 @@ El cifrado inglés ya es el principal en tablaturas, cifrados de acordes, afinac
 
 **Toda nota se nombra con las letras `C D E F G A B`**, con `♯`, `♭`, `𝄪`, `𝄫` y, cuando importa la altura, la octava (`E2`). Lo que **no** cambia:
 
-- **El resto de la interfaz sigue en español:** calidades y grados se escriben en español detrás de la letra. «La menor séptima» pasa a **«A menor séptima»**; «forma de Mi» pasa a **«forma de E»**; «Re dórico» pasa a **«D dórico»**.
+- **El resto de la interfaz sigue en español:** modos, formas y grados se escriben en español detrás de la letra: «forma de Mi» pasa a **«forma de E»**; «Re dórico» pasa a **«D dórico»**.
+- **Acordes: solo el cifrado a la vista, con el nombre completo en una leyenda** (decisión del usuario del 07/12/2026, §2.1.1).
 - **Formas CAGED en cifrado:** `Mim` → `Em`, `Lam` → `Am`, `Dom` → `Cm`, `Solm` → `Gm`, `Rem` → `Dm` (y `Mi` → `E`, etc. en mayor). Coincide con el nombre «CAGED», que ya está en inglés.
 - **Datos del usuario:** títulos de partituras, catálogos y afinaciones propias que el usuario escribió no se tocan.
+
+### 2.1.1 Nombre completo de los acordes en una leyenda
+
+Donde hoy se lee el nombre largo («La menor séptima, con bajo en Do (1ª inversión)»: Diccionario, «Identificar», panel «Acordes de la escala» y relativas del Gimnasio), queda **solo el cifrado** con la inversión si corresponde: **«Am7/C (1ª inversión)»**. El nombre completo, ahora con letras inglesas («A menor séptima, con bajo en C (1ª inversión)»), aparece en una **leyenda** (ventanita flotante):
+
+- **Escritorio:** al posar el puntero sobre el cifrado y al enfocarlo con el teclado (`Tab`). Se cierra al sacar el puntero o el foco, o con `Esc`. Se puede pasar el puntero a la leyenda sin que desaparezca (WCAG 2.2, criterio 1.4.13).
+- **Celular (sin puntero):** tocar el cifrado abre la leyenda; tocar fuera o volver a tocar el cifrado la cierra. El área táctil mide al menos `44 × 44 px`.
+- **Lector de pantalla:** el cifrado queda asociado a su nombre completo con `aria-describedby`, en forma hablada (§2.3). Así se anuncia sin abrir la leyenda.
+- **Un solo componente reutilizable** (`ChordNameTooltip`), no el atributo `title` del navegador: `title` no aparece con el teclado ni en pantallas táctiles.
+- **Movimiento reducido:** la leyenda aparece sin animación.
 
 ### 2.2 Afinador
 
@@ -72,7 +83,8 @@ No se guarda nada nuevo. Las claves y los valores guardados ya usan letras ingle
 ## 3. Impacto Técnico
 
 - **`spelling.ts`:** `latinPitchName` y `LATIN_LETTER_NAMES` dejan de usarse en la interfaz. Se agrega `spokenPitchName(pitch, octave?)` (puro) para §2.3. `LATIN_LETTER_NAMES` se elimina si no queda ningún uso (lo decide el `grep` final); si algún import/export lo necesita (p. ej. leer notas latinas de archivos importados), se conserva solo ahí.
-- **`chords.ts`:** `chordNameEs` y `chordNameWithBassEs` usan `formatPitchName` para la raíz y el bajo.
+- **`chords.ts`:** `chordNameEs` y `chordNameWithBassEs` usan `formatPitchName` para la raíz y el bajo; pasan a alimentar la leyenda de §2.1.1.
+- **`src/components/ChordNameTooltip.tsx` (nuevo):** cifrado visible más leyenda con el nombre completo (puntero, foco y toque), con test de componente y estilos en `index.css` para celular y escritorio.
 - **`notes.ts`:** el campo `latinName` se elimina junto con la píldora de `TunerGauge.tsx`, o se deja de mostrar; se elige lo que deje menos código muerto.
 - **`caged.ts` y `voicings.ts`:** nombres de forma en cifrado (`Em`, `forma de E`).
 - **Techos de líneas:** `factory-examples.ts` (`1144`) y `ScaleNeckMap.tsx` (`766`) están en `LEGACY_FILE_LINE_CAPS` con margen `0`: los cambios ahí son reemplazos de texto dentro de la misma línea, sin sumar líneas.
@@ -90,6 +102,7 @@ No se guarda nada nuevo. Las claves y los valores guardados ya usan letras ingle
 
 ## 5. Criterios de Aceptación y Tests
 
+- [ ] **Leyenda de acordes (§2.1.1):** test de componente: se abre con puntero, foco y toque; se cierra con `Esc`, al salir y al tocar fuera; `aria-describedby` con el nombre completo hablado. E2E: en el Diccionario se ve `Am7/C` y, al pasar el puntero (escritorio) o tocar (`412×915`), aparece «A menor séptima, con bajo en C (1ª inversión)».
 - [ ] **Regresión del pedido:** test de componente del Gimnasio que falla hoy: en La menor, las posiciones CAGED se llaman `Em`, `Am`…, el nombre de la posición dice «forma de Am» y la etiqueta «Nota» muestra `E♭`/`C`, nunca `Do`, `Re`, `Mi`, `Fa`, `Sol`, `La` ni `Si` como nota.
 - [ ] Test que recorre las salidas de texto del núcleo (`chordNameEs`, `chordNameWithBassEs`, relativas de `harmony.ts`, `movableShapeName`, nombres CAGED, descripciones de `tunings.ts`, `custom-tunings.ts`) para las 17 raíces y verifica que no aparece ningún nombre latino de nota.
 - [ ] `spokenPitchName`: `C♯` → «C sostenido», `B♭` → «B bemol», `F𝄪` → «F doble sostenido», con y sin octava.

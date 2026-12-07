@@ -71,7 +71,10 @@ describe('Gimnasio de Escalas (Specs 010 y 015)', () => {
     choose(field('Digitación'), 'caged');
     const optsCaged = optionTexts(field('Posición'));
     expect(optsCaged).toHaveLength(9);
-    expect(optsCaged[0]).toMatch(/^Posición 1 · trastes 0–3 · desde 4\.ª cuerda al aire · forma de Rem$/);
+    // El selector no incluye «forma de …» ni en escritorio: no entraba en la columna de 380 px
+    // (auditoría U3, decisión del 07/12/2026); la forma sigue en la leyenda del diapasón.
+    expect(optsCaged[0]).toBe('Posición 1 · trastes 0–3 · desde 4.ª cuerda al aire');
+    expect(optsCaged.some((o) => o.includes('forma de'))).toBe(false);
   });
 
   it('con la cromática no ofrece 3NPS y usa cajas aunque estuviera guardado', () => {
@@ -142,7 +145,7 @@ describe('Gimnasio de Escalas (Specs 010 y 015)', () => {
     const posSelect = field('Posición');
     expect(posSelect.value).toBe('3');
     expect(posSelect.selectedOptions[0]?.text).toBe(
-      'Posición 3 · trastes 5–8 · desde 6.ª cuerda, traste 5 · forma de Mim'
+      'Posición 3 · trastes 5–8 · desde 6.ª cuerda, traste 5'
     );
   });
 

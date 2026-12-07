@@ -1,7 +1,7 @@
 # Spec 036 — Progresiones para Acompañar: Acordes en Bucle con el Metrónomo
 
 - **ID:** `036`
-- **Estado:** `Borrador` <!-- Borrador | Aprobado | En progreso | Implementado -->
+- **Estado:** `Aprobado` <!-- Borrador | Aprobado | En progreso | Implementado -->
 - **Fecha:** `2026-12-07`
 - **Áreas afectadas:**
   - Núcleo puro nuevo: `src/core/music/progressions.ts` (modelo, grados ↔ cifrados, transposición, capo y patrones de rasgueo)

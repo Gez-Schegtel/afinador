@@ -15,7 +15,6 @@ import {
   type NeckFretCount,
   type TuningDefinition,
 } from '../../../core/music/tunings';
-import { useMediaQuery } from '../../../shell/useMediaQuery';
 import {
   FINGERING_SYSTEM_LABELS,
   formatPositionLabel,
@@ -81,11 +80,10 @@ export function ScaleGymControls({
   onSave,
   onEdit,
 }: ScaleGymControlsProps) {
-  // En celular el nombre completo no entra en el selector: la forma CAGED queda en la leyenda del
-  // diapasón (Spec 029 §2.4).
-  const isMobile = useMediaQuery('(max-width: 899px)');
+  // El nombre completo no entra en el selector ni en celular ni en la columna de 380 px de
+  // escritorio: la forma CAGED queda en la leyenda del diapasón (Spec 029 §2.4, auditoría U3).
   const positionOptionText = (pos: ScalePosition) =>
-    isMobile && pos.shapeName
+    pos.shapeName
       ? formatPositionLabel(
           pos.index,
           pos.minFret,

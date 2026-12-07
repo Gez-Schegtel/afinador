@@ -1,7 +1,7 @@
 # Spec 037 — Registro de Práctica Local: Tiempo por Día y Progreso de Velocidad
 
 - **ID:** `037`
-- **Estado:** `Borrador` <!-- Borrador | Aprobado | En progreso | Implementado -->
+- **Estado:** `Aprobado` <!-- Borrador | Aprobado | En progreso | Implementado -->
 - **Fecha:** `2026-12-07`
 - **Áreas afectadas:**
   - Núcleo puro nuevo: `src/core/practice/practice-log.ts` (acumular, agrupar por día y resumir)
