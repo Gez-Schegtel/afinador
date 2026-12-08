@@ -81,6 +81,7 @@ export function LiveFretboard({
       description: '',
       intervals: scaleContext.intervals,
       degreeLabels: scaleContext.degreeLabels,
+      displayDegreeLabels: scaleContext.degreeLabels,
       characteristicDegrees: scaleContext.characteristicDegrees,
       chordDegreeIndices: [0, 2, 4],
       droneQualityId: 'maj',

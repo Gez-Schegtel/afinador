@@ -18,6 +18,8 @@ interface SelectedHarmonyChord {
   readonly symbol: string;
   readonly nameEs: string;
   readonly notes: readonly PitchName[];
+  /** Notas para mostrar (con la enarmonía del cifrado si difiere, Spec 033 §2.3). */
+  readonly noteLabels: readonly string[];
   readonly midis: readonly number[];
   readonly dictionaryParams: ChordDictionaryParams | null;
 }
@@ -82,7 +84,7 @@ export function ScaleHarmonyPanel({
       harmonyEnabled && !isHeptatonic
         ? scaleDef.intervals.map((_, degIdx) => ({
             degreeIndex: degIdx,
-            degreeLabel: scaleDef.degreeLabels[degIdx]!,
+            degreeLabel: scaleDef.displayDegreeLabels[degIdx]!,
             root: spelledNotes[degIdx]!,
             chords: compatibleChords(rootPitch, scaleDef, degIdx, 3),
           }))
@@ -108,6 +110,7 @@ export function ScaleHarmonyPanel({
           ? chordNameEs(ch.root, ch.quality)
           : `${latinPitchName(ch.root)} (${ch.roman})`,
         notes: ch.notes,
+        noteLabels: ch.noteLabels,
         midis: chordStrumMidis(ch.root, ch.quality?.intervals ?? [], ch.notes),
         dictionaryParams: ch.quality
           ? {
@@ -129,6 +132,7 @@ export function ScaleHarmonyPanel({
         symbol: ch.symbol,
         nameEs: chordNameEs(ch.root, ch.quality),
         notes: ch.notes,
+        noteLabels: ch.notes.map(formatPitchName),
         midis: chordStrumMidis(ch.root, ch.quality.intervals, ch.notes),
         dictionaryParams: {
           root: formatPitchName(ch.dictionaryRoot),
@@ -255,7 +259,7 @@ export function ScaleHarmonyPanel({
               <div className="harmony-action-info">
                 <strong>{selectedChord.symbol}</strong>{' '}
                 <span className="chord-alt">
-                  {selectedChord.nameEs} · {selectedChord.notes.map(formatPitchName).join(' ')}
+                  {selectedChord.nameEs} · {selectedChord.noteLabels.join(' ')}
                 </span>
               </div>
               <div className="harmony-action-btns">

@@ -265,7 +265,7 @@ export function useScaleGymState() {
   );
   const position = Math.max(1, Math.min(Math.max(1, positions.length), state.position));
   const sweepChordLabels = scaleDef.chordDegreeIndices
-    .map((i) => scaleDef.degreeLabels[i])
+    .map((i) => scaleDef.displayDegreeLabels[i])
     .join('-');
 
   const activeSequence = useMemo(

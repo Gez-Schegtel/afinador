@@ -57,7 +57,7 @@ Revisión anterior: 03/12/2026, ver `git show 066e68b:AUDITORIA.md`.
 ### T9 · El identificador antepone un acorde incompleto a la tríada completa en 1.ª inversión
 
 - **Prioridad:** Alta
-- **Estado:** Confirmado
+- **Estado:** Resuelto (08/12/2026, [Spec 033](./docs/specs/033-correcciones-de-teoria-identificador-y-escala-alterada.md) `Implementado`)
 - **Ubicación:** [`src/core/music/chord-identify.ts:166-173`](./src/core/music/chord-identify.ts#L166-L173), regla de [Spec 016](./docs/specs/016-armonia-de-escalas-y-acordes-ampliados.md) §2.1 citada en [Spec 005](./docs/specs/005-identificador-de-acordes.md) §5; test que la fija: [`src/core/music/chord-identify.test.ts:34-37`](./src/core/music/chord-identify.test.ts#L34-L37)
 - **Evidencia:** el orden pone «raíz en el bajo» antes que «menos grados omitidos». Por eso, cualquier tríada menor o disminuida en 1.ª inversión se nombra primero como un acorde de sexta **sin 5.ª**:
   - `C E A` (Am/C) → 1.ª lectura `C6 sin 5`, después `Am/C`;
@@ -73,7 +73,7 @@ Revisión anterior: 03/12/2026, ver `git show 066e68b:AUDITORIA.md`.
 ### T10 · Escala alterada: ortografía con letras repetidas que rompe su armonización y sus números romanos
 
 - **Prioridad:** Alta
-- **Estado:** Confirmado
+- **Estado:** Resuelto (08/12/2026, [Spec 033](./docs/specs/033-correcciones-de-teoria-identificador-y-escala-alterada.md) `Implementado`)
 - **Ubicación:** [`src/core/music/scales.ts:284-294`](./src/core/music/scales.ts#L284-L294) (fórmula `1 b2 #2 3 b5 #5 b7`) y [`src/core/music/harmony.ts`](./src/core/music/harmony.ts) (`harmonizeScale` apila `d, d+2, d+4, d+6` sobre las notas escritas y numera por índice de grado)
 - **Evidencia:** con esa fórmula, la escala de Do alterada se escribe `C D♭ D♯ E G♭ G♯ B♭` (dos Re, dos Sol, sin Fa ni La). Como la armonización apila «una nota sí, una no» sobre esas notas, los acordes del panel de armonía quedan mal escritos y mal numerados:
   - `iø7 = Cm7♭5` con notas `[C D♯ G♭ B♭]` (la 3.ª escrita como 2.ª aumentada);
@@ -88,7 +88,7 @@ Revisión anterior: 03/12/2026, ver `git show 066e68b:AUDITORIA.md`.
 ### T11 · Detalles menores de ortografía enarmónica en armonía y relativas
 
 - **Prioridad:** Baja
-- **Estado:** Confirmado
+- **Estado:** Resuelto (08/12/2026, [Spec 033](./docs/specs/033-correcciones-de-teoria-identificador-y-escala-alterada.md) `Implementado`)
 - **Ubicación:** [`src/core/music/harmony.ts`](./src/core/music/harmony.ts) (`harmonizeScale`, `relativeScales`)
 - **Evidencia:**
   - doble armónica de Do, grado iii: notas `[E G B D♭]` con cifrado `Em6`. `Em6` se escribe `E G B C♯`; con `D♭` es una cuatríada «menor con 7.ª disminuida». El cifrado es la convención práctica, pero las notas y el nombre no coinciden;
@@ -218,7 +218,7 @@ Ideas apoyadas en lo que ya existe en el núcleo puro; cada una necesita su spec
 ## Orden sugerido
 
 1. **`Q5`**: bloquea el release `v0.1.0` (pruebas en teléfono real, firma y F-Droid).
-2. **`T9`** y **`T10`** (con `T11`): errores de teoría que el usuario ve en el identificador y en el panel de armonía; necesitan spec o enmienda aprobada.
+2. ~~**`T9`** y **`T10`** (con `T11`)~~: resueltos el 08/12/2026 con la [Spec 033](./docs/specs/033-correcciones-de-teoria-identificador-y-escala-alterada.md).
 3. **`X5`**: prompt 30, a partir del `17/12/2026`.
 4. **`Q9`**: estabilizar las pruebas que quedan, para que una CI en rojo vuelva a indicar un problema real.
 5. **`U3`** y **`U4`**: ajustes chicos de texto y maquetación.
@@ -231,7 +231,7 @@ Ideas apoyadas en lo que ya existe en el núcleo puro; cada una necesita su spec
 
 | Prefijo | Área | Último ID usado | Abiertos actualmente |
 | :--- | :--- | :--- | :--- |
-| `T` | Teoría musical | `T11` | `T9`, `T10`, `T11` |
+| `T` | Teoría musical | `T11` | *(ninguno)* |
 | `P` | Posiciones y diapasón | `P3` | *(ninguno)* |
 | `M` | Metrónomo y ritmo | `M2` | *(ninguno)* |
 | `X` | Exportación, importación, seguridad y bundle | `X6` | `X4`, `X5` |

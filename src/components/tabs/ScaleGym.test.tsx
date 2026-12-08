@@ -254,6 +254,30 @@ describe('Gimnasio de Escalas (Specs 010 y 015)', () => {
     expect(hiddenDiag).toBeUndefined();
   });
 
+  it('la alterada de Do escribe siete letras pero el diapasón conserva sus grados visibles (Spec 033 §2.2)', () => {
+    renderGym({ scaleId: 'altered', rootPc: 0, system: 'caged', neckFrets: 22, labelMode: 'degree' });
+    const labels = new Set([...container.querySelectorAll('[data-note-label]')].map((el) => el.textContent));
+    for (const deg of ['1', '♭2', '♯2', '3', '♭5', '♯5', '♭7']) expect(labels).toContain(deg);
+    for (const spelling of ['♭3', '♭4', '♭6']) expect(labels).not.toContain(spelling);
+
+    expect(container.textContent).toContain('C  D♭  E♭  F♭  G♭  A♭  B♭');
+    expect(container.querySelector('[data-dominant-spelling]')?.textContent).toBe(
+      'Sobre el dominante: ♭2 = D♭, ♯2 = E♭ (suena como D♯), 3 = F♭ (suena como E), ♭5 = G♭, ♯5 = A♭ (suena como G♯), ♭7 = B♭'
+    );
+
+    const chordBtns = [...container.querySelectorAll('[data-harmony-chord]')];
+    expect(chordBtns[0]!.textContent).toContain('iø7');
+    expect(chordBtns[0]!.textContent).toContain('Cm7♭5');
+    expect(chordBtns[3]!.textContent).toContain('♭IV+maj7');
+  });
+
+  it('muestra la enarmonía del cifrado en las notas del acorde elegido (Em6 con D♭, Spec 033 §2.3)', () => {
+    renderGym({ scaleId: 'double-harmonic', rootPc: 0, system: 'caged', neckFrets: 22 });
+    const iii = container.querySelector('[data-harmony-chord="2"]') as HTMLElement;
+    act(() => iii.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+    expect(container.querySelector('.harmony-action-info')?.textContent).toContain('E G B D♭ (= C♯)');
+  });
+
   it('muestra la tabla «Acordes de la escala», relativas, «Ver en el diccionario» y acompañamiento de progresión (Spec 016 §2.3–2.6)', () => {
     const onOpenDict = vi.fn<(params: { root?: string; qualityId?: string; tuningId?: string }) => void>();
     const onPractice = renderGym(

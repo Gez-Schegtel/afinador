@@ -109,6 +109,20 @@ test.describe('Identificador de acordes (Specs 005 y 018)', () => {
     await expect(page.getByText('xxxxxx')).toBeVisible();
   });
 
+  test('marcar x32210 muestra Am/C como mejor lectura (Spec 033 §2.1)', async ({ page }) => {
+    await openRoute(page, '#/acordes/identificar');
+    const neck = page.getByRole('grid', { name: 'Mástil horizontal' });
+    await neck.getByRole('button', { name: 'Cuerda 5, traste 3: Do' }).click();
+    await neck.getByRole('button', { name: 'Cuerda 4, traste 2: Mi' }).click();
+    await neck.getByRole('button', { name: 'Cuerda 3, traste 2: La' }).click();
+    await neck.getByRole('button', { name: 'Cuerda 2, traste 1: Do' }).click();
+    await neck.getByRole('button', { name: /^Cuerda 1: muda/ }).click();
+
+    await expect(page.getByText('x32210')).toBeVisible();
+    await expect(page.locator('.chord-symbol').first()).toHaveText('Am/C');
+    await expect(page.getByRole('button', { name: 'Ver Am/C en el diccionario' })).toBeVisible();
+  });
+
   test('flechas del teclado recorren el mástil', async ({ page, isMobile }) => {
     test.skip(isMobile, 'navegación con flechas: solo escritorio');
     await openRoute(page, '#/acordes/identificar');

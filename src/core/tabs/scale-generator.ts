@@ -1299,7 +1299,7 @@ export function generateScaleExercise(options: ScaleExerciseOptions): ScoreDocum
     title: options.title ?? `${options.scale.name} (${options.root.letter}${options.root.accidental === -1 ? '♭' : options.root.accidental === 1 ? '♯' : ''})`,
     artist: 'Gimnasio Endurend',
     album: 'Fábrica / Práctica',
-    subtitle: options.subtitle ?? `${options.scale.degreeLabels.join(' - ')}`,
+    subtitle: options.subtitle ?? `${options.scale.displayDegreeLabels.join(' - ')}`,
     copyright: '',
     license: 'GPL-3.0-or-later',
     ...(options.difficulty ? { difficulty: options.difficulty } : {}),
@@ -1310,7 +1310,7 @@ export function generateScaleExercise(options: ScaleExerciseOptions): ScoreDocum
     scaleContext: {
       rootMidi: baseRootMidi,
       intervals: options.scale.intervals,
-      degreeLabels: options.scale.degreeLabels,
+      degreeLabels: options.scale.displayDegreeLabels,
       characteristicDegrees: options.scale.characteristicDegrees,
     },
   };
@@ -1548,7 +1548,7 @@ export function generateCustomExercise(options: CustomExerciseOptions): ScoreDoc
     scaleContext: {
       rootMidi: baseRootMidi,
       intervals: options.scale.intervals,
-      degreeLabels: options.scale.degreeLabels,
+      degreeLabels: options.scale.displayDegreeLabels,
       characteristicDegrees: options.scale.characteristicDegrees,
     },
   };

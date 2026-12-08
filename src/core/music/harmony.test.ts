@@ -246,3 +246,42 @@ describe('Armonía de escalas, acordes compatibles, relativas y progresiones (Sp
     expect(spellScale(parsePitchName('C'), findScale('locrian')!).map(formatPitchName)).toContain('E♭');
   });
 });
+
+describe('Correcciones de teoría de Spec 033 (T10–T11)', () => {
+  it('armoniza la alterada de Do desde sus notas escritas (§2.2)', () => {
+    const altered = harmonizeScale(parsePitchName('C'), findScale('altered')!, 4);
+    expect(altered.map((ch) => `${ch.roman} · ${ch.symbol} [${ch.notes.map(formatPitchName).join(' ')}]`)).toEqual([
+      'iø7 · Cm7♭5 [C E♭ G♭ B♭]',
+      '♭ii(maj7) · D♭m(maj7) [D♭ F♭ A♭ C]',
+      '♭iii7 · E♭m7 [E♭ G♭ B♭ D♭]',
+      '♭IV+maj7 · F♭maj7♯5 [F♭ A♭ C E♭]',
+      '♭V7 · G♭7 [G♭ B♭ D♭ F♭]',
+      '♭VI7 · A♭7 [A♭ C E♭ G♭]',
+      '♭viiø7 · B♭m7♭5 [B♭ D♭ F♭ A♭]',
+    ]);
+  });
+
+  it('en A♯ alterada ningún acorde repite letra', () => {
+    for (const size of [3, 4] as const) {
+      for (const ch of harmonizeScale(parsePitchName('A♯'), findScale('altered')!, size)) {
+        expect(new Set(ch.notes.map((n) => n.letter)).size).toBe(ch.notes.length);
+      }
+    }
+  });
+
+  it('muestra la enarmonía cuando la nota escrita no coincide con el cifrado (Em6 con D♭)', () => {
+    const iii = harmonizeScale(parsePitchName('C'), findScale('double-harmonic')!, 4)[2]!;
+    expect(iii.symbol).toBe('Em6');
+    expect(iii.noteLabels).toEqual(['E', 'G', 'B', 'D♭ (= C♯)']);
+    // Sin diferencias, las etiquetas son las notas escritas.
+    const cMaj = harmonizeScale(parsePitchName('C'), findScale('ionian')!, 4)[0]!;
+    expect(cMaj.noteLabels).toEqual(['C', 'E', 'G', 'B']);
+  });
+
+  it('las dos disminuidas simétricas listan las mismas raíces equivalentes (Do, Mi♭, Sol♭, La)', () => {
+    for (const id of ['diminished-wh', 'diminished-hw']) {
+      const info = relativeScales(parsePitchName('C'), findScale(id)!)!;
+      expect(info.entries.map((e) => e.label)).toEqual(['Do', 'Mi♭', 'Sol♭', 'La']);
+    }
+  });
+});

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { describe, expect, it } from 'vitest';
 import { identifyChord, type IdentifyResult } from './chord-identify';
+import { CHORD_QUALITIES, DICTIONARY_ROOTS } from './chords';
+import { generateAllVoicings } from './voicings';
 import { formatPitchName } from './spelling';
 import { findTuning, standardTuningFor, tuningMidis } from './tunings';
 
@@ -31,16 +33,17 @@ describe('Identificador de acordes (Spec 005)', () => {
     expect(am7[0]).toBe('Am7');
     expect(am7).toContain('C6/A');
 
-    // Fundamental en el bajo antes que inversiones (Spec 016 §2.1): C6 (sin 5ª) antes que Am/C.
+    // Spec 033 §2.1 enmienda Spec 016 §2.1: una tríada completa invertida (Am/C) gana a la lectura
+    // con fundamental en el bajo que omite grados (C6 sin 5.ª), que queda 2.ª.
     const amOverC = identifyChord(shape('x32210', GUITAR));
-    expect(symbols(amOverC)[0]).toBe('C6');
-    expect(symbols(amOverC)[1]).toBe('Am/C');
+    expect(symbols(amOverC)[0]).toBe('Am/C');
+    expect(symbols(amOverC)[1]).toBe('C6');
     if (amOverC.kind === 'chord') {
-      expect(amOverC.readings[0]!.omitsFifth).toBe(true);
-      expect(amOverC.readings[0]!.omittedDegrees).toEqual([5]);
-      expect(amOverC.readings[1]!.inversion).toBe('1ª inversión');
-      expect(amOverC.readings[1]!.nameEs).toBe('La menor, con bajo en Do (1ª inversión)');
-      expect(amOverC.readings[1]!.omittedDegrees).toEqual([]);
+      expect(amOverC.readings[0]!.inversion).toBe('1ª inversión');
+      expect(amOverC.readings[0]!.nameEs).toBe('La menor, con bajo en Do (1ª inversión)');
+      expect(amOverC.readings[0]!.omittedDegrees).toEqual([]);
+      expect(amOverC.readings[1]!.omitsFifth).toBe(true);
+      expect(amOverC.readings[1]!.omittedDegrees).toEqual([5]);
     }
   });
 
@@ -154,5 +157,53 @@ describe('Identificador de acordes (Spec 005)', () => {
     expect(symbols(identifyChord([48, 52, 56, 58, 61]))[0]).toBe('C7♯5♭9');
     expect(symbols(identifyChord([48, 52, 56, 59]))[0]).toBe('Cmaj7♯5');
     expect(symbols(identifyChord([48, 52, 54, 58]))[0]).toBe('C7♭5');
+  });
+});
+
+describe('Tríadas completas invertidas antes que lecturas incompletas (Spec 033 §2.1)', () => {
+  const C4 = 60;
+  const midis = (...semis: number[]) => semis.map((x) => C4 + x);
+  const first2 = (m: number[]) => symbols(identifyChord(m)).slice(0, 2);
+
+  it('aplica los 7 casos de la tabla de §2.1', () => {
+    expect(first2(shape('x32210', GUITAR))).toEqual(['Am/C', 'C6']);
+    // F A D → Dm/F antes que F6 (sin 5.ª)
+    expect(first2(midis(5, 9, 14))).toEqual(['Dm/F', 'F6']);
+    // E♭ G♭ C → C°/E♭ antes que E♭m6 (sin 5.ª)
+    expect(first2(midis(3, 6, 12))).toEqual(['C°/E♭', 'E♭m6']);
+    // C E G A: las dos completas, sin cambios
+    expect(first2(midis(0, 4, 7, 9))).toEqual(['C6', 'Am7/C']);
+    expect(first2(shape('x02010', GUITAR))).toEqual(['Am7', 'C6/A']);
+    // C F B♭ (C7sus4 sin 5.ª): B♭sus2 no es tríada terciana
+    expect(symbols(identifyChord(midis(0, 5, 10)))[0]).toBe('C7sus4');
+    // C E B♭ (C7 sin 5.ª): no hay tríada completa
+    expect(symbols(identifyChord(midis(0, 4, 10)))[0]).toBe('C7');
+  });
+
+  it('barrido sobre generateAllVoicings: solo cambian X6/Xm6 sin 5.ª (428 de 11357 el 07/12/2026)', () => {
+    const seen = new Set<string>();
+    let changed = 0;
+    for (const root of DICTIONARY_ROOTS) {
+      for (const q of CHORD_QUALITIES) {
+        for (const v of generateAllVoicings(GUITAR, root, q)) {
+          // Digitaciones distintas = conjuntos distintos de notas que suenan (como en la medición).
+          const sounding = v.midis.filter((m): m is number => m !== null);
+          const key = [...sounding].sort((a, b) => a - b).join(',');
+          if (seen.has(key)) continue;
+          seen.add(key);
+          const res = identifyChord(sounding);
+          if (res.kind !== 'chord') continue;
+          const [best, second] = res.readings;
+          // Con la regla vieja la 1.ª era siempre una lectura con fundamental en el bajo si había.
+          if (best!.inversion === null || !res.readings.some((r) => r.inversion === null)) continue;
+          changed++;
+          expect(['min', 'dim']).toContain(best!.quality.id);
+          expect(['6', 'm6']).toContain(second!.quality.id);
+          expect(second!.omittedDegrees).toEqual([5]);
+        }
+      }
+    }
+    expect(seen.size).toBe(11357);
+    expect(changed).toBe(428);
   });
 });

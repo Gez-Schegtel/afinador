@@ -1,7 +1,7 @@
 # Spec 033 — Correcciones de Teoría: Tríadas Invertidas en el Identificador y Ortografía de la Escala Alterada
 
 - **ID:** `033`
-- **Estado:** `Aprobado` <!-- Borrador | Aprobado | En progreso | Implementado -->
+- **Estado:** `Implementado` <!-- Borrador | Aprobado | En progreso | Implementado -->
 - **Fecha:** `2026-12-07`
 - **Áreas afectadas:**
   - Núcleo puro: `src/core/music/chord-identify.ts` (orden de lecturas), `src/core/music/scales.ts` (fórmula de `altered` y `spellScale`), `src/core/music/harmony.ts` (`harmonizeScale`, `relativeScales`)
@@ -106,11 +106,19 @@ El botón «Ver X en el diccionario» abre la nueva 1.ª lectura, con `?bajo=` c
 
 ## 5. Criterios de Aceptación y Tests
 
-- [ ] **Regresión de §1.1:** `chord-identify.test.ts` falla primero con `x32210` → `Am/C` y pasa con el cambio; se actualiza el test actual que fija `C6` y se suman los 7 casos de la tabla de §2.1.
-- [ ] Barrido en Vitest sobre `generateAllVoicings` (guitarra 6 estándar): cambian como mucho las 1.as lecturas de tipo `X6 sin 5` / `Xm6 sin 5` (se mide y anota el número; el 07/12/2026 eran `428`).
-- [ ] **Regresión de §1.2:** en las `17` raíces, la alterada escrita tiene 7 letras distintas; en `C`, `harmonizeScale(…, 4)` da exactamente los 7 cifrados y notas de §2.2; en `A♯`, ningún acorde tiene una nota con la misma letra que otra.
-- [ ] Las etiquetas visibles de la alterada siguen siendo `1 ♭9 ♯9 3 ♭5 ♯5 ♭7` en el diapasón del Gimnasio (test de componente) y las demás escalas no cambian ni sus notas ni sus etiquetas (barrido sobre todo el catálogo comparado con el estado actual).
-- [ ] T11: test de `Em6` con `D♭ (= C♯)` y de las raíces equivalentes `Do, Mi♭, Sol♭, La` en las dos disminuidas.
-- [ ] E2E ([Spec 028](./028-pruebas-de-extremo-a-extremo.md)): en «Identificar», marcar `x32210` muestra `Am/C` como mejor lectura; en el Gimnasio, la alterada de Do muestra `Cm7♭5` como `iø7`.
-- [ ] Verificación visual en `412×915` y `1440×900` de la ficha de la alterada y del panel de armonía.
-- [ ] Actualizar Spec 005 §5 y Spec 016 §2.1 con una nota que remita a esta spec, `README.md` si menciona el orden de lecturas, `ROADMAP.md`, el índice de specs y `AUDITORIA.md` (T9–T11 resueltos).
+- [x] **Regresión de §1.1:** `chord-identify.test.ts` falla primero con `x32210` → `Am/C` y pasa con el cambio; se actualiza el test actual que fija `C6` y se suman los 7 casos de la tabla de §2.1.
+- [x] Barrido en Vitest sobre `generateAllVoicings` (guitarra 6 estándar): cambian como mucho las 1.as lecturas de tipo `X6 sin 5` / `Xm6 sin 5` (se mide y anota el número; el 07/12/2026 eran `428`).
+- [x] **Regresión de §1.2:** en las `17` raíces, la alterada escrita tiene 7 letras distintas; en `C`, `harmonizeScale(…, 4)` da exactamente los 7 cifrados y notas de §2.2; en `A♯`, ningún acorde tiene una nota con la misma letra que otra.
+- [x] Las etiquetas visibles de la alterada siguen siendo `1 ♭9 ♯9 3 ♭5 ♯5 ♭7` en el diapasón del Gimnasio (test de componente) y las demás escalas no cambian ni sus notas ni sus etiquetas (barrido sobre todo el catálogo comparado con el estado actual).
+- [x] T11: test de `Em6` con `D♭ (= C♯)` y de las raíces equivalentes `Do, Mi♭, Sol♭, La` en las dos disminuidas.
+- [x] E2E ([Spec 028](./028-pruebas-de-extremo-a-extremo.md)): en «Identificar», marcar `x32210` muestra `Am/C` como mejor lectura; en el Gimnasio, la alterada de Do muestra `Cm7♭5` como `iø7`.
+- [x] Verificación visual en `412×915` y `1440×900` de la ficha de la alterada y del panel de armonía.
+- [x] Actualizar Spec 005 §5 y Spec 016 §2.1 con una nota que remita a esta spec, `README.md` si menciona el orden de lecturas, `ROADMAP.md`, el índice de specs y `AUDITORIA.md` (T9–T11 resueltos).
+
+## 6. Notas de Implementación (08/12/2026)
+
+- **Identificador:** `promoteCompleteInvertedTriad` en [`chord-identify.ts`](../../src/core/music/chord-identify.ts), aplicado después del `sort`. Barrido en [`chord-identify.test.ts`](../../src/core/music/chord-identify.test.ts): sobre `20591` digitaciones de `generateAllVoicings` (17 × 45) hay `11357` conjuntos distintos de notas MIDI (`14671` formas distintas por trastes); cambian su 1.ª lectura **`428`** conjuntos (`624` formas), todos `X6`/`Xm6` sin 5.ª → `Xm/X`/`X°/X`. El número coincide con la medición del 07/12/2026, que contaba conjuntos de notas.
+- **Etiquetas visibles de la alterada:** antes de esta spec la app ya mostraba `1 ♭2 ♯2 3 ♭5 ♯5 ♭7` (no `♭9 ♯9`), y §2.2 pide que **se mantengan**: `displayFormula` es `1 b2 #2 3 b5 #5 b7`, igual que la fórmula anterior. Por eso la línea de la ficha dice «Sobre el dominante: ♭2 = D♭, ♯2 = E♭ (suena como D♯), 3 = F♭ (suena como E), ♭5 = G♭, ♯5 = A♭ (suena como G♯), ♭7 = B♭». Si se quisiera la notación `♭9 ♯9`, es un cambio aparte.
+- **Usos de `degreeLabels` revisados:** pasan a `displayDegreeLabels` el diapasón (`fretboard-map.ts`), la calidad CAGED (`caged.ts`, para que la alterada siga tomándose como «mayor»), la ficha, las etiquetas de sweep (`useScaleGymState.ts`), las filas de acordes compatibles, el subtítulo y `scaleContext` de los ejercicios generados (`scale-generator.ts`, reemplazos en la misma línea: sigue en `1557`). Siguen con la ortografía `spellScale`, el prefijo del número romano y la columna de grado del panel «Acordes de la escala» (`♭2 · ♭ii(maj7)`, coherente con el romano).
+- **Raíces equivalentes de las disminuidas:** las dos usan la ortografía de la tono–semitono (`1 ♭3 ♭5 6`), cambiando cada nota por una raíz del diccionario con menos alteraciones si la hay.
+- **Tamaño:** `harmony.ts` pasaba el límite de `600` líneas; la clasificación en números romanos se movió a [`harmony-roman.ts`](../../src/core/music/harmony-roman.ts).

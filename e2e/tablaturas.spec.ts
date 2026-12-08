@@ -181,6 +181,20 @@ test.describe('Gimnasio de escalas (Specs 010 y 015)', () => {
     );
   });
 
+  test('la alterada de Do arma sus acordes con siete letras: Cm7♭5 como iø7 (Spec 033 §2.2)', async ({
+    page,
+  }) => {
+    await openRoute(page, '#/tablaturas/escalas');
+    await page.getByRole('combobox', { name: 'Categoría' }).selectOption('melodic-minor');
+    await page.getByRole('combobox', { name: 'Escala / Arpegio' }).selectOption('altered');
+    await page.getByRole('combobox', { name: 'Tonalidad' }).selectOption('0');
+    await expect(page.getByText('C  D♭  E♭  F♭  G♭  A♭  B♭')).toBeVisible();
+    await expect(page.getByText(/^Sobre el dominante: ♭2 = D♭/)).toBeVisible();
+    const first = page.locator('[data-harmony-chord="0"]');
+    await expect(first).toContainText('iø7');
+    await expect(first).toContainText('Cm7♭5');
+  });
+
   test('tocar una tónica del mástil empieza la escala desde ahí (Spec 029)', async ({ page }) => {
     await openRoute(page, '#/tablaturas/escalas');
     await page.getByRole('combobox', { name: 'Escala / Arpegio' }).selectOption('blues-minor');

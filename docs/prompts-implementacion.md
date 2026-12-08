@@ -1,6 +1,6 @@
 # Prompts de implementación pendientes
 
-Un prompt por etapa, en el orden recomendado. Cada bloque ya incluye el **flujo común** al final: copiá el bloque completo y pegalo en una conversación nueva. Los prompts ya completados (1–29: Specs 015–032 y auditorías hasta Q8) se borraron de este archivo; quedan en el historial de git (`git log -p -- docs/prompts-implementacion.md`).
+Un prompt por etapa, en el orden recomendado. Cada bloque ya incluye el **flujo común** al final: copiá el bloque completo y pegalo en una conversación nueva. Los prompts ya completados (1–29: Specs 015–032 y auditorías hasta Q8; 31: Spec 033) se borraron de este archivo; quedan en el historial de git (`git log -p -- docs/prompts-implementacion.md`).
 
 **Antes de pegar cada uno:**
 
@@ -13,7 +13,6 @@ Un prompt por etapa, en el orden recomendado. Cada bloque ya incluye el **flujo 
 | # | Etapa | Estado |
 | :--- | :--- | :--- |
 | 30 | Auditoría X5: vulnerabilidades de compilación (no antes del 17/12/2026) | ☐ |
-| 31 | Spec 033: tríadas invertidas en el identificador y escala alterada (T9–T11) | ☐ |
 | 32 | Spec 039: nombres de notas en cifrado inglés | ☐ |
 | 33 | Spec 035: «¿En qué tonalidad estoy?» a partir de acordes | ☐ |
 | 34 | Spec 034: entrenamiento auditivo | ☐ |
@@ -42,64 +41,6 @@ Resolvé X5 de AUDITORIA.md: cross-spawn (GHSA-ghv9-86vm-4v8m) y tar (vía @capa
   - npm audit sin las vulnerabilidades resueltas;
   - ROADMAP.md (lista de GHSA aceptadas) y docs/pendientes-manuales.md §6 al día;
   - X5 resuelto (o parcial) en AUDITORIA.md.
-
-— Flujo común —
-- Antes de tocar código, leé ROADMAP.md, docs/specs/README.md, la spec indicada y las specs de las
-  que depende (GEMINI.md §1.1).
-- Tests primero, sobre el código actual, verificando que fallen por la razón esperada. Si un test
-  existente cambia porque la spec lo pide, explicame cuál y por qué; nunca lo cambies para tapar una
-  regresión.
-- src/core/dsp y src/core/music siguen 100% puros (§2.4). Sin asignaciones por cuadro en el audio
-  (§2.1). Sin pedidos a servidores externos (§4.1). Dependencias nuevas solo si la spec las prevé,
-  con una versión publicada hace al menos 2 semanas.
-- Documentación en el mismo commit, con todo lo que cambie de forma visible: README.md (solo valores
-  medidos), specs afectadas, AUDITORIA.md (si corresponde) y ROADMAP.md.
-- Si tocás UI: verificación visual en 1440×900 y 412×915 con las capturas de npm run e2e
-  (test-results/), sin desplazamiento horizontal. No dejes capturas en el repositorio.
-- Checklist en este orden, con salida 0: npm run lint · npm test -- --run · npm run coverage ·
-  npm run e2e · VITE_BASE_PATH=/afinador/ npm run build · npm run cap:sync · git status
-- Al terminar: estado de la spec al día, hito en ROADMAP.md y README.md al día.
-- Un solo commit con push a main. Después detenete y resumime qué cambió y qué quedó pendiente.
-  Si algo falla tras 3 intentos, frená sin commitear y dejame el diagnóstico.
-```
-
----
-
-## 31 · Spec 033: tríadas invertidas en el identificador y escala alterada (auditoría T9–T11)
-
-*No corre en paralelo con el 32 (Spec 039): los dos tocan chords.ts, harmony.ts, ScaleHarmonyPanel.tsx y los mismos tests.*
-
-```
-Implementá la Spec 033 (docs/specs/033-correcciones-de-teoria-identificador-y-escala-alterada.md).
-
-Antes de empezar, confirmá en la spec y en docs/specs/README.md que esté Aprobada. Si sigue en
-Borrador, frená y preguntame: no la implementes sin aprobación (GEMINI.md §1.2). Si está aprobada,
-pasala a En progreso. No cambies las decisiones de §2 y §3.
-
-Orden sugerido:
-1. Tests que fallan hoy: x32210 → Am/C como 1.ª lectura (y los 7 casos de la tabla de §2.1); la
-   alterada de Do con 7 letras distintas y los 7 cifrados de §2.2; Em6 con «D♭ (= C♯)» y las raíces
-   equivalentes «Do, Mi♭, Sol♭, La» en las dos disminuidas (T11).
-2. chord-identify.ts: la excepción de §2.1 como paso puro después del sort actual. Solo tríadas
-   (maj, min, dim, aug) completas e invertidas suben al 1.er lugar. NO uses la regla amplia de la
-   auditoría («menos omitidas» antes que «raíz en el bajo»): cambia 2264 digitaciones y empeora
-   formas comunes.
-3. Barrido en Vitest sobre generateAllVoicings (guitarra 6 estándar): anotá cuántas 1.as lecturas
-   cambian (el 07/12/2026 eran 428, todas X6 sin 5 → Xm/X y Xm6 sin 5 → X°/X).
-4. scales.ts: separá ortografía (degreeLabels) de etiquetas visibles (displayDegreeLabels, con
-   displayFormula opcional en scaleDef). Revisá con grep cada uso de degreeLabels y decidí cuál
-   corresponde: el diapasón nunca debe mostrar ♭4 en la alterada.
-5. spellScale: regla de dobles alteraciones solo para 'altered' (§2.2). harmony.ts: texto
-   enarmónico y ortografía única de relativas (§2.3).
-6. Barrido de no regresión: todas las demás escalas conservan notas y etiquetas.
-
-Cuidado: scale-generator.ts está en LEGACY_FILE_LINE_CAPS con margen 0 (1557): reemplazá líneas o
-extraé código, no subas el techo. Actualizá el test de chord-identify.test.ts que hoy fija C6 antes
-que Am/C, explicando el cambio. E2E: «Identificar» con x32210 muestra Am/C; Gimnasio con la
-alterada de Do muestra Cm7♭5 como iø7.
-Si la Spec 039 ya está implementada, los nombres de §2.3 salen en cifrado inglés (C, E♭, G♭, A).
-Cierre: spec en Implementado, notas en Spec 005 §5 y Spec 016 §2.1 que remitan a la 033,
-AUDITORIA.md (T9–T11 resueltos), README si menciona el orden de lecturas, ROADMAP e índice.
 
 — Flujo común —
 - Antes de tocar código, leé ROADMAP.md, docs/specs/README.md, la spec indicada y las specs de las

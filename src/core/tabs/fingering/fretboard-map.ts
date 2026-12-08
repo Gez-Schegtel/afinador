@@ -18,7 +18,7 @@ export function buildPcLookup(root: PitchName, scale: ScaleDefinition): Map<numb
   scale.intervals.forEach((semi, idx) => {
     const pc = mod12(rootPc + semi);
     if (map.has(pc)) return;
-    const label = scale.degreeLabels[idx]!;
+    const label = scale.displayDegreeLabels[idx]!;
     let role: FretboardNoteRole = 'scale';
     if (idx === 0) role = 'root';
     else if (charSet.has(label)) role = 'characteristic';

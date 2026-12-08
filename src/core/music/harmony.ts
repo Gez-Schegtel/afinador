@@ -10,11 +10,13 @@ import {
   chordPitchClasses,
   chordSymbol,
   findQuality,
+  spellChord,
   findRootIndex,
   simplestSpellings,
   type ChordGroup,
   type ChordQuality,
 } from './chords';
+import { classifyTetrad, classifyTriad } from './harmony-roman';
 import { interval, transpose, type Interval } from './intervals';
 import { findScale, spellScale, type ScaleDefinition } from './scales';
 import {
@@ -23,6 +25,7 @@ import {
   latinPitchName,
   mod12,
   pitchClassOf,
+  samePitchName,
   spelledToMidi,
   type PitchName,
 } from './spelling';
@@ -39,6 +42,11 @@ export interface HarmonizedChord {
   readonly roman: string;
   readonly symbol: string;
   readonly notes: readonly PitchName[];
+  /**
+   * Notas para mostrar: la escrita y, si no coincide con la del cifrado, su enarmonía
+   * (`D♭ (= C♯)` en el Em6 de la doble armónica, Spec 033 §2.3).
+   */
+  readonly noteLabels: readonly string[];
   readonly harmonicFunction?: HarmonicFunction;
 }
 
@@ -74,8 +82,6 @@ export interface ProgressionChord {
   readonly roman: string;
 }
 
-const ROMAN_UPPER = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'] as const;
-const ROMAN_LOWER = ['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii'] as const;
 const ORDINALS_ES = ['1.er', '2.º', '3.er', '4.º', '5.º', '6.º', '7.º'] as const;
 
 const TONAL_FUNCTIONS: Readonly<Record<string, readonly HarmonicFunction[]>> = {
@@ -105,83 +111,25 @@ function resolveDictionaryRoot(chordRoot: PitchName, quality: ChordQuality | nul
   return DICTIONARY_ROOTS.find((r) => pitchClassOf(r) === pc) ?? defaultSharpPitchName(pc);
 }
 
-interface ChordClassification {
-  readonly qualityId: string | null;
-  readonly roman: string;
-  readonly symbol: string;
-}
-
-function classifyTriad(
-  accPrefix: string,
-  degreeIndex: number,
-  rootText: string,
-  i3: number,
-  i5: number
-): ChordClassification {
-  const upper = ROMAN_UPPER[degreeIndex]!;
-  const lower = ROMAN_LOWER[degreeIndex]!;
-  const key = `${i3},${i5}`;
-  switch (key) {
-    case '4,7':
-      return { qualityId: 'maj', roman: `${accPrefix}${upper}`, symbol: rootText };
-    case '3,7':
-      return { qualityId: 'min', roman: `${accPrefix}${lower}`, symbol: `${rootText}m` };
-    case '3,6':
-      return { qualityId: 'dim', roman: `${accPrefix}${lower}°`, symbol: `${rootText}°` };
-    case '4,8':
-      return { qualityId: 'aug', roman: `${accPrefix}${upper}+`, symbol: `${rootText}+` };
-    case '4,6':
-      return { qualityId: null, roman: `${accPrefix}${upper}(♭5)`, symbol: `${rootText}(♭5)` };
-    case '2,6':
-      return { qualityId: null, roman: `${accPrefix}${lower}°(𝄫3)`, symbol: `${rootText}°(𝄫3)` };
-    default:
-      return { qualityId: null, roman: `${accPrefix}${upper}`, symbol: rootText };
+function enharmonicNoteLabels(
+  chordRoot: PitchName,
+  quality: ChordQuality | null,
+  notes: readonly PitchName[]
+): string[] {
+  let expected: PitchName[] | null = null;
+  if (quality && quality.intervals.length === notes.length) {
+    try {
+      expected = spellChord(chordRoot, quality);
+    } catch {
+      expected = null;
+    }
   }
-}
-
-function classifyTetrad(
-  accPrefix: string,
-  degreeIndex: number,
-  rootText: string,
-  i3: number,
-  i5: number,
-  i7: number
-): ChordClassification {
-  const upper = ROMAN_UPPER[degreeIndex]!;
-  const lower = ROMAN_LOWER[degreeIndex]!;
-  const key = `${i3},${i5},${i7}`;
-  switch (key) {
-    case '4,7,11':
-      return { qualityId: 'maj7', roman: `${accPrefix}${upper}maj7`, symbol: `${rootText}maj7` };
-    case '3,7,10':
-      return { qualityId: 'm7', roman: `${accPrefix}${lower}7`, symbol: `${rootText}m7` };
-    case '4,7,10':
-      return { qualityId: '7', roman: `${accPrefix}${upper}7`, symbol: `${rootText}7` };
-    case '3,6,10':
-      return { qualityId: 'm7b5', roman: `${accPrefix}${lower}ø7`, symbol: `${rootText}m7♭5` };
-    case '3,7,11':
-      return {
-        qualityId: 'mMaj7',
-        roman: `${accPrefix}${lower}(maj7)`,
-        symbol: `${rootText}m(maj7)`,
-      };
-    case '4,8,11':
-      return {
-        qualityId: 'maj7#5',
-        roman: `${accPrefix}${upper}+maj7`,
-        symbol: `${rootText}maj7♯5`,
-      };
-    case '3,6,9':
-      return { qualityId: 'dim7', roman: `${accPrefix}${lower}°7`, symbol: `${rootText}°7` };
-    case '3,7,9':
-      return { qualityId: 'm6', roman: `${accPrefix}${lower}6`, symbol: `${rootText}m6` };
-    case '4,6,10':
-      return { qualityId: '7b5', roman: `${accPrefix}${upper}7♭5`, symbol: `${rootText}7♭5` };
-    case '2,6,9':
-      return { qualityId: null, roman: `${accPrefix}${lower}°7(𝄫3)`, symbol: `${rootText}°7(𝄫3)` };
-    default:
-      return { qualityId: null, roman: `${accPrefix}${upper}7`, symbol: `${rootText}7` };
-  }
+  return notes.map((n, i) => {
+    const e = expected?.[i];
+    return e && !samePitchName(e, n) && pitchClassOf(e) === pitchClassOf(n)
+      ? `${formatPitchName(n)} (= ${formatPitchName(e)})`
+      : formatPitchName(n);
+  });
 }
 
 /**
@@ -218,6 +166,7 @@ export function harmonizeScale(
 
     const quality = classified.qualityId ? (findQuality(classified.qualityId) ?? null) : null;
     out.push({
+      noteLabels: enharmonicNoteLabels(chordRoot, quality, notes),
       degreeIndex: d,
       degreeLabel: scale.degreeLabels[d]!,
       root: chordRoot,
@@ -269,7 +218,7 @@ export function compatibleChords(
 
   return matching.slice(0, limit).map((quality) => ({
     degreeIndex,
-    degreeLabel: scale.degreeLabels[degreeIndex]!,
+    degreeLabel: scale.displayDegreeLabels[degreeIndex]!,
     root: chordRoot,
     dictionaryRoot: resolveDictionaryRoot(chordRoot, quality),
     quality,
@@ -435,12 +384,21 @@ export function relativeScales(
   }
 
   if (scale.id === 'diminished-wh' || scale.id === 'diminished-hw') {
-    const dimIndices = [0, 2, 4, 6];
+    // Una sola ortografía para las dos disminuidas (Spec 033 §2.3): la de la tono–semitono
+    // (1 ♭3 ♭5 6), cambiando cada nota por la enarmónica del diccionario si tiene menos alteraciones.
+    const whSpelled = spellScale(root, findScale('diminished-wh')!);
+    const dimRoots = [0, 2, 4, 6].map((idx, k) => {
+      const p = whSpelled[idx]!;
+      if (k === 0) return root;
+      const simpler = DICTIONARY_ROOTS.find(
+        (r) => pitchClassOf(r) === pitchClassOf(p) && Math.abs(r.accidental) < Math.abs(p.accidental)
+      );
+      return simpler ?? p;
+    });
     return {
       kind: 'symmetric',
       summary: 'Disminuida: 3 transposiciones distintas en total; esta es la misma desde cualquiera de sus 4 notas equivalentes',
-      entries: dimIndices.map((idx, k) => {
-        const p = spelled[idx]!;
+      entries: dimRoots.map((p, k) => {
         return {
           scaleId: scale.id,
           root: p,

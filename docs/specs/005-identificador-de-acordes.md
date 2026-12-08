@@ -55,7 +55,7 @@ Saber cómo se llama una forma que se sabe tocar, pero no nombrar. Hay que hacer
 
    Ejemplos:
    - `x02010` (`A E G C E`, bajo La) → **`Am7`**, alternativa `C6/A`.
-   - `x32210` (`C E A C E`, bajo Do) → **`C6`** (sin 5ª, fundamental en el bajo) antes que **`Am/C`** (1ª inversión).
+   - `x32210` (`C E A C E`, bajo Do) → **`Am/C`** (1ª inversión) antes que **`C6`** (sin 5ª): excepción de [Spec 033](./033-correcciones-de-teoria-identificador-y-escala-alterada.md) §2.1, una tríada completa invertida gana a la lectura con fundamental en el bajo que omite grados.
    - `0-7-6-7-8-x` (`E E G♯ D G`) → **`E7♯9`** (sin 5ª; la ♯9 se escribe `F𝄪`).
    - `x3424x` (`C F♯ A D♯`) → **`C°7`**, alternativas `D♯°7/C`, `F♯°7/C` y `A°7/C` (acorde simétrico). Por la regla del punto 6 se escribe `D♯°7` = `D♯ F♯ A C` (2 alteraciones) y no `E♭°7` = `E♭ G♭ B𝄫 D𝄫` (6).
 6. **Ortografía del resultado:** las clases de altura no dicen si la raíz es `C♯` o `D♭`. Se elige, entre las 17 raíces del Spec 003, la que **minimiza la cantidad total de alteraciones** del acorde escrito (una doble cuenta 2). Por ejemplo:
@@ -95,7 +95,7 @@ Saber cómo se llama una forma que se sabe tocar, pero no nombrar. Hay que hacer
   - `x32010` → `C`;
   - `022000` → `Em`;
   - `x02010` → `Am7` con alternativa `C6/A`;
-  - `x32210` → `C6` antes que `Am/C` (orden actualizado por [Spec 016](./016-armonia-de-escalas-y-acordes-ampliados.md));
+  - `x32210` → `Am/C` antes que `C6` (orden de [Spec 016](./016-armonia-de-escalas-y-acordes-ampliados.md) con la excepción de [Spec 033](./033-correcciones-de-teoria-identificador-y-escala-alterada.md) §2.1);
   - `xx0232` → `D`;
   - `xx0212` → `D7`;
   - `x24432` → `Bm`;

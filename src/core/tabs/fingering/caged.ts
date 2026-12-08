@@ -40,8 +40,8 @@ function isStandardGuitar6Tuning(tuning: readonly SpelledNote[]): boolean {
 
 function cagedQuality(scale: ScaleDefinition): 'major' | 'minor' | null {
   if (scale.id === 'chromatic') return null;
-  if (scale.degreeLabels.includes('3')) return 'major';
-  if (scale.degreeLabels.includes('♭3')) return 'minor';
+  if (scale.displayDegreeLabels.includes('3')) return 'major';
+  if (scale.displayDegreeLabels.includes('♭3')) return 'minor';
   return null;
 }
 

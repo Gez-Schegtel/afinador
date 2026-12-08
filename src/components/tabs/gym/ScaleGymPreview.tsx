@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { useMemo } from 'react';
-import type { ScaleCategory, ScaleDefinition } from '../../../core/music/scales';
+import {
+  displayDegreeSpellings,
+  type ScaleCategory,
+  type ScaleDefinition,
+} from '../../../core/music/scales';
 import { formatPitchName, spelledToMidi, type PitchName } from '../../../core/music/spelling';
 import type { TuningDefinition } from '../../../core/music/tunings';
 import {
@@ -75,6 +79,11 @@ export function ScaleGymPreview({
     [tuningDef, rootPitch, scaleDef, maxFret]
   );
 
+  const dominantSpellings = useMemo(
+    () => displayDegreeSpellings(rootPitch, scaleDef),
+    [rootPitch, scaleDef]
+  );
+
   return (
     <div className="panel-card gym-preview">
       <div className="chord-info-card">
@@ -87,13 +96,26 @@ export function ScaleGymPreview({
         <dl className="chord-facts">
           <div>
             <dt>Fórmula de grados</dt>
-            <dd>{scaleDef.degreeLabels.join('  ')}</dd>
+            <dd>{scaleDef.displayDegreeLabels.join('  ')}</dd>
           </div>
           <div>
             <dt>Notas escritas</dt>
             <dd>{spelledNotes.map(formatPitchName).join('  ')}</dd>
           </div>
         </dl>
+        {dominantSpellings.length > 0 && (
+          <p className="chord-alt" data-dominant-spelling="true">
+            Sobre el dominante:{' '}
+            {dominantSpellings
+              .map(
+                (r) =>
+                  `${r.label} = ${formatPitchName(r.written)}${
+                    r.soundsAs ? ` (suena como ${formatPitchName(r.soundsAs)})` : ''
+                  }`
+              )
+              .join(', ')}
+          </p>
+        )}
         {scaleDef.characteristicDegrees.length > 0 && (
           <p className="chord-alt">
             Nota(s) característica(s): <strong>{scaleDef.characteristicDegrees.join(', ')}</strong>

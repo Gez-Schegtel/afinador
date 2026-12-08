@@ -80,6 +80,27 @@ export function intervalName(semitones: number): string {
   return INTERVAL_NAMES[mod12(semitones)]!.name;
 }
 
+const TRIAD_QUALITY_IDS: ReadonlySet<string> = new Set(['maj', 'min', 'dim', 'aug']);
+
+/**
+ * Excepción al orden de lecturas (Spec 033 §2.1): si la 1.ª lectura omite algún grado y hay una
+ * tríada completa invertida (Am/C frente a C6 sin 5.ª), la tríada pasa al 1.er lugar.
+ */
+export function promoteCompleteInvertedTriad(
+  readings: readonly ChordReading[]
+): ChordReading[] {
+  const out = [...readings];
+  if (out.length < 2 || out[0]!.omittedDegrees.length === 0) return out;
+  const idx = out.findIndex(
+    (r) =>
+      r.inversion !== null &&
+      r.omittedDegrees.length === 0 &&
+      TRIAD_QUALITY_IDS.has(r.quality.id)
+  );
+  if (idx > 0) out.unshift(...out.splice(idx, 1));
+  return out;
+}
+
 /** Identifica el acorde formado por las notas MIDI dadas (en cualquier orden). */
 export function identifyChord(midis: readonly number[]): IdentifyResult {
   if (midis.length === 0) return { kind: 'empty' };
@@ -171,7 +192,7 @@ export function identifyChord(midis: readonly number[]): IdentifyResult {
         a.catalogIndex - b.catalogIndex ||
         a.rootDist - b.rootDist
     );
-    return { kind: 'chord', readings: readings.map((r) => r.reading) };
+    return { kind: 'chord', readings: promoteCompleteInvertedTriad(readings.map((r) => r.reading)) };
   }
 
   const bassName = defaultSharpPitchName(bassPc);

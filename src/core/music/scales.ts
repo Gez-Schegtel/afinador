@@ -46,7 +46,13 @@ export interface ScaleDefinition {
   readonly name: string;
   readonly category: ScaleCategory;
   readonly intervals: readonly number[];
+  /** Ortografía: grados con los que se escriben las notas y se apilan los acordes (Spec 033). */
   readonly degreeLabels: readonly string[];
+  /**
+   * Etiquetas de grado que ve quien toca (diapasón, ficha, grados característicos). Coinciden con
+   * `degreeLabels` salvo en la alterada (`1 ♭9 ♯9 3 ♭5 ♯5 ♭7` sobre la ortografía `1 ♭2 ♭3 ♭4…`).
+   */
+  readonly displayDegreeLabels: readonly string[];
   readonly characteristicDegrees: readonly string[];
   readonly chordDegreeIndices: readonly number[];
   /** Calidad del acorde del catálogo `chords.ts` para el acompañamiento/drone modal. */
@@ -67,15 +73,18 @@ function scaleDef(
   chordDegreeIndices: readonly number[],
   droneQualityId: string,
   description: string,
-  droneTensions: readonly string[] = []
+  droneTensions: readonly string[] = [],
+  displayFormula: string = formula
 ): ScaleDefinition {
-  const degreeLabels = formula.split(' ').map((tok) => intervalLabel(interval(tok)));
+  const toLabels = (f: string) => f.split(' ').map((tok) => intervalLabel(interval(tok)));
+  const degreeLabels = toLabels(formula);
   return {
     id,
     name,
     category,
     intervals,
     degreeLabels,
+    displayDegreeLabels: displayFormula === formula ? degreeLabels : toLabels(displayFormula),
     characteristicDegrees: characteristic.map((tok) => intervalLabel(interval(tok))),
     chordDegreeIndices,
     droneQualityId,
@@ -286,11 +295,15 @@ export const SCALES_CATALOG: readonly ScaleDefinition[] = [
     'Superlocrio / Escala Alterada (7º modo)',
     'melodic-minor',
     [0, 1, 3, 4, 6, 8, 10],
-    '1 b2 #2 3 b5 #5 b7',
+    // Ortografía de 7.º modo de la menor melódica (7 letras distintas, Spec 033 §2.2); las
+    // etiquetas visibles siguen siendo las de jazz sobre el dominante.
+    '1 b2 b3 b4 b5 b6 b7',
     ['b2', 'b5', '#5'],
     [0, 3, 4, 6],
     '7#5#9',
-    'Dominante alterado 7alt'
+    'Dominante alterado 7alt',
+    [],
+    '1 b2 #2 3 b5 #5 b7'
   ),
 
   // --- 2.4 Pentatónicas, Blues, Exóticas y Simétricas ---
@@ -431,6 +444,10 @@ export function scalesForCategory(category: ScaleCategory): readonly ScaleDefini
   return SCALES_CATALOG.filter((s) => s.category === category);
 }
 
+function hasDoubleAccidental(notes: readonly PitchName[]): boolean {
+  return notes.some((p) => Math.abs(p.accidental) >= 2);
+}
+
 function trySpellAll(root: PitchName, degreeLabels: readonly string[]): PitchName[] | null {
   const spelled: PitchName[] = [];
   for (const label of degreeLabels) {
@@ -450,6 +467,16 @@ function trySpellAll(root: PitchName, degreeLabels: readonly string[]): PitchNam
  */
 export function spellScale(root: PitchName, scale: ScaleDefinition): PitchName[] {
   const direct = trySpellAll(root, scale.degreeLabels);
+  if (direct && scale.id === 'altered' && hasDoubleAccidental(direct)) {
+    // Spec 033 §2.2 (solo la alterada): si otra raíz enarmónica del diccionario la escribe sin
+    // dobles alteraciones (D♭ → C♯), se usa esa; F se queda con su única B𝄫.
+    const rootPc = pitchClassOf(root);
+    for (const alt of DICTIONARY_ROOTS) {
+      if (pitchClassOf(alt) !== rootPc || samePitchName(alt, root)) continue;
+      const attempt = trySpellAll(alt, scale.degreeLabels);
+      if (attempt && !hasDoubleAccidental(attempt)) return attempt;
+    }
+  }
   if (direct) return direct;
 
   const rootPc = pitchClassOf(root);
@@ -471,4 +498,38 @@ export function spellScale(root: PitchName, scale: ScaleDefinition): PitchName[]
   if (bestNotes) return bestNotes;
 
   return scale.intervals.map((st) => defaultSharpPitchName(mod12(rootPc + st)));
+}
+
+export interface DisplayDegreeSpelling {
+  readonly label: string;
+  readonly written: PitchName;
+  /** Nombre que corresponde a la etiqueta visible cuando difiere del escrito (♯9 = E♭ → D♯). */
+  readonly soundsAs: PitchName | null;
+}
+
+/**
+ * Para las escalas cuya etiqueta visible difiere de la ortografía (la alterada), relaciona cada
+ * grado visible con la nota escrita (Spec 033 §2.2, «Sobre el dominante»). Vacío en las demás.
+ */
+export function displayDegreeSpellings(
+  root: PitchName,
+  scale: ScaleDefinition
+): DisplayDegreeSpelling[] {
+  if (scale.displayDegreeLabels === scale.degreeLabels) return [];
+  const spelled = spellScale(root, scale);
+  const writtenRoot = spelled[0]!;
+  const out: DisplayDegreeSpelling[] = [];
+  scale.displayDegreeLabels.forEach((label, i) => {
+    if (i === 0) return;
+    const written = spelled[i]!;
+    let soundsAs: PitchName | null = null;
+    try {
+      const shown = transpose(writtenRoot, interval(label));
+      if (!samePitchName(shown, written)) soundsAs = shown;
+    } catch {
+      soundsAs = null;
+    }
+    out.push({ label, written, soundsAs });
+  });
+  return out;
 }

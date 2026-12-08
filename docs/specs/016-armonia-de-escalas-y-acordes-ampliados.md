@@ -88,6 +88,8 @@ Se agregan **25 tipos** al catálogo del [Spec 003](./003-acordes.md): los 11 qu
 2. menos notas omitidas;
 3. tipos más simples primero, según el orden del catálogo.
 
+> **Enmienda ([Spec 033](./033-correcciones-de-teoria-identificador-y-escala-alterada.md) §2.1, 08/12/2026):** si la mejor lectura con fundamental en el bajo omite algún grado y hay una tríada completa (mayor, menor, disminuida o aumentada) con otra nota en el bajo, la tríada pasa primero (`x32210` → `Am/C`, después `C6` sin 5.ª). La Spec 033 también reescribe la alterada con siete letras para la armonización de §2.3 y unifica las raíces equivalentes de las disminuidas de §2.4.
+
 Ejemplo: la digitación `0-7-6-7-8-x` (Mi, Si, Re, Sol♯, Sol) se lee primero como `E7♯9`. La ♯9 se escribe `F𝄪`, aunque suena como Sol: el choque de la 3.ª mayor con la ♯9 es la sonoridad «Hendrix».
 
 **Fuera del catálogo, por ser raros en el repertorio de guitarra:** m7♯5, maj7♭5, °(maj7), 9♭5, 11♭9, 13♯11 y los acordes por cuartas. Se pueden agregar más adelante con el mismo mecanismo.
