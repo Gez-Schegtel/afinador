@@ -5,7 +5,7 @@
 - **Fecha:** `2026-12-07`
 - **Áreas afectadas:**
   - Núcleo puro nuevo: `src/core/music/key-finder.ts`
-  - Interfaz: panel nuevo en la pestaña «Identificar» de Acordes (`src/components/chords/KeyFinderPanel.tsx`, enganchado desde `ChordIdentifier.tsx`)
+  - Interfaz: pestaña nueva «Tonalidad» de Acordes (`src/components/chords/KeyFinderPanel.tsx`; «Agregar a la lista» en `ChordIdentifier.tsx`), por la enmienda de §2.1
   - Rutas: parámetros para abrir el Gimnasio de Escalas en una tonalidad (`src/navigation/routes.ts`, `src/components/tabs/gym/useScaleGymState.ts`)
 - **Depende de:** [Spec 005](./005-identificador-de-acordes.md) (identificador), [Spec 016](./016-armonia-de-escalas-y-acordes-ampliados.md) (`harmonizeScale`, funciones tonales), [Spec 012](./012-herramientas-practica-integradas.md) (`parseChordSymbol` de `capo.ts`), [Spec 010](./010-generador-escalas-modos-arpegios.md) (Gimnasio)
 - **Origen:** Auditoría del 05/12/2026 ([`AUDITORIA.md`](../../AUDITORIA.md)), idea **F8**.
@@ -30,6 +30,8 @@ Piezas que ya existen y se reutilizan:
 ### 2.1 Dónde vive
 
 Debajo del resultado de **«Identificar»**, un panel plegable **«¿En qué tonalidad estoy?»**. No suma una pestaña: usa los acordes que se identifican ahí mismo.
+
+> **Enmienda ([Spec 040](./040-escalas-para-improvisar.md), decisión del usuario del 08/12/2026):** el panel pasa a una **pestaña propia de Acordes, «Tonalidad»** (`#/acordes/tonalidad`, ruta y `ChordsTab` nuevos), siempre abierta (sin plegar). «Identificar» queda como está y solo suma «Agregar a la lista», que agrega el acorde a la lista de esa pestaña. Lo que dicen §2.4 y §2.5 sobre «plegado» deja de aplicar; la línea «Para improvisar también sirve…» de §2.3 la reemplaza la sección «Escalas para improvisar» de la Spec 040.
 
 ### 2.2 Armar la lista (de 2 a 8 acordes)
 

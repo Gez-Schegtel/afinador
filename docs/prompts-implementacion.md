@@ -4,7 +4,7 @@ Un prompt por etapa, en el orden recomendado. Cada bloque ya incluye el **flujo 
 
 **Antes de pegar cada uno:**
 
-- **Aprobá la spec primero.** Las Specs 033–037 y 039 están aprobadas (07/12/2026); la 038 se descartó. Cada prompt igual frena si su spec no figura como `Aprobado`. Si cambiás de idea sobre algo, editá primero la spec y después pegá el prompt.
+- **Aprobá la spec primero.** Las Specs 033–037 y 039 están aprobadas (07/12/2026) y la 040 el 08/12/2026; la 038 se descartó. Cada prompt igual frena si su spec no figura como `Aprobado`. Si cambiás de idea sobre algo, editá primero la spec y después pegá el prompt.
 - Si preferís revisar antes de que se publique la web, cambiá al final «Un solo commit con push a main» por «Un solo commit sin push».
 - Los prompts 32, 34 y 35 terminan con pruebas manuales tuyas (lector de pantalla, teléfono o instrumento real). La spec queda *En progreso* hasta que las hagas; después avisá para cerrarla.
 - La Spec 025 (Android y publicación, `En progreso`) no tiene prompt: lo que falta son pasos manuales tuyos ([`pendientes-manuales.md`](./pendientes-manuales.md)).
@@ -14,7 +14,8 @@ Un prompt por etapa, en el orden recomendado. Cada bloque ya incluye el **flujo 
 | :--- | :--- | :--- |
 | 30 | Auditoría X5: vulnerabilidades de compilación (no antes del 17/12/2026) | ☐ |
 | 32 | Spec 039: nombres de notas en cifrado inglés | ☐ |
-| 33 | Spec 035: «¿En qué tonalidad estoy?» a partir de acordes | ☐ |
+| 33 | Spec 035: «¿En qué tonalidad estoy?» a partir de acordes (pestaña «Tonalidad») | ☐ |
+| 37 | Spec 040: escalas para improvisar sobre una progresión (después del 33) | ☐ |
 | 34 | Spec 034: entrenamiento auditivo | ☐ |
 | 35 | Spec 036: progresiones para acompañar | ☐ |
 | 36 | Spec 037: registro de práctica local | ☐ |
@@ -140,15 +141,70 @@ Orden sugerido:
    Dm7 G7 Cmaj7, Am Dm E7 Am, C Bb F C y C E7 Am.
 2. routes.ts: ?raiz= y ?escala= en #/tablaturas/escalas (lectura y escritura, con test);
    useScaleGymState.ts los aplica una vez al montar y los guarda en endurend_scale_gym.
-3. KeyFinderPanel.tsx (nuevo) y el botón «Agregar a la lista» en ChordIdentifier.tsx; lista en
-   localStorage endurend_key_finder.
+3. Pestaña propia «Tonalidad» (ChordsTab 'key', ruta #/acordes/tonalidad, enmienda de §2.1 por
+   la Spec 040) con KeyFinderPanel.tsx (nuevo); en ChordIdentifier.tsx solo el botón «Agregar a
+   la lista», que suma el acorde a esa pestaña. Lista en localStorage endurend_key_finder.
 4. Accesibilidad: fichas reordenables con teclado, «Quitar X» con aria-label, anuncio del resultado
    en aria-live, áreas táctiles ≥ 44×44 px.
 
 Cuidado: reutilizá parseChordSymbol (capo.ts), harmonizeScale y keySignatureForScale; no dupliques
 lógica de ortografía. Para la menor sumá los acordes de la armónica (V, V7, vii°7) como dice §2.3.
-E2E: escribir Am F C G, ver A menor primero y abrir el Gimnasio en A eólico.
+E2E: escribir Am F C G, ver A menor primero y abrir el Gimnasio en A eólico. Medí el ancho de la
+barra «Herramientas de acordes» en 412 px con la pestaña nueva y anotalo en la spec.
 Cierre: spec en Implementado, README, ROADMAP e índice.
+
+— Flujo común —
+- Antes de tocar código, leé ROADMAP.md, docs/specs/README.md, la spec indicada y las specs de las
+  que depende (GEMINI.md §1.1).
+- Tests primero, sobre el código actual, verificando que fallen por la razón esperada. Si un test
+  existente cambia porque la spec lo pide, explicame cuál y por qué; nunca lo cambies para tapar una
+  regresión.
+- src/core/dsp y src/core/music siguen 100% puros (§2.4). Sin asignaciones por cuadro en el audio
+  (§2.1). Sin pedidos a servidores externos (§4.1). Dependencias nuevas solo si la spec las prevé,
+  con una versión publicada hace al menos 2 semanas.
+- Documentación en el mismo commit, con todo lo que cambie de forma visible: README.md (solo valores
+  medidos), specs afectadas, AUDITORIA.md (si corresponde) y ROADMAP.md.
+- Si tocás UI: verificación visual en 1440×900 y 412×915 con las capturas de npm run e2e
+  (test-results/), sin desplazamiento horizontal. No dejes capturas en el repositorio.
+- Checklist en este orden, con salida 0: npm run lint · npm test -- --run · npm run coverage ·
+  npm run e2e · VITE_BASE_PATH=/afinador/ npm run build · npm run cap:sync · git status
+- Al terminar: estado de la spec al día, hito en ROADMAP.md y README.md al día.
+- Un solo commit con push a main. Después detenete y resumime qué cambió y qué quedó pendiente.
+  Si algo falla tras 3 intentos, frená sin commitear y dejame el diagnóstico.
+```
+
+---
+
+## 37 · Spec 040: escalas para improvisar sobre una progresión
+
+*Después del 33 (Spec 035): usa su lista de acordes, findKeys y la apertura del Gimnasio. No corre en paralelo con el 34 ni el 35 (rutas y pestañas de Acordes).*
+
+```
+Implementá la Spec 040 (docs/specs/040-escalas-para-improvisar.md).
+
+Antes de empezar, confirmá en la spec y en docs/specs/README.md que esté Aprobada y que la
+Spec 035 esté Implementada. Si la 040 sigue en Borrador o la 035 no está implementada, frená y
+preguntame (GEMINI.md §1.2). Si está todo bien, pasala a En progreso. No cambies las decisiones
+de §2 y §3 (D1: pestaña propia «Tonalidad»).
+
+Orden sugerido:
+1. src/core/music/improv-scales.ts (puro) con los casos de §5 como tests primero: Am F C G,
+   Am Dm E7 Am, Dm7 G7 Cmaj7, C Bb F C, C D7 G y las notas a evitar.
+2. Reutilizá findKeys/findModes (key-finder.ts), harmonizeScale, relativeScales y spellScale:
+   no dupliques ortografía ni armonización. Los modos de la línea «Para improvisar también
+   sirve…» de la 035 pasan a esta sección (enmienda de Spec 035 §2.3).
+3. ImprovScalesList.tsx (nuevo) montado desde KeyFinderPanel.tsx: vistas «Toda la progresión» /
+   «Acorde por acorde» con aria-pressed, «Abrir en el Gimnasio» con ?raiz=&escala= y «Escuchar
+   la escala» con ReferenceToneEngine respetando el árbitro de audio.
+4. Accesibilidad: aria-live al cambiar de tonalidad, nota a evitar con texto y forma (no solo
+   color), áreas táctiles ≥ 44×44 px. Vista elegida en endurend_key_finder.
+
+Cuidado: los textos de «por qué sirve» salen del núcleo como reasonId + parámetros, no armados en
+React. Nombres de notas en cifrado inglés (Spec 039). La pestaña «Tonalidad» la crea el prompt 33 (Spec 035,
+enmienda de §2.1); acá solo se suma la sección. Medí la barra «Herramientas de acordes» en 412 px.
+E2E: escribir Am Dm E7 Am, ver La menor armónica y abrir el Gimnasio en Mi frigio dominante
+desde la fila del E7.
+Cierre: spec en Implementado, enmienda en Spec 035 §2.3, README, ROADMAP e índice.
 
 — Flujo común —
 - Antes de tocar código, leé ROADMAP.md, docs/specs/README.md, la spec indicada y las specs de las
