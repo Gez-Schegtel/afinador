@@ -1,0 +1,274 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+/**
+ * «¿En qué tonalidad estoy?» (Spec 035). Núcleo 100% puro: a partir de una lista de cifrados,
+ * ordena las 24 tonalidades mayores y menores por cuántos acordes contienen y explica la función
+ * de cada acorde con los números romanos de `harmonizeScale`.
+ */
+
+import { parseChordSymbol, type ParsedChordSymbol } from './capo';
+import { DICTIONARY_ROOTS, chordPitchClasses } from './chords';
+import { harmonizeScale, type HarmonicFunction, type HarmonizedChord } from './harmony';
+import { majorKeyFifths } from './key-signature';
+import { findScale, spellScale } from './scales';
+import { formatPitchName, mod12, pitchClassOf, type PitchName } from './spelling';
+
+export type KeyMode = 'major' | 'minor';
+
+/** Cómo entra un acorde de la lista en una tonalidad candidata. */
+export type ChordInKeyStatus = 'diatonic' | 'harmonic' | 'outside';
+
+export interface ChordInKey {
+  readonly symbol: string;
+  readonly status: ChordInKeyStatus;
+  /** Número romano si coincide con un acorde diatónico (o V, V7, vii°7 de la armónica). */
+  readonly roman: string | null;
+  /** Grado de la fundamental en la escala (`'1'`, `'♭3'`…) si el acorde pertenece. */
+  readonly degreeLabel: string | null;
+  readonly harmonicFunction?: HarmonicFunction;
+}
+
+export interface KeyRef {
+  readonly tonic: PitchName;
+  readonly mode: KeyMode;
+  readonly name: string;
+}
+
+export interface KeyCandidate extends KeyRef {
+  /** Escala del Gimnasio para abrir la tonalidad (`ionian` / `aeolian`). */
+  readonly scaleId: 'ionian' | 'aeolian';
+  readonly fifths: number;
+  readonly chords: readonly ChordInKey[];
+  readonly containedCount: number;
+  /** El primer o el último acorde es el de tónica. */
+  readonly tonicAtEdge: boolean;
+  /** Hay una cadencia V → I (o V7 → i) entre dos acordes seguidos. */
+  readonly hasCadence: boolean;
+  readonly relative: KeyRef;
+}
+
+export interface ModeSuggestion {
+  readonly scaleId: string;
+  readonly root: PitchName;
+  readonly name: string;
+}
+
+export const KEY_FINDER_MIN_CHORDS = 2;
+export const KEY_FINDER_MAX_CHORDS = 8;
+
+const MODE_NAMES: readonly (readonly [string, string])[] = [
+  ['ionian', 'jónico'],
+  ['dorian', 'dórico'],
+  ['phrygian', 'frigio'],
+  ['lydian', 'lidio'],
+  ['mixolydian', 'mixolidio'],
+  ['aeolian', 'eólico'],
+  ['locrian', 'locrio'],
+];
+
+/** Separa el texto por espacios o comas y lee cada cifrado contra el catálogo de acordes. */
+export function parseChordList(text: string): {
+  valid: ParsedChordSymbol[];
+  invalid: string[];
+} {
+  const valid: ParsedChordSymbol[] = [];
+  const invalid: string[] = [];
+  for (const token of text.split(/[\s,]+/)) {
+    if (!token) continue;
+    const parsed = parseChordSymbol(token);
+    if (parsed && parsed.quality) valid.push(parsed);
+    else invalid.push(token);
+  }
+  return { valid, invalid };
+}
+
+function keyName(tonic: PitchName, mode: KeyMode): string {
+  return `${formatPitchName(tonic)} ${mode === 'major' ? 'mayor' : 'menor'}`;
+}
+
+function keyFifths(tonic: PitchName, mode: KeyMode): number {
+  return majorKeyFifths(tonic) - (mode === 'minor' ? 3 : 0);
+}
+
+/** Nombre de la tónica con la armadura más simple (E♭ mayor y no D♯ mayor). */
+function simplestTonic(pc: number, mode: KeyMode): PitchName {
+  let best: PitchName | null = null;
+  for (const r of DICTIONARY_ROOTS) {
+    if (pitchClassOf(r) !== pc) continue;
+    if (!best || Math.abs(keyFifths(r, mode)) < Math.abs(keyFifths(best, mode))) best = r;
+  }
+  return best!;
+}
+
+function chordPcs(chord: ParsedChordSymbol): number[] {
+  const pcs = chordPitchClasses(chord.root, chord.quality!);
+  return chord.bass ? [...pcs, pitchClassOf(chord.bass)] : pcs;
+}
+
+function samePcSet(a: readonly number[], b: readonly number[]): boolean {
+  const sa = new Set(a.map(mod12));
+  const sb = new Set(b.map(mod12));
+  return sa.size === sb.size && [...sa].every((x) => sb.has(x));
+}
+
+interface KeyContext {
+  readonly tonic: PitchName;
+  readonly mode: KeyMode;
+  readonly scalePcs: ReadonlySet<number>;
+  readonly degreeLabelByPc: ReadonlyMap<number, string>;
+  readonly diatonic: readonly HarmonizedChord[];
+  /** V, V7 y vii°7 de la menor armónica (solo en menor). */
+  readonly harmonicExtra: readonly HarmonizedChord[];
+}
+
+function buildContext(tonic: PitchName, mode: KeyMode): KeyContext {
+  const scale = findScale(mode === 'major' ? 'ionian' : 'aeolian')!;
+  const spelled = spellScale(tonic, scale);
+  const degreeLabelByPc = new Map<number, string>();
+  spelled.forEach((p, i) => degreeLabelByPc.set(pitchClassOf(p), scale.degreeLabels[i]!));
+  const diatonic = [...harmonizeScale(tonic, scale, 3), ...harmonizeScale(tonic, scale, 4)];
+  let harmonicExtra: HarmonizedChord[] = [];
+  if (mode === 'minor') {
+    const harmonic = findScale('harmonic-minor')!;
+    const triads = harmonizeScale(tonic, harmonic, 3);
+    const tetrads = harmonizeScale(tonic, harmonic, 4);
+    harmonicExtra = [triads[4]!, tetrads[4]!, tetrads[6]!];
+  }
+  return {
+    tonic,
+    mode,
+    scalePcs: new Set(spelled.map(pitchClassOf)),
+    degreeLabelByPc,
+    diatonic,
+    harmonicExtra,
+  };
+}
+
+/**
+ * Número romano tal como se enseña en la tonalidad: en menor, los grados se cuentan sobre la
+ * propia escala menor (`VI`, `III`, `VII`, Spec 035 §2.3), sin el ♭ que usa el Gimnasio para
+ * compararlos con la mayor.
+ */
+function tonalRoman(roman: string, mode: KeyMode): string {
+  return mode === 'minor' ? roman.replace(/^[♭♯]/, '') : roman;
+}
+
+function matches(chord: ParsedChordSymbol, h: HarmonizedChord): boolean {
+  return (
+    h.quality !== null &&
+    pitchClassOf(h.root) === pitchClassOf(chord.root) &&
+    samePcSet(chordPitchClasses(h.root, h.quality), chordPitchClasses(chord.root, chord.quality!))
+  );
+}
+
+function classify(chord: ParsedChordSymbol, ctx: KeyContext): ChordInKey {
+  const pcs = chordPcs(chord);
+  const symbol = chord.raw;
+  if (pcs.every((pc) => ctx.scalePcs.has(pc))) {
+    const h = ctx.diatonic.find((d) => matches(chord, d));
+    return {
+      symbol,
+      status: 'diatonic',
+      roman: h ? tonalRoman(h.roman, ctx.mode) : null,
+      degreeLabel: ctx.degreeLabelByPc.get(pitchClassOf(chord.root)) ?? null,
+      ...(h?.harmonicFunction ? { harmonicFunction: h.harmonicFunction } : {}),
+    };
+  }
+  const bassOk = !chord.bass || ctx.scalePcs.has(pitchClassOf(chord.bass)) ||
+    ctx.harmonicExtra.some((h) => h.notes.some((n) => pitchClassOf(n) === pitchClassOf(chord.bass!)));
+  const extra = bassOk ? ctx.harmonicExtra.find((h) => matches(chord, h)) : undefined;
+  if (extra) {
+    return {
+      symbol,
+      status: 'harmonic',
+      roman: tonalRoman(extra.roman, ctx.mode),
+      degreeLabel: extra.degreeLabel,
+      harmonicFunction: 'D',
+    };
+  }
+  return { symbol, status: 'outside', roman: null, degreeLabel: null };
+}
+
+function isTonicChord(c: ChordInKey): boolean {
+  return c.status !== 'outside' && c.degreeLabel === '1';
+}
+
+function isDominantChord(c: ChordInKey): boolean {
+  return c.status !== 'outside' && c.roman !== null && /^V(?![I])/.test(c.roman);
+}
+
+function evaluate(chords: readonly ParsedChordSymbol[], tonic: PitchName, mode: KeyMode): KeyCandidate {
+  const ctx = buildContext(tonic, mode);
+  const classified = chords.map((c) => classify(c, ctx));
+  const first = classified[0]!;
+  const last = classified[classified.length - 1]!;
+  let hasCadence = false;
+  for (let i = 0; i + 1 < classified.length; i++) {
+    if (isDominantChord(classified[i]!) && isTonicChord(classified[i + 1]!)) hasCadence = true;
+  }
+  const relativeMode: KeyMode = mode === 'major' ? 'minor' : 'major';
+  const relativePc = mod12(pitchClassOf(tonic) + (mode === 'major' ? 9 : 3));
+  const relativeTonic = simplestTonic(relativePc, relativeMode);
+  return {
+    tonic,
+    mode,
+    name: keyName(tonic, mode),
+    scaleId: mode === 'major' ? 'ionian' : 'aeolian',
+    fifths: keyFifths(tonic, mode),
+    chords: classified,
+    containedCount: classified.filter((c) => c.status !== 'outside').length,
+    tonicAtEdge: isTonicChord(first) || isTonicChord(last),
+    hasCadence,
+    relative: { tonic: relativeTonic, mode: relativeMode, name: keyName(relativeTonic, relativeMode) },
+  };
+}
+
+/**
+ * Tonalidades candidatas para la lista de acordes, la mejor primero (Spec 035 §2.3): más acordes
+ * contenidos, tónica en el primer o el último acorde, cadencia V → I, menos alteraciones y, a
+ * igualdad, la mayor antes que su relativa menor. Vacío con menos de 2 acordes.
+ */
+export function findKeys(chords: readonly ParsedChordSymbol[]): KeyCandidate[] {
+  const usable = chords.filter((c) => c.quality);
+  if (usable.length < KEY_FINDER_MIN_CHORDS) return [];
+  const out: KeyCandidate[] = [];
+  for (const mode of ['major', 'minor'] as const) {
+    for (let pc = 0; pc < 12; pc++) {
+      const candidate = evaluate(usable, simplestTonic(pc, mode), mode);
+      if (candidate.containedCount > 0) out.push(candidate);
+    }
+  }
+  const rank = (c: KeyCandidate): number[] => [
+    -c.containedCount,
+    c.tonicAtEdge ? 0 : 1,
+    c.hasCadence ? 0 : 1,
+    Math.abs(c.fifths),
+    c.mode === 'major' ? 0 : 1,
+    pitchClassOf(c.tonic),
+  ];
+  return out.sort((a, b) => {
+    const ra = rank(a);
+    const rb = rank(b);
+    for (let i = 0; i < ra.length; i++) if (ra[i] !== rb[i]) return ra[i]! - rb[i]!;
+    return 0;
+  });
+}
+
+/**
+ * Modos griegos con tónica en la fundamental del primer acorde que contienen todos los acordes
+ * de la lista (`Dm7 G7` → D dórico). Vacío con menos de 2 acordes.
+ */
+export function findModes(chords: readonly ParsedChordSymbol[]): ModeSuggestion[] {
+  const usable = chords.filter((c) => c.quality);
+  if (usable.length < KEY_FINDER_MIN_CHORDS) return [];
+  const root = usable[0]!.root;
+  const out: ModeSuggestion[] = [];
+  for (const [scaleId, label] of MODE_NAMES) {
+    const scale = findScale(scaleId)!;
+    const spelled = spellScale(root, scale);
+    const pcs = new Set(spelled.map(pitchClassOf));
+    if (usable.every((c) => chordPcs(c).every((pc) => pcs.has(pc)))) {
+      out.push({ scaleId, root: spelled[0]!, name: `${formatPitchName(spelled[0]!)} ${label}` });
+    }
+  }
+  return out;
+}

@@ -4,7 +4,7 @@
  * Funcionan igual en `/` (Capacitor/local) y en `/afinador/` (GitHub Pages) sin reglas de servidor.
  */
 
-export type ChordsTab = 'dictionary' | 'identify';
+export type ChordsTab = 'dictionary' | 'identify' | 'key';
 export type TabsSubRoute = 'library' | 'practice' | 'editor' | 'scales' | 'catalogs';
 
 export interface ChordDictionaryParams {
@@ -12,6 +12,12 @@ export interface ChordDictionaryParams {
   readonly qualityId?: string;
   readonly bass?: string;
   readonly tuningId?: string;
+}
+
+/** Tónica y escala con las que abrir el Gimnasio (Spec 035 §2.3: `?raiz=A&escala=aeolian`). */
+export interface ScaleGymParams {
+  readonly root?: string;
+  readonly scaleId?: string;
 }
 
 export type AppRoute =
@@ -22,7 +28,11 @@ export type AppRoute =
       readonly params?: ChordDictionaryParams;
     }
   | { readonly section: 'metronome' }
-  | { readonly section: 'tabs'; readonly subRoute: TabsSubRoute };
+  | {
+      readonly section: 'tabs';
+      readonly subRoute: TabsSubRoute;
+      readonly params?: ScaleGymParams;
+    };
 
 export type SectionId = AppRoute['section'];
 
@@ -45,6 +55,7 @@ export const SECTION_LABELS: Readonly<Record<SectionId, string>> = {
 export const CHORDS_TAB_LABELS: Readonly<Record<ChordsTab, string>> = {
   dictionary: 'Diccionario',
   identify: 'Identificar',
+  key: 'Tonalidad',
 };
 
 export const TABS_SUBROUTE_ORDER: readonly TabsSubRoute[] = [
@@ -97,7 +108,8 @@ export function parseRoute(hash: string | null | undefined): AppRoute {
 
   switch (parts[0]) {
     case 'acordes': {
-      const tab: ChordsTab = parts[1] === 'identificar' ? 'identify' : 'dictionary';
+      const tab: ChordsTab =
+        parts[1] === 'identificar' ? 'identify' : parts[1] === 'tonalidad' ? 'key' : 'dictionary';
       if (tab === 'dictionary' && queryPart.length > 0) {
         const sp = new URLSearchParams(queryPart);
         const root = sp.get('raiz')?.trim() || undefined;
@@ -127,6 +139,18 @@ export function parseRoute(hash: string | null | undefined): AppRoute {
       else if (parts[1] === 'estudio') subRoute = 'editor';
       else if (parts[1] === 'escalas') subRoute = 'scales';
       else if (parts[1] === 'catalogos') subRoute = 'catalogs';
+      if (subRoute === 'scales' && queryPart.length > 0) {
+        const sp = new URLSearchParams(queryPart);
+        const root = sp.get('raiz')?.trim() || undefined;
+        const scaleId = sp.get('escala')?.trim() || undefined;
+        if (root || scaleId) {
+          return {
+            section: 'tabs',
+            subRoute,
+            params: { ...(root ? { root } : {}), ...(scaleId ? { scaleId } : {}) },
+          };
+        }
+      }
       return { section: 'tabs', subRoute };
     }
     default:
@@ -138,6 +162,7 @@ export function routeToHash(route: AppRoute): string {
   switch (route.section) {
     case 'chords': {
       if (route.tab === 'identify') return '#/acordes/identificar';
+      if (route.tab === 'key') return '#/acordes/tonalidad';
       const p = route.params;
       if (p && (p.root || p.qualityId || p.bass || p.tuningId)) {
         const sp = new URLSearchParams();
@@ -157,8 +182,16 @@ export function routeToHash(route: AppRoute): string {
           return '#/tablaturas/practica';
         case 'editor':
           return '#/tablaturas/estudio';
-        case 'scales':
+        case 'scales': {
+          const p = route.params;
+          if (p && (p.root || p.scaleId)) {
+            const sp = new URLSearchParams();
+            if (p.root) sp.set('raiz', p.root);
+            if (p.scaleId) sp.set('escala', p.scaleId);
+            return `#/tablaturas/escalas?${sp.toString()}`;
+          }
           return '#/tablaturas/escalas';
+        }
         case 'catalogs':
           return '#/tablaturas/catalogos';
         default:

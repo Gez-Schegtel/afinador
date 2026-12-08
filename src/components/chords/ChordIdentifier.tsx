@@ -26,6 +26,9 @@ import { voicingTab } from '../../core/music/voicings';
 import { getCurrentCustomTunings, useCustomTunings } from '../../shell/useCustomTunings';
 import { TuningPicker } from '../TuningPicker';
 import { ChordNameTooltip } from '../ChordNameTooltip';
+import { KEY_FINDER_MAX_CHORDS } from '../../core/music/key-finder';
+import { routeToHash } from '../../navigation/routes';
+import { appendKeyFinderChord, loadKeyFinderChords } from './key-finder-storage';
 import { FRETBOARD_FRETS, Fretboard, type FretboardNoteInfo } from './Fretboard';
 
 const STORAGE_IDENTIFY_KEY = 'afinador_chords_identify';
@@ -73,6 +76,7 @@ export function ChordIdentifier({ onOpenInDictionary }: ChordIdentifierProps) {
   const [fullNeck, setFullNeck] = useState(false);
   const [leftHanded, setLeftHanded] = useState(() => loadPracticePreferences().leftHanded);
   const [showHint, setShowHint] = useState(() => !hasSeenIdentifyHint());
+  const [keyStatus, setKeyStatus] = useState<{ symbol: string; text: string } | null>(null);
 
   const { instrument, tuning } = useMemo(() => {
     const known = findTuning(tuningId, customTunings);
@@ -265,13 +269,36 @@ export function ChordIdentifier({ onOpenInDictionary }: ChordIdentifierProps) {
                   También se escribe con raíz {formatPitchName(best.enharmonicRoot)}.
                 </span>
               )}
-              <button
-                type="button"
-                className="chip-btn identify-open-btn"
-                onClick={() => onOpenInDictionary(best, tuning.id)}
-              >
-                Ver {best.symbol} en el diccionario
-              </button>
+              <div className="identify-card-actions">
+                <button
+                  type="button"
+                  className="chip-btn identify-open-btn"
+                  onClick={() => onOpenInDictionary(best, tuning.id)}
+                >
+                  Ver {best.symbol} en el diccionario
+                </button>
+                <button
+                  type="button"
+                  className="chip-btn identify-open-btn"
+                  onClick={() => {
+                    const added = appendKeyFinderChord(best.symbol);
+                    setKeyStatus({
+                      symbol: best.symbol,
+                      text: added
+                        ? `${best.symbol} agregado a la lista de Tonalidad (${loadKeyFinderChords().length} de ${KEY_FINDER_MAX_CHORDS}).`
+                        : `La lista de Tonalidad ya tiene ${KEY_FINDER_MAX_CHORDS} acordes.`,
+                    });
+                  }}
+                >
+                  Agregar a la lista
+                </button>
+              </div>
+              {keyStatus?.symbol === best.symbol && (
+                <span className="chord-alt identify-key-status">
+                  {keyStatus.text}{' '}
+                  <a href={routeToHash({ section: 'chords', tab: 'key' })}>Ver la pestaña Tonalidad</a>
+                </span>
+              )}
             </div>
 
             {result.readings.length > 1 && (

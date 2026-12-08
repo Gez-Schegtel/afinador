@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ChordIdentifier } from '../components/chords/ChordIdentifier';
+import { KeyFinderPanel } from '../components/chords/KeyFinderPanel';
 import {
   ChordDictionary,
   applyDictionaryRouteParams,
@@ -20,7 +21,7 @@ import { HeaderSubtitle, useAppShell } from '../shell/AppShell';
 import { getCurrentCustomTunings } from '../shell/useCustomTunings';
 
 const STORAGE_DICTIONARY_KEY = 'afinador_chords_dictionary';
-const TABS: readonly ChordsTab[] = ['dictionary', 'identify'];
+const TABS: readonly ChordsTab[] = ['dictionary', 'identify', 'key'];
 
 function loadDictionaryState(params?: ChordDictionaryParams): DictionaryState {
   const customTunings = getCurrentCustomTunings();
@@ -45,7 +46,7 @@ interface ChordsSectionProps {
   dictionaryParams?: ChordDictionaryParams;
 }
 
-/** Sección Acordes: Diccionario (Spec 003) e Identificar (Spec 005). */
+/** Sección Acordes: Diccionario (Spec 003), Identificar (Spec 005) y Tonalidad (Spec 035). */
 export function ChordsSection({ tab, dictionaryParams }: ChordsSectionProps) {
   const [dictionary, setDictionary] = useState<DictionaryState>(() =>
     loadDictionaryState(dictionaryParams)
@@ -98,10 +99,12 @@ export function ChordsSection({ tab, dictionaryParams }: ChordsSectionProps) {
       <HeaderSubtitle>
         {tab === 'identify'
           ? 'Marcá una forma en el mástil y te digo qué acorde es'
-          : 'Diccionario de acordes con digitaciones'}
+          : tab === 'key'
+            ? 'Escribí los acordes de un tema y te digo en qué tonalidad está'
+            : 'Diccionario de acordes con digitaciones'}
       </HeaderSubtitle>
 
-      <nav className="sub-tabs" aria-label="Herramientas de acordes">
+      <nav className="sub-tabs chords-subtabs" aria-label="Herramientas de acordes">
         {TABS.map((t) => (
           <a
             key={t}
@@ -114,10 +117,12 @@ export function ChordsSection({ tab, dictionaryParams }: ChordsSectionProps) {
         ))}
       </nav>
 
-      {tab === 'dictionary' ? (
-        <ChordDictionary state={dictionary} onChange={updateDictionary} />
-      ) : (
-        <ChordIdentifier onOpenInDictionary={openInDictionary} />
+      {tab === 'dictionary' && <ChordDictionary state={dictionary} onChange={updateDictionary} />}
+      {tab === 'identify' && <ChordIdentifier onOpenInDictionary={openInDictionary} />}
+      {tab === 'key' && (
+        <KeyFinderPanel
+          onOpenInGym={(params) => navigate({ section: 'tabs', subRoute: 'scales', params })}
+        />
       )}
     </>
   );

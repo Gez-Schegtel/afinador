@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { useState } from 'react';
 import type { ScoreDocument } from '../../core/tabs/model';
-import type { ChordDictionaryParams } from '../../navigation/routes';
+import type { ChordDictionaryParams, ScaleGymParams } from '../../navigation/routes';
 import type { NeckLabelMode } from './ScaleNeckMap';
 import { ScaleGymControls } from './gym/ScaleGymControls';
 import { ScaleGymPreview } from './gym/ScaleGymPreview';
@@ -12,6 +12,8 @@ export interface ScaleGymProps {
   onSaveDocument: (doc: ScoreDocument) => Promise<void>;
   onEditDocument?: (doc: ScoreDocument) => void;
   onOpenInDictionary?: (params: ChordDictionaryParams) => void;
+  /** Tónica y escala pedidas por la ruta (Spec 035 §2.3). */
+  routeParams?: ScaleGymParams;
 }
 
 /** Consola procedimental del Gimnasio de Escalas, Modos y Arpegios (Specs 010, 015 y 016). */
@@ -20,8 +22,9 @@ export function ScaleGym({
   onSaveDocument,
   onEditDocument,
   onOpenInDictionary,
+  routeParams,
 }: ScaleGymProps) {
-  const gym = useScaleGymState();
+  const gym = useScaleGymState(routeParams);
   // El aviso de Spec 029 §2.2 vale solo mientras siga elegida la misma posición de la misma escala.
   const noticeKeyFor = (pos: number) =>
     [gym.system, gym.scaleDef.id, gym.rootPitch, gym.tuningDef.id, gym.state.neckFrets, pos].join('|');

@@ -19,6 +19,7 @@ import {
   TABS_SUBROUTE_LABELS,
   TABS_SUBROUTE_ORDER,
   routeToHash,
+  type ScaleGymParams,
   type TabsSubRoute,
 } from '../navigation/routes';
 import { HeaderSubtitle, useAppShell } from '../shell/AppShell';
@@ -34,6 +35,7 @@ import {
 
 interface TabsSectionProps {
   subRoute: TabsSubRoute;
+  scaleParams?: ScaleGymParams;
 }
 
 const STORAGE_INSTRUMENT_FILTER = 'endurend_tabs_instrument_filter';
@@ -81,7 +83,7 @@ async function fetchLibrarySnapshot() {
   };
 }
 
-export function TabsSection({ subRoute }: TabsSectionProps) {
+export function TabsSection({ subRoute, scaleParams }: TabsSectionProps) {
   const { navigate } = useAppShell();
 
   const [entries, setEntries] = useState<TabIndexEntry[]>([]);
@@ -336,6 +338,7 @@ export function TabsSection({ subRoute }: TabsSectionProps) {
 
       {subRoute === 'scales' && (
         <ScaleGym
+          routeParams={scaleParams}
           onPracticeDocument={(doc) => handleOpenDocument(doc, { temporary: true })}
           onSaveDocument={async (doc) => {
             await defaultTabsLibrary.saveDocument(doc);

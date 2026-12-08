@@ -296,4 +296,25 @@ describe('ChordIdentifier', () => {
       unreg();
     }
   });
+
+  it('«Agregar a la lista» suma el acorde a la lista de la pestaña Tonalidad (Spec 035 §2.2)', () => {
+    act(() => {
+      root.render(<ChordIdentifier onOpenInDictionary={vi.fn()} />);
+    });
+    for (const pattern of [
+      /^Cuerda 5ª?,\s*traste 3\b/i,
+      /^Cuerda 4ª?,\s*traste 2\b/i,
+      /^Cuerda 3ª?\b.*al aire/i,
+      /^Cuerda 2ª?,\s*traste 1\b/i,
+      /^Cuerda 1ª?\b.*al aire/i,
+    ]) {
+      const btn = findButtonByLabel(pattern);
+      act(() => btn.click());
+    }
+    act(() => findToggleButton('Agregar a la lista').click());
+    expect(JSON.parse(localStorage.getItem('endurend_key_finder')!).chords).toEqual(['C']);
+    expect(container.querySelector('.identify-key-status')?.textContent).toContain(
+      'C agregado a la lista de Tonalidad (1 de 8)'
+    );
+  });
 });

@@ -2591,6 +2591,216 @@ select {
   }
 }
 
+/* Acordes: Diccionario · Identificar · Tonalidad (Spec 035) */
+.chords-subtabs {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.identify-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.identify-key-status a {
+  color: var(--select);
+}
+
+.key-finder {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.key-finder-input {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.key-finder-form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.key-finder-form-row {
+  display: flex;
+  gap: 6px;
+}
+
+.key-finder-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 44px;
+  border-radius: 9px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-screen);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 1rem;
+  padding: 0 10px;
+}
+
+.key-finder-add {
+  flex: none;
+  min-height: 44px;
+  padding: 0 14px;
+}
+
+.key-finder-errors p {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 0.84rem;
+  border-left: 3px solid var(--led-red);
+  padding-left: 8px;
+}
+
+.key-chips {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.key-chip {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  background: var(--bg-elevated);
+  padding: 0 2px 0 10px;
+}
+
+.key-chip-symbol {
+  font-weight: 800;
+  color: var(--text-primary);
+  margin-right: 4px;
+}
+
+.key-chip-btn {
+  min-width: 44px;
+  min-height: 44px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.key-chip-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.key-finder-clear,
+.key-finder-more {
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0 14px;
+}
+
+.key-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.key-card {
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  background: var(--bg-screen);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.key-card.is-best {
+  border-color: var(--select);
+}
+
+.key-card-title {
+  margin: 0;
+  font-size: 1rem;
+  color: var(--text-primary);
+}
+
+.key-card-rel,
+.key-card-count,
+.key-role-note,
+.key-role-fn {
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+.key-card-count,
+.key-card-modes {
+  margin: 0;
+  font-size: 0.84rem;
+}
+
+.key-card-modes {
+  color: var(--text-primary);
+}
+
+.key-roles {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: 0.88rem;
+  color: var(--text-primary);
+}
+
+.key-role.is-outside {
+  color: var(--led-red);
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+
+.key-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.key-card-actions .chip-btn,
+.identify-card-actions .chip-btn {
+  flex: none;
+  min-height: 44px;
+  padding: 0 12px;
+}
+
+@media (min-width: 900px) {
+  .key-finder {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    align-items: start;
+  }
+
+  .key-chip-btn {
+    min-width: 32px;
+    min-height: 32px;
+  }
+
+  .key-finder-add,
+  .key-finder-text,
+  .key-finder-clear,
+  .key-finder-more,
+  .key-card-actions .chip-btn,
+  .identify-card-actions .chip-btn {
+    min-height: 36px;
+  }
+}
+
 /* Tablaturas (Spec 008) */
 .tabs-subtabs {
   grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));

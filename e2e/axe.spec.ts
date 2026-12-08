@@ -42,6 +42,14 @@ test.describe('Auditoría automática de accesibilidad WCAG 2.2 AA (axe)', () =>
     });
   }
 
+  test('sin violaciones en Acordes → Tonalidad con candidatas (Spec 035)', async ({ page }) => {
+    await openRoute(page, '#/acordes/tonalidad');
+    await page.getByLabel('Escribí los acordes').fill('Am F C G');
+    await page.getByRole('button', { name: 'Agregar acordes' }).click();
+    await expect(page.getByRole('article').first()).toBeVisible();
+    await expectNoA11yViolations(page, 'Acordes → Tonalidad');
+  });
+
   test('sin violaciones en Tablaturas → Práctica con partitura abierta', async ({ page }) => {
     await openRoute(page, '#/tablaturas');
     await page.getByRole('button', { name: 'Practicar' }).first().click();

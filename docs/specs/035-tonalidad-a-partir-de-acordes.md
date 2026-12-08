@@ -1,7 +1,7 @@
 # Spec 035 — «¿En qué Tonalidad Estoy?»: Tonalidades y Funciones a Partir de una Lista de Acordes
 
 - **ID:** `035`
-- **Estado:** `Aprobado` <!-- Borrador | Aprobado | En progreso | Implementado -->
+- **Estado:** `Implementado` <!-- Borrador | Aprobado | En progreso | Implementado -->
 - **Fecha:** `2026-12-07`
 - **Áreas afectadas:**
   - Núcleo puro nuevo: `src/core/music/key-finder.ts`
@@ -92,7 +92,7 @@ La lista y el estado del panel (plegado o abierto) se guardan en `localStorage`,
 
 ## 5. Criterios de Aceptación y Tests
 
-- [ ] `key-finder.test.ts`:
+- [x] `key-finder.test.ts`:
   - `Am F C G` → 1.ª `La menor`, 2.ª `Do mayor`, con `i VI III VII` y `vi IV I V`;
   - `C F G C` → 1.ª `Do mayor` (tónica al principio y al final, cadencia `V → I`);
   - `Dm7 G7 Cmaj7` → 1.ª `Do mayor` (`ii7 V7 Imaj7`) y modos `Re dórico`;
@@ -100,8 +100,20 @@ La lista y el estado del panel (plegado o abierto) se guardan en `localStorage`,
   - `C Bb F C` → `Fa mayor` (`V IV I`) y `Re menor` contienen los 3 acordes, pero ninguna tiene a `C` de tónica; la línea de modos muestra `Do mixolidio` (tónica en el primer y el último acorde);
   - `C E7 Am` en `Do mayor` marca `E7` como «fuera de la tonalidad» y `La menor` lo contiene como `V7`;
   - ortografía de tonalidades con la armadura más simple (`Mi♭` y no `Re♯`).
-- [ ] Test de componente: «Agregar a la lista» desde el identificador, cifrado inválido marcado, reordenar con teclado, anuncio en `aria-live`.
-- [ ] `routes.test.ts`: `#/tablaturas/escalas?raiz=A&escala=aeolian` se lee y se escribe.
-- [ ] E2E: escribir `Am F C G`, ver `La menor` primero y abrir el Gimnasio en La eólico, en `412×915` y `1440×900`, con auditoría `axe`.
-- [ ] Verificación visual en `412×915` y `1440×900`.
-- [ ] `README.md`, `ROADMAP.md` e índice de specs.
+- [x] Test de componente: «Agregar a la lista» desde el identificador, cifrado inválido marcado, reordenar con teclado, anuncio en `aria-live`.
+- [x] `routes.test.ts`: `#/tablaturas/escalas?raiz=A&escala=aeolian` se lee y se escribe.
+- [x] E2E: escribir `Am F C G`, ver `La menor` primero y abrir el Gimnasio en La eólico, en `412×915` y `1440×900`, con auditoría `axe`.
+- [x] Verificación visual en `412×915` y `1440×900`.
+- [x] `README.md`, `ROADMAP.md` e índice de specs.
+
+## 6. Notas de Implementación (08/12/2026)
+
+- **Nombres:** las tonalidades y modos salen en cifrado inglés por la [Spec 039](./039-nombres-de-notas-en-ingles.md): `A menor`, `C mayor`, `D dórico`, `C mixolidio` (los ejemplos de §2.3 y §5 con «La menor» / «Re dórico» son anteriores).
+- **Números romanos en menor:** como piden §2.3 y §5 (`i VI III VII`), en la pestaña los grados de la menor se cuentan sobre la propia escala, sin el `♭` que muestra el Gimnasio al compararlos con la mayor (`♭VI`, `♭III`, `♭VII`). Los acordes de la armónica salen como `V`, `V7` y `vii°7` con la etiqueta «(menor armónica)» y función dominante.
+- **Desempate final** (no lo fija §2.3): a igualdad de los cuatro criterios va la mayor antes que su relativa menor (`C Bb F C` → `F mayor`, después `D menor`). La tónica de cada candidata se escribe con la armadura más simple entre los nombres del diccionario (`E♭ mayor`, `B♭ menor`); en el empate de 6 alteraciones gana el nombre con sostenido (`F♯ mayor`, `D♯ menor`).
+- **Acordes con barra:** el bajo también tiene que estar en la tonalidad (`C/F♯` entra en `G mayor` y no en `C mayor`).
+- **Línea de modos:** se muestra debajo de la mejor candidata («Para improvisar también sirve: …») hasta que la [Spec 040](./040-escalas-para-improvisar.md) la reemplace por su sección.
+- **Pestaña:** según la enmienda de §2.1, siempre abierta; la persistencia (§2.5) guarda solo la lista (`{ chords: [...] }` en `endurend_key_finder`, conservando otros campos para la Spec 040). «Agregar a la lista» en Identificar escribe en la misma clave y muestra «C agregado a la lista de Tonalidad (n de 8)» con un enlace a la pestaña.
+- **Gimnasio:** `?raiz=` acepta `A`, `E♭` o `Eb`; aplica tónica y escala una vez por navegación, vuelve a la Posición 1 y cambia a CAGED si el sistema elegido no sirve para la escala nueva.
+- **Barra «Herramientas de acordes» en `412 px`:** 3 pestañas de `123 px` cada una en una barra de `384 px` (medido con Playwright), sin cortar «Diccionario».
+- **Celular:** cada ficha de acorde ocupa una fila (tres botones de `44 px` más el cifrado); en escritorio entran varias por fila.

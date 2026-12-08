@@ -114,7 +114,9 @@ export function App() {
             <ChordsSection tab={route.tab} dictionaryParams={route.params} />
           )}
           {route.section === 'metronome' && <MetronomeSection />}
-          {route.section === 'tabs' && <TabsSection subRoute={route.subRoute} />}
+          {route.section === 'tabs' && (
+            <TabsSection subRoute={route.subRoute} scaleParams={route.params} />
+          )}
         </Suspense>
       </div>
       {showShortcuts && (

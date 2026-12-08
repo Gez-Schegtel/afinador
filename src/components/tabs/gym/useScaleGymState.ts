@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   loadPracticePreferences,
   savePracticePreferences,
@@ -17,6 +17,7 @@ import {
   defaultSharpPitchName,
   formatPitchName,
   mod12,
+  parsePitchName,
   pitchClassOf,
   totalAccidentals,
   type PitchName,
@@ -49,6 +50,7 @@ import {
   type ScaleBackingMode,
   type ScaleRhythmFigure,
 } from '../../../core/tabs/scale-generator';
+import type { ScaleGymParams } from '../../../navigation/routes';
 import { getCurrentCustomTunings, useCustomTunings } from '../../../shell/useCustomTunings';
 
 export const STORAGE_SCALE_GYM_KEY = 'endurend_scale_gym';
@@ -211,12 +213,49 @@ export function loadInitialGymState(customTunings: readonly TuningDefinition[]):
   }
 }
 
+/**
+ * Aplica la tónica y la escala de la ruta (`?raiz=A&escala=aeolian`, Spec 035 §2.3) y vuelve a la
+ * primera posición. Devuelve el mismo estado si ninguno de los dos parámetros es válido.
+ */
+export function applyScaleGymParams(
+  state: ScaleGymState,
+  params: ScaleGymParams | undefined
+): ScaleGymState {
+  if (!params) return state;
+  let rootPc: number | null = null;
+  if (params.root) {
+    try {
+      rootPc = pitchClassOf(parsePitchName(params.root.replace(/♯/g, '#').replace(/♭/g, 'b')));
+    } catch {
+      rootPc = null;
+    }
+  }
+  const scale = params.scaleId ? findScale(params.scaleId) : undefined;
+  if (rootPc === null && !scale) return state;
+  const nextScale = scale ?? findScale(state.scaleId) ?? findScale(DEFAULT_GYM_STATE.scaleId)!;
+  return {
+    ...state,
+    ...(rootPc !== null ? { rootPc } : {}),
+    scaleId: nextScale.id,
+    category: nextScale.category,
+    system: isFingeringSystemAvailable(state.system, nextScale) ? state.system : 'caged',
+    position: 1,
+  };
+}
+
 /** Estado persistido, posiciones calculadas y generador de ejercicio del Gimnasio de Escalas. */
-export function useScaleGymState() {
+export function useScaleGymState(params?: ScaleGymParams) {
   const { customTunings } = useCustomTunings();
   const [state, setState] = useState<ScaleGymState>(() =>
-    loadInitialGymState(getCurrentCustomTunings())
+    applyScaleGymParams(loadInitialGymState(getCurrentCustomTunings()), params)
   );
+  // Los parámetros de la ruta se aplican una vez por navegación (al montar o si cambian).
+  const appliedParamsRef = useRef<ScaleGymParams | undefined>(params);
+  useEffect(() => {
+    if (!params || params === appliedParamsRef.current) return;
+    appliedParamsRef.current = params;
+    setState((prev) => applyScaleGymParams(prev, params));
+  }, [params]);
   const [leftHanded, setLeftHanded] = useState<boolean>(() => loadPracticePreferences().leftHanded);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
 

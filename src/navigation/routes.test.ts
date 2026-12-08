@@ -112,4 +112,23 @@ describe('Rutas por hash (Specs 006 y 008)', () => {
     });
     expect(parseRoute(routeToHash(sharpBass))).toEqual(sharpBass);
   });
+
+  it('abre la pestaña «Tonalidad» de Acordes (Spec 035, enmienda de §2.1)', () => {
+    expect(parseRoute('#/acordes/tonalidad')).toEqual({ section: 'chords', tab: 'key' });
+    expect(routeToHash({ section: 'chords', tab: 'key' })).toBe('#/acordes/tonalidad');
+  });
+
+  it('lee y escribe la tónica y la escala del Gimnasio (Spec 035 §2.3)', () => {
+    const parsed = parseRoute('#/tablaturas/escalas?raiz=A&escala=aeolian');
+    expect(parsed).toEqual({
+      section: 'tabs',
+      subRoute: 'scales',
+      params: { root: 'A', scaleId: 'aeolian' },
+    });
+    expect(routeToHash(parsed)).toBe('#/tablaturas/escalas?raiz=A&escala=aeolian');
+    const flat: AppRoute = { section: 'tabs', subRoute: 'scales', params: { root: 'E♭', scaleId: 'ionian' } };
+    expect(parseRoute(routeToHash(flat))).toEqual(flat);
+    expect(parseRoute('#/tablaturas/escalas?otra=1')).toEqual({ section: 'tabs', subRoute: 'scales' });
+    expect(parseRoute('#/tablaturas/biblioteca?raiz=A')).toEqual({ section: 'tabs', subRoute: 'library' });
+  });
 });
