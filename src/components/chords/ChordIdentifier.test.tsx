@@ -88,10 +88,10 @@ describe('ChordIdentifier', () => {
     }
     expect(rows[0]?.getAttribute('data-string-index')).toBe('5');
     expect(rows[0]?.textContent).toContain('1ª');
-    expect(rows[0]?.textContent).toContain('Mi');
+    expect(rows[0]?.textContent).toContain('E');
     expect(rows[5]?.getAttribute('data-string-index')).toBe('0');
     expect(rows[5]?.textContent).toContain('6ª');
-    expect(rows[5]?.textContent).toContain('Mi');
+    expect(rows[5]?.textContent).toContain('E');
   });
 
   it('el botón de estado rota muda ↔ al aire, apaga trastes marcados y elimina la columna del traste 0', () => {

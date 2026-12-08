@@ -5,7 +5,7 @@
  * esa nota, o la de número más bajo que la contiene.
  */
 import type { KeyboardEvent } from 'react';
-import { latinPitchName } from '../../core/music/spelling';
+import { spokenPitchName } from '../../core/music/spelling';
 import {
   findPositionStartingAt,
   formatStartRoot,
@@ -59,7 +59,7 @@ export function ScaleNeckRootTargets({
             className="neck-root-target"
             role="button"
             tabIndex={0}
-            aria-label={`Tónica ${latinPitchName(n.pitch)}, ${where}. Empezar desde aquí`}
+            aria-label={`Tónica ${spokenPitchName(n.pitch)}, ${where}. Empezar desde aquí`}
             x={cx - hitSize / 2}
             y={cy - hitSize / 2}
             width={hitSize}

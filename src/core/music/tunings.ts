@@ -123,12 +123,12 @@ export const TUNINGS: readonly TuningDefinition[] = [
   tuning('guitar6', 'drop-c', 'Drop C', 'D estándar con la 6ª un tono abajo', 'drop', 'C2 G2 C3 F3 A3 D4'),
   tuning('guitar6', 'drop-b', 'Drop B', 'C♯ estándar con la 6ª un tono abajo', 'drop', 'B1 F#2 B2 E3 G#3 C#4'),
   tuning('guitar6', 'double-drop-d', 'Doble Drop D', '6ª y 1ª un tono abajo', 'drop', 'D2 A2 D3 G3 B3 D4'),
-  tuning('guitar6', 'open-d', 'Open D', 'Re mayor al aire', 'open', 'D2 A2 D3 F#3 A3 D4'),
-  tuning('guitar6', 'open-d-minor', 'Open D menor', 'Re menor al aire', 'open', 'D2 A2 D3 F3 A3 D4'),
-  tuning('guitar6', 'open-g', 'Open G', 'Sol mayor al aire', 'open', 'D2 G2 D3 G3 B3 D4'),
-  tuning('guitar6', 'open-c', 'Open C', 'Do mayor al aire', 'open', 'C2 G2 C3 G3 C4 E4'),
-  tuning('guitar6', 'open-e', 'Open E', 'Mi mayor al aire', 'open', 'E2 B2 E3 G#3 B3 E4'),
-  tuning('guitar6', 'open-a', 'Open A', 'La mayor al aire', 'open', 'E2 A2 E3 A3 C#4 E4'),
+  tuning('guitar6', 'open-d', 'Open D', 'D mayor al aire', 'open', 'D2 A2 D3 F#3 A3 D4'),
+  tuning('guitar6', 'open-d-minor', 'Open D menor', 'D menor al aire', 'open', 'D2 A2 D3 F3 A3 D4'),
+  tuning('guitar6', 'open-g', 'Open G', 'G mayor al aire', 'open', 'D2 G2 D3 G3 B3 D4'),
+  tuning('guitar6', 'open-c', 'Open C', 'C mayor al aire', 'open', 'C2 G2 C3 G3 C4 E4'),
+  tuning('guitar6', 'open-e', 'Open E', 'E mayor al aire', 'open', 'E2 B2 E3 G#3 B3 E4'),
+  tuning('guitar6', 'open-a', 'Open A', 'A mayor al aire', 'open', 'E2 A2 E3 A3 C#4 E4'),
   tuning('guitar6', 'dadgad', 'DADGAD', 'Dsus4 al aire', 'other', 'D2 A2 D3 G3 A3 D4'),
   // --- Guitarra 7 cuerdas ---
   tuning('guitar7', 'standard', 'Estándar', '', 'standard', 'B1 E2 A2 D3 G3 B3 E4'),
@@ -149,7 +149,7 @@ export const TUNINGS: readonly TuningDefinition[] = [
   tuning('bass5', 'standard', 'Estándar', '', 'standard', 'B0 E1 A1 D2 G2'),
   tuning('bass5', 'half-down', 'B♭ estándar', 'Medio tono abajo', 'standard', 'Bb0 Eb1 Ab1 Db2 Gb2'),
   tuning('bass5', 'drop-a', 'Drop A', '', 'drop', 'A0 E1 A1 D2 G2'),
-  tuning('bass5', 'eadgc', 'EADGC', 'Juego con Do agudo en lugar de Si grave', 'other', 'E1 A1 D2 G2 C3', true),
+  tuning('bass5', 'eadgc', 'EADGC', 'Juego con C agudo en lugar de B grave', 'other', 'E1 A1 D2 G2 C3', true),
   // --- Bajo 6 cuerdas ---
   tuning('bass6', 'standard', 'Estándar', '', 'standard', 'B0 E1 A1 D2 G2 C3'),
 ];

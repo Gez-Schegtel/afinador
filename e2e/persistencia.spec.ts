@@ -17,7 +17,7 @@ test.describe('Los ajustes sobreviven a una recarga', () => {
     await openRoute(page, '#/afinador');
     await page.getByRole('button', { name: '432 Hz' }).click();
     await page.reload();
-    await expect(page.getByRole('spinbutton', { name: 'Frecuencia de La4 en Hz' })).toHaveValue(
+    await expect(page.getByRole('spinbutton', { name: 'Frecuencia de A 4 en Hz' })).toHaveValue(
       '432'
     );
   });

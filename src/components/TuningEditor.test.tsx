@@ -102,7 +102,7 @@ describe('TuningPicker y TuningEditor (Spec 019)', () => {
 
     const dialog = document.body.querySelector('[role="dialog"]') as HTMLElement | null;
     expect(dialog).not.toBeNull();
-    expect(dialog!.textContent).toContain('Mi2 · 82,41 Hz');
+    expect(dialog!.textContent).toContain('E2 · 82,41 Hz');
 
     const note6Select = dialog!.querySelector('select[aria-label="Nota cuerda 6ª"]') as HTMLSelectElement;
     expect(note6Select.options).toHaveLength(17);
@@ -114,7 +114,7 @@ describe('TuningPicker y TuningEditor (Spec 019)', () => {
     const up6 = dialog!.querySelector('button[aria-label="Subir un semitono cuerda 6ª"]') as HTMLButtonElement;
     act(() => down6.click());
     expect(note6Select.value).toBe('E♭');
-    expect(dialog!.textContent).toContain('Mi♭2 · 77,78 Hz');
+    expect(dialog!.textContent).toContain('E♭2 · 77,78 Hz');
     act(() => up6.click());
     expect(note6Select.value).toBe('E');
 

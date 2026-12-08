@@ -1,6 +1,6 @@
 # Prompts de implementación pendientes
 
-Un prompt por etapa, en el orden recomendado. Cada bloque ya incluye el **flujo común** al final: copiá el bloque completo y pegalo en una conversación nueva. Los prompts ya completados (1–29: Specs 015–032 y auditorías hasta Q8; 31: Spec 033) se borraron de este archivo; quedan en el historial de git (`git log -p -- docs/prompts-implementacion.md`).
+Un prompt por etapa, en el orden recomendado. Cada bloque ya incluye el **flujo común** al final: copiá el bloque completo y pegalo en una conversación nueva. Los prompts ya completados (1–29: Specs 015–032 y auditorías hasta Q8; 31: Spec 033; 32: Spec 039, que solo espera la prueba manual con lector de pantalla de pendientes-manuales.md) se borraron de este archivo; quedan en el historial de git (`git log -p -- docs/prompts-implementacion.md`).
 
 **Antes de pegar cada uno:**
 
@@ -13,7 +13,6 @@ Un prompt por etapa, en el orden recomendado. Cada bloque ya incluye el **flujo 
 | # | Etapa | Estado |
 | :--- | :--- | :--- |
 | 30 | Auditoría X5: vulnerabilidades de compilación (no antes del 17/12/2026) | ☐ |
-| 32 | Spec 039: nombres de notas en cifrado inglés | ☐ |
 | 33 | Spec 035: «¿En qué tonalidad estoy?» a partir de acordes (pestaña «Tonalidad») | ☐ |
 | 37 | Spec 040: escalas para improvisar sobre una progresión (después del 33) | ☐ |
 | 34 | Spec 034: entrenamiento auditivo | ☐ |
@@ -42,66 +41,6 @@ Resolvé X5 de AUDITORIA.md: cross-spawn (GHSA-ghv9-86vm-4v8m) y tar (vía @capa
   - npm audit sin las vulnerabilidades resueltas;
   - ROADMAP.md (lista de GHSA aceptadas) y docs/pendientes-manuales.md §6 al día;
   - X5 resuelto (o parcial) en AUDITORIA.md.
-
-— Flujo común —
-- Antes de tocar código, leé ROADMAP.md, docs/specs/README.md, la spec indicada y las specs de las
-  que depende (GEMINI.md §1.1).
-- Tests primero, sobre el código actual, verificando que fallen por la razón esperada. Si un test
-  existente cambia porque la spec lo pide, explicame cuál y por qué; nunca lo cambies para tapar una
-  regresión.
-- src/core/dsp y src/core/music siguen 100% puros (§2.4). Sin asignaciones por cuadro en el audio
-  (§2.1). Sin pedidos a servidores externos (§4.1). Dependencias nuevas solo si la spec las prevé,
-  con una versión publicada hace al menos 2 semanas.
-- Documentación en el mismo commit, con todo lo que cambie de forma visible: README.md (solo valores
-  medidos), specs afectadas, AUDITORIA.md (si corresponde) y ROADMAP.md.
-- Si tocás UI: verificación visual en 1440×900 y 412×915 con las capturas de npm run e2e
-  (test-results/), sin desplazamiento horizontal. No dejes capturas en el repositorio.
-- Checklist en este orden, con salida 0: npm run lint · npm test -- --run · npm run coverage ·
-  npm run e2e · VITE_BASE_PATH=/afinador/ npm run build · npm run cap:sync · git status
-- Al terminar: estado de la spec al día, hito en ROADMAP.md y README.md al día.
-- Un solo commit con push a main. Después detenete y resumime qué cambió y qué quedó pendiente.
-  Si algo falla tras 3 intentos, frená sin commitear y dejame el diagnóstico.
-```
-
----
-
-## 32 · Spec 039: nombres de notas en cifrado inglés
-
-*Después del 31 (Spec 033). No corre en paralelo con ningún otro prompt de Acordes o del Gimnasio: cambia textos en muchos archivos y tests compartidos. Termina con una prueba manual con lector de pantalla.*
-
-```
-Implementá la Spec 039 (docs/specs/039-nombres-de-notas-en-ingles.md).
-
-Antes de empezar, confirmá en la spec y en docs/specs/README.md que esté Aprobada. Si sigue en
-Borrador, frená y preguntame: no la implementes sin aprobación (GEMINI.md §1.2). Si está aprobada,
-pasala a En progreso. No cambies las decisiones de §2 y §3.
-
-Orden sugerido:
-1. Tests que fallan hoy: el del Gimnasio de §5 (posiciones CAGED Em/Am…, «forma de Am», etiqueta
-   «Nota» sin Do–Re–Mi) y el barrido del núcleo por las 17 raíces sin nombres latinos.
-2. spelling.ts: spokenPitchName para lectores de pantalla («C sostenido», «B bemol», «F doble
-   sostenido», con y sin octava).
-3. Recorré el inventario de §1 archivo por archivo: chords.ts, harmony.ts, notes.ts,
-   a11y-descriptions.ts, custom-tunings.ts, tunings.ts, caged.ts, voicings.ts (movableShapeName),
-   factory-examples.ts y los componentes de la tabla. Texto visible con formatPitchName;
-   aria-label y aria-live con spokenPitchName.
-4. Afinador: quitá la píldora latina y «(Mi)» del objetivo (§2.2).
-4b. Acordes (§2.1.1): solo el cifrado visible («Am7/C (1ª inversión)») y el nombre completo en una
-   leyenda reutilizable (ChordNameTooltip): puntero, foco con Tab y toque en celular; Esc y tocar
-   fuera la cierran; aria-describedby con la forma hablada. No uses el atributo title.
-5. grep final de latinPitchName, LATIN_LETTER_NAMES y de «forma de Mi/La/Do/Sol/Re»: no debe
-   quedar ningún uso visible. Eliminá lo que quede muerto.
-
-Cuidado:
-- factory-examples.ts (1144) y ScaleNeckMap.tsx (766) tienen techo legacy con margen 0: solo
-  reemplazos dentro de la misma línea.
-- Los tests que fijan textos viejos se actualizan, no se borran; listámelos en el resumen.
-- No toques títulos de partituras, catálogos ni afinaciones escritas por el usuario.
-- Volvé a medir que el nombre de la posición del Gimnasio no se corte en 412 px.
-Pendiente manual: TalkBack y NVDA/Orca leen bien «C sostenido» / «B bemol» (registralo en
-docs/pendientes-manuales.md).
-Cierre: spec en Implementado (o En progreso hasta la prueba manual), README, ROADMAP, índice y nota
-en las specs que citan textos viejos (029, 005).
 
 — Flujo común —
 - Antes de tocar código, leé ROADMAP.md, docs/specs/README.md, la spec indicada y las specs de las

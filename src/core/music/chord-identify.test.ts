@@ -40,7 +40,7 @@ describe('Identificador de acordes (Spec 005)', () => {
     expect(symbols(amOverC)[1]).toBe('C6');
     if (amOverC.kind === 'chord') {
       expect(amOverC.readings[0]!.inversion).toBe('1ª inversión');
-      expect(amOverC.readings[0]!.nameEs).toBe('La menor, con bajo en Do (1ª inversión)');
+      expect(amOverC.readings[0]!.nameEs).toBe('A menor, con bajo en C (1ª inversión)');
       expect(amOverC.readings[0]!.omittedDegrees).toEqual([]);
       expect(amOverC.readings[1]!.omitsFifth).toBe(true);
       expect(amOverC.readings[1]!.omittedDegrees).toEqual([5]);

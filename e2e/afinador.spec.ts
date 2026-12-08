@@ -5,26 +5,26 @@ import { startTuner, tunerStatus as visorStatus, tunerVisor } from './fixtures/t
 
 test.use({ launchOptions: { args: fakeMicArgs(TEST_TONES.a2) } });
 
-test.describe('Afinador con La2 (110 Hz) simulado', () => {
-  test('reconoce La 2 afinado y mide 110,0 Hz', async ({ page }) => {
+test.describe('Afinador con A2 (110 Hz) simulado', () => {
+  test('reconoce A 2 afinado y mide 110,0 Hz', async ({ page }) => {
     await startTuner(page);
-    await expect(visorStatus(page)).toHaveText('La 2, afinado');
+    await expect(visorStatus(page)).toHaveText('A 2, afinado');
     await expect(tunerVisor(page)).toContainText('110.0 Hz');
   });
 
-  test('con A4 = 442 Hz el mismo La2 queda bajo', async ({ page }) => {
+  test('con A4 = 442 Hz el mismo A2 queda bajo', async ({ page }) => {
     await startTuner(page);
-    await expect(visorStatus(page)).toHaveText('La 2, afinado');
+    await expect(visorStatus(page)).toHaveText('A 2, afinado');
     await page.getByRole('button', { name: '442 Hz' }).click();
-    await expect(page.getByRole('spinbutton', { name: 'Frecuencia de La4 en Hz' })).toHaveValue(
+    await expect(page.getByRole('spinbutton', { name: 'Frecuencia de A 4 en Hz' })).toHaveValue(
       '442'
     );
-    await expect(visorStatus(page)).toContainText(/La 2.*bajo/i);
+    await expect(visorStatus(page)).toContainText(/A 2.*bajo/i);
   });
 
   test('detener la entrada vuelve a la espera', async ({ page }) => {
     await startTuner(page);
-    await expect(visorStatus(page)).toHaveText('La 2, afinado');
+    await expect(visorStatus(page)).toHaveText('A 2, afinado');
     await page.getByRole('button', { name: 'DETENER ENTRADA' }).click();
     await expect(page.getByRole('button', { name: 'ACTIVAR AFINADOR' })).toBeVisible();
   });

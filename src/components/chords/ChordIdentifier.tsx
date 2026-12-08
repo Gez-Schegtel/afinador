@@ -10,8 +10,8 @@ import { identifyChord, type ChordReading } from '../../core/music/chord-identif
 import {
   defaultSharpPitchName,
   formatPitchName,
-  latinPitchName,
   mod12,
+  spokenPitchName,
   spellMidi,
 } from '../../core/music/spelling';
 import {
@@ -25,6 +25,7 @@ import {
 import { voicingTab } from '../../core/music/voicings';
 import { getCurrentCustomTunings, useCustomTunings } from '../../shell/useCustomTunings';
 import { TuningPicker } from '../TuningPicker';
+import { ChordNameTooltip } from '../ChordNameTooltip';
 import { FRETBOARD_FRETS, Fretboard, type FretboardNoteInfo } from './Fretboard';
 
 const STORAGE_IDENTIFY_KEY = 'afinador_chords_identify';
@@ -184,7 +185,8 @@ export function ChordIdentifier({ onOpenInDictionary }: ChordIdentifierProps) {
       const degree = best?.degreeByPc.get(pc) ?? null;
       return {
         shortName: formatPitchName(spelled),
-        latinName: latinPitchName(pitch),
+        noteName: formatPitchName(pitch),
+        spokenName: spokenPitchName(pitch),
         degree,
         isRoot: degree === '1',
       };
@@ -236,8 +238,13 @@ export function ChordIdentifier({ onOpenInDictionary }: ChordIdentifierProps) {
         {best && result.kind === 'chord' && (
           <>
             <div className="chord-info-card">
-              <span className="chord-symbol">{best.symbol}</span>
-              <span className="chord-name">{best.nameEs}</span>
+              <ChordNameTooltip
+                symbol={best.symbol}
+                inversion={best.inversion}
+                fullName={best.nameEs}
+                spokenName={best.spokenNameEs}
+                symbolClassName="chord-symbol"
+              />
               <dl className="chord-facts">
                 <div>
                   <dt>Notas</dt>
@@ -273,7 +280,13 @@ export function ChordIdentifier({ onOpenInDictionary }: ChordIdentifierProps) {
                 <ul>
                   {result.readings.slice(1, 1 + MAX_ALTERNATIVES).map((r) => (
                     <li key={r.symbol}>
-                      <strong>{r.symbol}</strong> — {r.nameEs}
+                      <ChordNameTooltip
+                        symbol={r.symbol}
+                        inversion={r.inversion}
+                        fullName={r.nameEs}
+                        spokenName={r.spokenNameEs}
+                        symbolClassName="chord-tip-strong"
+                      />
                       {r.omittedDegrees.length > 0
                         ? ` (${formatOmittedDegrees(r.omittedDegrees, 'short')})`
                         : ''}

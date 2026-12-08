@@ -339,12 +339,12 @@ describe('Ejercicios curados de fábrica (invariancia de notas y 26 ejercicios d
     // #24 5 formas CAGED en orden Do -> La -> Sol -> Mi -> Re + cierre en Do
     const ex24 = byId.get('factory-24-caged-arpeggio-c')!;
     expect(ex24.masterBars.map((mb) => mb.section?.text)).toEqual([
-      'Forma de Do',
-      'Forma de La',
-      'Forma de Sol',
-      'Forma de Mi',
-      'Forma de Re',
-      'Do',
+      'Forma de C',
+      'Forma de A',
+      'Forma de G',
+      'Forma de E',
+      'Forma de D',
+      'C',
     ]);
 
     // #25 Recorrido por el mástil La menor pentatónica (Spec 015 §2.5)

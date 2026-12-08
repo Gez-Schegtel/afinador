@@ -203,7 +203,7 @@ test.describe('Gimnasio de escalas (Specs 010 y 015)', () => {
     const position = page.getByRole('combobox', { name: 'Posición' });
     await expect(page.getByText('También podés tocar una tónica del mástil para empezar desde ahí.')).toBeVisible();
 
-    const name = 'Tónica Mi, 5.ª cuerda, traste 7. Empezar desde aquí';
+    const name = 'Tónica E, 5.ª cuerda, traste 7. Empezar desde aquí';
     const neck = page.locator('.scale-neck-box');
     // Área táctil de al menos 44 × 44 px (Spec 024) en horizontal, zurdo y vertical.
     for (const toggle of [null, 'Zurdo', 'Mástil vertical', 'Zurdo'] as const) {
@@ -220,7 +220,7 @@ test.describe('Gimnasio de escalas (Specs 010 y 015)', () => {
     await neck.getByRole('button', { name }).click();
     await expect(position).toHaveValue('4');
     await expect(position.locator('option:checked')).toHaveText(/^Posición 4 · trastes 7–11 · desde 5\.ª cuerda, traste 7/);
-    await expect(neck.getByText('Posición 4 · trastes 7–11 · desde 5.ª cuerda, traste 7 · forma de Lam')).toBeVisible();
+    await expect(neck.getByText('Posición 4 · trastes 7–11 · desde 5.ª cuerda, traste 7 · forma de Am')).toBeVisible();
 
     // El ejercicio generado empieza en esa nota: 5.ª cuerda (5.ª fila de la grilla), traste 7.
     await page.getByRole('button', { name: 'Abrir en Editor' }).click();

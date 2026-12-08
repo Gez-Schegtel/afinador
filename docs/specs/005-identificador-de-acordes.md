@@ -28,6 +28,7 @@ Saber cómo se llama una forma que se sabe tocar, pero no nombrar. Hay que hacer
    - Botones **«▶ Escuchar»** (rasguea las notas marcadas con `ReferenceToneEngine` respetando `AudioArbitrator`) y **«Limpiar»**.
 4. **Resultado en vivo:**
    - **Mejor lectura:** símbolo (`Am7/C`), nombre en español (`La menor séptima, con bajo en Do (1ª inversión)`), notas escritas y grado de cada nota.
+     > **Nota ([Spec 039](./039-nombres-de-notas-en-ingles.md), 08/12/2026):** hoy se ve solo el cifrado con la inversión (`Am7/C (1ª inversión)`) y el nombre completo, con letras inglesas («A menor séptima, con bajo en C (1ª inversión)»), aparece en una leyenda.
    - **Otras lecturas válidas:** hasta 3 alternativas.
    - Botón **«Ver X en el diccionario»**: abre la raíz, el tipo, el bajo (`?bajo=` cuando es inversión) y la afinación en el Spec 003.
    - **Con dos notas:** si forman una quinta justa, el acorde de quinta (`C5`); si no, el **intervalo** desde el bajo (p. ej. «3ª mayor»).

@@ -42,7 +42,7 @@ const LEGACY_FILE_LINE_CAPS: Readonly<Record<string, { max: number; reason: stri
     reason: 'Núcleo puro de compases y timeline v2 de Spec 017 (fuera de §2.1)',
   },
   'components/tabs/ScaleNeckMap.tsx': {
-    max: 766,
+    max: 765,
     reason: 'Mapa interactivo del diapasón completo de Spec 015',
   },
   'core/tabs/exporters/musicxml-exporter.ts': {

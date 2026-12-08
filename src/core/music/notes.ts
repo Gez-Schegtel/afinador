@@ -3,7 +3,6 @@ import {
   defaultSharpSpelling,
   formatPitchName,
   formatSpelledNote,
-  latinPitchName,
   mod12,
   pitchClassOf,
   spellMidi,
@@ -42,35 +41,32 @@ interface ChromaticPitchClass {
   letter: 'C' | 'D' | 'E' | 'F' | 'G' | 'A' | 'B';
   isSharp: boolean;
   displayName: string;
-  latinName: string;
 }
 
 const CHROMATIC_SCALE: readonly ChromaticPitchClass[] = [
-  { letter: 'C', isSharp: false, displayName: 'C', latinName: 'Do' },
-  { letter: 'C', isSharp: true, displayName: 'C♯', latinName: 'Do♯' },
-  { letter: 'D', isSharp: false, displayName: 'D', latinName: 'Re' },
-  { letter: 'D', isSharp: true, displayName: 'D♯', latinName: 'Re♯' },
-  { letter: 'E', isSharp: false, displayName: 'E', latinName: 'Mi' },
-  { letter: 'F', isSharp: false, displayName: 'F', latinName: 'Fa' },
-  { letter: 'F', isSharp: true, displayName: 'F♯', latinName: 'Fa♯' },
-  { letter: 'G', isSharp: false, displayName: 'G', latinName: 'Sol' },
-  { letter: 'G', isSharp: true, displayName: 'G♯', latinName: 'Sol♯' },
-  { letter: 'A', isSharp: false, displayName: 'A', latinName: 'La' },
-  { letter: 'A', isSharp: true, displayName: 'A♯', latinName: 'La♯' },
-  { letter: 'B', isSharp: false, displayName: 'B', latinName: 'Si' },
+  { letter: 'C', isSharp: false, displayName: 'C' },
+  { letter: 'C', isSharp: true, displayName: 'C♯' },
+  { letter: 'D', isSharp: false, displayName: 'D' },
+  { letter: 'D', isSharp: true, displayName: 'D♯' },
+  { letter: 'E', isSharp: false, displayName: 'E' },
+  { letter: 'F', isSharp: false, displayName: 'F' },
+  { letter: 'F', isSharp: true, displayName: 'F♯' },
+  { letter: 'G', isSharp: false, displayName: 'G' },
+  { letter: 'G', isSharp: true, displayName: 'G♯' },
+  { letter: 'A', isSharp: false, displayName: 'A' },
+  { letter: 'A', isSharp: true, displayName: 'A♯' },
+  { letter: 'B', isSharp: false, displayName: 'B' },
 ] as const;
 
 export interface ChromaticNoteOption {
   noteIndex: number;
   displayName: string;
-  latinName: string;
 }
 
 export const CHROMATIC_NOTE_OPTIONS: readonly ChromaticNoteOption[] =
   CHROMATIC_SCALE.map((spec, idx) => ({
     noteIndex: idx,
     displayName: spec.displayName,
-    latinName: spec.latinName,
   }));
 
 export interface OctaveOption {
@@ -96,7 +92,6 @@ export interface NoteDescriptor {
   accidental: Accidental;
   isSharp: boolean;
   name: string;
-  latinName: string;
   octave: number;
   fullName: string;
   frequency: number;
@@ -178,7 +173,6 @@ export function describeMidiNote(
     accidental: spelled.accidental,
     isSharp: spelled.accidental > 0,
     name: formatPitchName(spelled),
-    latinName: latinPitchName(spelled),
     octave: spelled.octave,
     fullName: formatSpelledNote(spelled),
     frequency: midiToFrequency(roundedMidi, a4Hz),

@@ -11,7 +11,7 @@ Este documento centraliza **todo lo que requiere intervención humana** (pruebas
 | # | Área | Origen | Estado | Resumen |
 |---|---|---|---|---|
 | 1 | Hardware real (guitarra / bajo y micrófono) | [Spec 026](./specs/026-afinador-octavacion-y-diagnostico-de-audio.md) | `Pendiente` | Octavación de 6 cuerdas con ajuste físico de silleta, curva de 4 s y diagnóstico real |
-| 2 | Lectores de pantalla reales | [Spec 024](./specs/024-accesibilidad.md) | `Pendiente` | Recorrido completo con TalkBack (Android) y Orca / NVDA (escritorio) + foco y atajo `F` |
+| 2 | Lectores de pantalla reales | [Spec 024](./specs/024-accesibilidad.md) · [Spec 039](./specs/039-nombres-de-notas-en-ingles.md) | `Pendiente` | Recorrido completo con TalkBack (Android) y Orca / NVDA (escritorio) + foco y atajo `F` + notas alteradas habladas («C sostenido», «B bemol») |
 | 3 | Navegadores y PWA (persistencia y recarga) | [Spec 023](./specs/023-datos-seguros-y-actualizaciones.md) | `Pendiente` | Estado del almacenamiento en Chrome sin instalar, PWA instalada y APK Android + banner PWA |
 | 4 | Verificación en teléfono Android real | [Spec 021](./specs/021-exportadores-fieles-y-microfono.md) · [Spec 025](./specs/025-android-y-publicacion.md) · [Spec 030](./specs/030-exportar-partituras-a-pdf.md) | `Pendiente` | Chequeo CI/`aapt` + las 8 pruebas en [`verificacion-android.md`](./verificacion-android.md) + exportación a PDF ([`Spec 030`](./specs/030-exportar-partituras-a-pdf.md)) |
 | 5 | Infraestructura, firma, Release `v0.1.0` y F-Droid | [Spec 025](./specs/025-android-y-publicacion.md) | `Pendiente` | GitHub Pages, `release.jks`, 4 Secrets, tag `v0.1.0` y envío reproducible a `fdroiddata` |
@@ -46,6 +46,7 @@ Referencia: [Spec 024 — Accesibilidad](./specs/024-accesibilidad.md) (§5).
   2. **Buscar un acorde** en **Acordes → Diccionario** y escuchar la descripción cuerda por cuerda del diagrama (`role="img"`).
   3. **Identificar un acorde** en **Acordes → Identificar** navegando por el mástil con teclado o gestos.
   4. **Arrancar y detener el Metrónomo** ajustando compás y BPM.
+- [ ] **Notas alteradas en forma hablada ([Spec 039](./specs/039-nombres-de-notas-en-ingles.md) §2.3):** con TalkBack y con NVDA u Orca, comprobá que se escucha **«C sostenido»** / **«B bemol»** (y no «ce» o «ce numeral») en: el anuncio del afinador (`aria-live`), el mástil de **Acordes → Identificar** (p. ej. «Cuerda 5, traste 4: C sostenido»), la descripción de un diagrama del Diccionario y la leyenda del nombre completo de un acorde (en el celular, tocar el cifrado `C♯m7` abre la leyenda y el lector anuncia «C sostenido menor séptima»). Si algún motor lee mal, anotá cuál y con qué texto. Al terminar, pasá la [Spec 039](./specs/039-nombres-de-notas-en-ingles.md) a `Implementado`.
 - [ ] **Teclado físico y trampa de foco:** verificá apertura, trampa de foco, cierre con `Esc` y retorno al botón disparador en todos los diálogos modales (**Atajos de teclado**, **+ Crear afinación…**, **Exportar**, **Bend**, **Importar**, **Revisiones**), además del atajo **`F`** en **Tablaturas → Práctica**.
 
 *Al completar:* tildá la revisión con lector de pantalla en [`Spec 024`](./specs/024-accesibilidad.md) §5 y actualizá [`docs/specs/README.md`](./specs/README.md) y [`ROADMAP.md`](../ROADMAP.md).

@@ -29,7 +29,7 @@ function makeMatch(freqHz: number, forcedMidi: number | null = null): ChromaticM
 }
 
 describe('Descripciones accesibles puras (Spec 024)', () => {
-  it('describeVoicing genera el texto exacto de §2.3 para Do mayor abierto', () => {
+  it('describeVoicing genera el texto exacto de §2.3 para C mayor abierto', () => {
     const tuning = findTuning('guitar6-standard')!;
     const cRoot = parsePitchName('C');
     const maj = findQuality('maj')!;
@@ -39,7 +39,7 @@ describe('Descripciones accesibles puras (Spec 024)', () => {
 
     const text = describeVoicing(openC, tuning, { root: cRoot, quality: maj });
     expect(text).toBe(
-      'Do mayor, posición abierta: 6.ª cuerda muda, 5.ª traste 3 (Do, fundamental), 4.ª traste 2 (Mi, 3.ª), 3.ª al aire (Sol, 5.ª), 2.ª traste 1 (Do), 1.ª al aire (Mi)'
+      'C mayor, posición abierta: 6.ª cuerda muda, 5.ª traste 3 (C, fundamental), 4.ª traste 2 (E, 3.ª), 3.ª al aire (G, 5.ª), 2.ª traste 1 (C), 1.ª al aire (E)'
     );
   });
 
@@ -50,7 +50,7 @@ describe('Descripciones accesibles puras (Spec 024)', () => {
     const barreF = generateVoicings(tuningMidis(tuning), fRoot, maj)[0]!;
 
     expect(describeVoicing(barreF, tuning, { root: fRoot, quality: maj })).toContain(
-      'Fa mayor, posición en traste 1: 6.ª cuerda traste 1 (Fa, fundamental)'
+      'F mayor, posición en traste 1: 6.ª cuerda traste 1 (F, fundamental)'
     );
 
     const cRoot = parsePitchName('C');
@@ -63,10 +63,10 @@ describe('Descripciones accesibles puras (Spec 024)', () => {
         quality: maj,
         bass: parsePitchName('E'),
       })
-    ).toContain('Do mayor, con bajo en Mi (1ª inversión)');
+    ).toContain('C mayor, con bajo en E (1ª inversión)');
   });
 
-  it('describeScalePosition describe La menor pentatónica caja 1 por cuerda (Spec 024 §2.3)', () => {
+  it('describeScalePosition describe A menor pentatónica caja 1 por cuerda (Spec 024 §2.3)', () => {
     const tuning = findTuning('guitar6-standard')!;
     const penta = findScale('pentatonic-minor')!;
     const aRoot = parsePitchName('A');
@@ -81,10 +81,10 @@ describe('Descripciones accesibles puras (Spec 024)', () => {
     const box1 = positions.find((p) => p.minFret === 5 && p.maxFret === 8)!;
     expect(box1).toBeDefined();
 
-    const desc = describeScalePosition(box1.notes, tuning.notes, 'La menor pentatónica, caja 1');
-    expect(desc).toContain('6.ª cuerda: trastes 5 (La, tónica) y 8 (Do, ♭3)');
-    expect(desc).toContain('5.ª cuerda: trastes 5 (Re, 4) y 7 (Mi, 5)');
-    expect(desc).toContain('1.ª cuerda: trastes 5 (La, tónica) y 8 (Do, ♭3)');
+    const desc = describeScalePosition(box1.notes, tuning.notes, 'A menor pentatónica, caja 1');
+    expect(desc).toContain('6.ª cuerda: trastes 5 (A, tónica) y 8 (C, ♭3)');
+    expect(desc).toContain('5.ª cuerda: trastes 5 (D, 4) y 7 (E, 5)');
+    expect(desc).toContain('1.ª cuerda: trastes 5 (A, tónica) y 8 (C, ♭3)');
   });
 
   it('describeFretboardState resume notas activas o estado vacío', () => {
@@ -101,7 +101,7 @@ describe('Descripciones accesibles puras (Spec 024)', () => {
         ],
         'Diapasón'
       )
-    ).toBe('Diapasón: 6.ª al aire (Mi), 5.ª traste 2 (Si)');
+    ).toBe('Diapasón: 6.ª al aire (E), 5.ª traste 2 (B)');
   });
 
   it('formatTunerAnnouncement y stepTunerAnnouncement limitan a 1/s y solo al cambiar nota o estado', () => {
@@ -111,26 +111,26 @@ describe('Descripciones accesibles puras (Spec 024)', () => {
     const flatAgainE2 = makeMatch(81.90, 40);
     const sharpA4 = makeMatch(441.27, 69);
 
-    expect(formatTunerAnnouncement(flatE2)).toBe('Mi 2, 12 cents bajo');
-    expect(formatTunerAnnouncement(inTuneE2)).toBe('Mi 2, afinado');
-    expect(formatTunerAnnouncement(sharpA4)).toBe('La 4, 5 cents alto');
+    expect(formatTunerAnnouncement(flatE2)).toBe('E 2, 12 cents bajo');
+    expect(formatTunerAnnouncement(inTuneE2)).toBe('E 2, afinado');
+    expect(formatTunerAnnouncement(sharpA4)).toBe('A 4, 5 cents alto');
 
     let state = INITIAL_TUNER_ANNOUNCEMENT;
     // t = 1000 ms: primer anuncio pasa inmediatamente
     state = stepTunerAnnouncement(state, flatE2, 1000);
-    expect(state.text).toBe('Mi 2, 12 cents bajo');
+    expect(state.text).toBe('E 2, 12 cents bajo');
 
     // t = 1300 ms: misma nota y dirección ('flat') -> NO cambia
     const s2 = stepTunerAnnouncement(state, flatAgainE2, 1300);
-    expect(s2.text).toBe('Mi 2, 12 cents bajo');
+    expect(s2.text).toBe('E 2, 12 cents bajo');
 
     // t = 1500 ms (< 1000 ms desde 1000): cambia a in-tune pero bloqueado por tope 1/s
     const s3 = stepTunerAnnouncement(s2, inTuneE2, 1500);
-    expect(s3.text).toBe('Mi 2, 12 cents bajo');
+    expect(s3.text).toBe('E 2, 12 cents bajo');
 
-    // t = 2050 ms (>= 1000 ms): anuncia 'Mi 2, afinado'
+    // t = 2050 ms (>= 1000 ms): anuncia 'E 2, afinado'
     const s4 = stepTunerAnnouncement(s3, inTuneE2, 2050);
-    expect(s4.text).toBe('Mi 2, afinado');
+    expect(s4.text).toBe('E 2, afinado');
   });
 
   it('formatPracticeAnnouncement formatea salto de compás y pausa', () => {

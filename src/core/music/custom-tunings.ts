@@ -11,8 +11,8 @@ import { DEFAULT_A4_HZ, midiToFrequency } from './notes';
 import {
   defaultFlatPitchName,
   defaultSharpPitchName,
+  formatPitchName,
   formatSpelledNote,
-  latinPitchName,
   parseSpelledNote,
   spellMidi,
   spelledToMidi,
@@ -131,14 +131,14 @@ export function shiftSpelledNote(note: SpelledNote, delta: -1 | 1): SpelledNote 
   return spellMidi(nextMidi, pitch);
 }
 
-/** Etiqueta en español con frecuencia según el `A4` vigente, p. ej. `Mi2 · 82,41 Hz`. */
+/** Etiqueta en español con frecuencia según el `A4` vigente, p. ej. `E2 · 82,41 Hz`. */
 export function formatNoteFrequencyEs(
   note: SpelledNote,
   a4Hz: number = DEFAULT_A4_HZ
 ): string {
   const midi = spelledToMidi(note);
   const hz = midiToFrequency(midi, a4Hz).toFixed(2).replace('.', ',');
-  return `${latinPitchName(note)}${note.octave} · ${hz} Hz`;
+  return `${formatPitchName(note)}${note.octave} · ${hz} Hz`;
 }
 
 /** Busca una afinación con las mismas alturas MIDI en el mismo instrumento. */

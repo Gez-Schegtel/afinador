@@ -7,7 +7,6 @@
 import { interval, intervalLabel, transpose, type Interval } from './intervals';
 import {
   formatPitchName,
-  latinPitchName,
   mod12,
   parsePitchName,
   pitchClassOf,
@@ -155,11 +154,19 @@ export function chordSymbol(root: PitchName, q: ChordQuality): string {
   return `${formatPitchName(root)}${q.symbol}`;
 }
 
-export function chordNameEs(root: PitchName, q: ChordQuality): string {
-  return `${latinPitchName(root)} ${q.nameEs}`;
+/** Cómo nombrar una nota en los textos: visible (`formatPitchName`) o hablada (`spokenPitchName`). */
+export type PitchNamer = (pitch: PitchName) => string;
+
+/** Nombre completo del acorde con letras inglesas: «A menor séptima» (Spec 039). */
+export function chordNameEs(root: PitchName, q: ChordQuality, name: PitchNamer = formatPitchName): string {
+  return `${name(root)} ${q.nameEs}`;
 }
 
-export function chordInversionLabel(degree: number | null, bass: PitchName): string {
+export function chordInversionLabel(
+  degree: number | null,
+  bass: PitchName,
+  name: PitchNamer = formatPitchName
+): string {
   switch (degree) {
     case 3:
       return '1ª inversión';
@@ -168,7 +175,7 @@ export function chordInversionLabel(degree: number | null, bass: PitchName): str
     case 7:
       return '3ª inversión';
     default:
-      return `con bajo en ${latinPitchName(bass)}`;
+      return `con bajo en ${name(bass)}`;
   }
 }
 
@@ -176,15 +183,16 @@ export function chordNameWithBassEs(
   root: PitchName,
   q: ChordQuality,
   bass: PitchName,
-  bassDegree: number | null
+  bassDegree: number | null,
+  name: PitchNamer = formatPitchName
 ): string {
   if (bassDegree === 1 || pitchClassOf(bass) === pitchClassOf(root)) {
-    return chordNameEs(root, q);
+    return chordNameEs(root, q, name);
   }
-  const inv = chordInversionLabel(bassDegree, bass);
+  const inv = chordInversionLabel(bassDegree, bass, name);
   return inv.startsWith('con bajo')
-    ? `${chordNameEs(root, q)}, ${inv}`
-    : `${chordNameEs(root, q)}, con bajo en ${latinPitchName(bass)} (${inv})`;
+    ? `${chordNameEs(root, q, name)}, ${inv}`
+    : `${chordNameEs(root, q, name)}, con bajo en ${name(bass)} (${inv})`;
 }
 
 export function formulaLabels(q: ChordQuality): string[] {

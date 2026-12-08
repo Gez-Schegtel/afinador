@@ -15,7 +15,6 @@ import { describeScalePosition } from '../../core/music/a11y-descriptions';
 import { degreeLabelToIntervalShort } from '../../core/music/intervals';
 import {
   formatPitchName,
-  latinPitchName,
   mod12,
   type SpelledNote,
 } from '../../core/music/spelling';
@@ -62,7 +61,7 @@ export interface ScaleNeckMapProps {
 }
 
 function formatNoteDotLabel(n: FrettedScaleNote, labelMode: NeckLabelMode): string {
-  if (labelMode === 'note') return latinPitchName(n.pitch);
+  if (labelMode === 'note') return formatPitchName(n.pitch);
   if (labelMode === 'interval') return degreeLabelToIntervalShort(n.degreeLabel);
   return n.degreeLabel;
 }

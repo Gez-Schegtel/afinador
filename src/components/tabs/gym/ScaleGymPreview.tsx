@@ -5,7 +5,7 @@ import {
   type ScaleCategory,
   type ScaleDefinition,
 } from '../../../core/music/scales';
-import { formatPitchName, spelledToMidi, type PitchName } from '../../../core/music/spelling';
+import { formatPitchName, spelledToMidi, spokenPitchName, type PitchName } from '../../../core/music/spelling';
 import type { TuningDefinition } from '../../../core/music/tunings';
 import {
   buildFretboardScaleMap,
@@ -149,7 +149,7 @@ export function ScaleGymPreview({
         activePosition={position}
         chordPcs={chordPcs}
         scaleName={scaleDef.name}
-        rootLabel={formatPitchName(rootPitch)}
+        rootLabel={spokenPitchName(rootPitch)}
         labelMode={labelMode}
         leftHanded={leftHanded}
         verticalNeck={verticalNeck}

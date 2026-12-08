@@ -227,7 +227,7 @@ describe('TunerSection (Spec 022 §2.2)', () => {
         isHolding: false,
       });
     });
-    expect(liveRegion?.textContent).toBe('Mi 2, 12 cents bajo');
+    expect(liveRegion?.textContent).toBe('E 2, 12 cents bajo');
 
     // 2. Cambio de estado dentro del mismo segundo (t=1600ms): no debe re-anunciar aún
     fakeNow = 1600;
@@ -239,7 +239,7 @@ describe('TunerSection (Spec 022 §2.2)', () => {
         isHolding: false,
       });
     });
-    expect(liveRegion?.textContent).toBe('Mi 2, 12 cents bajo');
+    expect(liveRegion?.textContent).toBe('E 2, 12 cents bajo');
 
     // 3. Pasado 1 segundo (t=2300ms): anuncia afinado
     fakeNow = 2300;
@@ -251,7 +251,7 @@ describe('TunerSection (Spec 022 §2.2)', () => {
         isHolding: false,
       });
     });
-    expect(liveRegion?.textContent).toBe('Mi 2, afinado');
+    expect(liveRegion?.textContent).toBe('E 2, afinado');
 
     // 4. Sigue en afinado a t=4000ms: la lectura no cambia innecesariamente el contenido
     fakeNow = 4000;
@@ -263,7 +263,7 @@ describe('TunerSection (Spec 022 §2.2)', () => {
         isHolding: false,
       });
     });
-    expect(liveRegion?.textContent).toBe('Mi 2, afinado');
+    expect(liveRegion?.textContent).toBe('E 2, afinado');
   });
 
   it('mantiene desactivados por defecto los avisos sonoros de afinado (Spec 024 §6.2)', () => {

@@ -89,7 +89,7 @@ describe('Mapeo cromático estilo pedal con histéresis Schmitt trigger', () => 
       accidental: -1,
     });
     expect(spelled.note.fullName).toBe('E♭2');
-    expect(spelled.note.latinName).toBe('Mi♭');
+    expect(spelled.note.name).toBe('E♭');
     expect(spelled.note.accidental).toBe(-1);
     expect(spelled.note.isSharp).toBe(false);
     expect(spelled.cents).toBeCloseTo(0, 6);

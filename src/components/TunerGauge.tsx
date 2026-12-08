@@ -490,13 +490,12 @@ export function TunerGauge({
         <div className="pedal-subnote">
           {displayMatch ? (
             <>
-              <span className="latin-pill">{displayMatch.note.latinName}</span>
               <span className={`lock-badge ${statusClass}`}>{badgeLabel}</span>
             </>
           ) : lockedNote ? (
             <>
               <span className="latin-pill">
-                OBJETIVO: {lockedNote.fullName} ({lockedNote.latinName})
+                OBJETIVO: {lockedNote.fullName}
               </span>
               <span className="idle-hint">
                 {isListening

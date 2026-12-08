@@ -6,6 +6,7 @@ import {
   CHORD_GROUP_ORDER,
   CHORD_QUALITIES,
   DICTIONARY_ROOTS,
+  chordInversionLabel,
   chordNameWithBassEs,
   chordSymbol,
   findQuality,
@@ -19,13 +20,14 @@ import {
 import { intervalLabel, transpose, type Interval } from '../../core/music/intervals';
 import {
   formatPitchName,
-  latinPitchName,
   mod12,
   parsePitchName,
   pitchClassOf,
+  spokenPitchName,
   type PitchName,
 } from '../../core/music/spelling';
 import { type ChordDictionaryParams } from '../../navigation/routes';
+import { ChordNameTooltip } from '../ChordNameTooltip';
 import {
   findTuning,
   standardTuningFor,
@@ -353,6 +355,16 @@ export function ChordDictionary({ state, onChange }: ChordDictionaryProps) {
     ? `${baseSymbol}/${formatPitchName(bassSpec.pitch)}`
     : baseSymbol;
   const fullNameEs = chordNameWithBassEs(root, quality, bassSpec.pitch, bassSpec.degree);
+  const spokenNameEs = chordNameWithBassEs(
+    root,
+    quality,
+    bassSpec.pitch,
+    bassSpec.degree,
+    spokenPitchName
+  );
+  const inversionText = bassSpec.isAlternate
+    ? chordInversionLabel(bassSpec.degree, bassSpec.pitch)
+    : null;
   const bassPcInChord = quality.intervals.some(
     (iv) => mod12(pitchClassOf(root) + iv.semitones) === pitchClassOf(bassSpec.pitch)
   );
@@ -387,7 +399,7 @@ export function ChordDictionary({ state, onChange }: ChordDictionaryProps) {
             >
               {DICTIONARY_ROOTS.map((r, index) => (
                 <option key={formatPitchName(r)} value={index}>
-                  {formatPitchName(r)} · {latinPitchName(r)}
+                  {formatPitchName(r)}
                 </option>
               ))}
             </select>
@@ -451,7 +463,7 @@ export function ChordDictionary({ state, onChange }: ChordDictionaryProps) {
                   const val = formatPitchName(r);
                   return (
                     <option key={val} value={val}>
-                      /{val} · {latinPitchName(r)}
+                      /{val}
                     </option>
                   );
                 })}
@@ -461,8 +473,13 @@ export function ChordDictionary({ state, onChange }: ChordDictionaryProps) {
         </section>
 
         <section className="chord-info-card" aria-live="polite">
-          <span className="chord-symbol">{symbol}</span>
-          <span className="chord-name">{fullNameEs}</span>
+          <ChordNameTooltip
+            symbol={symbol}
+            inversion={inversionText}
+            fullName={fullNameEs}
+            spokenName={spokenNameEs}
+            symbolClassName="chord-symbol"
+          />
           {quality.altSymbols.length > 0 && (
             <span className="chord-alt">
               También: {quality.altSymbols.map((s) => `${formatPitchName(root)}${s}`).join(' · ')}

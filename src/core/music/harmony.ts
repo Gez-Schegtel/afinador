@@ -22,7 +22,6 @@ import { findScale, spellScale, type ScaleDefinition } from './scales';
 import {
   defaultSharpPitchName,
   formatPitchName,
-  latinPitchName,
   mod12,
   pitchClassOf,
   samePitchName,
@@ -328,14 +327,14 @@ export function relativeScales(
 
     return {
       kind: 'modes',
-      summary: `${latinPitchName(currentRoot)} ${current.shortName} = ${ORDINALS_ES[current.degree]} modo de ${latinPitchName(parentRoot)} ${family.parentTitle}`,
+      summary: `${formatPitchName(currentRoot)} ${current.shortName} = ${ORDINALS_ES[current.degree]} modo de ${formatPitchName(parentRoot)} ${family.parentTitle}`,
       entries: family.modes.map((m) => {
         const entryRoot = parentSpelled[m.degree]!;
         return {
           scaleId: m.scaleId,
           root: entryRoot,
           rootPc: pitchClassOf(entryRoot),
-          label: `${latinPitchName(entryRoot)} ${m.shortName}`,
+          label: `${formatPitchName(entryRoot)} ${m.shortName}`,
           isCurrent: m.scaleId === scale.id,
         };
       }),
@@ -345,8 +344,8 @@ export function relativeScales(
   const pair = RELATIVE_PAIRS[scale.id];
   if (pair) {
     const partnerRoot = spelled[pair.partnerDegreeIdx]!;
-    const selfName = `${latinPitchName(root)} ${pair.selfLabel}`;
-    const partnerName = `${latinPitchName(partnerRoot)} ${pair.partnerLabel}`;
+    const selfName = `${formatPitchName(root)} ${pair.selfLabel}`;
+    const partnerName = `${formatPitchName(partnerRoot)} ${pair.partnerLabel}`;
     return {
       kind: 'pair',
       summary: `${selfName} = ${partnerName}`,
@@ -377,7 +376,7 @@ export function relativeScales(
         scaleId: scale.id,
         root: p,
         rootPc: pitchClassOf(p),
-        label: latinPitchName(p),
+        label: formatPitchName(p),
         isCurrent: i === 0,
       })),
     };
@@ -403,7 +402,7 @@ export function relativeScales(
           scaleId: scale.id,
           root: p,
           rootPc: pitchClassOf(p),
-          label: latinPitchName(p),
+          label: formatPitchName(p),
           isCurrent: k === 0,
         };
       }),

@@ -254,6 +254,24 @@ describe('Gimnasio de Escalas (Specs 010 y 015)', () => {
     expect(hiddenDiag).toBeUndefined();
   });
 
+  it('nombra posiciones CAGED y notas del diapasón con letras inglesas (Spec 039 §5)', () => {
+    renderGym({ scaleId: 'aeolian', rootPc: 9, system: 'caged', neckFrets: 22, labelMode: 'note' });
+    const bandLabels = [...container.querySelectorAll('[data-position-band]')].map(
+      (el) => el.getAttribute('aria-label') ?? ''
+    );
+    expect(bandLabels.some((l) => l.endsWith('forma de Am'))).toBe(true);
+    expect(bandLabels.some((l) => l.endsWith('forma de Em'))).toBe(true);
+    const bandTexts = [...container.querySelectorAll('[data-position-band]')].map((el) => el.textContent ?? '');
+    expect(bandTexts.some((t) => /· (Am|Em|Gm|Dm|Cm)$/.test(t))).toBe(true);
+
+    const latin = /^(Do|Re|Mi|Fa|Sol|La|Si)(♯|♭)?$/;
+    const noteTexts = [...container.querySelectorAll('[data-note-label]')].map((el) => el.textContent ?? '');
+    expect(noteTexts).toContain('C');
+    expect(noteTexts).toContain('A');
+    expect(noteTexts.filter((t) => latin.test(t))).toEqual([]);
+    for (const l of bandLabels) expect(l).not.toMatch(/forma de (Mi|La|Sol|Re|Do)m?$/);
+  });
+
   it('la alterada de Do escribe siete letras pero el diapasón conserva sus grados visibles (Spec 033 §2.2)', () => {
     renderGym({ scaleId: 'altered', rootPc: 0, system: 'caged', neckFrets: 22, labelMode: 'degree' });
     const labels = new Set([...container.querySelectorAll('[data-note-label]')].map((el) => el.textContent));
@@ -291,7 +309,7 @@ describe('Gimnasio de Escalas (Specs 010 y 015)', () => {
     choose(backingSel, 'progression');
     expect(container.textContent).toContain('C – F – G – C');
 
-    // Tabla de 7 grados en Do jónico (cuatríadas por defecto)
+    // Tabla de 7 grados en C jónico (cuatríadas por defecto)
     const chordBtns = [...container.querySelectorAll('[data-harmony-chord]')];
     expect(chordBtns).toHaveLength(7);
     expect(chordBtns[0]!.textContent).toContain('Cmaj7');
@@ -313,10 +331,10 @@ describe('Gimnasio de Escalas (Specs 010 y 015)', () => {
       tuningId: 'guitar6-standard',
     });
 
-    // Escalas relativas: tocar Re dórico cambia escala y tonalidad del gimnasio
-    expect(container.textContent).toContain('Do jónico = 1.er modo de Do mayor');
+    // Escalas relativas: tocar D dórico cambia escala y tonalidad del gimnasio
+    expect(container.textContent).toContain('C jónico = 1.er modo de C mayor');
     const dorianChip = [...container.querySelectorAll('[data-relative-scale]')].find((b) =>
-      b.textContent?.includes('Re dórico')
+      b.textContent?.includes('D dórico')
     ) as HTMLElement;
     expect(dorianChip).toBeDefined();
     act(() => dorianChip.click());

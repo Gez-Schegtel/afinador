@@ -103,7 +103,7 @@ describe('Algoritmos determinísticos de digitación de escalas y arpegios (Spec
     ).toBe(forms.length);
   });
 
-  it('en posición abierta toca al aire lo que la cuerda siguiente ya da al aire (Mi frigio)', () => {
+  it('en posición abierta toca al aire lo que la cuerda siguiente ya da al aire (E frigio)', () => {
     const guitar = findTuning('guitar6-standard')!;
     const notes = computeScaleFingering({
       tuning: guitar.notes,
@@ -326,7 +326,7 @@ describe('Algoritmos determinísticos de digitación de escalas y arpegios (Spec
     expect(aIonian3nps.some((p) => p.minFret === 10)).toBe(true);
   });
 
-  it('nombra las formas CAGED en Do mayor y La menor y omite el nombre donde no aplica (Spec 015 §2.3)', () => {
+  it('nombra las formas CAGED en C mayor y A menor y omite el nombre donde no aplica (Spec 015 §2.3)', () => {
     const gtr6 = findTuning('guitar6-standard')!.notes;
 
     const cMajor = listScalePositions({
@@ -337,14 +337,14 @@ describe('Algoritmos determinísticos de digitación de escalas y arpegios (Spec
       maxFret: 22,
     });
     expect(cMajor.slice(0, 6).map((p) => `${p.shapeName} ${p.minFret}-${p.maxFret}`)).toEqual([
-      'Do 0-3',
-      'La 3-7',
-      'Sol 5-9',
-      'Mi 7-10',
-      'Re 10-14',
-      'Do 12-16',
+      'C 0-3',
+      'A 3-7',
+      'G 5-9',
+      'E 7-10',
+      'D 10-14',
+      'C 12-16',
     ]);
-    expect(cMajor[0]!.label).toBe('Posición 1 · trastes 0–3 · desde 5.ª cuerda, traste 3 · forma de Do');
+    expect(cMajor[0]!.label).toBe('Posición 1 · trastes 0–3 · desde 5.ª cuerda, traste 3 · forma de C');
 
     const aMinPenta = listScalePositions({
       tuning: gtr6,
@@ -354,16 +354,16 @@ describe('Algoritmos determinísticos de digitación de escalas y arpegios (Spec
       maxFret: 22,
     });
     expect(aMinPenta.slice(0, 8).map((p) => `${p.shapeName} ${p.minFret}-${p.maxFret}`)).toEqual([
-      'Lam 0-3',
-      'Solm 2-5',
-      'Mim 5-8',
-      'Rem 7-10',
-      'Dom 9-13',
-      'Lam 12-15',
-      'Solm 14-17',
-      'Mim 17-20',
+      'Am 0-3',
+      'Gm 2-5',
+      'Em 5-8',
+      'Dm 7-10',
+      'Cm 9-13',
+      'Am 12-15',
+      'Gm 14-17',
+      'Em 17-20',
     ]);
-    expect(aMinPenta[2]!.label).toBe('Posición 3 · trastes 5–8 · desde 6.ª cuerda, traste 5 · forma de Mim');
+    expect(aMinPenta[2]!.label).toBe('Posición 3 · trastes 5–8 · desde 6.ª cuerda, traste 5 · forma de Em');
 
     const aAeolian = listScalePositions({
       tuning: gtr6,
@@ -372,7 +372,7 @@ describe('Algoritmos determinísticos de digitación de escalas y arpegios (Spec
       system: 'caged',
       maxFret: 22,
     });
-    expect(aAeolian.slice(0, 5).map((p) => p.shapeName)).toEqual(['Lam', 'Solm', 'Mim', 'Rem', 'Dom']);
+    expect(aAeolian.slice(0, 5).map((p) => p.shapeName)).toEqual(['Am', 'Gm', 'Em', 'Dm', 'Cm']);
 
     // Estándar transportada (E♭ estándar) conserva nombres CAGED.
     const ebStd = listScalePositions({
@@ -498,12 +498,12 @@ describe('Tónica de partida de cada posición (Spec 029)', () => {
 
   it('el nombre suma la tónica de partida antes de la forma CAGED (§2.1)', () => {
     const caged = bluesE('guitar6-standard', 'caged');
-    expect(caged[0]!.label).toBe('Posición 1 · trastes 0–3 · desde 6.ª cuerda al aire · forma de Mim');
-    expect(caged[3]!.label).toBe('Posición 4 · trastes 7–11 · desde 5.ª cuerda, traste 7 · forma de Lam');
-    expect(caged[5]!.label).toBe('Posición 6 · trastes 12–15 · desde 6.ª cuerda, traste 12 · forma de Mim');
+    expect(caged[0]!.label).toBe('Posición 1 · trastes 0–3 · desde 6.ª cuerda al aire · forma de Em');
+    expect(caged[3]!.label).toBe('Posición 4 · trastes 7–11 · desde 5.ª cuerda, traste 7 · forma de Am');
+    expect(caged[5]!.label).toBe('Posición 6 · trastes 12–15 · desde 6.ª cuerda, traste 12 · forma de Em');
   });
 
-  it('Mi blues menor (22 trastes): 6.ª traste 12 → CAGED Pos. 6; 5.ª traste 7 → CAGED Pos. 4 y 2 Octavas Pos. 2', () => {
+  it('E blues menor (22 trastes): 6.ª traste 12 → CAGED Pos. 6; 5.ª traste 7 → CAGED Pos. 4 y 2 Octavas Pos. 2', () => {
     // stringIndex 0 = 6.ª cuerda (la más grave) en guitarra de 6.
     expect(findPositionStartingAt(bluesE('guitar6-standard', 'caged'), 0, 12)?.index).toBe(6);
     expect(findPositionStartingAt(bluesE('guitar6-standard', 'caged'), 1, 7)?.index).toBe(4);

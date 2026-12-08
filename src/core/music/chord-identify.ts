@@ -20,6 +20,7 @@ import {
   defaultSharpPitchName,
   formatPitchName,
   mod12,
+  spokenPitchName,
   type PitchName,
 } from './spelling';
 
@@ -33,6 +34,8 @@ export interface ChordReading {
   readonly inversion: string | null;
   readonly symbol: string;
   readonly nameEs: string;
+  /** Nombre completo hablado para lectores de pantalla («C sostenido mayor», Spec 039 §2.3). */
+  readonly spokenNameEs: string;
   readonly omittedDegrees: readonly number[];
   readonly omitsFifth: boolean;
   /** Raíz enarmónica con la misma cantidad de alteraciones (F♯ / G♭), si la hay. */
@@ -160,6 +163,13 @@ export function identifyChord(midis: readonly number[]): IdentifyResult {
         ? chordSymbol(root!, q)
         : `${chordSymbol(root!, q)}/${formatPitchName(bass)}`;
       const nameEs = chordNameWithBassEs(root!, q, bass, rootInBass ? 1 : bassDegree);
+      const spokenNameEs = chordNameWithBassEs(
+        root!,
+        q,
+        bass,
+        rootInBass ? 1 : bassDegree,
+        spokenPitchName
+      );
 
       readings.push({
         reading: {
@@ -170,6 +180,7 @@ export function identifyChord(midis: readonly number[]): IdentifyResult {
           inversion,
           symbol,
           nameEs,
+          spokenNameEs,
           omittedDegrees,
           omitsFifth,
           enharmonicRoot,

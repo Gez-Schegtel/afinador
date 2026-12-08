@@ -36,6 +36,8 @@ El problema es que **no se encuentra**:
 
 Cada posición suma la tónica desde la que arranca el ejercicio (la más grave de la posición):
 
+> **Nota ([Spec 039](./039-nombres-de-notas-en-ingles.md), 08/12/2026):** los nombres de forma de esta spec son históricos; hoy se escriben en cifrado (`forma de Am`, `forma de Em`, `forma de Cm`).
+
 - «Posición 4 · trastes 7–11 · desde 5.ª cuerda, traste 7 · forma de Lam»;
 - «Posición 6 · trastes 12–15 · desde 6.ª cuerda, traste 12 · forma de Mim»;
 - «Posición 1 · trastes 0–3 · desde 6.ª cuerda al aire · forma de Mim».

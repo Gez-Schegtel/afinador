@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
-import { latinPitchName } from '../../core/music/spelling';
+import { formatPitchName, spokenPitchName } from '../../core/music/spelling';
 import { stringLabel, stringNumber, type TuningDefinition } from '../../core/music/tunings';
 import {
   FRET_MARKERS,
@@ -14,7 +14,10 @@ export const FRETBOARD_FRETS = 15;
 
 export interface FretboardNoteInfo {
   readonly shortName: string;
-  readonly latinName: string;
+  /** Nota sin octava, visible (`C♯`). */
+  readonly noteName: string;
+  /** Forma hablada para lectores de pantalla (`C sostenido`, Spec 039 §2.3). */
+  readonly spokenName: string;
   readonly degree: string | null;
   readonly isRoot: boolean;
 }
@@ -146,16 +149,17 @@ export function Fretboard({
           const state = selection[stringIndex] ?? null;
           const num = stringNumber(tuning, stringIndex);
           const openPitch = tuning.notes[stringIndex]!;
-          const openLatin = latinPitchName(openPitch);
+          const openName = formatPitchName(openPitch);
+          const openSpoken = spokenPitchName(openPitch);
           const openInfo = noteInfo(stringIndex, 0);
           const ctrlGridCol = leftHanded ? maxFret : 0;
           const stringStateKind = state === null ? 'muted' : state === 0 ? 'open' : 'fretted';
           const stateAriaLabel =
             state === null
-              ? `Cuerda ${num}: muda (${openLatin}), tocar para al aire`
+              ? `Cuerda ${num}: muda (${openSpoken}), tocar para al aire`
               : state === 0
-                ? `Cuerda ${num}: al aire (${openInfo.latinName})`
-                : `Cuerda ${num}: traste ${state} (${openLatin}), tocar para silenciar`;
+                ? `Cuerda ${num}: al aire (${openInfo.spokenName})`
+                : `Cuerda ${num}: traste ${state} (${openSpoken}), tocar para silenciar`;
           const gaugePx = (1 + ((n - 1 - stringIndex) / Math.max(1, n - 1)) * 1.15).toFixed(2);
           const rowStyle = {
             '--string-gauge': `${gaugePx}px`,
@@ -176,7 +180,7 @@ export function Fretboard({
               >
                 <span className="fb-string-tag">
                   <span className="fb-string-num">{stringLabel(tuning, stringIndex)}</span>
-                  <span className="fb-string-name">{openLatin}</span>
+                  <span className="fb-string-name">{openName}</span>
                 </span>
                 <button
                   type="button"
@@ -198,7 +202,7 @@ export function Fretboard({
                   ) : state === 0 ? (
                     <span className="fb-state-open" aria-hidden="true">
                       <span className="fb-state-circle">○</span>
-                      <span className="fb-state-open-note">{openInfo.latinName}</span>
+                      <span className="fb-state-open-note">{openInfo.noteName}</span>
                     </span>
                   ) : (
                     <span className="fb-state-fret" aria-hidden="true">
@@ -227,7 +231,7 @@ export function Fretboard({
                       data-grid-col={gridCol}
                       tabIndex={rowIndex === safeFocusRow && gridCol === safeFocusCol ? 0 : -1}
                       aria-pressed={selected}
-                      aria-label={`Cuerda ${num}, traste ${fret}: ${info.latinName}`}
+                      aria-label={`Cuerda ${num}, traste ${fret}: ${info.spokenName}`}
                       onFocus={() => setFocusCoord({ row: rowIndex, col: gridCol })}
                       onClick={() => onToggle(stringIndex, fret)}
                     >

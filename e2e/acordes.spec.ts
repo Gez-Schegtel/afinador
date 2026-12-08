@@ -4,7 +4,7 @@ import { expect, openRoute, test } from './fixtures/test';
 test.describe('Diccionario de acordes (Spec 003)', () => {
   test('elegir raíz, filtrar por zona y escuchar', async ({ page }) => {
     await openRoute(page, '#/acordes/diccionario');
-    await page.getByRole('combobox', { name: 'Raíz' }).selectOption({ label: 'A · La' });
+    await page.getByRole('combobox', { name: 'Raíz' }).selectOption({ label: 'A' });
     const voicings = page.getByRole('region', { name: 'Digitaciones de A' });
     await expect(voicings).toBeVisible();
     await expect(voicings.getByRole('figure').first()).toBeVisible();
@@ -29,6 +29,25 @@ test.describe('Diccionario de acordes (Spec 003)', () => {
     expect(minor, `opciones de tipo: ${options.slice(0, 8).join(' | ')}`).toBeDefined();
     await type.selectOption({ label: minor! });
     await expect(page.getByText('1 ♭3 5', { exact: true })).toBeVisible();
+  });
+
+  test('muestra solo el cifrado Am7/C y el nombre completo en una leyenda (Spec 039 §2.1.1)', async ({
+    page,
+    isMobile,
+  }) => {
+    await openRoute(page, '#/acordes/diccionario');
+    await page.getByRole('combobox', { name: 'Raíz' }).selectOption({ label: 'A' });
+    await page.getByRole('combobox', { name: 'Tipo de acorde' }).selectOption('m7');
+    await page.getByRole('combobox', { name: 'Bajo' }).selectOption('third');
+    const card = page.locator('.chord-info-card').first();
+    await expect(card.locator('.chord-tip-trigger')).toHaveText('Am7/C (1ª inversión)');
+    await expect(page.locator('.chord-tip-bubble')).toHaveCount(0);
+    const trigger = card.locator('.chord-tip-trigger');
+    if (isMobile) await trigger.tap();
+    else await trigger.hover();
+    await expect(page.locator('.chord-tip-bubble')).toHaveText('A menor séptima, con bajo en C (1ª inversión)');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.chord-tip-bubble')).toHaveCount(0);
   });
 
   test('el enlace a Identificar cambia de pestaña', async ({ page }) => {
@@ -71,7 +90,7 @@ test.describe('Diccionario de acordes (Spec 003)', () => {
     expect(new Set(afterClickTabs).size).toBe(24);
 
     // Al cambiar de acorde vuelve a mostrar 12 y muestra la cejilla media del nuevo acorde.
-    await page.getByRole('combobox', { name: 'Raíz' }).selectOption({ label: 'D · Re' });
+    await page.getByRole('combobox', { name: 'Raíz' }).selectOption({ label: 'D' });
     const dVoicings = page.getByRole('region', { name: 'Digitaciones de D' });
     await expect(dVoicings.locator('.voicing-card')).toHaveCount(12);
     await expect(dVoicings.locator('.voicing-tab').filter({ hasText: '10-12-12-11-10-10' })).toHaveCount(
@@ -81,7 +100,7 @@ test.describe('Diccionario de acordes (Spec 003)', () => {
 });
 
 test.describe('Identificador de acordes (Specs 005 y 018)', () => {
-  test('marcar x32010 identifica Do mayor y «Limpiar» lo borra', async ({ page }) => {
+  test('marcar x32010 identifica C mayor y «Limpiar» lo borra', async ({ page }) => {
     await openRoute(page, '#/acordes/identificar');
     const neck = page.getByRole('grid', { name: 'Mástil horizontal' });
     const rows = neck.locator('[role="row"]');
@@ -95,14 +114,16 @@ test.describe('Identificador de acordes (Specs 005 y 018)', () => {
     expect(lastBox).not.toBeNull();
     expect(firstBox!.y).toBeLessThan(lastBox!.y);
 
-    await neck.getByRole('button', { name: 'Cuerda 5, traste 3: Do' }).click();
-    await neck.getByRole('button', { name: 'Cuerda 4, traste 2: Mi' }).click();
+    await neck.getByRole('button', { name: 'Cuerda 5, traste 3: C' }).click();
+    await neck.getByRole('button', { name: 'Cuerda 4, traste 2: E' }).click();
     await neck.getByRole('button', { name: /^Cuerda 3: muda/ }).click();
-    await neck.getByRole('button', { name: 'Cuerda 2, traste 1: Do' }).click();
+    await neck.getByRole('button', { name: 'Cuerda 2, traste 1: C' }).click();
     await neck.getByRole('button', { name: /^Cuerda 1: muda/ }).click();
 
     await expect(page.getByText('x32010')).toBeVisible();
-    await expect(page.getByText(/Do mayor/).first()).toBeVisible();
+    await expect(page.locator('.chord-symbol').first()).toHaveText('C');
+    await page.locator('.chord-tip-trigger').first().focus();
+    await expect(page.locator('.chord-tip-bubble')).toHaveText('C mayor');
 
     await page.getByRole('button', { name: '▶ Escuchar' }).click();
     await page.getByRole('button', { name: 'Limpiar' }).click();
@@ -112,10 +133,10 @@ test.describe('Identificador de acordes (Specs 005 y 018)', () => {
   test('marcar x32210 muestra Am/C como mejor lectura (Spec 033 §2.1)', async ({ page }) => {
     await openRoute(page, '#/acordes/identificar');
     const neck = page.getByRole('grid', { name: 'Mástil horizontal' });
-    await neck.getByRole('button', { name: 'Cuerda 5, traste 3: Do' }).click();
-    await neck.getByRole('button', { name: 'Cuerda 4, traste 2: Mi' }).click();
-    await neck.getByRole('button', { name: 'Cuerda 3, traste 2: La' }).click();
-    await neck.getByRole('button', { name: 'Cuerda 2, traste 1: Do' }).click();
+    await neck.getByRole('button', { name: 'Cuerda 5, traste 3: C' }).click();
+    await neck.getByRole('button', { name: 'Cuerda 4, traste 2: E' }).click();
+    await neck.getByRole('button', { name: 'Cuerda 3, traste 2: A' }).click();
+    await neck.getByRole('button', { name: 'Cuerda 2, traste 1: C' }).click();
     await neck.getByRole('button', { name: /^Cuerda 1: muda/ }).click();
 
     await expect(page.getByText('x32210')).toBeVisible();
@@ -127,12 +148,12 @@ test.describe('Identificador de acordes (Specs 005 y 018)', () => {
     test.skip(isMobile, 'navegación con flechas: solo escritorio');
     await openRoute(page, '#/acordes/identificar');
     const neck = page.getByRole('grid', { name: 'Mástil horizontal' });
-    await neck.getByRole('button', { name: 'Cuerda 5, traste 3: Do' }).focus();
+    await neck.getByRole('button', { name: 'Cuerda 5, traste 3: C' }).focus();
     await page.keyboard.press('ArrowRight');
-    await expect(neck.getByRole('button', { name: 'Cuerda 5, traste 4: Do♯' })).toBeFocused();
+    await expect(neck.getByRole('button', { name: 'Cuerda 5, traste 4: C sostenido' })).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(page.getByText(/x4xxxx/)).toBeVisible();
     await page.keyboard.press('ArrowDown');
-    await expect(neck.getByRole('button', { name: 'Cuerda 6, traste 4: Sol♯' })).toBeFocused();
+    await expect(neck.getByRole('button', { name: 'Cuerda 6, traste 4: G sostenido' })).toBeFocused();
   });
 });

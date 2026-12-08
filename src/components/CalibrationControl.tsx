@@ -84,7 +84,7 @@ export function CalibrationControl({
                   e.currentTarget.blur();
                 }
               }}
-              aria-label="Frecuencia de La4 en Hz"
+              aria-label="Frecuencia de A 4 en Hz"
             />
             <span className="hz-suffix">Hz</span>
           </label>

@@ -98,7 +98,7 @@ function isStandardGuitar6Midis(midis: readonly number[]): boolean {
 }
 
 /**
- * Etiqueta de forma movible («forma de Mi», «forma de La», etc.) para formas sin cuerdas al aire
+ * Etiqueta de forma movible («forma de E», «forma de A», etc.) para formas sin cuerdas al aire
  * en guitarra de 6 cuerdas estándar o estándar transportada (Spec 018 §2.6).
  */
 export function movableShapeName(
@@ -136,9 +136,9 @@ export function movableShapeName(
   if (rootFret === null || rootFret === undefined || rootFret <= 0) return null;
   const diff = rootFret - minFret;
 
-  if (rootString === 0) return diff === 0 ? 'forma de Mi' : 'forma de Sol';
-  if (rootString === 1) return diff === 0 ? 'forma de La' : 'forma de Do';
-  if (rootString === 2) return diff <= 1 ? 'forma de Re' : 'forma de Mi';
+  if (rootString === 0) return diff === 0 ? 'forma de E' : 'forma de G';
+  if (rootString === 1) return diff === 0 ? 'forma de A' : 'forma de C';
+  if (rootString === 2) return diff <= 1 ? 'forma de D' : 'forma de E';
   return null;
 }
 

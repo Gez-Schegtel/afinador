@@ -138,7 +138,7 @@ describe('Armonía de escalas, acordes compatibles, relativas y progresiones (Sp
     }
   });
 
-  it('usa la ortografía de spellScale: Do locrio da E♭m7 y Do alterada D♭m(maj7)', () => {
+  it('usa la ortografía de spellScale: C locrio da E♭m7 y C alterada D♭m(maj7)', () => {
     const c = parsePitchName('C');
     const locrian = harmonizeScale(c, findScale('locrian')!, 4);
     expect(locrian[2]!.symbol).toBe('E♭m7');
@@ -149,7 +149,7 @@ describe('Armonía de escalas, acordes compatibles, relativas y progresiones (Sp
     expect(altered[1]!.symbol).not.toBe('C♯m(maj7)');
   });
 
-  it('encuentra los acordes compatibles de La menor pentatónica y deja cromática y arpegios vacíos', () => {
+  it('encuentra los acordes compatibles de A menor pentatónica y deja cromática y arpegios vacíos', () => {
     const a = parsePitchName('A');
     const aMinPent = findScale('pentatonic-minor')!;
     const aMinPcs = new Set(aMinPent.intervals.map((st) => mod12(pitchClassOf(a) + st)));
@@ -175,26 +175,26 @@ describe('Armonía de escalas, acordes compatibles, relativas y progresiones (Sp
   it('calcula escalas relativas para modos griegos, menor armónica/melódica, pentatónicas, blues y simétricas', () => {
     const dDor = relativeScales(parsePitchName('D'), findScale('dorian')!)!;
     expect(dDor).not.toBeNull();
-    expect(dDor.summary).toBe('Re dórico = 2.º modo de Do mayor');
+    expect(dDor.summary).toBe('D dórico = 2.º modo de C mayor');
     expect(dDor.entries).toHaveLength(7);
-    expect(dDor.entries[0]!.label).toBe('Do jónico');
+    expect(dDor.entries[0]!.label).toBe('C jónico');
     expect(dDor.entries[1]!.isCurrent).toBe(true);
-    expect(dDor.entries[6]!.label).toBe('Si locrio');
+    expect(dDor.entries[6]!.label).toBe('B locrio');
 
     const ePhrygDom = relativeScales(parsePitchName('E'), findScale('phrygian-dominant')!)!;
-    expect(ePhrygDom.summary).toBe('Mi frigio dominante = 5.º modo de La menor armónica');
-    expect(ePhrygDom.entries.some((e) => e.scaleId === 'harmonic-minor' && e.label === 'La menor armónica')).toBe(true);
+    expect(ePhrygDom.summary).toBe('E frigio dominante = 5.º modo de A menor armónica');
+    expect(ePhrygDom.entries.some((e) => e.scaleId === 'harmonic-minor' && e.label === 'A menor armónica')).toBe(true);
 
     const fLydDom = relativeScales(parsePitchName('F'), findScale('lydian-dominant')!)!;
-    expect(fLydDom.summary).toBe('Fa lidio dominante = 4.º modo de Do menor melódica');
+    expect(fLydDom.summary).toBe('F lidio dominante = 4.º modo de C menor melódica');
     expect(fLydDom.entries).toHaveLength(7);
 
     const aPent = relativeScales(parsePitchName('A'), findScale('pentatonic-minor')!)!;
-    expect(aPent.summary).toBe('La menor pentatónica = Do mayor pentatónica');
+    expect(aPent.summary).toBe('A menor pentatónica = C mayor pentatónica');
     expect(aPent.entries.some((e) => e.scaleId === 'pentatonic-major' && e.rootPc === 0)).toBe(true);
 
     const aBlues = relativeScales(parsePitchName('A'), findScale('blues-minor')!)!;
-    expect(aBlues.summary).toBe('La blues menor = Do blues mayor');
+    expect(aBlues.summary).toBe('A blues menor = C blues mayor');
 
     const wt = relativeScales(parsePitchName('C'), findScale('whole-tone')!)!;
     expect(wt.summary).toContain('2 escalas distintas');
@@ -248,7 +248,7 @@ describe('Armonía de escalas, acordes compatibles, relativas y progresiones (Sp
 });
 
 describe('Correcciones de teoría de Spec 033 (T10–T11)', () => {
-  it('armoniza la alterada de Do desde sus notas escritas (§2.2)', () => {
+  it('armoniza la alterada de C desde sus notas escritas (§2.2)', () => {
     const altered = harmonizeScale(parsePitchName('C'), findScale('altered')!, 4);
     expect(altered.map((ch) => `${ch.roman} · ${ch.symbol} [${ch.notes.map(formatPitchName).join(' ')}]`)).toEqual([
       'iø7 · Cm7♭5 [C E♭ G♭ B♭]',
@@ -278,10 +278,10 @@ describe('Correcciones de teoría de Spec 033 (T10–T11)', () => {
     expect(cMaj.noteLabels).toEqual(['C', 'E', 'G', 'B']);
   });
 
-  it('las dos disminuidas simétricas listan las mismas raíces equivalentes (Do, Mi♭, Sol♭, La)', () => {
+  it('las dos disminuidas simétricas listan las mismas raíces equivalentes (C, E♭, G♭, A)', () => {
     for (const id of ['diminished-wh', 'diminished-hw']) {
       const info = relativeScales(parsePitchName('C'), findScale(id)!)!;
-      expect(info.entries.map((e) => e.label)).toEqual(['Do', 'Mi♭', 'Sol♭', 'La']);
+      expect(info.entries.map((e) => e.label)).toEqual(['C', 'E♭', 'G♭', 'A']);
     }
   });
 });

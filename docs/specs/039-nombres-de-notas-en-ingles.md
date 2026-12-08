@@ -1,7 +1,7 @@
 # Spec 039 — Nombres de Notas Uniformes en Cifrado Inglés (C D E F G A B)
 
 - **ID:** `039`
-- **Estado:** `Aprobado` <!-- Borrador | Aprobado | En progreso | Implementado -->
+- **Estado:** `En progreso` <!-- Borrador | Aprobado | En progreso | Implementado -->
 - **Fecha:** `2026-12-07`
 - **Áreas afectadas:**
   - Núcleo puro: `src/core/music/spelling.ts` (`LATIN_LETTER_NAMES`, `latinPitchName`), `chords.ts` (`chordNameEs`, `chordNameWithBassEs`), `harmony.ts` (relativas y modos), `notes.ts` (`latinName`), `a11y-descriptions.ts`, `custom-tunings.ts`, `tunings.ts` (descripciones), `src/core/tabs/fingering/caged.ts` (nombres de formas), `src/core/music/voicings.ts` (`movableShapeName`), `src/core/tabs/factory-examples.ts` (subtítulos)
@@ -102,11 +102,20 @@ No se guarda nada nuevo. Las claves y los valores guardados ya usan letras ingle
 
 ## 5. Criterios de Aceptación y Tests
 
-- [ ] **Leyenda de acordes (§2.1.1):** test de componente: se abre con puntero, foco y toque; se cierra con `Esc`, al salir y al tocar fuera; `aria-describedby` con el nombre completo hablado. E2E: en el Diccionario se ve `Am7/C` y, al pasar el puntero (escritorio) o tocar (`412×915`), aparece «A menor séptima, con bajo en C (1ª inversión)».
-- [ ] **Regresión del pedido:** test de componente del Gimnasio que falla hoy: en La menor, las posiciones CAGED se llaman `Em`, `Am`…, el nombre de la posición dice «forma de Am» y la etiqueta «Nota» muestra `E♭`/`C`, nunca `Do`, `Re`, `Mi`, `Fa`, `Sol`, `La` ni `Si` como nota.
-- [ ] Test que recorre las salidas de texto del núcleo (`chordNameEs`, `chordNameWithBassEs`, relativas de `harmony.ts`, `movableShapeName`, nombres CAGED, descripciones de `tunings.ts`, `custom-tunings.ts`) para las 17 raíces y verifica que no aparece ningún nombre latino de nota.
-- [ ] `spokenPitchName`: `C♯` → «C sostenido», `B♭` → «B bemol», `F𝄪` → «F doble sostenido», con y sin octava.
-- [ ] E2E: en `#/tablaturas/escalas`, `#/acordes/diccionario`, `#/acordes/identificar` y `#/afinador`, el texto visible no contiene nombres latinos de notas (lista de palabras completas, para no confundir «La» artículo ni «Si» condicional: se buscan en los elementos de notas, no en toda la página), en `412×915` y `1440×900`.
-- [ ] Verificación visual en `412×915` y `1440×900`, en especial el selector de posición del Gimnasio y el afinador sin la píldora.
+- [x] **Leyenda de acordes (§2.1.1):** test de componente: se abre con puntero, foco y toque; se cierra con `Esc`, al salir y al tocar fuera; `aria-describedby` con el nombre completo hablado. E2E: en el Diccionario se ve `Am7/C` y, al pasar el puntero (escritorio) o tocar (`412×915`), aparece «A menor séptima, con bajo en C (1ª inversión)».
+- [x] **Regresión del pedido:** test de componente del Gimnasio que falla hoy: en La menor, las posiciones CAGED se llaman `Em`, `Am`…, el nombre de la posición dice «forma de Am» y la etiqueta «Nota» muestra `E♭`/`C`, nunca `Do`, `Re`, `Mi`, `Fa`, `Sol`, `La` ni `Si` como nota.
+- [x] Test que recorre las salidas de texto del núcleo (`chordNameEs`, `chordNameWithBassEs`, relativas de `harmony.ts`, `movableShapeName`, nombres CAGED, descripciones de `tunings.ts`, `custom-tunings.ts`) para las 17 raíces y verifica que no aparece ningún nombre latino de nota.
+- [x] `spokenPitchName`: `C♯` → «C sostenido», `B♭` → «B bemol», `F𝄪` → «F doble sostenido», con y sin octava.
+- [x] E2E: en `#/tablaturas/escalas`, `#/acordes/diccionario`, `#/acordes/identificar` y `#/afinador`, el texto visible no contiene nombres latinos de notas (lista de palabras completas, para no confundir «La» artículo ni «Si» condicional: se buscan en los elementos de notas, no en toda la página), en `412×915` y `1440×900`.
+- [x] Verificación visual en `412×915` y `1440×900`, en especial el selector de posición del Gimnasio y el afinador sin la píldora.
 - [ ] Prueba manual en [`pendientes-manuales.md`](../pendientes-manuales.md): con TalkBack y NVDA u Orca, las notas alteradas se leen «C sostenido» / «B bemol».
-- [ ] `README.md`, `ROADMAP.md`, índice de specs.
+- [x] `README.md`, `ROADMAP.md`, índice de specs.
+
+## 6. Notas de Implementación (08/12/2026)
+
+- **Núcleo:** `LATIN_LETTER_NAMES` y `latinPitchName` se eliminaron (el `grep` final no encontró ningún uso que hiciera falta conservar). `spokenPitchName(pitch, octave?)` en [`spelling.ts`](../../src/core/music/spelling.ts). `chordNameEs`, `chordInversionLabel` y `chordNameWithBassEs` reciben un `PitchNamer` opcional (por defecto `formatPitchName`; las descripciones accesibles pasan `spokenPitchName`). `ChordReading` suma `spokenNameEs`. `NoteDescriptor.latinName` se eliminó junto con la píldora del afinador.
+- **Leyenda:** [`ChordNameTooltip.tsx`](../../src/components/ChordNameTooltip.tsx) en el Diccionario, «Identificar» (mejor lectura y otras lecturas) y el detalle del acorde elegido en «Acordes de la escala». El foco solo la abre si viene del teclado; al tocar, el toque la alterna y queda abierta aunque el botón pierda el foco (Chromium lo desenfoca después del toque), hasta tocar fuera o `Esc`. La burbuja lleva `aria-hidden`: el lector recibe el nombre hablado por `aria-describedby`. Contraste: `--text-primary` sobre `--bg-elevated`, par ya verificado en `a11y-contrast.test.ts`.
+- **Otros textos que no estaban en el inventario de §1:** la etiqueta accesible del calibrador («Frecuencia de A 4 en Hz»), la descripción del bajo EADGC («Juego con C agudo en lugar de B grave») y la sección final del ejercicio #24 (`C`, antes `Do`; las secciones «Forma de C…» salen de los nombres CAGED).
+- **Ejercicios de fábrica:** se cambiaron los subtítulos (§3) y la sección del #24, no los **títulos** («Escala de Blues de Mi Menor», «Modo Dórico en Re…», 14 en total): quedan para que decida el usuario, porque son títulos de partituras y el prompt pedía no tocarlos.
+- **Techos:** `ScaleNeckMap.tsx` bajó de `766` a `765` líneas (techo ajustado a `765`); `factory-examples.ts` sigue en `1144`.
+- **Estado:** queda `En progreso` hasta la prueba manual con TalkBack y NVDA/Orca ([`pendientes-manuales.md`](../pendientes-manuales.md) §2).

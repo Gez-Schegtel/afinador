@@ -4,11 +4,11 @@ import {
   defaultSharpSpelling,
   formatPitchName,
   formatSpelledNote,
-  latinPitchName,
   parsePitchName,
   parseSpelledNote,
   pitchClassOf,
   spellMidi,
+  spokenPitchName,
   spelledToMidi,
   totalAccidentals,
 } from './spelling';
@@ -40,9 +40,9 @@ describe('Ortografía de notas (notación científica de altura)', () => {
     expect(formatPitchName(parsePitchName('F##'))).toBe('F𝄪');
   });
 
-  it('formatea nombres latinos y clases de altura', () => {
-    expect(latinPitchName(parsePitchName('Eb'))).toBe('Mi♭');
-    expect(latinPitchName(parsePitchName('G#'))).toBe('Sol♯');
+  it('formatea nombres hablados (Spec 039) y clases de altura', () => {
+    expect(spokenPitchName(parsePitchName('Eb'))).toBe('E bemol');
+    expect(spokenPitchName(parsePitchName('G#'), 3)).toBe('G sostenido 3');
     expect(pitchClassOf(parsePitchName('E#'))).toBe(5);
     expect(pitchClassOf(parsePitchName('Cb'))).toBe(11);
     expect(totalAccidentals([parsePitchName('D#'), parsePitchName('F##')])).toBe(3);

@@ -11,7 +11,6 @@ import {
   defaultSharpPitchName,
   formatPitchName,
   formatSpelledNote,
-  latinPitchName,
   letterIndex,
   spelledToMidi,
   type PitchName,
@@ -40,11 +39,11 @@ interface TargetNoteControlProps {
   onSelectTuning: (instrumentId: InstrumentId, tuningId: string) => void;
 }
 
-/** Teclas negras con ambos nombres enarmónicos (C♯ / D♭); teclas blancas con su nombre latino. */
+/** Teclas negras con ambos nombres enarmónicos (C♯ / D♭); teclas blancas solo con su letra. */
 function enharmonicOptionLabel(noteIndex: number): string {
   const sharp = defaultSharpPitchName(noteIndex);
   if (sharp.accidental === 0) {
-    return `${formatPitchName(sharp)} · ${latinPitchName(sharp)}`;
+    return formatPitchName(sharp);
   }
   const flatLetter = LETTERS[(letterIndex(sharp.letter) + 1) % 7]!;
   return `${formatPitchName(sharp)} / ${formatPitchName({ letter: flatLetter, accidental: -1 })}`;
@@ -193,7 +192,7 @@ export function TargetNoteControl({
           <div className="target-summary-header">
             <span className="target-select-label">Nota objetivo</span>
             <span className="target-hz-badge">
-              {currentNote.fullName} · {currentNote.latinName} —{' '}
+              {currentNote.fullName} —{' '}
               {currentNote.frequency.toFixed(1)} Hz
             </span>
           </div>

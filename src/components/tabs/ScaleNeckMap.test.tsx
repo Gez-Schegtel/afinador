@@ -141,22 +141,22 @@ describe('ScaleNeckMap (Spec 015 §2.4)', () => {
     act(() => intervalBtn.click());
     expect(onChangeLabelMode).toHaveBeenCalledWith('interval');
 
-    // Vista en modo Nota (La menor pentatónica)
+    // Vista en modo Nota (A menor pentatónica), con letras inglesas (Spec 039)
     buildFixture({ labelMode: 'note' });
     const noteTextsA = [...container.querySelectorAll('[data-note-label]')].map((el) => el.textContent);
-    expect(noteTextsA).toContain('La');
-    expect(noteTextsA).toContain('Do');
-    expect(noteTextsA).toContain('Mi');
+    expect(noteTextsA).toContain('A');
+    expect(noteTextsA).toContain('C');
+    expect(noteTextsA).toContain('E');
 
     // Ortografía de escala: Si♭ mayor debe mostrar Si♭ y Mi♭, nunca La♯ o Re♯
     buildFixture({ scaleId: 'ionian', root: 'Bb', labelMode: 'note' });
     const noteTextsBb = [...container.querySelectorAll('[data-note-label]')].map(
       (el) => el.textContent
     );
-    expect(noteTextsBb).toContain('Si♭');
-    expect(noteTextsBb).toContain('Mi♭');
-    expect(noteTextsBb).not.toContain('La♯');
-    expect(noteTextsBb).not.toContain('Re♯');
+    expect(noteTextsBb).toContain('B♭');
+    expect(noteTextsBb).toContain('E♭');
+    expect(noteTextsBb).not.toContain('A♯');
+    expect(noteTextsBb).not.toContain('D♯');
 
     // Vista en modo Intervalo (La menor pentatónica)
     buildFixture({ labelMode: 'interval' });
@@ -259,13 +259,13 @@ describe('ScaleNeckMap: tocar una tónica para empezar desde ahí (Spec 029 §2.
     ['vertical', { leftHanded: false, verticalNeck: true }],
     ['vertical zurdo', { leftHanded: true, verticalNeck: true }],
   ] as const) {
-    it(`en mástil ${mode}, clic y Enter en la tónica de la 5.ª cuerda traste 7 eligen la Posición 4 de Mi blues`, () => {
+    it(`en mástil ${mode}, clic y Enter en la tónica de la 5.ª cuerda traste 7 eligen la Posición 4 de E blues`, () => {
       const { onSelectPosition } = buildFixture({ scaleId: 'blues-minor', root: 'E', ...opts });
       const target = rootTarget('1:7')!;
       expect(target).not.toBeNull();
       expect(target.getAttribute('role')).toBe('button');
       expect(target.getAttribute('tabindex')).toBe('0');
-      expect(target.getAttribute('aria-label')).toBe('Tónica Mi, 5.ª cuerda, traste 7. Empezar desde aquí');
+      expect(target.getAttribute('aria-label')).toBe('Tónica E, 5.ª cuerda, traste 7. Empezar desde aquí');
 
       act(() => {
         target.dispatchEvent(new MouseEvent('click', { bubbles: true }));
@@ -287,11 +287,11 @@ describe('ScaleNeckMap: tocar una tónica para empezar desde ahí (Spec 029 §2.
     expect(targets.length).toBeGreaterThan(6);
     for (const t of targets) {
       expect(t.getAttribute('aria-label')).toMatch(
-        /^Tónica Mi, [1-6]\.ª cuerda(, traste \d+| al aire)\. Empezar desde aquí$/
+        /^Tónica E, [1-6]\.ª cuerda(, traste \d+| al aire)\. Empezar desde aquí$/
       );
     }
     expect(rootTarget('0:0')!.getAttribute('aria-label')).toBe(
-      'Tónica Mi, 6.ª cuerda al aire. Empezar desde aquí'
+      'Tónica E, 6.ª cuerda al aire. Empezar desde aquí'
     );
   });
 

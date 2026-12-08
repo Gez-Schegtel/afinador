@@ -170,10 +170,10 @@ describe('Ortografía de acordes (Spec 003)', () => {
   it('cifrado, nombre en español y fórmula', () => {
     const cm7 = findQuality('m7')!;
     expect(chordSymbol(parsePitchName('C'), cm7)).toBe('Cm7');
-    expect(chordNameEs(parsePitchName('C'), cm7)).toBe('Do menor séptima');
+    expect(chordNameEs(parsePitchName('C'), cm7)).toBe('C menor séptima');
     expect(formulaLabels(cm7).join(' ')).toBe('1 ♭3 5 ♭7');
     expect(formulaLabels(findQuality('dim7')!).join(' ')).toBe('1 ♭3 ♭5 𝄫7');
-    expect(chordNameEs(parsePitchName('F#'), findQuality('maj')!)).toBe('Fa♯ mayor');
+    expect(chordNameEs(parsePitchName('F#'), findQuality('maj')!)).toBe('F♯ mayor');
     expect(chordSymbol(parsePitchName('Bb'), findQuality('m7b5')!)).toBe('B♭m7♭5');
   });
 

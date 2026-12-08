@@ -35,15 +35,6 @@ const LETTER_PITCH_CLASS: Readonly<Record<Letter, number>> = {
   B: 11,
 };
 
-export const LATIN_LETTER_NAMES: Readonly<Record<Letter, string>> = {
-  C: 'Do',
-  D: 'Re',
-  E: 'Mi',
-  F: 'Fa',
-  G: 'Sol',
-  A: 'La',
-  B: 'Si',
-};
 
 /** Ortografía por defecto (sostenidos) usada por el modo Automático del afinador. */
 const DEFAULT_SHARP_SPELLING: readonly PitchName[] = [
@@ -110,8 +101,21 @@ export function formatSpelledNote(note: SpelledNote): string {
   return `${formatPitchName(note)}${note.octave}`;
 }
 
-export function latinPitchName(pitch: PitchName): string {
-  return `${LATIN_LETTER_NAMES[pitch.letter]}${accidentalSymbol(pitch.accidental)}`;
+const SPOKEN_ACCIDENTALS: Readonly<Record<Accidental, string>> = {
+  [-2]: ' doble bemol',
+  [-1]: ' bemol',
+  0: '',
+  1: ' sostenido',
+  2: ' doble sostenido',
+};
+
+/**
+ * Forma hablada para lectores de pantalla (Spec 039 §2.3): «C sostenido», «B bemol», «E 2».
+ * El texto visible sigue usando `formatPitchName` con los símbolos.
+ */
+export function spokenPitchName(pitch: PitchName, octave?: number): string {
+  const base = `${pitch.letter}${SPOKEN_ACCIDENTALS[pitch.accidental]}`;
+  return octave === undefined ? base : `${base} ${octave}`;
 }
 
 export function samePitchName(a: PitchName, b: PitchName): boolean {

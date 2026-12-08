@@ -337,7 +337,7 @@ function buildSweepTriads(): ScoreDocument {
   return generateScaleExercise({
     id: 'factory-14-sweep-triads',
     title: 'Arpegios de Tríada Mayor y Menor (Sweep Picking)',
-    subtitle: 'La menor / La mayor · 5 y 3 cuerdas (traste 12)',
+    subtitle: 'A menor / A mayor · 5 y 3 cuerdas (traste 12)',
     bpm: 100,
     tuning: gtr.notes,
     root,
@@ -765,7 +765,7 @@ function buildCagedArpeggioC(): ScoreDocument {
   });
   const closingRoot = positions[4]!.notes.find((n) => n.role === 'root') ?? positions[4]!.notes[0]!;
   bars.push({
-    section: 'Do',
+    section: 'C',
     beats: [
       {
         duration: 1,
@@ -779,7 +779,7 @@ function buildCagedArpeggioC(): ScoreDocument {
   return generateCustomExercise({
     id: 'factory-24-caged-arpeggio-c',
     title: 'Arpegio de Do Mayor en las 5 Formas CAGED',
-    subtitle: 'Tríada Do → La → Sol → Mi → Re a lo largo del mástil (Tresillos)',
+    subtitle: 'Tríada C → A → G → E → D a lo largo del mástil (Tresillos)',
     bpm: 95,
     tuning: gtr.notes,
     root: c,

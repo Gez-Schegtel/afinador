@@ -10,13 +10,15 @@ import {
   type HarmonicFunction,
 } from '../../../core/music/harmony';
 import { findScale, type ScaleCategory, type ScaleDefinition } from '../../../core/music/scales';
-import { formatPitchName, latinPitchName, type PitchName } from '../../../core/music/spelling';
+import { formatPitchName, spokenPitchName, type PitchName } from '../../../core/music/spelling';
+import { ChordNameTooltip } from '../../ChordNameTooltip';
 import { routeToHash, type ChordDictionaryParams } from '../../../navigation/routes';
 
 interface SelectedHarmonyChord {
   readonly key: string;
   readonly symbol: string;
   readonly nameEs: string;
+  readonly spokenNameEs: string;
   readonly notes: readonly PitchName[];
   /** Notas para mostrar (con la enarmonía del cifrado si difiere, Spec 033 §2.3). */
   readonly noteLabels: readonly string[];
@@ -108,7 +110,10 @@ export function ScaleHarmonyPanel({
         symbol: ch.symbol,
         nameEs: ch.quality
           ? chordNameEs(ch.root, ch.quality)
-          : `${latinPitchName(ch.root)} (${ch.roman})`,
+          : `${formatPitchName(ch.root)} (${ch.roman})`,
+        spokenNameEs: ch.quality
+          ? chordNameEs(ch.root, ch.quality, spokenPitchName)
+          : `${spokenPitchName(ch.root)} (${ch.roman})`,
         notes: ch.notes,
         noteLabels: ch.noteLabels,
         midis: chordStrumMidis(ch.root, ch.quality?.intervals ?? [], ch.notes),
@@ -131,6 +136,7 @@ export function ScaleHarmonyPanel({
         key: selectedChordKey,
         symbol: ch.symbol,
         nameEs: chordNameEs(ch.root, ch.quality),
+        spokenNameEs: chordNameEs(ch.root, ch.quality, spokenPitchName),
         notes: ch.notes,
         noteLabels: ch.notes.map(formatPitchName),
         midis: chordStrumMidis(ch.root, ch.quality.intervals, ch.notes),
@@ -257,10 +263,13 @@ export function ScaleHarmonyPanel({
           {selectedChord && (
             <div className="harmony-action-bar" role="region" aria-label="Detalle del acorde">
               <div className="harmony-action-info">
-                <strong>{selectedChord.symbol}</strong>{' '}
-                <span className="chord-alt">
-                  {selectedChord.nameEs} · {selectedChord.noteLabels.join(' ')}
-                </span>
+                <ChordNameTooltip
+                  symbol={selectedChord.symbol}
+                  fullName={selectedChord.nameEs}
+                  spokenName={selectedChord.spokenNameEs}
+                  symbolClassName="chord-tip-strong"
+                />{' '}
+                <span className="chord-alt">{selectedChord.noteLabels.join(' ')}</span>
               </div>
               <div className="harmony-action-btns">
                 <button

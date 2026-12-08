@@ -262,11 +262,11 @@ describe('Generador de digitaciones (Spec 003)', () => {
     const bbA = bbShown.find((v) => voicingTab(v.frets) === 'x13331')!;
     const bbG = bbAll.find((v) => voicingTab(v.frets) === '653336')!;
 
-    expect(movableShapeName(fE, STANDARD, fRoot)).toBe('forma de Mi');
-    expect(movableShapeName(bbA, STANDARD, bbRoot)).toBe('forma de La');
-    expect(movableShapeName(fC, STANDARD, fRoot)).toBe('forma de Do');
-    expect(movableShapeName(bbG, STANDARD, bbRoot)).toBe('forma de Sol');
-    expect(movableShapeName(fD, STANDARD, fRoot)).toBe('forma de Re');
+    expect(movableShapeName(fE, STANDARD, fRoot)).toBe('forma de E');
+    expect(movableShapeName(bbA, STANDARD, bbRoot)).toBe('forma de A');
+    expect(movableShapeName(fC, STANDARD, fRoot)).toBe('forma de C');
+    expect(movableShapeName(bbG, STANDARD, bbRoot)).toBe('forma de G');
+    expect(movableShapeName(fD, STANDARD, fRoot)).toBe('forma de D');
 
     const cOpen = generateVoicings(STANDARD, parsePitchName('C'), maj)[0]!;
     expect(movableShapeName(cOpen, STANDARD, parsePitchName('C'))).toBeNull();

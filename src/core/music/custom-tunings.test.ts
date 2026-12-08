@@ -59,7 +59,7 @@ describe('Afinaciones personalizadas y recientes (Spec 019 — núcleo puro)', (
     expect(formatSpelledNote(shiftSpelledNote(parseSpelledNote('B2'), 1))).toBe('C3');
     expect(formatSpelledNote(shiftSpelledNote(parseSpelledNote('E2'), -1))).toBe('E♭2');
     expect(formatSpelledNote(shiftSpelledNote(parseSpelledNote('C3'), -1))).toBe('B2');
-    expect(formatNoteFrequencyEs(parseSpelledNote('E2'), 440)).toBe('Mi2 · 82,41 Hz');
+    expect(formatNoteFrequencyEs(parseSpelledNote('E2'), 440)).toBe('E2 · 82,41 Hz');
   });
 
   it('valida rangos por instrumento (B0–E5 guitarra, B0–C4 bajo, con margen de 4.ª justa abajo)', () => {

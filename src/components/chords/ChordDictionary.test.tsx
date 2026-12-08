@@ -53,7 +53,7 @@ function chooseSelect(select: HTMLSelectElement, value: string): void {
 }
 
 describe('ChordDictionary (Spec 018)', () => {
-  it('en Fa mayor muestra 133211 primero con etiqueta «forma de Mi»', () => {
+  it('en F mayor muestra 133211 primero con etiqueta «forma de E» (Spec 039)', () => {
     const fIndex = DICTIONARY_ROOTS.findIndex((r) => samePitchName(r, parsePitchName('F')));
     act(() => {
       root.render(<Harness initial={{ rootIndex: fIndex, qualityId: 'maj' }} />);
@@ -62,7 +62,7 @@ describe('ChordDictionary (Spec 018)', () => {
     const cards = [...container.querySelectorAll('.voicing-card')];
     expect(cards.length).toBeGreaterThan(0);
     expect(cards[0]?.querySelector('.voicing-tab')?.textContent).toBe('133211');
-    expect(cards[0]?.textContent).toContain('forma de Mi');
+    expect(cards[0]?.textContent).toContain('forma de E');
   });
 
   it('permite elegir inversiones (C/E) y bajos ajenos (C/D)', () => {
@@ -75,7 +75,7 @@ describe('ChordDictionary (Spec 018)', () => {
 
     chooseSelect(bassSelect!, 'third');
     expect(container.querySelector('.chord-symbol')?.textContent).toBe('C/E');
-    expect(container.querySelector('.chord-name')?.textContent).toContain('1ª inversión');
+    expect(container.querySelector('.chord-tip-inv')?.textContent).toContain('1ª inversión');
     const ceTabs = [...container.querySelectorAll('.voicing-card .voicing-tab')].map(
       (el) => el.textContent
     );
@@ -88,7 +88,7 @@ describe('ChordDictionary (Spec 018)', () => {
     expect(customBass).not.toBeNull();
     chooseSelect(customBass!, 'D');
     expect(container.querySelector('.chord-symbol')?.textContent).toBe('C/D');
-    expect(container.querySelector('.chord-name')?.textContent).toContain('con bajo en Re');
+    expect(container.querySelector('.chord-tip-inv')?.textContent).toContain('con bajo en D');
     const cdTabs = [...container.querySelectorAll('.voicing-card .voicing-tab')].map(
       (el) => el.textContent
     );

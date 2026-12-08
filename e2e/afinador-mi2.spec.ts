@@ -5,9 +5,10 @@ import { startTuner, tunerStatus as visorStatus } from './fixtures/tuner';
 
 test.use({ launchOptions: { args: fakeMicArgs(TEST_TONES.e2) } });
 
-test.describe('Afinador con Mi2 (82,4 Hz) simulado', () => {
-  test('reconoce Mi 2 afinado', async ({ page }) => {
+test.describe('Afinador con E2 (82,4 Hz) simulado', () => {
+  test('reconoce E 2 afinado, sin la píldora con el nombre latino (Spec 039 §2.2)', async ({ page }) => {
     await startTuner(page);
-    await expect(visorStatus(page)).toHaveText('Mi 2, afinado');
+    await expect(visorStatus(page)).toHaveText('E 2, afinado');
+    await expect(page.locator('.pedal-subnote')).not.toContainText(/(^|[^\p{L}])Mi(?![\p{L}])/u);
   });
 });

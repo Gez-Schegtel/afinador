@@ -15,7 +15,7 @@ import { intervalLabel } from './intervals';
 import type { ChromaticMatch } from './notes';
 import {
   defaultSharpPitchName,
-  latinPitchName,
+  spokenPitchName,
   mod12,
   pitchClassOf,
   spelledToMidi,
@@ -49,8 +49,8 @@ export interface DescribeVoicingOptions {
 
 /**
  * Describe un diagrama de acorde en español con posición y cuerda por cuerda (Spec 024 §2.3).
- * Ejemplo (Do mayor abierto):
- * «Do mayor, posición abierta: 6.ª cuerda muda, 5.ª traste 3 (Do, fundamental), …»
+ * Ejemplo (C mayor abierto):
+ * «C mayor, posición abierta: 6.ª cuerda muda, 5.ª traste 3 (C, fundamental), …»
  */
 export function describeVoicing(
   voicing: Voicing,
@@ -73,8 +73,8 @@ export function describeVoicing(
   const title =
     options.root && options.quality
       ? options.bass
-        ? chordNameWithBassEs(options.root, options.quality, options.bass, bassDegree)
-        : chordNameEs(options.root, options.quality)
+        ? chordNameWithBassEs(options.root, options.quality, options.bass, bassDegree, spokenPitchName)
+        : chordNameEs(options.root, options.quality, spokenPitchName)
       : options.chordName ?? 'Acorde';
 
   const posText =
@@ -116,7 +116,7 @@ export function describeVoicing(
     const pc = mod12(midi);
     const info = pcInfo.get(pc);
     const pitch = info?.pitch ?? defaultSharpPitchName(midi);
-    const noteEs = latinPitchName(pitch);
+    const noteEs = spokenPitchName(pitch);
 
     const includeDegree = info !== undefined && !seenPcs.has(pc);
     seenPcs.add(pc);
@@ -131,7 +131,7 @@ export function describeVoicing(
 
 /**
  * Describe una posición de escala o arpegio cuerda por cuerda (Spec 024 §2.3).
- * Ejemplo: «6.ª cuerda: trastes 5 (La, tónica) y 8 (Do, ♭3); …»
+ * Ejemplo: «6.ª cuerda: trastes 5 (A, tónica) y 8 (C, ♭3); …»
  */
 export function describeScalePosition(
   notes: readonly FrettedScaleNote[],
@@ -154,7 +154,7 @@ export function describeScalePosition(
     const formatted = sorted.map((n) => {
       const roleText = n.role === 'root' || n.degreeLabel === '1' ? 'tónica' : n.degreeLabel;
       const fretText = n.fret === 0 ? 'al aire' : String(n.fret);
-      return `${fretText} (${latinPitchName(n.pitch)}, ${roleText})`;
+      return `${fretText} (${spokenPitchName(n.pitch)}, ${roleText})`;
     });
     const listText =
       formatted.length === 1
@@ -184,7 +184,7 @@ export function describeFretboardState(
   const parts = sorted.map((n) => {
     const base = tuning[n.stringIndex];
     const midi = base ? spelledToMidi(base) + n.fret : 60 + n.fret;
-    const noteEs = latinPitchName(defaultSharpPitchName(midi));
+    const noteEs = spokenPitchName(defaultSharpPitchName(midi));
     const strNum = nStrings - n.stringIndex;
     const pos = n.fret === 0 ? 'al aire' : `traste ${n.fret}`;
     return `${strNum}.ª ${pos} (${noteEs})`;
@@ -195,7 +195,7 @@ export function describeFretboardState(
 /** Formatea una lectura cromática del afinador para la región `aria-live` (Spec 024 §2.2). */
 export function formatTunerAnnouncement(match: ChromaticMatch | null): string {
   if (!match) return '';
-  const noteLabel = `${match.note.latinName} ${match.note.octave}`;
+  const noteLabel = spokenPitchName(match.note, match.note.octave);
   if (match.direction === 'in-tune') {
     return `${noteLabel}, afinado`;
   }

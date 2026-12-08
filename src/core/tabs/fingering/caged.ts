@@ -50,11 +50,11 @@ const CAGED_ANCHORS: ReadonlyArray<{
   readonly major: string;
   readonly minor: string;
 }> = [
-  { offset: -1, major: 'Mi', minor: 'Mim' },
-  { offset: 2, major: 'Re', minor: 'Rem' },
-  { offset: 4, major: 'Do', minor: 'Dom' },
-  { offset: 7, major: 'La', minor: 'Lam' },
-  { offset: 9, major: 'Sol', minor: 'Solm' },
+  { offset: -1, major: 'E', minor: 'Em' },
+  { offset: 2, major: 'D', minor: 'Dm' },
+  { offset: 4, major: 'C', minor: 'Cm' },
+  { offset: 7, major: 'A', minor: 'Am' },
+  { offset: 9, major: 'G', minor: 'Gm' },
 ];
 
 export function buildBoxAt(
