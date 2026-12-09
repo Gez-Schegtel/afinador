@@ -207,4 +207,43 @@ describe('KeyFinderPanel (Spec 035)', () => {
     act(() => button('Ver más escalas').click());
     expect(count()).toBeGreaterThan(4);
   });
+
+  it('el «i» del empate aparece solo en D♯/E♭ menor y F♯/G♭ mayor y explica la escritura (Spec 041)', () => {
+    mount();
+    typeChords('Ebm Abm Bb7');
+    const best = cards()[0]!;
+    expect(best.querySelector('h3')!.textContent).toBe('E♭ menor (relativa de G♭ mayor)');
+    const tip = button('Por qué E♭ menor y no D♯ menor', best);
+    expect(tip.getAttribute('aria-expanded')).toBe('false');
+    act(() => tip.click());
+    expect(tip.getAttribute('aria-expanded')).toBe('true');
+    const live = document.getElementById(tip.getAttribute('aria-controls')!)!;
+    expect(live.getAttribute('role')).toBe('status');
+    expect(live.textContent).toContain('E♭ menor también se escribe D♯ menor');
+    expect(live.textContent).toContain('porque coincide con cómo escribiste los acordes');
+    // La sección de escalas para improvisar repite el «i» de la misma tonalidad.
+    expect(container.querySelectorAll('[aria-label="Por qué E♭ menor y no D♯ menor"]')).toHaveLength(2);
+
+    act(() => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    expect(tip.getAttribute('aria-expanded')).toBe('false');
+    expect(live.textContent).toBe('');
+
+    act(() => tip.click());
+    act(() => {
+      document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    });
+    expect(tip.getAttribute('aria-expanded')).toBe('false');
+
+    act(() => button('Vaciar lista').click());
+    typeChords('C F G');
+    expect(cards().length).toBeGreaterThan(0);
+    expect(container.querySelectorAll('.info-tip')).toHaveLength(0);
+
+    act(() => button('Vaciar lista').click());
+    typeChords('D#m G#m A#7');
+    expect(cards()[0]!.querySelector('h3')!.textContent).toBe('D♯ menor (relativa de F♯ mayor)');
+    expect(button('Por qué D♯ menor y no E♭ menor', cards()[0]!)).toBeTruthy();
+  });
 });

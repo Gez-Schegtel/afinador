@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
  * Pruebas E2E de exportación de partituras a PDF sin recortes (Spec 030 §5).
- * Reproduce el problema original de §1 («Modo Dórico en Re» cortado en escritorio y con solo 2/7
+ * Reproduce el problema original de §1 («Modo Dórico en D» cortado en escritorio y con solo 2/7
  * compases en celular) y valida la impresión limpia, paginada y en ancho útil A4 tanto sobre el DOM
  * con `emulateMedia({ media: 'print' })` como sobre el PDF generado con `page.pdf()` en Chromium.
  */
@@ -10,8 +10,8 @@ import type { Page, TestInfo } from '@playwright/test';
 import { expect, openRoute, test } from './fixtures/test';
 import { inspectPdf } from './fixtures/pdf-inspect';
 
-const DORIAN_TITLE = 'Modo Dórico en Re (Grupos de 3 + Vamp Dm7)';
-const LONGEST_TITLE = 'Pentatónica Menor de La por Todo el Mástil';
+const DORIAN_TITLE = 'Modo Dórico en D (Grupos de 3 + Vamp Dm7)';
+const LONGEST_TITLE = 'Pentatónica Menor de A por Todo el Mástil';
 const A4_PRINTABLE_WIDTH_MAX_PX = 682;
 
 async function installPrintStub(page: Page): Promise<void> {
@@ -39,7 +39,7 @@ async function saveDialogCapture(page: Page, testInfo: TestInfo, fileName: strin
 }
 
 test.describe('Exportación de partituras a PDF (Spec 030)', () => {
-  test('regresión §1: «Modo Dórico en Re» (7 compases) se imprime completa, en ancho A4 y sin barra de metrónomo ni interfaz', async ({
+  test('regresión §1: «Modo Dórico en D» (7 compases) se imprime completa, en ancho A4 y sin barra de metrónomo ni interfaz', async ({
     page,
     browserName,
   }, testInfo) => {
@@ -127,9 +127,9 @@ test.describe('Exportación de partituras a PDF (Spec 030)', () => {
         expect(pdfPage.text).toMatch(new RegExp(`Página\\s+${pdfPage.pageNumber}\\s+de\\s+${parsed.pageCount}`));
         expect(pdfPage.hasNonFooterContent, `página ${pdfPage.pageNumber} en blanco`).toBe(true);
       }
-      expect(parsed.pages[0]!.text).toContain('Modo Dórico en Re');
+      expect(parsed.pages[0]!.text).toContain('Modo Dórico en D');
       if (parsed.pageCount > 1) {
-        expect(parsed.pages[1]!.text).not.toContain('Modo Dórico en Re');
+        expect(parsed.pages[1]!.text).not.toContain('Modo Dórico en D');
       }
     }
 
@@ -208,9 +208,9 @@ test.describe('Exportación de partituras a PDF (Spec 030)', () => {
         expect(pdfPage.text).toMatch(new RegExp(`Página\\s+${pdfPage.pageNumber}\\s+de\\s+${parsed.pageCount}`));
         expect(pdfPage.hasNonFooterContent, `página ${pdfPage.pageNumber} en blanco`).toBe(true);
       }
-      expect(parsed.pages[0]!.text).toContain('Pentatónica Menor de La');
+      expect(parsed.pages[0]!.text).toContain('Pentatónica Menor de A');
       if (parsed.pageCount > 1) {
-        expect(parsed.pages[1]!.text).not.toContain('Pentatónica Menor de La');
+        expect(parsed.pages[1]!.text).not.toContain('Pentatónica Menor de A');
       }
     }
 

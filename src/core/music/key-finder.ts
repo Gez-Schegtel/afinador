@@ -9,8 +9,8 @@ import { parseChordSymbol, type ParsedChordSymbol } from './capo';
 import { DICTIONARY_ROOTS, chordPitchClasses } from './chords';
 import { harmonizeScale, type HarmonicFunction, type HarmonizedChord } from './harmony';
 import { majorKeyFifths } from './key-signature';
-import { findScale, spellScale } from './scales';
-import { formatPitchName, mod12, pitchClassOf, type PitchName } from './spelling';
+import { enharmonicScaleAlternative, findScale, spellScale } from './scales';
+import { formatPitchName, mod12, pitchClassOf, samePitchName, totalAccidentals, type PitchName } from './spelling';
 
 export type KeyMode = 'major' | 'minor';
 
@@ -44,6 +44,20 @@ export interface KeyCandidate extends KeyRef {
   /** Hay una cadencia V → I (o V7 → i) entre dos acordes seguidos. */
   readonly hasCadence: boolean;
   readonly relative: KeyRef;
+  /**
+   * Si la tonalidad empata con su otro nombre (D♯/E♭ menor, F♯/G♭ mayor: 6 y 6), ese nombre y por
+   * qué se eligió este (Spec 041 §2.2); `null` si no hay empate.
+   */
+  readonly enharmonic: EnharmonicChoice | null;
+}
+
+/** Por qué se eligió una escritura en un empate: los acordes escritos o, si no lo definen, bemoles. */
+export type EnharmonicBasis = 'written' | 'default';
+
+export interface EnharmonicChoice {
+  readonly alternative: PitchName;
+  readonly alternativeName: string;
+  readonly basis: EnharmonicBasis;
 }
 
 export interface ModeSuggestion {
@@ -89,14 +103,132 @@ function keyFifths(tonic: PitchName, mode: KeyMode): number {
   return majorKeyFifths(tonic) - (mode === 'minor' ? 3 : 0);
 }
 
-/** Nombre de la tónica con la armadura más simple (E♭ mayor y no D♯ mayor). */
+/**
+ * Nombre de la tónica con la armadura más simple (E♭ mayor y no D♯ mayor). En el empate de 6 y 6
+ * alteraciones (F♯/G♭ mayor, D♯/E♭ menor) gana el bemol (Spec 041 §2.2).
+ */
 export function simplestKeyTonic(pc: number, mode: KeyMode): PitchName {
-  let best: PitchName | null = null;
+  return keyTonicSpellings(pc, mode)[0]!;
+}
+
+/** Nombres de la tónica con la armadura más simple: uno, o dos en el empate (el bemol primero). */
+function keyTonicSpellings(pc: number, mode: KeyMode): PitchName[] {
+  let best: PitchName[] = [];
+  let bestAbs = Infinity;
   for (const r of DICTIONARY_ROOTS) {
     if (pitchClassOf(r) !== pc) continue;
-    if (!best || Math.abs(keyFifths(r, mode)) < Math.abs(keyFifths(best, mode))) best = r;
+    const abs = Math.abs(keyFifths(r, mode));
+    if (abs < bestAbs) {
+      best = [r];
+      bestAbs = abs;
+    } else if (abs === bestAbs) {
+      best.push(r);
+    }
   }
-  return best!;
+  return best.sort((a, b) => keyFifths(a, mode) - keyFifths(b, mode));
+}
+
+/** Cuántas raíces y bajos escritos aparecen con ese mismo nombre en la escala de la tonalidad. */
+function writtenMatches(chords: readonly ParsedChordSymbol[], tonic: PitchName, mode: KeyMode): number {
+  const spelled = spellScale(tonic, findScale(mode === 'major' ? 'ionian' : 'aeolian')!);
+  const inScale = (p: PitchName) => spelled.some((n) => samePitchName(n, p));
+  let count = 0;
+  for (const c of chords) {
+    if (inScale(c.root)) count++;
+    if (c.bass && inScale(c.bass)) count++;
+  }
+  return count;
+}
+
+/**
+ * Tónica para la lista escrita (Spec 041 §2.2): en el empate gana el nombre con el que más raíces
+ * y bajos escritos coinciden en la escala (`Ebm Abm Bb7` → E♭ menor; `D#m G#m A#7` → D♯ menor;
+ * `B E` → F♯ mayor); si eso no decide, el bemol.
+ */
+function tonicForWritten(
+  chords: readonly ParsedChordSymbol[],
+  pc: number,
+  mode: KeyMode
+): { tonic: PitchName; enharmonic: EnharmonicChoice | null } {
+  const options = keyTonicSpellings(pc, mode);
+  if (options.length < 2) return { tonic: options[0]!, enharmonic: null };
+  const [flat, sharp] = options as [PitchName, PitchName];
+  const flatScore = writtenMatches(chords, flat, mode);
+  const sharpScore = writtenMatches(chords, sharp, mode);
+  const tonic = sharpScore > flatScore ? sharp : flat;
+  const alternative = tonic === flat ? sharp : flat;
+  return {
+    tonic,
+    enharmonic: {
+      alternative,
+      alternativeName: keyName(alternative, mode),
+      basis: flatScore === sharpScore ? 'default' : 'written',
+    },
+  };
+}
+
+/**
+ * Mensaje del empate para una tonalidad o escala (Spec 041 §2.2): ambos nombres, cuántas
+ * alteraciones lleva cada uno y por qué se usa este. `basis` `null` = sin explicación del motivo.
+ */
+export function enharmonicSpellingNote(opts: {
+  readonly chosenName: string;
+  readonly alternativeName: string;
+  readonly chosenNotes: readonly PitchName[];
+  readonly alternativeNotes: readonly PitchName[];
+  readonly kind: 'tonalidad' | 'escala';
+  readonly basis: EnharmonicBasis | 'app' | null;
+}): string {
+  const count = (notes: readonly PitchName[]) => {
+    const n = totalAccidentals(notes);
+    const flats = notes.some((p) => p.accidental < 0);
+    return `${n} ${flats ? (n === 1 ? 'bemol' : 'bemoles') : n === 1 ? 'sostenido' : 'sostenidos'}`;
+  };
+  const head =
+    `${opts.chosenName} también se escribe ${opts.alternativeName}: es la misma ${opts.kind} ` +
+    `con ${count(opts.chosenNotes)} en vez de ${count(opts.alternativeNotes)}, y suena igual.`;
+  const chosenFlats = opts.chosenNotes.some((p) => p.accidental < 0);
+  switch (opts.basis) {
+    case 'written':
+      return `${head} Se usa ${opts.chosenName} porque coincide con cómo escribiste los acordes.`;
+    case 'default':
+      return `${head} Los acordes que escribiste no definen la escritura, así que se usa la de bemoles.`;
+    case 'app':
+      return chosenFlats
+        ? `${head} Cuando no hay acordes escritos que la definan, la app usa la escritura con bemoles.`
+        : head;
+    default:
+      return head;
+  }
+}
+
+/** Mensaje del empate de una tonalidad candidata, o `null` si no empata. */
+export function keyEnharmonicNote(key: KeyCandidate): string | null {
+  if (!key.enharmonic) return null;
+  const scale = findScale(key.scaleId)!;
+  return enharmonicSpellingNote({
+    chosenName: key.name,
+    alternativeName: key.enharmonic.alternativeName,
+    chosenNotes: spellScale(key.tonic, scale),
+    alternativeNotes: spellScale(key.enharmonic.alternative, scale),
+    kind: 'tonalidad',
+    basis: key.enharmonic.basis,
+  });
+}
+
+/** Mensaje del empate de una tonalidad elegida por la app (Progresiones), o `null` si no empata. */
+export function appKeyEnharmonicNote(tonic: PitchName, mode: KeyMode): string | null {
+  const scale = findScale(mode === 'major' ? 'ionian' : 'aeolian')!;
+  const alternative = enharmonicScaleAlternative(tonic, scale);
+  if (!alternative) return null;
+  return enharmonicSpellingNote({
+    chosenName: keyName(tonic, mode),
+    alternativeName: keyName(alternative, mode),
+    chosenNotes: spellScale(tonic, scale),
+    alternativeNotes: spellScale(alternative, scale),
+    kind: 'tonalidad',
+    basis: 'app',
+  });
 }
 
 function chordPcs(chord: ParsedChordSymbol): number[] {
@@ -112,6 +244,7 @@ function samePcSet(a: readonly number[], b: readonly number[]): boolean {
 
 interface KeyContext {
   readonly tonic: PitchName;
+  readonly spelled: readonly PitchName[];
   readonly mode: KeyMode;
   readonly scalePcs: ReadonlySet<number>;
   readonly degreeLabelByPc: ReadonlyMap<number, string>;
@@ -135,6 +268,7 @@ function buildContext(tonic: PitchName, mode: KeyMode): KeyContext {
   }
   return {
     tonic,
+    spelled,
     mode,
     scalePcs: new Set(spelled.map(pitchClassOf)),
     degreeLabelByPc,
@@ -187,7 +321,12 @@ function isDominantChord(c: ChordInKey): boolean {
   return c.status !== 'outside' && c.roman !== null && /^V(?![I])/.test(c.roman);
 }
 
-function evaluate(chords: readonly ParsedChordSymbol[], tonic: PitchName, mode: KeyMode): KeyCandidate {
+function evaluate(
+  chords: readonly ParsedChordSymbol[],
+  tonic: PitchName,
+  mode: KeyMode,
+  enharmonic: EnharmonicChoice | null = null
+): KeyCandidate {
   const ctx = buildContext(tonic, mode);
   const classified = chords.map((c) => classify(c, ctx));
   const first = classified[0]!;
@@ -197,8 +336,8 @@ function evaluate(chords: readonly ParsedChordSymbol[], tonic: PitchName, mode: 
     if (isDominantChord(classified[i]!) && isTonicChord(classified[i + 1]!)) hasCadence = true;
   }
   const relativeMode: KeyMode = mode === 'major' ? 'minor' : 'major';
-  const relativePc = mod12(pitchClassOf(tonic) + (mode === 'major' ? 9 : 3));
-  const relativeTonic = simplestKeyTonic(relativePc, relativeMode);
+  // La relativa sale de la misma escala (E♭ menor → G♭ mayor; D♯ menor → F♯ mayor).
+  const relativeTonic = ctx.spelled[mode === 'major' ? 5 : 2]!;
   return {
     tonic,
     mode,
@@ -210,6 +349,7 @@ function evaluate(chords: readonly ParsedChordSymbol[], tonic: PitchName, mode: 
     tonicAtEdge: isTonicChord(first) || isTonicChord(last),
     hasCadence,
     relative: { tonic: relativeTonic, mode: relativeMode, name: keyName(relativeTonic, relativeMode) },
+    enharmonic,
   };
 }
 
@@ -224,7 +364,8 @@ export function findKeys(chords: readonly ParsedChordSymbol[]): KeyCandidate[] {
   const out: KeyCandidate[] = [];
   for (const mode of ['major', 'minor'] as const) {
     for (let pc = 0; pc < 12; pc++) {
-      const candidate = evaluate(usable, simplestKeyTonic(pc, mode), mode);
+      const { tonic, enharmonic } = tonicForWritten(usable, pc, mode);
+      const candidate = evaluate(usable, tonic, mode, enharmonic);
       if (candidate.containedCount > 0) out.push(candidate);
     }
   }

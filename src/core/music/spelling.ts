@@ -183,6 +183,17 @@ export function parseSpelledNote(text: string): SpelledNote {
 }
 
 /**
+ * Nombre simple de una nota con doble alteración (Spec 041 §2.1): natural si es tecla blanca
+ * (`F𝄪 → G`, `B𝄫 → A`); si es tecla negra, con bemol o sostenido según `preferFlats`
+ * (`E𝄪 → F♯`). Las notas sin doble alteración quedan igual.
+ */
+export function simplifyDoubleAccidental(note: PitchName, preferFlats: boolean): PitchName {
+  if (Math.abs(note.accidental) < 2) return note;
+  const pc = pitchClassOf(note);
+  return preferFlats ? defaultFlatPitchName(pc) : defaultSharpPitchName(pc);
+}
+
+/**
  * Escribe un número MIDI con la ortografía pedida (la clase de altura debe coincidir).
  * La octava se deduce de la letra: spellMidi(59, C♭) → C♭4.
  */

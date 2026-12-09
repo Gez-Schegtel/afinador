@@ -414,7 +414,7 @@ function buildBluesBoogie12Bars(): ScoreDocument {
   });
   return generateCustomExercise({
     id: 'factory-17-blues-12-bars-a',
-    title: 'Blues de 12 Compases en La (Shuffle Boogie)',
+    title: 'Blues de 12 Compases en A (Shuffle Boogie)',
     subtitle: 'Forma A7–D7–E7 · Patrón boogie 5.ª–6.ª–♭7.ª–6.ª con swing',
     bpm: 105,
     tuning: gtr.notes,
@@ -461,7 +461,7 @@ function buildBassBluesShuffle(): ScoreDocument {
   });
   return generateCustomExercise({
     id: 'factory-18-bass-blues-shuffle-a',
-    title: 'Línea de Bajo Shuffle sobre Blues en La',
+    title: 'Línea de Bajo Shuffle sobre Blues en A',
     subtitle: 'Bajo 4 cuerdas · Línea 1-3-5-6-♭7-6-5-3 sobre forma de 12 compases',
     bpm: 105,
     tuning: bass.notes,
@@ -523,7 +523,7 @@ function buildBassPop1585(): ScoreDocument {
   });
 }
 
-/** #20 Walking Bass sobre II–V–I en Do con aproximación cromática marcada en el pulso 4. */
+/** #20 Walking Bass sobre II–V–I en C con aproximación cromática marcada en el pulso 4. */
 function buildBassWalkingIiVi(): ScoreDocument {
   const bass = findTuning('bass4-standard')!;
   const ionian = findScale('ionian')!;
@@ -571,7 +571,7 @@ function buildBassWalkingIiVi(): ScoreDocument {
   const chords = [...walkBars.map((b) => b.chord), sevenths[0]!];
   return generateCustomExercise({
     id: 'factory-20-bass-walking-ii-v-i',
-    title: 'Walking Bass sobre II–V–I en Do',
+    title: 'Walking Bass sobre II–V–I en C',
     subtitle: 'Bajo 4 cuerdas · Dm7 – G7 – Cmaj7 con aproximación cromática al pulso 1',
     bpm: 105,
     tuning: bass.notes,
@@ -587,7 +587,7 @@ function buildBassWalkingIiVi(): ScoreDocument {
   });
 }
 
-/** #21 Rasgueo Pop: I–V–vi–IV en Sol (`G – D – Em – C`) con patrón `↓ · ↓↑ · ↑↓↑`. */
+/** #21 Rasgueo Pop: I–V–vi–IV en G (`G – D – Em – C`) con patrón `↓ · ↓↑ · ↑↓↑`. */
 function buildPopStrumG(): ScoreDocument {
   const gtr = findTuning('guitar6-standard')!;
   const gIonian = findScale('ionian')!;
@@ -633,7 +633,7 @@ function buildPopStrumG(): ScoreDocument {
 
   return generateCustomExercise({
     id: 'factory-21-pop-strum-g',
-    title: 'Rasgueo Pop: I–V–vi–IV en Sol',
+    title: 'Rasgueo Pop: I–V–vi–IV en G',
     subtitle: 'G – D – Em – C abierto · Patrón ↓ · ↓↑ · ↑↓↑ (1, 2, 2y, 3y, 4, 4y)',
     bpm: 92,
     tuning: gtr.notes,
@@ -714,7 +714,7 @@ function buildSevenStringRiff(): ScoreDocument {
 
   return generateCustomExercise({
     id: 'factory-23-seven-string-b-riff',
-    title: 'Riff de 7 Cuerdas en Si Estándar',
+    title: 'Riff de 7 Cuerdas en B Estándar',
     subtitle: 'B1 E2 A2 D3 G3 B3 E4 · Semicorcheas palm mute sobre 7.ª + C5 y D5',
     bpm: 110,
     tuning: gtr7.notes,
@@ -778,7 +778,7 @@ function buildCagedArpeggioC(): ScoreDocument {
 
   return generateCustomExercise({
     id: 'factory-24-caged-arpeggio-c',
-    title: 'Arpegio de Do Mayor en las 5 Formas CAGED',
+    title: 'Arpegio de C Mayor en las 5 Formas CAGED',
     subtitle: 'Tríada C → A → G → E → D a lo largo del mástil (Tresillos)',
     bpm: 95,
     tuning: gtr.notes,
@@ -887,7 +887,7 @@ export function getFactoryExamples(): readonly ScoreDocument[] {
     buildChromaticWarmup(),
     buildScalePreset({
       id: 'factory-02-penta-am',
-      title: 'Pentatónica Menor de La (Caja 1)',
+      title: 'Pentatónica Menor de A (Caja 1)',
       subtitle: 'Backing Rock 4/4',
       scaleId: 'pentatonic-minor',
       root: 'A',
@@ -905,7 +905,7 @@ export function getFactoryExamples(): readonly ScoreDocument[] {
     decorateBluesExpressive(
       buildScalePreset({
         id: 'factory-03-blues-em',
-        title: 'Escala de Blues de Mi Menor',
+        title: 'Escala de Blues de E Menor',
         subtitle: 'Con Bends y Slides',
         scaleId: 'blues-minor',
         root: 'E',
@@ -923,7 +923,7 @@ export function getFactoryExamples(): readonly ScoreDocument[] {
     ),
     buildScalePreset({
       id: 'factory-04-ionian-c',
-      title: 'Modo Jónico (Do Mayor) — 3NPS',
+      title: 'Modo Jónico (C Mayor) — 3NPS',
       subtitle: '3 Notas por Cuerda',
       scaleId: 'ionian',
       root: 'C',
@@ -940,7 +940,7 @@ export function getFactoryExamples(): readonly ScoreDocument[] {
     }),
     buildScalePreset({
       id: 'factory-05-dorian-d',
-      title: 'Modo Dórico en Re (Grupos de 3 + Vamp Dm7)',
+      title: 'Modo Dórico en D (Grupos de 3 + Vamp Dm7)',
       subtitle: '6ª mayor característica',
       scaleId: 'dorian',
       root: 'D',
@@ -957,7 +957,7 @@ export function getFactoryExamples(): readonly ScoreDocument[] {
     }),
     buildScalePreset({
       id: 'factory-06-phrygian-e',
-      title: 'Modo Frigio en Mi (Terceras + Drone Em)',
+      title: 'Modo Frigio en E (Terceras + Drone Em)',
       subtitle: '2ª menor característica',
       scaleId: 'phrygian',
       root: 'E',
@@ -974,7 +974,7 @@ export function getFactoryExamples(): readonly ScoreDocument[] {
     }),
     buildScalePreset({
       id: 'factory-07-lydian-f',
-      title: 'Modo Lidio en Fa (+ Drone Fmaj7♯11)',
+      title: 'Modo Lidio en F (+ Drone Fmaj7♯11)',
       subtitle: '4ª aumentada (♯4) característica',
       scaleId: 'lydian',
       root: 'F',
@@ -991,7 +991,7 @@ export function getFactoryExamples(): readonly ScoreDocument[] {
     }),
     buildScalePreset({
       id: 'factory-08-mixolydian-g',
-      title: 'Modo Mixolidio en Sol (Grupos de 4 + Vamp G7)',
+      title: 'Modo Mixolidio en G (Grupos de 4 + Vamp G7)',
       subtitle: '7ª menor característica',
       scaleId: 'mixolydian',
       root: 'G',
@@ -1008,7 +1008,7 @@ export function getFactoryExamples(): readonly ScoreDocument[] {
     }),
     buildScalePreset({
       id: 'factory-09-aeolian-am',
-      title: 'Modo Eólico en La Menor (Legato 3NPS)',
+      title: 'Modo Eólico en A Menor (Legato 3NPS)',
       subtitle: '6ª menor característica',
       scaleId: 'aeolian',
       root: 'A',
@@ -1025,7 +1025,7 @@ export function getFactoryExamples(): readonly ScoreDocument[] {
     }),
     buildScalePreset({
       id: 'factory-10-locrian-b',
-      title: 'Modo Locrio en Si (+ Drone Bm7♭5)',
+      title: 'Modo Locrio en B (+ Drone Bm7♭5)',
       subtitle: '♭2 y ♭5 características',
       scaleId: 'locrian',
       root: 'B',
@@ -1042,7 +1042,7 @@ export function getFactoryExamples(): readonly ScoreDocument[] {
     }),
     buildScalePreset({
       id: 'factory-11-harmonic-minor-am',
-      title: 'Menor Armónica en La (Pedal Tone Neoclásico)',
+      title: 'Menor Armónica en A (Pedal Tone Neoclásico)',
       subtitle: 'Nota pivote + 7ª mayor',
       scaleId: 'harmonic-minor',
       root: 'A',
@@ -1059,7 +1059,7 @@ export function getFactoryExamples(): readonly ScoreDocument[] {
     }),
     buildScalePreset({
       id: 'factory-12-phrygian-dominant-e',
-      title: 'Frigio Dominante en Mi (Posición Abierta)',
+      title: 'Frigio Dominante en E (Posición Abierta)',
       subtitle: '5º modo menor armónica (V7♭9)',
       scaleId: 'phrygian-dominant',
       root: 'E',
@@ -1076,7 +1076,7 @@ export function getFactoryExamples(): readonly ScoreDocument[] {
     }),
     buildScalePreset({
       id: 'factory-13-melodic-minor-c',
-      title: 'Menor Melódica en Do por Terceras (Swing)',
+      title: 'Menor Melódica en C por Terceras (Swing)',
       subtitle: 'Menor melódica de jazz: 6ª y 7ª mayores al subir y al bajar',
       scaleId: 'melodic-minor',
       root: 'C',
@@ -1095,7 +1095,7 @@ export function getFactoryExamples(): readonly ScoreDocument[] {
     buildIiViProgression(),
     buildScalePreset({
       id: 'factory-16-bass-dorian',
-      title: 'Modo Dórico en Mi para Bajo de 4 Cuerdas (2 Octavas)',
+      title: 'Modo Dórico en E para Bajo de 4 Cuerdas (2 Octavas)',
       subtitle: 'Bajo 4 cuerdas estándar (E1 A1 D2 G2) · 6ª mayor característica',
       tuningId: 'bass4-standard',
       scaleId: 'dorian',
@@ -1121,7 +1121,7 @@ export function getFactoryExamples(): readonly ScoreDocument[] {
     buildCagedArpeggioC(),
     generateScaleExercise({
       id: 'factory-25-penta-am-neck-tour',
-      title: 'Pentatónica Menor de La por Todo el Mástil',
+      title: 'Pentatónica Menor de A por Todo el Mástil',
       subtitle: 'Las 5 cajas CAGED en orden y de vuelta (Spec 015)',
       bpm: 105,
       tuning: findTuning('guitar6-standard')!.notes,

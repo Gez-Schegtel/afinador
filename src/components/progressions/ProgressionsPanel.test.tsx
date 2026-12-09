@@ -180,4 +180,30 @@ describe('ProgressionsPanel (Spec 036)', () => {
     expect(container.querySelector('.prog-saved summary')!.textContent).toBe('Progresiones guardadas (1)');
     expect(byLabel('Cargar Blues en C')).toBeTruthy();
   });
+
+  it('en el empate F♯/G♭ usa G♭ mayor y muestra el «i» con la explicación (Spec 041)', () => {
+    mount();
+    expect(container.querySelector('.prog-key-note')).toBeNull();
+    selectValue(fieldSelect('Tónica'), '6');
+    const tonic = fieldSelect('Tónica');
+    expect(tonic.options[tonic.selectedIndex]!.textContent).toBe('G♭');
+    const note = container.querySelector('.prog-key-note')!;
+    expect(note.textContent).toContain('Tonalidad: G♭ mayor');
+    const tip = note.querySelector<HTMLButtonElement>('button.info-tip-btn')!;
+    act(() => tip.click());
+    expect(note.textContent).toContain('G♭ mayor también se escribe F♯ mayor');
+    expect(note.textContent).toContain('la app usa la escritura con bemoles');
+
+    selectValue(fieldSelect('Modo'), 'minor');
+    expect(container.querySelector('.prog-key-note')).toBeNull(); // F♯ menor: 3 sostenidos, sin empate
+    selectValue(fieldSelect('Tónica'), '3');
+    expect(container.querySelector('.prog-key-note')!.textContent).toContain('Tonalidad: E♭ menor');
+
+    selectValue(fieldSelect('Tónica'), '0');
+    selectValue(fieldSelect('Modo'), 'major');
+    selectValue(fieldSelect('Transponer'), '6');
+    const sounding = [...container.querySelectorAll('.prog-key-note')].find((n) => n.textContent?.startsWith('Suena en'))!;
+    expect(sounding.textContent).toContain('Suena en G♭ mayor.');
+    expect(sounding.querySelector('button.info-tip-btn')).not.toBeNull();
+  });
 });

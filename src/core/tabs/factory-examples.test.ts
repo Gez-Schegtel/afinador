@@ -63,15 +63,21 @@ describe('Ejercicios curados de fábrica (invariancia de notas y 26 ejercicios d
     }
   });
 
+  it('los títulos usan cifrado inglés, sin Do–Re–Mi (Spec 039, decisión del 09/12/2026)', () => {
+    const latin = /\b(Do|Re|Mi|Fa|Sol|La|Si)\b(?=$|[\s)(])/;
+    for (const ex of getFactoryExamples()) expect(ex.title, ex.id).not.toMatch(latin);
+    expect(getFactoryExamples().map((ex) => ex.title)).toContain('Escala de Blues de E Menor');
+  });
+
   it('aplica las correcciones de Spec 020 etapa 1 (títulos 12/13, II–V–I sin cuerdas al aire y cromática direccional)', () => {
     const examples = getFactoryExamples();
     const byId = new Map(examples.map((ex) => [ex.id, ex]));
 
     expect(byId.get('factory-12-phrygian-dominant-e')?.title).toBe(
-      'Frigio Dominante en Mi (Posición Abierta)'
+      'Frigio Dominante en E (Posición Abierta)'
     );
     expect(byId.get('factory-13-melodic-minor-c')?.title).toBe(
-      'Menor Melódica en Do por Terceras (Swing)'
+      'Menor Melódica en C por Terceras (Swing)'
     );
 
     const iiVI = byId.get('factory-15-ii-v-i')!;

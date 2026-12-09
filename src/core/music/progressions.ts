@@ -11,13 +11,13 @@ import {
   type MetronomeSettings,
 } from '../rhythm/meters';
 import { computeShapeChordForCapo, parseChordSymbol, transposeChordSymbol } from './capo';
-import { chordSymbol, findQuality } from './chords';
+import { DICTIONARY_ROOTS, chordSymbol, findQuality } from './chords';
 import { chordStrumMidis, harmonizeScale, modalProgression } from './harmony';
 import { interval, transpose } from './intervals';
-import { simplestKeyTonic, type KeyMode } from './key-finder';
+import { enharmonicSpellingNote, simplestKeyTonic, type KeyMode } from './key-finder';
 import { majorKeyFifths } from './key-signature';
-import { findScale, spellScale } from './scales';
-import { LETTERS, formatPitchName, letterIndex, mod12, pitchClassOf, type PitchName } from './spelling';
+import { enharmonicScaleAlternative, findScale, spellScale } from './scales';
+import { formatPitchName, letterIndex, mod12, pitchClassOf, totalAccidentals, type PitchName } from './spelling';
 
 export type ChipBars = 0.5 | 1 | 2 | 4;
 export const CHIP_BARS: readonly ChipBars[] = [0.5, 1, 2, 4];
@@ -170,17 +170,18 @@ export function templateProgression(
   }
 }
 
-/** Raíz con menos alteraciones al deletrear la escala (como el Gimnasio: D♯ dórico → E♭ dórico). */
+/**
+ * Raíz del diccionario con menos alteraciones al deletrear la escala (como el Gimnasio: D♯ dórico →
+ * E♭ dórico). Nunca `E♯`, `B♯`, `C♭` ni `F♭`; en el empate gana el bemol (Spec 041 §2.2).
+ */
 function simplestScaleRoot(pc: number, scaleId: string): PitchName {
   const scale = findScale(scaleId)!;
   let best: PitchName | null = null;
   let bestCost = Infinity;
-  for (const letter of LETTERS) {
-    const accidental = mod12(pc - pitchClassOf({ letter, accidental: 0 }) + 6) - 6;
-    if (Math.abs(accidental) > 1) continue;
-    const root: PitchName = { letter, accidental: accidental as -1 | 0 | 1 };
-    const cost = spellScale(root, scale).reduce((sum, n) => sum + Math.abs(n.accidental), 0);
-    if (cost < bestCost) {
+  for (const root of DICTIONARY_ROOTS) {
+    if (pitchClassOf(root) !== pc) continue;
+    const cost = totalAccidentals(spellScale(root, scale));
+    if (cost < bestCost || (cost === bestCost && root.accidental < best!.accidental)) {
       best = root;
       bestCost = cost;
     }
@@ -200,6 +201,25 @@ export function modalTemplate(
   const tonicThird = new Set(progression[0]!.quality.intervals.map((iv) => mod12(iv.semitones)));
   const mode: KeyMode = tonicThird.has(3) && !tonicThird.has(4) ? 'minor' : 'major';
   return { key: { tonic: root, mode }, chips: chips(progression.map((p) => p.symbol)), root };
+}
+
+/**
+ * Mensaje del empate del modo del Gimnasio en la plantilla (`A♭ dórico` ↔ `G♯ dórico`, 6 y 6
+ * alteraciones), o `null` si no empata (Spec 041 §2.2). `scaleName` es el nombre visible del modo.
+ */
+export function modalTemplateEnharmonicNote(root: PitchName, scaleId: string, scaleName: string): string | null {
+  const scale = findScale(scaleId);
+  if (!scale) return null;
+  const alternative = enharmonicScaleAlternative(root, scale);
+  if (!alternative) return null;
+  return enharmonicSpellingNote({
+    chosenName: `${formatPitchName(root)} ${scaleName}`,
+    alternativeName: `${formatPitchName(alternative)} ${scaleName}`,
+    chosenNotes: spellScale(root, scale),
+    alternativeNotes: spellScale(alternative, scale),
+    kind: 'escala',
+    basis: 'app',
+  });
 }
 
 /** Alteraciones de la armadura (negativo = bemoles), para escribir los cifrados transpuestos. */

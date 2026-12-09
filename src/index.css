@@ -931,6 +931,89 @@ select {
   animation: chord-tip-in 120ms ease-out;
 }
 
+/* Botón «i» con explicación corta (Spec 041): área táctil de 44 px en celular. */
+.info-tip {
+  position: relative;
+  display: inline-flex;
+  vertical-align: middle;
+}
+
+.info-tip-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  margin: -6px 0;
+  border: 0;
+  background: none;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.info-tip-btn > span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid var(--select);
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 0.85rem;
+  font-style: italic;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.info-tip-btn[aria-expanded='true'] > span {
+  background: var(--select);
+  color: var(--bg-panel);
+}
+
+.info-tip-btn:focus-visible {
+  outline: 2px solid var(--select);
+  outline-offset: -4px;
+  border-radius: 10px;
+}
+
+.info-tip-live:empty {
+  display: none;
+}
+
+.info-tip-bubble {
+  position: absolute;
+  top: calc(100% + 2px);
+  left: 0;
+  z-index: 40;
+  width: max-content;
+  max-width: min(320px, calc(100vw - 16px));
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border-chassis);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  font-size: 0.86rem;
+  font-weight: 600;
+  font-style: normal;
+  line-height: 1.35;
+  letter-spacing: normal;
+  text-transform: none;
+  text-align: left;
+  white-space: normal;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  animation: chord-tip-in 120ms ease-out;
+}
+
+@media (min-width: 900px) {
+  .info-tip-btn {
+    min-width: 32px;
+    min-height: 32px;
+    margin: -4px 0;
+  }
+}
+
 @keyframes chord-tip-in {
   from {
     opacity: 0;
@@ -941,7 +1024,8 @@ select {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .chord-tip-bubble {
+  .chord-tip-bubble,
+  .info-tip-bubble {
     animation: none;
   }
 }
@@ -2748,6 +2832,18 @@ select {
   color: var(--text-primary);
 }
 
+/* Título con el botón «i» del empate enarmónico al lado (Spec 041). */
+.key-card-head {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.key-card-head > h3 {
+  min-width: 0;
+}
+
 .key-card-rel,
 .key-card-count,
 .key-role-note,
@@ -3588,6 +3684,14 @@ select {
   .prog-field input[type='text'] {
     min-height: 36px;
   }
+}
+
+/* Tonalidad empatada en Progresiones, con su botón «i» (Spec 041). */
+.prog-key-note {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 2px;
 }
 
 /* Registro de práctica local (Spec 037) */

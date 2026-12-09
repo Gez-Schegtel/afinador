@@ -6,6 +6,7 @@ import {
   KEY_FINDER_MAX_CHORDS,
   KEY_FINDER_MIN_CHORDS,
   findKeys,
+  keyEnharmonicNote,
   parseChordList,
   type ChordInKey,
   type KeyCandidate,
@@ -13,6 +14,7 @@ import {
 import { formatPitchName } from '../../core/music/spelling';
 import type { ScaleGymParams } from '../../navigation/routes';
 import { useMediaQuery } from '../../shell/useMediaQuery';
+import { InfoTip } from '../InfoTip';
 import { ImprovScalesList } from './ImprovScalesList';
 import { loadKeyFinderChords, saveKeyFinderChords } from './key-finder-storage';
 
@@ -250,12 +252,20 @@ export function KeyFinderPanel({ onOpenInGym }: KeyFinderPanelProps) {
                   data-key-id={candidateId(k)}
                   tabIndex={-1}
                 >
-                  <h3 id={headingId} className="key-card-title">
-                    {k.name}
-                    {k.mode === 'minor' && (
-                      <span className="key-card-rel"> (relativa de {k.relative.name})</span>
+                  <div className="key-card-head">
+                    <h3 id={headingId} className="key-card-title">
+                      {k.name}
+                      {k.mode === 'minor' && (
+                        <span className="key-card-rel"> (relativa de {k.relative.name})</span>
+                      )}
+                    </h3>
+                    {k.enharmonic && (
+                      <InfoTip
+                        label={`Por qué ${k.name} y no ${k.enharmonic.alternativeName}`}
+                        text={keyEnharmonicNote(k)!}
+                      />
                     )}
-                  </h3>
+                  </div>
                   <p className="key-card-count">{countText(k, parsed.length)}</p>
                   <ul className="key-roles">
                     {k.chords.map((c, j) => (

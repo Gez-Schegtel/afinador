@@ -10,6 +10,7 @@ import {
   mod12,
   pitchClassOf,
   samePitchName,
+  simplifyDoubleAccidental,
   totalAccidentals,
   type PitchName,
 } from './spelling';
@@ -436,6 +437,13 @@ export const SCALES_CATALOG: readonly ScaleDefinition[] = [
   scaleDef('arp-9', 'Arpegio Dominante 9', 'arpeggio-tetrad', [0, 4, 7, 10, 2], '1 3 5 b7 9', ['9', 'b7'], [0, 1, 2, 3], '9', 'Arpegio dominante con 9ª'),
 ];
 
+/** Escalas disminuidas (octatónicas), escritas sin dobles alteraciones (Spec 041). */
+export const DIMINISHED_SCALE_IDS: ReadonlySet<string> = new Set(['diminished-wh', 'diminished-hw']);
+
+/** Por qué una disminuida repite una letra (mensaje de Spec 041 §2.2.1). */
+export const DIMINISHED_SPELLING_NOTE =
+  'Esta escala tiene 8 notas y solo hay 7 letras, así que una letra se repite. Para que se lea fácil se evitan los dobles sostenidos y bemoles: por ejemplo, se escribe G en vez de F𝄪. Los grados (♯2, ♭5…) no cambian; solo el nombre de la nota.';
+
 export function findScale(id: string | null | undefined): ScaleDefinition | undefined {
   return SCALES_CATALOG.find((s) => s.id === id);
 }
@@ -466,6 +474,27 @@ function trySpellAll(root: PitchName, degreeLabels: readonly string[]): PitchNam
  * la raíz enarmónica con menos alteraciones (p. ej. E♭) manteniendo exactamente las mismas alturas.
  */
 export function spellScale(root: PitchName, scale: ScaleDefinition): PitchName[] {
+  const strict = spellScaleStrict(root, scale);
+  if (!DIMINISHED_SCALE_IDS.has(scale.id)) return strict;
+  // Spec 041 §2.1: 8 notas en 7 letras; sin 𝄪 ni 𝄫 (tecla negra con la alteración de la tónica).
+  const preferFlats = strict[0]!.accidental < 0;
+  return strict.map((n) => simplifyDoubleAccidental(n, preferFlats));
+}
+
+/**
+ * El otro nombre de la misma escala con la misma cantidad de alteraciones (`F♯ jónico` ↔
+ * `G♭ jónico`, 6 y 6), entre las raíces del diccionario; `null` si no hay empate (Spec 041 §2.2).
+ */
+export function enharmonicScaleAlternative(root: PitchName, scale: ScaleDefinition): PitchName | null {
+  const cost = totalAccidentals(spellScale(root, scale));
+  for (const alt of DICTIONARY_ROOTS) {
+    if (pitchClassOf(alt) !== pitchClassOf(root) || samePitchName(alt, root)) continue;
+    if (totalAccidentals(spellScale(alt, scale)) === cost) return alt;
+  }
+  return null;
+}
+
+function spellScaleStrict(root: PitchName, scale: ScaleDefinition): PitchName[] {
   const direct = trySpellAll(root, scale.degreeLabels);
   if (direct && scale.id === 'altered' && hasDoubleAccidental(direct)) {
     // Spec 033 §2.2 (solo la alterada): si otra raíz enarmónica del diccionario la escribe sin

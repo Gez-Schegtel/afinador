@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { useId, useMemo, useState } from 'react';
-import { simplestKeyTonic, type KeyMode } from '../../core/music/key-finder';
+import { appKeyEnharmonicNote, simplestKeyTonic, type KeyMode } from '../../core/music/key-finder';
 import {
   MAX_CAPO,
   MAX_TRANSPOSE,
@@ -9,12 +9,14 @@ import {
   TEMPLATE_LABELS,
   degreeButtons,
   modalTemplate,
+  modalTemplateEnharmonicNote,
   templateProgression,
   type TemplateId,
 } from '../../core/music/progressions';
 import { findScale } from '../../core/music/scales';
 import { formatPitchName } from '../../core/music/spelling';
-import type { ProgressionState } from '../../storage/progression-storage';
+import { parseTonic, type ProgressionState } from '../../storage/progression-storage';
+import { InfoTip } from '../InfoTip';
 import { parseTypedChords, tonicPc, type SoundingProgression, type useProgressionState } from './useProgressionState';
 
 type Actions = ReturnType<typeof useProgressionState>['actions'];
@@ -56,8 +58,18 @@ export function ProgressionBuilder({ state, sounding, actions, toWritten }: Prog
     const raw = readGymMode();
     const t = raw ? modalTemplate(raw.rootPc, raw.scaleId) : null;
     const scale = raw ? findScale(raw.scaleId) : undefined;
-    return t && scale ? { ...t, label: `${formatPitchName(t.root)} ${scale.name}` } : null;
+    return t && scale
+      ? {
+          ...t,
+          label: `${formatPitchName(t.root)} ${scale.name}`,
+          note: modalTemplateEnharmonicNote(t.root, scale.id, scale.name),
+        }
+      : null;
   }, []);
+  // La tónica guardada (puede ser F♯ de una versión anterior o de la plantilla del Gimnasio).
+  const stateTonic = parseTonic(state.tonic)!;
+  const keyNote = appKeyEnharmonicNote(stateTonic, state.mode);
+  const soundingNote = appKeyEnharmonicNote(sounding.key.tonic, sounding.key.mode);
 
   const addTyped = () => {
     const { valid, invalid } = parseTypedChords(typed);
@@ -92,7 +104,7 @@ export function ProgressionBuilder({ state, sounding, actions, toWritten }: Prog
             >
               {Array.from({ length: 12 }, (_, i) => (
                 <option key={i} value={i}>
-                  {formatPitchName(simplestKeyTonic(i, state.mode))}
+                  {formatPitchName(i === pc ? stateTonic : simplestKeyTonic(i, state.mode))}
                 </option>
               ))}
             </select>
@@ -131,7 +143,18 @@ export function ProgressionBuilder({ state, sounding, actions, toWritten }: Prog
             </select>
           </label>
         </div>
-        {state.transpose !== 0 && <p className="prog-note">Suena en {soundingLabel}.</p>}
+        {keyNote && (
+          <p className="prog-note prog-key-note">
+            Tonalidad: {formatPitchName(stateTonic)} {modeName(state.mode)}
+            <InfoTip label="Por qué se escribe así" text={keyNote} />
+          </p>
+        )}
+        {state.transpose !== 0 && (
+          <p className="prog-note prog-key-note">
+            Suena en {soundingLabel}.
+            {soundingNote && <InfoTip label={`Por qué ${soundingLabel} se escribe así`} text={soundingNote} />}
+          </p>
+        )}
       </fieldset>
 
       <fieldset className="prog-fieldset">
@@ -179,6 +202,9 @@ export function ProgressionBuilder({ state, sounding, actions, toWritten }: Prog
               {gym && <option value={GYM_TEMPLATE}>Modo del Gimnasio ({gym.label})</option>}
             </select>
           </label>
+          {template === GYM_TEMPLATE && gym?.note && (
+            <InfoTip label={`Por qué ${gym.label} se escribe así`} text={gym.note} />
+          )}
           <button type="button" className="chip-btn prog-inline-btn" onClick={applyTemplate}>
             Usar plantilla
           </button>

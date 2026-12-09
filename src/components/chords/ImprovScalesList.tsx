@@ -11,11 +11,13 @@ import {
   type ChordImprovRow,
   type ImprovSuggestion,
 } from '../../core/music/improv-scales';
-import type { KeyCandidate } from '../../core/music/key-finder';
+import { keyEnharmonicNote, type KeyCandidate } from '../../core/music/key-finder';
+import { DIMINISHED_SCALE_IDS, DIMINISHED_SPELLING_NOTE } from '../../core/music/scales';
 import { formatPitchName, pitchClassOf, type PitchName } from '../../core/music/spelling';
 import type { ScaleGymParams } from '../../navigation/routes';
 import { audioArbitrator } from '../../shell/audio-arbitrator';
 import { useMediaQuery } from '../../shell/useMediaQuery';
+import { InfoTip } from '../InfoTip';
 import { loadKeyFinderView, saveKeyFinderView, type ImprovView } from './key-finder-storage';
 
 /** En celular se ven las 4 primeras escalas de «Toda la progresión» (Spec 040 §2.4). */
@@ -94,6 +96,12 @@ function ScaleNotes({
   );
 }
 
+/** Popup que explica por qué una disminuida repite una letra (Spec 041 §2.2.1). */
+function DiminishedTip({ scale }: { scale: ImprovSuggestion }) {
+  if (!DIMINISHED_SCALE_IDS.has(scale.scaleId)) return null;
+  return <InfoTip label={`Cómo se escribe ${scale.name}`} text={DIMINISHED_SPELLING_NOTE} />;
+}
+
 function ProgressionScale({
   scale,
   onOpenInGym,
@@ -104,6 +112,7 @@ function ProgressionScale({
       <h4 className="improv-scale-title">
         {scale.name}
         {scale.forChord && <span className="improv-scale-for"> (para el {scale.forChord})</span>}
+        <DiminishedTip scale={scale} />
       </h4>
       <ScaleNotes notes={scale.notes} />
       <p className="improv-reason">{improvReasonText(scale.reason)}</p>
@@ -138,6 +147,7 @@ function ChordRow({
         {row.symbol}
         {row.main && <> → {row.main.name}</>}
         {statusLabel && <span className="improv-scale-for"> ({statusLabel})</span>}
+        {row.main && <DiminishedTip scale={row.main} />}
       </h4>
       {row.main ? (
         <>
@@ -160,6 +170,7 @@ function ChordRow({
                 {row.alternatives.map((alt) => (
                   <li key={`${alt.scaleId}-${formatPitchName(alt.root)}`} className="improv-alt">
                     <strong>{alt.name}</strong>
+                    <DiminishedTip scale={alt} />
                     <span className="improv-reason"> · {improvReasonText(alt.reason)}</span>
                     <ScaleActions scale={alt} onOpenInGym={onOpenInGym} onListen={onListen} />
                   </li>
@@ -227,9 +238,17 @@ export const ImprovScalesList = forwardRef<HTMLHeadingElement, ImprovScalesListP
 
     return (
       <section className="improv-section identify-result" aria-labelledby={headingId}>
-        <h3 id={headingId} ref={headingRef} className="improv-heading" tabIndex={-1}>
-          Escalas para improvisar en {keyCandidate.name}
-        </h3>
+        <div className="key-card-head">
+          <h3 id={headingId} ref={headingRef} className="improv-heading" tabIndex={-1}>
+            Escalas para improvisar en {keyCandidate.name}
+          </h3>
+          {keyCandidate.enharmonic && (
+            <InfoTip
+              label={`Por qué ${keyCandidate.name} y no ${keyCandidate.enharmonic.alternativeName}`}
+              text={keyEnharmonicNote(keyCandidate)!}
+            />
+          )}
+        </div>
         <p className="visually-hidden" role="status" aria-live="polite">
           {announcement}
         </p>

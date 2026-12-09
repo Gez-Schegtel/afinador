@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { useMemo } from 'react';
 import {
+  DIMINISHED_SCALE_IDS,
+  DIMINISHED_SPELLING_NOTE,
   displayDegreeSpellings,
   type ScaleCategory,
   type ScaleDefinition,
@@ -13,6 +15,7 @@ import {
   type ScalePosition,
 } from '../../../core/tabs/scale-fingering';
 import type { ChordDictionaryParams } from '../../../navigation/routes';
+import { InfoTip } from '../../InfoTip';
 import { ScaleNeckMap, type NeckLabelMode } from '../ScaleNeckMap';
 import { ScaleHarmonyPanel } from './ScaleHarmonyPanel';
 
@@ -91,7 +94,12 @@ export function ScaleGymPreview({
           <strong className="chord-name">
             {scaleDef.name} en {formatPitchName(rootPitch)}
           </strong>
-          <span className="chord-alt">{scaleDef.description}</span>
+          <span className="chord-alt">
+            {scaleDef.description}
+            {DIMINISHED_SCALE_IDS.has(scaleDef.id) && (
+              <InfoTip label={`Cómo se escribe la ${scaleDef.name}`} text={DIMINISHED_SPELLING_NOTE} />
+            )}
+          </span>
         </div>
         <dl className="chord-facts">
           <div>

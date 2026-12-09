@@ -86,7 +86,7 @@ Referencias: [Protocolo Android (`docs/verificacion-android.md`)](./verificacion
   8. **Persistencia entre reinicios y actualización del APK (`Spec 023` + `Spec 025`):** importar una partitura y crear una afinación propia, reiniciar el teléfono e instalar encima una nueva compilación del mismo sabor y firma (`adb install -r`) comprobando cero pérdidas.
   9. **Exportar partituras a PDF (`Spec 030` §5):** probar tanto en la variante **`full`** como en **`offline`**:
      - confirmar primero (opcionalmente con un APK previo) que antes del cambio tocar **«Imprimir / PDF»** no hacía nada en la WebView de Android;
-     - con el APK actualizado (`PrintPlugin`), abrir «Modo Dórico en Re» y «Pentatónica Menor de La por Todo el Mástil», tocar **«Imprimir / PDF» → «Generar PDF» → «Guardar como PDF»** en el diálogo nativo de Android y verificar que el PDF resulta vectorial, completo y sin recortes ni hojas en blanco (también en la vista ChordPro).
+     - con el APK actualizado (`PrintPlugin`), abrir «Modo Dórico en D» y «Pentatónica Menor de A por Todo el Mástil», tocar **«Imprimir / PDF» → «Generar PDF» → «Guardar como PDF»** en el diálogo nativo de Android y verificar que el PDF resulta vectorial, completo y sin recortes ni hojas en blanco (también en la vista ChordPro).
 
 *Al completar:* completá la tabla en [`docs/verificacion-android.md`](./verificacion-android.md), tildá la prueba Android en [`Spec 021`](./specs/021-exportadores-fieles-y-microfono.md) §5 y [`Spec 030`](./specs/030-exportar-partituras-a-pdf.md) §5, actualizá [`docs/specs/README.md`](./specs/README.md) / [`ROADMAP.md`](../ROADMAP.md) y dejá constancia para volcar los números medidos en [`README.md`](../README.md) y decidir eventuales ajustes (`@capacitor/app` o `latencyHint`).
 

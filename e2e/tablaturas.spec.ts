@@ -66,7 +66,7 @@ test.describe('Biblioteca (Spec 009)', () => {
   test('buscar y filtrar por instrumento', async ({ page }) => {
     await openRoute(page, '#/tablaturas');
     await page.getByRole('searchbox', { name: 'Buscar en biblioteca' }).fill('blues');
-    await expect(page.getByText('Escala de Blues de Mi Menor', { exact: true })).toBeVisible();
+    await expect(page.getByText('Escala de Blues de E Menor', { exact: true })).toBeVisible();
     await expect(page.getByText('Calentamiento Cromático 1-2-3-4', { exact: true })).toHaveCount(0);
     await page.getByRole('searchbox', { name: 'Buscar en biblioteca' }).fill('');
     await page.getByRole('group', { name: 'Filtro por instrumento' }).getByRole('button', { name: 'Bajo' }).click();
@@ -121,7 +121,7 @@ test.describe('Biblioteca (Spec 009)', () => {
 
 test.describe('Práctica (Specs 009 y 012)', () => {
   test('reproducir, pausar y moverse por compases', async ({ page }) => {
-    await openFactoryExample(page, 'Escala de Blues de Mi Menor');
+    await openFactoryExample(page, 'Escala de Blues de E Menor');
     await page.getByRole('button', { name: '▶ Reproducir' }).click();
     await expect(page.getByRole('status').filter({ hasText: /Reproduciendo|compás/i }).first()).toBeVisible();
     await page.keyboard.press('Space');
@@ -131,7 +131,7 @@ test.describe('Práctica (Specs 009 y 012)', () => {
   });
 
   test('el diapasón en vivo va sobre un panel oscuro, no sobre el chasis', async ({ page }) => {
-    await openFactoryExample(page, 'Escala de Blues de Mi Menor');
+    await openFactoryExample(page, 'Escala de Blues de E Menor');
     await page.getByRole('button', { name: 'Diapasón en vivo' }).click();
     const box = page.locator('.live-instrument-box');
     await expect(box).toBeVisible();
@@ -151,7 +151,7 @@ test.describe('Práctica (Specs 009 y 012)', () => {
   });
 
   test('vista de acordes / capo y volver a la biblioteca', async ({ page }) => {
-    await openFactoryExample(page, 'Escala de Blues de Mi Menor');
+    await openFactoryExample(page, 'Escala de Blues de E Menor');
     await page.getByRole('button', { name: 'Acordes / Capo' }).click();
     await page.getByRole('button', { name: '← Biblioteca' }).click();
     await expect(page.getByRole('searchbox', { name: 'Buscar en biblioteca' })).toBeVisible();

@@ -129,5 +129,5 @@ Se suma a la clave de la Spec 035 (`endurend_key_finder`) la vista elegida (`pro
   - desde `900 px`: la sección ocupa el ancho de las dos columnas de la pestaña y muestra todas las escalas;
   - desde `1100 px`: «Toda la progresión» y «Acorde por acorde» en dos columnas, sin selector.
 - **Barra «Herramientas de acordes» medida:** en `412×915`, 3 pestañas de 123 px en una barra de 384 px, sin cortes. En `1440×900`, de 403 px cada una.
-- **Pendiente detectado (fuera de alcance):** las disminuidas del catálogo se escriben con doble sostenido en algunas raíces (`G♯ disminuida tono–semitono: … E♯ F𝄪`), igual que en el Gimnasio. Con `Ebm Abm Bb7`, la Spec 035 elige `D♯ menor` por su desempate (a 6 alteraciones gana el sostenido) y las escalas salen con esa ortografía (`C𝄪` en la armónica).
+- **Pendiente detectado (fuera de alcance; resuelto por la [Spec 041](./041-ortografia-disminuidas-y-empate-de-tonalidades.md) el 09/12/2026):** las disminuidas del catálogo se escriben con doble sostenido en algunas raíces (`G♯ disminuida tono–semitono: … E♯ F𝄪`), igual que en el Gimnasio. Con `Ebm Abm Bb7`, la Spec 035 elige `D♯ menor` por su desempate (a 6 alteraciones gana el sostenido) y las escalas salen con esa ortografía (`C𝄪` en la armónica).
 
