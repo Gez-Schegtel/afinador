@@ -48,3 +48,18 @@ export function appendKeyFinderChord(symbol: string): boolean {
   saveKeyFinderChords([...chords, symbol]);
   return true;
 }
+
+/** Vista de «Escalas para improvisar» (Spec 040 §2.5). */
+export type ImprovView = 'progression' | 'per-chord';
+
+export function loadKeyFinderView(): ImprovView {
+  return readStored().view === 'per-chord' ? 'per-chord' : 'progression';
+}
+
+export function saveKeyFinderView(view: ImprovView): void {
+  try {
+    localStorage.setItem(STORAGE_KEY_FINDER, JSON.stringify({ ...readStored(), view }));
+  } catch {
+    // Ignorar si el almacenamiento está restringido
+  }
+}

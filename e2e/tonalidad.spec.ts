@@ -37,4 +37,34 @@ test.describe('Tonalidad a partir de acordes (Spec 035)', () => {
     await page.getByRole('link', { name: 'Ver la pestaña Tonalidad' }).click();
     await expect(page.getByRole('list', { name: 'Acordes de la lista' }).getByRole('listitem')).toHaveCount(1);
   });
+
+  test('escalas para improvisar: Am Dm E7 Am suma la armónica y abre E frigio dominante desde la fila del E7 (Spec 040)', async ({ page }) => {
+    await openRoute(page, '#/acordes/tonalidad');
+    await page.getByLabel('Escribí los acordes').fill('Am Dm E7 Am');
+    await page.getByRole('button', { name: 'Agregar acordes' }).click();
+
+    await expect(page.getByRole('heading', { name: 'Escalas para improvisar en A menor' })).toBeVisible();
+    const progression = page.getByRole('list', { name: 'Escalas para toda la progresión' });
+    await expect(progression.getByRole('heading', { name: 'A menor armónica (para el E7)' })).toBeVisible();
+
+    // En celular hay un selector de vista; en escritorio, las dos columnas a la vez.
+    const perChordToggle = page.getByRole('button', { name: 'Acorde por acorde' });
+    if (await perChordToggle.isVisible()) {
+      await perChordToggle.click();
+      await expect(perChordToggle).toHaveAttribute('aria-pressed', 'true');
+    }
+    const e7Row = page
+      .getByRole('list', { name: 'Escalas acorde por acorde' })
+      .getByRole('listitem')
+      .filter({ has: page.getByRole('heading', { name: /^E7 → E frigio dominante/ }) });
+    await expect(e7Row).toContainText('Quinto modo de A menor armónica');
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+
+    await e7Row.getByRole('button', { name: 'Abrir E frigio dominante en el Gimnasio' }).click();
+    await expect(page).toHaveURL(/#\/tablaturas\/escalas\?raiz=E&escala=phrygian-dominant$/);
+    await expect(page.getByRole('combobox', { name: 'Escala / Arpegio' })).toHaveValue('phrygian-dominant');
+    await expect(page.getByRole('combobox', { name: 'Tonalidad' })).toHaveValue('4');
+  });
 });
+

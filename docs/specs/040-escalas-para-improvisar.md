@@ -1,7 +1,7 @@
 # Spec 040 — Escalas para Improvisar sobre una Progresión de Acordes
 
 - **ID:** `040`
-- **Estado:** `Aprobado` <!-- Borrador | Aprobado | En progreso | Implementado -->
+- **Estado:** `Implementado` <!-- Borrador | Aprobado | En progreso | Implementado -->
 - **Fecha:** `2026-12-08`
 - **Áreas afectadas:**
   - Núcleo puro nuevo: `src/core/music/improv-scales.ts` (sobre `key-finder.ts` de la Spec 035)
@@ -99,14 +99,35 @@ Se suma a la clave de la Spec 035 (`endurend_key_finder`) la vista elegida (`pro
 
 ## 5. Criterios de Aceptación y Tests
 
-- [ ] `improv-scales.test.ts`:
+- [x] `improv-scales.test.ts`:
   - `Am F C G` (La menor) → «Toda la progresión»: `La eólico`, `La menor pentatónica`, `La blues menor`; «Acorde por acorde»: `Am → La eólico`, `F → Fa lidio`, `C → Do jónico`, `G → Sol mixolidio`;
   - `Am Dm E7 Am` → suma `La menor armónica` («para el E7») y `E7 → Mi frigio dominante`, alternativa `Mi alterada`;
   - `Dm7 G7 Cmaj7` (Do mayor) → `Do jónico`, `Do mayor pentatónica`, modo `Re dórico`; `G7 → Sol mixolidio`;
   - `C B♭ F C` → `Do mixolidio` entre los modos;
   - `C D7 G` en Sol mayor/Do mayor → `D7` con `Re mixolidio`;
   - nota a evitar: `Fa` sobre `C` en Do jónico, `Fa` sobre `Am` en La eólico.
-- [ ] Test de componente: cambiar de candidata actualiza la sección; selector de vista con `aria-pressed`; «Abrir en el Gimnasio» lleva `?raiz=&escala=`; anuncio en `aria-live`.
-- [ ] E2E: escribir `Am Dm E7 Am`, ver `La menor armónica` en la lista y abrir el Gimnasio en Mi frigio dominante desde la fila del `E7`, en `412×915` y `1440×900`, con auditoría `axe`.
-- [ ] Verificación visual en `412×915` y `1440×900`; medir y anotar el ancho de la barra «Herramientas de acordes» en `412 px` con la pestaña «Tonalidad».
-- [ ] Enmienda en Spec 035 §2.3 (la línea de modos pasa a esta sección), `README.md`, `ROADMAP.md` e índice de specs.
+- [x] Test de componente: cambiar de candidata actualiza la sección; selector de vista con `aria-pressed`; «Abrir en el Gimnasio» lleva `?raiz=&escala=`; anuncio en `aria-live`.
+- [x] E2E: escribir `Am Dm E7 Am`, ver `La menor armónica` en la lista y abrir el Gimnasio en Mi frigio dominante desde la fila del `E7`, en `412×915` y `1440×900`, con auditoría `axe`.
+- [x] Verificación visual en `412×915` y `1440×900`; medir y anotar el ancho de la barra «Herramientas de acordes» en `412 px` con la pestaña «Tonalidad».
+- [x] Enmienda en Spec 035 §2.3 (la línea de modos pasa a esta sección), `README.md`, `ROADMAP.md` e índice de specs.
+
+## 6. Notas de Implementación (08/12/2026)
+
+- **Nombres en cifrado inglés** ([Spec 039](./039-nombres-de-notas-en-ingles.md)): `A eólico`, `A menor pentatónica`, `E frigio dominante`, `E alterada` (los ejemplos de §2 y §5 con «La menor» / «Mi frigio dominante» son anteriores).
+- **Tonalidad elegida:** cada candidata tiene el botón «Escalas para improvisar» (`aria-pressed`, nombre accesible «Escalas para improvisar en A menor»). Al tocarlo, la sección cambia y el foco pasa a su título. Si la lista de acordes cambia y la elegida ya no está, vuelve a la mejor.
+- **Pentatónica (§2.3):** la frase dice «sin semitonos, choca mucho menos» en lugar de «no tiene notas que choquen». La pentatónica puede chocar sobre algún acorde (C sobre el `G` en A menor es la 4.ª), y la lista de notas a evitar lo muestra.
+- **Blues:** en mayor, la nota de paso es la `♭3` (E♭ en C blues mayor), no la `♭5`.
+- **Modos:** primero los que tienen tónica en el primer acorde y después los del último. No se repite la escala de la tonalidad (A eólico en A menor).
+- **Notas a evitar (`avoidNotes`):** es una nota de la escala un semitono arriba de una nota del acorde (o de su bajo) que no está en el cifrado. Sobre un dominante (3.ª mayor y 7.ª menor), la `♭9` y la `♭13` cuentan como tensiones disponibles: en E frigio dominante sobre `E7` solo choca A. En «Toda la progresión», cada escala lista sus choques por acorde («Evitá F: choca con la 5.ª de Am.»). En «Acorde por acorde», las notas del acorde llevan `●` y negrita, y la nota a evitar va subrayada con línea ondulada y con texto oculto «(a evitar)», además de la frase.
+- **Acorde por acorde:**
+  - el `vii°7` de la armónica (`G♯°7` en A menor) recibe el 7.º modo de la armónica (`superlocrio 𝄫7`) y la disminuida tono–semitono de alternativa;
+  - fuera de la tonalidad, a igual cantidad de notas compartidas, va primero la escala sin dobles alteraciones y después el orden del catálogo;
+  - la alterada sobre `E7` no tiene la 5.ª justa (B): se ofrece como alternativa de tensión, como pide §2.2.
+- **«Escuchar la escala»:** usa `ReferenceToneEngine.playSequence` (nuevo, comparte el árbitro con `playChord`). La escala sube y baja una octava, con la tónica entre A3 y G♯4 y 280 ms por nota. Si el afinador está escuchando, no suena y avisa «El afinador está escuchando: pausalo para escuchar la escala.».
+- **Diseño:**
+  - celular: selector de vista y 4 escalas de la progresión más «Ver más escalas»;
+  - desde `900 px`: la sección ocupa el ancho de las dos columnas de la pestaña y muestra todas las escalas;
+  - desde `1100 px`: «Toda la progresión» y «Acorde por acorde» en dos columnas, sin selector.
+- **Barra «Herramientas de acordes» medida:** en `412×915`, 3 pestañas de 123 px en una barra de 384 px, sin cortes. En `1440×900`, de 403 px cada una.
+- **Pendiente detectado (fuera de alcance):** las disminuidas del catálogo se escriben con doble sostenido en algunas raíces (`G♯ disminuida tono–semitono: … E♯ F𝄪`), igual que en el Gimnasio. Con `Ebm Abm Bb7`, la Spec 035 elige `D♯ menor` por su desempate (a 6 alteraciones gana el sostenido) y las escalas salen con esa ortografía (`C𝄪` en la armónica).
+

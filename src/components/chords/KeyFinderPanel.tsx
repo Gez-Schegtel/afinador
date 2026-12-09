@@ -6,7 +6,6 @@ import {
   KEY_FINDER_MAX_CHORDS,
   KEY_FINDER_MIN_CHORDS,
   findKeys,
-  findModes,
   parseChordList,
   type ChordInKey,
   type KeyCandidate,
@@ -14,6 +13,7 @@ import {
 import { formatPitchName } from '../../core/music/spelling';
 import type { ScaleGymParams } from '../../navigation/routes';
 import { useMediaQuery } from '../../shell/useMediaQuery';
+import { ImprovScalesList } from './ImprovScalesList';
 import { loadKeyFinderChords, saveKeyFinderChords } from './key-finder-storage';
 
 const FUNCTION_LABELS: Readonly<Record<HarmonicFunction, string>> = {
@@ -67,6 +67,9 @@ export function KeyFinderPanel({ onOpenInGym }: KeyFinderPanelProps) {
   const [text, setText] = useState('');
   const [errors, setErrors] = useState<string[]>([]);
   const [showAll, setShowAll] = useState(false);
+  // Tonalidad cuyas escalas para improvisar se muestran (Spec 040 §2.1); por defecto, la mejor.
+  const [selectedKeyId, setSelectedKeyId] = useState<string | null>(null);
+  const improvHeadingRef = useRef<HTMLHeadingElement>(null);
   // Tras mover una ficha, el foco sigue al acorde movido para seguir reordenando con el teclado.
   const pendingFocusRef = useRef<{ index: number; dir: 'left' | 'right' } | null>(null);
   const chipListRef = useRef<HTMLOListElement>(null);
@@ -94,10 +97,10 @@ export function KeyFinderPanel({ onOpenInGym }: KeyFinderPanelProps) {
     [chords]
   );
   const keys = useMemo(() => findKeys(parsed), [parsed]);
-  const modes = useMemo(() => findModes(parsed), [parsed]);
   const visibleCount = isDesktop ? VISIBLE_DESKTOP : VISIBLE_MOBILE;
   const visibleKeys = showAll ? keys : keys.slice(0, visibleCount);
   const best = keys[0];
+  const selectedKey = keys.find((k) => candidateId(k) === selectedKeyId) ?? best;
   const announcement = best ? `Mejor tonalidad: ${best.name}, ${countText(best, parsed.length)}` : '';
 
   const addFromText = (event: FormEvent) => {
@@ -259,11 +262,6 @@ export function KeyFinderPanel({ onOpenInGym }: KeyFinderPanelProps) {
                       <ChordRoleItem key={`${j}-${c.symbol}`} chord={c} />
                     ))}
                   </ul>
-                  {i === 0 && modes.length > 0 && (
-                    <p className="key-card-modes">
-                      Para improvisar también sirve: {modes.map((m) => m.name).join(', ')}
-                    </p>
-                  )}
                   <div className="key-card-actions">
                     <button
                       type="button"
@@ -277,6 +275,21 @@ export function KeyFinderPanel({ onOpenInGym }: KeyFinderPanelProps) {
                     </button>
                     <button type="button" className="chip-btn" onClick={() => showRelative(k)}>
                       Ver relativa: {k.relative.name}
+                    </button>
+                    <button
+                      type="button"
+                      className="chip-btn"
+                      aria-pressed={selectedKey === k}
+                      aria-label={`Escalas para improvisar en ${k.name}`}
+                      onClick={() => {
+                        setSelectedKeyId(candidateId(k));
+                        requestAnimationFrame(() => {
+                          improvHeadingRef.current?.focus();
+                          improvHeadingRef.current?.scrollIntoView({ block: 'nearest' });
+                        });
+                      }}
+                    >
+                      Escalas para improvisar
                     </button>
                   </div>
                 </article>
@@ -295,6 +308,15 @@ export function KeyFinderPanel({ onOpenInGym }: KeyFinderPanelProps) {
           </div>
         )}
       </section>
+
+      {selectedKey && parsed.length >= KEY_FINDER_MIN_CHORDS && (
+        <ImprovScalesList
+          ref={improvHeadingRef}
+          keyCandidate={selectedKey}
+          chords={parsed}
+          onOpenInGym={onOpenInGym}
+        />
+      )}
     </div>
   );
 }

@@ -152,6 +152,34 @@ describe('Tono de referencia audible y exclusión en AudioArbitrator (Spec 012)'
     engine.dispose();
   });
 
+  it('playSequence toca las notas una tras otra y no suena con el afinador escuchando (Spec 040)', async () => {
+    vi.useFakeTimers();
+    try {
+      const ctx = new FakeAudioContext();
+      vi.stubGlobal('window', { AudioContext: function MockCtx() { return ctx; } });
+      const arb = new AudioArbitrator({ onBusyChange: () => {} });
+      const engine = new ReferenceToneEngine(arb);
+
+      expect(await engine.playSequence([57, 60, 62], 440, { noteMs: 250, durationSec: 0.4 })).toBe(true);
+      expect(ctx.oscillators).toHaveLength(12);
+      expect(ctx.oscillators[0]?.startTimes[0]).toBeCloseTo(1.0, 5);
+      expect(ctx.oscillators[4]?.startTimes[0]).toBeCloseTo(1.25, 5);
+      expect(ctx.oscillators[8]?.startTimes[0]).toBeCloseTo(1.5, 5);
+      expect(arb.isActive('tone')).toBe(true);
+      vi.advanceTimersByTime(1000);
+      expect(arb.isActive('tone')).toBe(false);
+
+      arb.register('tuner', { stop: vi.fn() });
+      arb.setActive('tuner', true);
+      ctx.oscillators = [];
+      expect(await engine.playSequence([57, 60], 440)).toBe(false);
+      expect(ctx.oscillators).toHaveLength(0);
+      engine.dispose();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('crea los 4 armónicos de cuerda pulsada y cancela todos los nodos del tono anterior al reproducir otro (Spec 022 §2.2)', async () => {
     vi.useFakeTimers();
     try {

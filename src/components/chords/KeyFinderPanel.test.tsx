@@ -41,6 +41,12 @@ function chipSymbols(): string[] {
   );
 }
 
+function improvList(label: string): HTMLElement {
+  const list = container.querySelector<HTMLElement>(`[aria-label="${label}"]`);
+  if (!list) throw new Error(`No hay lista «${label}»`);
+  return list;
+}
+
 function cards(): HTMLElement[] {
   return [...container.querySelectorAll<HTMLElement>('article.key-card')];
 }
@@ -56,6 +62,7 @@ afterEach(() => {
   act(() => root.unmount());
   container.remove();
   localStorage.clear();
+  vi.restoreAllMocks();
 });
 
 describe('KeyFinderPanel (Spec 035)', () => {
@@ -116,7 +123,8 @@ describe('KeyFinderPanel (Spec 035)', () => {
     appendKeyFinderChord('G7');
     mount();
     expect(chipSymbols()).toEqual(['Dm7', 'G7']);
-    expect(container.querySelector('.key-card-modes')!.textContent).toContain('D dórico');
+    // La línea de modos de la Spec 035 pasó a «Escalas para improvisar» (Spec 040 §2.1).
+    expect(improvList('Escalas para toda la progresión').textContent).toContain('D dórico');
   });
 
   it('pide al menos 2 acordes y no pasa de 8', () => {
@@ -128,5 +136,75 @@ describe('KeyFinderPanel (Spec 035)', () => {
     expect(container.querySelector('[role="alert"]')!.textContent).toContain(
       'La lista admite hasta 8 acordes'
     );
+  });
+
+  it('muestra las escalas para improvisar de la mejor candidata y cambia al elegir otra (Spec 040)', () => {
+    mount();
+    typeChords('Am F C G');
+    const heading = container.querySelector('.improv-heading')!;
+    expect(heading.textContent).toBe('Escalas para improvisar en A menor');
+    expect(container.querySelector('.improv-section [role="status"]')!.textContent).toBe(
+      'Escalas para improvisar en A menor: A eólico, A menor pentatónica, A blues menor, G mixolidio'
+    );
+    const titles = () =>
+      [...improvList('Escalas para toda la progresión').querySelectorAll('.improv-scale-title')].map(
+        (el) => el.textContent
+      );
+    expect(titles().slice(0, 3)).toEqual(['A eólico', 'A menor pentatónica', 'A blues menor']);
+    expect(button('Escalas para improvisar en A menor', cards()[0]!).getAttribute('aria-pressed')).toBe('true');
+
+    act(() => button('Escalas para improvisar en C mayor', cards()[1]!).click());
+    expect(heading.textContent).toBe('Escalas para improvisar en C mayor');
+    expect(button('Escalas para improvisar en C mayor', cards()[1]!).getAttribute('aria-pressed')).toBe('true');
+    expect(button('Escalas para improvisar en A menor', cards()[0]!).getAttribute('aria-pressed')).toBe('false');
+    expect(titles()[0]).toBe('C jónico');
+  });
+
+  it('cambia a «Acorde por acorde», guarda la vista y abre el Gimnasio en E frigio dominante', () => {
+    const onOpenInGym = mount();
+    typeChords('Am Dm E7 Am');
+    expect(improvList('Escalas para toda la progresión').textContent).toContain('A menor armónica (para el E7)');
+    const perChord = button('Acorde por acorde');
+    expect(perChord.getAttribute('aria-pressed')).toBe('false');
+    act(() => perChord.click());
+    expect(perChord.getAttribute('aria-pressed')).toBe('true');
+    expect(button('Toda la progresión').getAttribute('aria-pressed')).toBe('false');
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEY_FINDER)!).view).toBe('per-chord');
+
+    const rows = [...improvList('Escalas acorde por acorde').querySelectorAll<HTMLElement>(':scope > li')];
+    expect(rows.map((r) => r.querySelector('.improv-scale-title')!.textContent)).toEqual([
+      'Am → A eólico',
+      'Dm → D dórico',
+      'E7 → E frigio dominante (menor armónica)',
+      'Am → A eólico',
+    ]);
+    // Notas del acorde resaltadas y nota a evitar con texto, no solo con color.
+    expect(rows[0]!.querySelector('.is-avoid')!.textContent).toBe('F (a evitar)');
+    expect(rows[0]!.textContent).toContain('Evitá F: choca con la 5.ª de Am.');
+    expect([...rows[2]!.querySelectorAll('.is-chord-tone')].map((n) => n.firstChild!.textContent)).toEqual([
+      'E', 'G♯', 'B', 'D',
+    ]);
+    act(() => button('Abrir E frigio dominante en el Gimnasio', rows[2]!).click());
+    expect(onOpenInGym).toHaveBeenCalledWith({ root: 'E', scaleId: 'phrygian-dominant' });
+
+    // Al volver a montar, la vista elegida sigue.
+    act(() => root.unmount());
+    root = createRoot(container);
+    mount();
+    expect(button('Acorde por acorde').getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('en celular muestra 4 escalas de la progresión y «Ver más escalas»', () => {
+    vi.spyOn(window, 'matchMedia').mockImplementation(
+      (query: string) =>
+        ({ matches: false, media: query, addEventListener: () => {}, removeEventListener: () => {} }) as unknown as MediaQueryList
+    );
+    mount();
+    // C G en C mayor: jónico, pentatónica, blues y 4 modos (C lidio, C mixolidio, G jónico, G mixolidio).
+    typeChords('C G');
+    const count = () => improvList('Escalas para toda la progresión').querySelectorAll(':scope > li').length;
+    expect(count()).toBe(4);
+    act(() => button('Ver más escalas').click());
+    expect(count()).toBeGreaterThan(4);
   });
 });

@@ -13,7 +13,6 @@ Un prompt por etapa, en el orden recomendado. Cada bloque ya incluye el **flujo 
 | # | Etapa | Estado |
 | :--- | :--- | :--- |
 | 30 | Auditoría X5: vulnerabilidades de compilación (no antes del 17/12/2026) | ☐ |
-| 37 | Spec 040: escalas para improvisar sobre una progresión | ☐ |
 | 34 | Spec 034: entrenamiento auditivo | ☐ |
 | 35 | Spec 036: progresiones para acompañar | ☐ |
 | 36 | Spec 037: registro de práctica local | ☐ |
@@ -40,59 +39,6 @@ Resolvé X5 de AUDITORIA.md: cross-spawn (GHSA-ghv9-86vm-4v8m) y tar (vía @capa
   - npm audit sin las vulnerabilidades resueltas;
   - ROADMAP.md (lista de GHSA aceptadas) y docs/pendientes-manuales.md §6 al día;
   - X5 resuelto (o parcial) en AUDITORIA.md.
-
-— Flujo común —
-- Antes de tocar código, leé ROADMAP.md, docs/specs/README.md, la spec indicada y las specs de las
-  que depende (GEMINI.md §1.1).
-- Tests primero, sobre el código actual, verificando que fallen por la razón esperada. Si un test
-  existente cambia porque la spec lo pide, explicame cuál y por qué; nunca lo cambies para tapar una
-  regresión.
-- src/core/dsp y src/core/music siguen 100% puros (§2.4). Sin asignaciones por cuadro en el audio
-  (§2.1). Sin pedidos a servidores externos (§4.1). Dependencias nuevas solo si la spec las prevé,
-  con una versión publicada hace al menos 2 semanas.
-- Documentación en el mismo commit, con todo lo que cambie de forma visible: README.md (solo valores
-  medidos), specs afectadas, AUDITORIA.md (si corresponde) y ROADMAP.md.
-- Si tocás UI: verificación visual en 1440×900 y 412×915 con las capturas de npm run e2e
-  (test-results/), sin desplazamiento horizontal. No dejes capturas en el repositorio.
-- Checklist en este orden, con salida 0: npm run lint · npm test -- --run · npm run coverage ·
-  npm run e2e · VITE_BASE_PATH=/afinador/ npm run build · npm run cap:sync · git status
-- Al terminar: estado de la spec al día, hito en ROADMAP.md y README.md al día.
-- Un solo commit con push a main. Después detenete y resumime qué cambió y qué quedó pendiente.
-  Si algo falla tras 3 intentos, frená sin commitear y dejame el diagnóstico.
-```
-
----
-
-## 37 · Spec 040: escalas para improvisar sobre una progresión
-
-*La Spec 035 ya está implementada: usa su lista de acordes, findKeys y la apertura del Gimnasio. No corre en paralelo con el 34 ni el 35 (rutas y pestañas de Acordes).*
-
-```
-Implementá la Spec 040 (docs/specs/040-escalas-para-improvisar.md).
-
-Antes de empezar, confirmá en la spec y en docs/specs/README.md que esté Aprobada y que la
-Spec 035 esté Implementada. Si la 040 sigue en Borrador o la 035 no está implementada, frená y
-preguntame (GEMINI.md §1.2). Si está todo bien, pasala a En progreso. No cambies las decisiones
-de §2 y §3 (D1: pestaña propia «Tonalidad»).
-
-Orden sugerido:
-1. src/core/music/improv-scales.ts (puro) con los casos de §5 como tests primero: Am F C G,
-   Am Dm E7 Am, Dm7 G7 Cmaj7, C Bb F C, C D7 G y las notas a evitar.
-2. Reutilizá findKeys/findModes (key-finder.ts), harmonizeScale, relativeScales y spellScale:
-   no dupliques ortografía ni armonización. Los modos de la línea «Para improvisar también
-   sirve…» de la 035 pasan a esta sección (enmienda de Spec 035 §2.3).
-3. ImprovScalesList.tsx (nuevo) montado desde KeyFinderPanel.tsx: vistas «Toda la progresión» /
-   «Acorde por acorde» con aria-pressed, «Abrir en el Gimnasio» con ?raiz=&escala= y «Escuchar
-   la escala» con ReferenceToneEngine respetando el árbitro de audio.
-4. Accesibilidad: aria-live al cambiar de tonalidad, nota a evitar con texto y forma (no solo
-   color), áreas táctiles ≥ 44×44 px. Vista elegida en endurend_key_finder.
-
-Cuidado: los textos de «por qué sirve» salen del núcleo como reasonId + parámetros, no armados en
-React. Nombres de notas en cifrado inglés (Spec 039). La pestaña «Tonalidad» la crea el prompt 33 (Spec 035,
-enmienda de §2.1); acá solo se suma la sección. Medí la barra «Herramientas de acordes» en 412 px.
-E2E: escribir Am Dm E7 Am, ver La menor armónica y abrir el Gimnasio en Mi frigio dominante
-desde la fila del E7.
-Cierre: spec en Implementado, enmienda en Spec 035 §2.3, README, ROADMAP e índice.
 
 — Flujo común —
 - Antes de tocar código, leé ROADMAP.md, docs/specs/README.md, la spec indicada y las specs de las

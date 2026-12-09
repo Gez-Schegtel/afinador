@@ -50,6 +50,16 @@ test.describe('Auditoría automática de accesibilidad WCAG 2.2 AA (axe)', () =>
     await expectNoA11yViolations(page, 'Acordes → Tonalidad');
   });
 
+  test('sin violaciones en Tonalidad → escalas acorde por acorde (Spec 040)', async ({ page }) => {
+    await openRoute(page, '#/acordes/tonalidad');
+    await page.getByLabel('Escribí los acordes').fill('Am Dm E7 Am');
+    await page.getByRole('button', { name: 'Agregar acordes' }).click();
+    const perChordToggle = page.getByRole('button', { name: 'Acorde por acorde' });
+    if (await perChordToggle.isVisible()) await perChordToggle.click();
+    await expect(page.getByRole('list', { name: 'Escalas acorde por acorde' })).toBeVisible();
+    await expectNoA11yViolations(page, 'Acordes → Tonalidad → Escalas para improvisar');
+  });
+
   test('sin violaciones en Tablaturas → Práctica con partitura abierta', async ({ page }) => {
     await openRoute(page, '#/tablaturas');
     await page.getByRole('button', { name: 'Practicar' }).first().click();

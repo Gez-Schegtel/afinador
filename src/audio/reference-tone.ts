@@ -160,32 +160,56 @@ export class ReferenceToneEngine {
     a4Hz: number,
     options: { readonly strumMs?: number; readonly durationSec?: number; readonly yieldToTuner?: boolean } = {}
   ): Promise<void> {
-    if (midis.length === 0) return;
     const { strumMs = 30, durationSec = 1.65, yieldToTuner = true } = options;
-    if (yieldToTuner && this.arbitrator.isActive('tuner')) return;
+    await this.playStaggered(midis, a4Hz, strumMs, durationSec, 0.28 / Math.max(1, Math.sqrt(midis.length)), yieldToTuner);
+  }
+
+  /**
+   * Toca las notas una tras otra (p. ej. una escala que sube y baja, Spec 040 §2.2). Devuelve
+   * `false` sin sonar si el micrófono del afinador está escuchando y `yieldToTuner` está activo.
+   */
+  public async playSequence(
+    midis: readonly number[],
+    a4Hz: number,
+    options: { readonly noteMs?: number; readonly durationSec?: number; readonly yieldToTuner?: boolean } = {}
+  ): Promise<boolean> {
+    const { noteMs = 280, durationSec = 0.5, yieldToTuner = true } = options;
+    return this.playStaggered(midis, a4Hz, noteMs, durationSec, 0.24, yieldToTuner);
+  }
+
+  private async playStaggered(
+    midis: readonly number[],
+    a4Hz: number,
+    stepMs: number,
+    durationSec: number,
+    peakGain: number,
+    yieldToTuner: boolean
+  ): Promise<boolean> {
+    if (midis.length === 0) return false;
+    if (yieldToTuner && this.arbitrator.isActive('tuner')) return false;
 
     this.stop();
     const ctx = await this.ensureContext();
-    if (!ctx) return;
+    if (!ctx) return false;
     await this.arbitrator.acquire('tone');
-    if (this.disposed || this.ctx !== ctx || ctx.state === 'closed') return;
+    if (this.disposed || this.ctx !== ctx || ctx.state === 'closed') return false;
 
     const now = ctx.currentTime;
-    const peakGain = 0.28 / Math.max(1, Math.sqrt(midis.length));
     const nodes: { stop?: () => void; disconnect: () => void }[] = [];
 
     midis.forEach((midi, idx) => {
-      const start = now + (idx * strumMs) / 1000;
+      const start = now + (idx * stepMs) / 1000;
       nodes.push(...this.scheduleNote(ctx, midi, a4Hz, start, durationSec, peakGain));
     });
 
     this.activeNodes = nodes;
     this.arbitrator.setActive('tone', true);
 
-    const totalSec = ((midis.length - 1) * strumMs) / 1000 + durationSec + 0.05;
+    const totalSec = ((midis.length - 1) * stepMs) / 1000 + durationSec + 0.05;
     this.activeTimer = setTimeout(() => {
       this.stop();
     }, Math.round(totalSec * 1000));
+    return true;
   }
 
   /**
