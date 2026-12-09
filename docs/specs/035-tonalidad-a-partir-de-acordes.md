@@ -45,7 +45,7 @@ Con 2 o más acordes aparece la lista de **tonalidades candidatas**, la mejor pr
 
 ```
 La menor (relativa de Do mayor) — contiene los 4 acordes
-  Am = i · F = VI · C = III · G = VII
+  Am = i · F = ♭VI · C = ♭III · G = ♭VII
   [Abrir en el Gimnasio]  [Ver relativa: Do mayor]
 
 Do mayor — contiene los 4 acordes
@@ -93,7 +93,7 @@ La lista y el estado del panel (plegado o abierto) se guardan en `localStorage`,
 ## 5. Criterios de Aceptación y Tests
 
 - [x] `key-finder.test.ts`:
-  - `Am F C G` → 1.ª `La menor`, 2.ª `Do mayor`, con `i VI III VII` y `vi IV I V`;
+  - `Am F C G` → 1.ª `La menor`, 2.ª `Do mayor`, con `i ♭VI ♭III ♭VII` y `vi IV I V`;
   - `C F G C` → 1.ª `Do mayor` (tónica al principio y al final, cadencia `V → I`);
   - `Dm7 G7 Cmaj7` → 1.ª `Do mayor` (`ii7 V7 Imaj7`) y modos `Re dórico`;
   - `Am Dm E7 Am` → `La menor` con `E7 = V7` (armónica);
@@ -109,7 +109,7 @@ La lista y el estado del panel (plegado o abierto) se guardan en `localStorage`,
 ## 6. Notas de Implementación (08/12/2026)
 
 - **Nombres:** las tonalidades y modos salen en cifrado inglés por la [Spec 039](./039-nombres-de-notas-en-ingles.md): `A menor`, `C mayor`, `D dórico`, `C mixolidio` (los ejemplos de §2.3 y §5 con «La menor» / «Re dórico» son anteriores).
-- **Números romanos en menor:** como piden §2.3 y §5 (`i VI III VII`), en la pestaña los grados de la menor se cuentan sobre la propia escala, sin el `♭` que muestra el Gimnasio al compararlos con la mayor (`♭VI`, `♭III`, `♭VII`). Los acordes de la armónica salen como `V`, `V7` y `vii°7` con la etiqueta «(menor armónica)» y función dominante.
+- **Números romanos en menor (enmienda del 08/12/2026, decisión del usuario):** los grados de la menor se escriben comparados con la mayor, con `♭` (`i ♭VI ♭III ♭VII`), igual que en el Gimnasio, para que el mismo acorde se nombre igual en toda la app. La primera versión implementada usaba la convención clásica sin `♭` (`i VI III VII`). Los acordes de la armónica salen como `V`, `V7` y `vii°7` con la etiqueta «(menor armónica)» y función dominante, lo que además distingue `♭VII` (G en A menor) de `vii°7` (G♯°7).
 - **Desempate final** (no lo fija §2.3): a igualdad de los cuatro criterios va la mayor antes que su relativa menor (`C Bb F C` → `F mayor`, después `D menor`). La tónica de cada candidata se escribe con la armadura más simple entre los nombres del diccionario (`E♭ mayor`, `B♭ menor`); en el empate de 6 alteraciones gana el nombre con sostenido (`F♯ mayor`, `D♯ menor`).
 - **Acordes con barra:** el bajo también tiene que estar en la tonalidad (`C/F♯` entra en `G mayor` y no en `C mayor`).
 - **Línea de modos:** se muestra debajo de la mejor candidata («Para improvisar también sirve: …») hasta que la [Spec 040](./040-escalas-para-improvisar.md) la reemplace por su sección.

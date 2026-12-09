@@ -75,7 +75,7 @@ describe('KeyFinderPanel (Spec 035)', () => {
     expect(first!.textContent).toContain('relativa de C mayor');
     expect(first!.textContent).toContain('contiene los 4 acordes');
     expect(first!.textContent).toContain('Am = i');
-    expect(first!.textContent).toContain('G = VII');
+    expect(first!.textContent).toContain('G = ♭VII');
     expect(second!.textContent).toContain('C mayor');
     expect(container.querySelector('[role="status"]')!.textContent).toBe(
       'Mejor tonalidad: A menor, contiene los 4 acordes'

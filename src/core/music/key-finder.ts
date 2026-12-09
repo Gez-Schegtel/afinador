@@ -143,15 +143,6 @@ function buildContext(tonic: PitchName, mode: KeyMode): KeyContext {
   };
 }
 
-/**
- * Número romano tal como se enseña en la tonalidad: en menor, los grados se cuentan sobre la
- * propia escala menor (`VI`, `III`, `VII`, Spec 035 §2.3), sin el ♭ que usa el Gimnasio para
- * compararlos con la mayor.
- */
-function tonalRoman(roman: string, mode: KeyMode): string {
-  return mode === 'minor' ? roman.replace(/^[♭♯]/, '') : roman;
-}
-
 function matches(chord: ParsedChordSymbol, h: HarmonizedChord): boolean {
   return (
     h.quality !== null &&
@@ -168,7 +159,7 @@ function classify(chord: ParsedChordSymbol, ctx: KeyContext): ChordInKey {
     return {
       symbol,
       status: 'diatonic',
-      roman: h ? tonalRoman(h.roman, ctx.mode) : null,
+      roman: h ? h.roman : null,
       degreeLabel: ctx.degreeLabelByPc.get(pitchClassOf(chord.root)) ?? null,
       ...(h?.harmonicFunction ? { harmonicFunction: h.harmonicFunction } : {}),
     };
@@ -180,7 +171,7 @@ function classify(chord: ParsedChordSymbol, ctx: KeyContext): ChordInKey {
     return {
       symbol,
       status: 'harmonic',
-      roman: tonalRoman(extra.roman, ctx.mode),
+      roman: extra.roman,
       degreeLabel: extra.degreeLabel,
       harmonicFunction: 'D',
     };

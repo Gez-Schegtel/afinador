@@ -31,10 +31,10 @@ Pestaña nueva **«Progresiones»** en Acordes (`#/acordes/progresiones`).
 ### 2.2 Armar la progresión
 
 - **Tonalidad:** tónica (12, ortografía de la armadura más simple) y modo «Mayor» / «Menor».
-- **Por grados:** botones `I ii iii IV V vi vii°` (en menor, `i ii° III iv v/V VI VII`) que agregan el acorde diatónico (`harmonizeScale`, tríada o cuatríada según el selector «Tríadas / Séptimas»).
+- **Por grados:** botones `I ii iii IV V vi vii°` (en menor, `i ii° ♭III iv v/V ♭VI ♭VII`, con la misma nomenclatura comparada con la mayor que el Gimnasio y la pestaña Tonalidad) que agregan el acorde diatónico (`harmonizeScale`, tríada o cuatríada según el selector «Tríadas / Séptimas»).
 - **Por cifrados:** campo «Escribí los acordes» (`C G Am F`), leído con `parseChordSymbol`; los no reconocidos quedan marcados y no se suman.
 - **Duración de cada acorde:** en compases (`½`, `1`, `2`, `4`), elegible en cada ficha; `1` por defecto.
-- **Plantillas:** «Pop (I–V–vi–IV)», «Blues de 12 compases (I7–IV7–V7)», «ii–V–I», «Andaluza (i–VII–VI–V)», «Canon (I–V–vi–iii–IV–I–IV–V)» y la progresión característica del modo elegido en el Gimnasio (`modalProgression`).
+- **Plantillas:** «Pop (I–V–vi–IV)», «Blues de 12 compases (I7–IV7–V7)», «ii–V–I», «Andaluza (i–♭VII–♭VI–V)», «Canon (I–V–vi–iii–IV–I–IV–V)» y la progresión característica del modo elegido en el Gimnasio (`modalProgression`).
 - Cada ficha muestra cifrado y grado (`Am · vi`) y se quita o reordena con botones (`aria-label` «Quitar Am», «Mover Am a la izquierda»).
 
 ### 2.3 Reproducción

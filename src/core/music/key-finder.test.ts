@@ -21,7 +21,7 @@ describe('findKeys (Spec 035 §2.3)', () => {
     const keys = findKeys(chords('Am F C G'));
     expect(keys[0]!.name).toBe('A menor');
     expect(keys[0]!.containedCount).toBe(4);
-    expect(romans(keys[0]!)).toBe('i VI III VII');
+    expect(romans(keys[0]!)).toBe('i ♭VI ♭III ♭VII');
     expect(keys[1]!.name).toBe('C mayor');
     expect(romans(keys[1]!)).toBe('vi IV I V');
     expect(keys[0]!.relative.name).toBe('C mayor');
