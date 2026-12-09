@@ -3739,6 +3739,12 @@ select {
 
 .practice-table-wrap {
   overflow-x: auto;
+  border-radius: 6px;
+}
+
+.practice-table-wrap:focus-visible {
+  outline: 2px solid var(--select);
+  outline-offset: 2px;
 }
 
 .practice-table {
@@ -3756,7 +3762,7 @@ select {
 
 .practice-table th,
 .practice-table td {
-  padding: 6px 6px;
+  padding: 6px 4px;
   border-bottom: 1px solid var(--border-subtle);
   text-align: right;
   white-space: nowrap;

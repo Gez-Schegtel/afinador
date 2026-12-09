@@ -156,7 +156,7 @@ export function PracticeLogPanel() {
       </div>
 
       <div className="practice-columns">
-        <div className="practice-table-wrap">
+        <div className="practice-table-wrap" role="region" aria-label="Tabla de tiempo por actividad" tabIndex={0}>
           <table className="practice-table">
             <caption>Tiempo por actividad, últimos {range} días</caption>
             <thead>
