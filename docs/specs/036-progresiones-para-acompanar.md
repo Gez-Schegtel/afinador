@@ -1,7 +1,7 @@
 # Spec 036 — Progresiones para Acompañar: Acordes en Bucle con el Metrónomo
 
 - **ID:** `036`
-- **Estado:** `Aprobado` <!-- Borrador | Aprobado | En progreso | Implementado -->
+- **Estado:** `En progreso` <!-- Borrador | Aprobado | En progreso | Implementado -->
 - **Fecha:** `2026-12-07`
 - **Áreas afectadas:**
   - Núcleo puro nuevo: `src/core/music/progressions.ts` (modelo, grados ↔ cifrados, transposición, capo y patrones de rasgueo)
@@ -85,11 +85,54 @@ Pestaña nueva **«Progresiones»** en Acordes (`#/acordes/progresiones`).
 
 ## 5. Criterios de Aceptación y Tests
 
-- [ ] `progressions.test.ts`: grados → cifrados en mayor y menor (tríadas y séptimas), plantillas en Do y en Mi♭, transposición, formas con capo y patrón de rasgueo (golpes por pulso en `4/4`, `3/4` y `6/8`, con acordes de `½` y `2` compases).
-- [ ] `metronome-engine.test.ts`: el oyente recibe cada `ScheduledClick` una sola vez y con el mismo `time` que el clic programado.
-- [ ] `progression-player.test.ts` (con `AudioContext` simulado): los golpes se programan en `click.time` del pulso que corresponde y un cambio de lista se aplica desde el compás siguiente.
-- [ ] `reference-tone.test.ts` sigue pasando con `schedulePluck` extraído.
-- [ ] E2E: `#/acordes/progresiones` carga la plantilla por defecto, «Reproducir» enciende el LED del metrónomo en la navegación y «Detener» lo apaga, en `412×915` y `1440×900`, con auditoría `axe`.
-- [ ] Verificación visual en `412×915` y `1440×900`.
+- [x] `progressions.test.ts`: grados → cifrados en mayor y menor (tríadas y séptimas), plantillas en Do y en Mi♭, transposición, formas con capo y patrón de rasgueo (golpes por pulso en `4/4`, `3/4` y `6/8`, con acordes de `½` y `2` compases).
+- [x] `metronome-engine.test.ts`: el oyente recibe cada `ScheduledClick` una sola vez y con el mismo `time` que el clic programado.
+- [x] `progression-player.test.ts` (con `AudioContext` simulado): los golpes se programan en `click.time` del pulso que corresponde y un cambio de lista se aplica desde el compás siguiente.
+- [x] `reference-tone.test.ts` sigue pasando con `schedulePluck` extraído.
+- [x] E2E: `#/acordes/progresiones` carga la plantilla por defecto, «Reproducir» enciende el LED del metrónomo en la navegación y «Detener» lo apaga, en `412×915` y `1440×900`, con auditoría `axe`.
+- [x] Verificación visual en `412×915` y `1440×900`.
 - [ ] Prueba manual en [`pendientes-manuales.md`](../pendientes-manuales.md): en un teléfono Android, 5 minutos a `120 BPM` sin desfasaje audible entre clic y acorde, y con pantalla bloqueada si el metrónomo ya lo permite.
-- [ ] `README.md`, `ROADMAP.md`, índice de specs.
+- [x] `README.md`, `ROADMAP.md`, índice de specs.
+
+## 6. Notas de Implementación (09/12/2026)
+
+- **Estado:** queda `En progreso` hasta la prueba manual en un teléfono Android (§5, [`pendientes-manuales.md`](../pendientes-manuales.md)).
+- **Oyente del metrónomo:** `MetronomeEngine.setClickListener(listener)` recibe un objeto con `onClickScheduled(click, ctx, destination, settings)` y `onStop()`.
+  - `onClickScheduled` se llama una vez por evento, dentro del mismo tic y la misma ventana de *look-ahead* que el clic, envuelto en `try/catch` para que un error del acompañamiento no frene el metrónomo.
+  - Suma un 4.º argumento a lo previsto en §3, la configuración vigente del metrónomo: el reproductor la necesita para saber cuántas corcheas y cuántos tiempos dura cada pulso cuando el compás se cambia desde la sección Metrónomo.
+  - El motor quita el oyente al detenerse (y llama a `onStop`), así que un arranque posterior del metrónomo desde su sección no toca acordes.
+- **Reproductor (`progressionPlayer`):** es uno solo para toda la app. Una vez en «Reproducir», los acordes siguen sonando al cambiar de pestaña o de sección, hasta que el metrónomo se detiene: «Detener» de la pestaña, la barra mínima, el afinador o una pregunta de «Oído».
+  - Si el metrónomo ya estaba andando, los acordes entran en el próximo comienzo de compás.
+  - «Detener» apaga también el metrónomo (lo pide el criterio E2E de §5).
+  - Suena por una ganancia propia hacia `ctx.destination`, fuera del volumen del metrónomo: con el clic en `0` se oyen solo los acordes.
+- **Rasgueo:**
+  - «Abajo–arriba en corcheas» alterna a lo largo de todo el compás: en `6/8`, abajo–arriba–abajo | arriba–abajo–arriba.
+  - Los golpes hacia arriba suenan al 80 % del volumen.
+  - Cada golpe dura hasta el siguiente más `0,15 s` (entre `0,3` y `3 s`).
+  - La primera mitad del compás son los primeros ⌈n/2⌉ pulsos (en `3/4`, 2 + 1).
+  - «Un golpe por compás» suma un golpe en la segunda mitad cuando ahí cambia el acorde (fichas de ½ compás).
+- **Silencios:** los compases mudos del metrónomo («suena N, calla M») también callan los acordes; un pulso marcado en silencio calla solo el clic.
+- **Medición del tic (§3):** en Chromium sin pantalla, en la máquina de desarrollo, con `E` mayor en 6 cuerdas, se simularon 30 s de tics de 25 ms con *look-ahead* de 0,12 s. Ya en marcha, ningún tic superó el de 25 ms:
+
+  | Rasgueo | Tic más largo | Mediana de los tics con golpe |
+  |---|---|---|
+  | Corcheas a 300 BPM | `8,3 ms` | `5,7 ms` |
+  | Corcheas a 120 BPM | `7,7 ms` | — |
+  | Uno por pulso a 300 BPM | `4,9 ms` | — |
+
+  El primer tic, con el código todavía sin optimizar por el navegador, tardó entre `10` y `24 ms`. Las alturas MIDI de cada ficha se calculan al editar la lista (`strumMidisForSymbol`), no en cada pulso.
+- **Alturas:** `chordStrumMidis` ([Spec 016](./016-armonia-de-escalas-y-acordes-ampliados.md)) ponía la fundamental de los acordes de C a D♯ en C2–D♯2 (MIDI `36–39`), por debajo de la 6.ª cuerda, aunque su comentario decía E2–D♯3. Ahora queda entre E2 y D♯3 (`40–51`). También afecta a «Escuchar» del panel de armonía del Gimnasio: esos acordes suenan una octava más arriba. En los acordes con barra (`C/E`), el bajo va abajo.
+- **Fichas:**
+  - Cada ficha ocupa tantas columnas como compases dura (`½` ocupa 1).
+  - Tocar una ficha abre debajo el editor con «Duración», `←`, `→`, «Quitar» y «Ver en el diccionario». Así la grilla de 4 columnas conserva áreas de `44 px`.
+  - La ficha que suena tiene borde verde grueso y fondo verde, y su nombre accesible suma «sonando», además del color.
+- **Transponer:** es un desplazamiento.
+  - Las fichas se guardan en la tonalidad escrita; los botones por grados y los cifrados escritos a mano usan lo que suena.
+  - Las plantillas se arman sobre la tónica escrita.
+  - Al cargar una progresión guardada, «Transponer» vuelve a `0`.
+- **Plantilla «Modo del Gimnasio»:** lee la tónica y la escala guardadas por el Gimnasio (`endurend_scale_gym`) con la raíz que menos alteraciones da (`E♭ dórico`, no `D♯ dórico`). No aparece si el Gimnasio nunca se abrió.
+- **Por defecto:** «Uno por pulso», volumen de los acordes `70 %`.
+- **Tempo:** se muestra de solo lectura (`100 BPM · 4/4`), con un enlace «Cambiar tempo» a la sección Metrónomo.
+- **Celular:** la barra de reproducción queda fija abajo (`position: fixed`). Las 5 pestañas de Acordes ya no entran en `412×915`: la barra muestra `382 px` de `425 px` y se desplaza `43 px` para centrar la activa. En `1440×900` las 5 pestañas miden `240 px` cada una.
+- **Backup:** el manifiesto suma el campo opcional `progressions`. Al restaurar, las progresiones se suman a las guardadas sin repetir (mismo `id` o mismo contenido) y sin pasar de 50. El aviso dice «N progresiones nuevas». Los backups sin ese campo se restauran igual.
+

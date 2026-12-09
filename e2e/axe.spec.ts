@@ -68,6 +68,16 @@ test.describe('Auditoría automática de accesibilidad WCAG 2.2 AA (axe)', () =>
     await expectNoA11yViolations(page, 'Acordes → Oído');
   });
 
+  test('sin violaciones en Acordes → Progresiones sonando con una ficha elegida (Spec 036)', async ({ page }) => {
+    await openRoute(page, '#/acordes/progresiones');
+    await page.getByRole('button', { name: 'Reproducir' }).click();
+    await expect(page.locator('.prog-chip.is-playing')).toHaveCount(1);
+    await page.getByRole('button', { name: /^G \(V\), 1 compás/ }).click();
+    await expect(page.getByRole('group', { name: 'Ficha elegida: G' })).toBeVisible();
+    await expectNoA11yViolations(page, 'Acordes → Progresiones');
+    await page.getByRole('group', { name: 'Reproducción de la progresión' }).getByRole('button', { name: 'Detener' }).click();
+  });
+
   test('sin violaciones en Tablaturas → Práctica con partitura abierta', async ({ page }) => {
     await openRoute(page, '#/tablaturas');
     await page.getByRole('button', { name: 'Practicar' }).first().click();

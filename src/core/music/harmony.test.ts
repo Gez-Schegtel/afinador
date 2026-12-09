@@ -7,6 +7,7 @@ import {
   modalProgression,
   relativeScales,
 } from './harmony';
+import { findQuality } from './chords';
 import { SCALES_CATALOG, findScale, spellScale } from './scales';
 import { formatPitchName, mod12, parsePitchName, pitchClassOf } from './spelling';
 
@@ -205,6 +206,14 @@ describe('Armonía de escalas, acordes compatibles, relativas y progresiones (Sp
     expect(dim.entries).toHaveLength(4);
 
     expect(relativeScales(parsePitchName('C'), findScale('chromatic')!)).toBeNull();
+  });
+
+  it('chordStrumMidis deja la fundamental entre E2 y D♯3 (no baja de la 6.ª cuerda)', () => {
+    for (const name of ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B']) {
+      const midis = chordStrumMidis(parsePitchName(name), findQuality('maj')!.intervals);
+      expect(midis[0]).toBeGreaterThanOrEqual(40);
+      expect(midis[0]).toBeLessThanOrEqual(51);
+    }
   });
 
   it('arma las progresiones características de §2.5 con todas sus notas dentro de la escala', () => {

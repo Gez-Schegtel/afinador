@@ -5,7 +5,8 @@
  * se coordina con `AudioArbitrator` ('tone') para detener el micrófono del afinador al sonar.
  */
 
-import { DEFAULT_A4_HZ, clampA4, midiToFrequency } from '../core/music/notes';
+import { DEFAULT_A4_HZ, clampA4 } from '../core/music/notes';
+import { schedulePluck } from './pluck-synth';
 import { audioArbitrator, type AudioArbitrator } from '../shell/audio-arbitrator';
 
 export const STORAGE_A4_KEY = 'afinador_a4_hz';
@@ -22,36 +23,7 @@ export function loadConfiguredA4Hz(): number {
   }
 }
 
-export interface HarmonicPartial {
-  readonly freqHz: number;
-  readonly gain: number;
-  readonly type: OscillatorType;
-}
-
-const PLUCK_WEIGHTS: ReadonlyArray<{ ratio: number; gain: number; type: OscillatorType }> = [
-  { ratio: 1, gain: 0.62, type: 'triangle' },
-  { ratio: 2, gain: 0.24, type: 'sine' },
-  { ratio: 3, gain: 0.10, type: 'sine' },
-  { ratio: 4, gain: 0.04, type: 'sine' },
-];
-
-export function computePluckedStringHarmonics(
-  midi: number,
-  a4Hz: number
-): {
-  readonly fundamentalHz: number;
-  readonly partials: readonly HarmonicPartial[];
-} {
-  const fundamentalHz = midiToFrequency(midi, a4Hz);
-  return {
-    fundamentalHz,
-    partials: PLUCK_WEIGHTS.map((w) => ({
-      freqHz: fundamentalHz * w.ratio,
-      gain: w.gain,
-      type: w.type,
-    })),
-  };
-}
+export { computePluckedStringHarmonics, type HarmonicPartial } from './pluck-synth';
 
 export class ReferenceToneEngine {
   private ctx: AudioContext | null = null;
@@ -93,48 +65,6 @@ export class ReferenceToneEngine {
     return ctx;
   }
 
-  private scheduleNote(
-    ctx: AudioContext,
-    midi: number,
-    a4Hz: number,
-    startTime: number,
-    durationSec: number,
-    peakGain: number
-  ): { stop?: () => void; disconnect: () => void }[] {
-    const { fundamentalHz, partials } = computePluckedStringHarmonics(midi, a4Hz);
-    const masterGain = ctx.createGain();
-    const lowpass = ctx.createBiquadFilter();
-    lowpass.type = 'lowpass';
-    lowpass.frequency.setValueAtTime(Math.min(5200, Math.max(600, fundamentalHz * 7.5)), startTime);
-    lowpass.frequency.exponentialRampToValueAtTime(
-      Math.min(2800, Math.max(260, fundamentalHz * 2.5)),
-      startTime + durationSec
-    );
-
-    masterGain.gain.setValueAtTime(0.0001, startTime);
-    masterGain.gain.linearRampToValueAtTime(peakGain, startTime + 0.015);
-    masterGain.gain.exponentialRampToValueAtTime(0.0008, startTime + durationSec);
-
-    lowpass.connect(masterGain);
-    masterGain.connect(ctx.destination);
-
-    const nodes: { stop?: () => void; disconnect: () => void }[] = [lowpass, masterGain];
-    for (const p of partials) {
-      if (p.freqHz >= ctx.sampleRate * 0.45) continue;
-      const osc = ctx.createOscillator();
-      const pGain = ctx.createGain();
-      osc.type = p.type;
-      osc.frequency.setValueAtTime(p.freqHz, startTime);
-      pGain.gain.setValueAtTime(p.gain, startTime);
-      osc.connect(pGain);
-      pGain.connect(lowpass);
-      osc.start(startTime);
-      osc.stop(startTime + durationSec + 0.03);
-      nodes.push(osc, pGain);
-    }
-    return nodes;
-  }
-
   public async play(midi: number, a4Hz: number, durationSec = 1.65): Promise<void> {
     this.stop();
     const ctx = await this.ensureContext();
@@ -143,7 +73,7 @@ export class ReferenceToneEngine {
     if (this.disposed || this.ctx !== ctx || ctx.state === 'closed') return;
 
     const now = ctx.currentTime;
-    this.activeNodes = this.scheduleNote(ctx, midi, a4Hz, now, durationSec, 0.28);
+    this.activeNodes = schedulePluck(ctx, ctx.destination, midi, a4Hz, now, durationSec, 0.28);
     this.arbitrator.setActive('tone', true);
 
     this.activeTimer = setTimeout(() => {
@@ -226,7 +156,7 @@ export class ReferenceToneEngine {
     const nodes: { stop?: () => void; disconnect: () => void }[] = [];
     let endSec = 0;
     for (const e of events) {
-      nodes.push(...this.scheduleNote(ctx, e.midi, a4Hz, now + e.atSec, e.durationSec, peakGain));
+      nodes.push(...schedulePluck(ctx, ctx.destination, e.midi, a4Hz, now + e.atSec, e.durationSec, peakGain));
       endSec = Math.max(endSec, e.atSec + e.durationSec);
     }
 

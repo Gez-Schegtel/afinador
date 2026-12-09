@@ -506,7 +506,7 @@ export function chordStrumMidis(
   fallbackPitches?: readonly PitchName[]
 ): number[] {
   const bass = spelledToMidi({ ...root, octave: 3 });
-  const baseMidi = bass >= 48 ? bass - 12 : bass; // E2..D♯3
+  const baseMidi = bass >= 52 ? bass - 12 : bass; // E2..D♯3 (40–51), dentro de la 6.ª cuerda
   if (intervals.length > 0) {
     const raw = intervals.map((iv) => baseMidi + iv.semitones);
     const out: number[] = [];

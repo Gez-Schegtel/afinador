@@ -413,6 +413,8 @@ export interface FullBackupManifest {
   readonly hasSoundFont: boolean;
   readonly soundFontName?: string;
   readonly customTunings?: readonly StoredCustomTuning[];
+  /** Progresiones guardadas (Spec 036 §2.6); ausente en backups anteriores. */
+  readonly progressions?: readonly unknown[];
 }
 
 export interface ScoreRevisionRecord {

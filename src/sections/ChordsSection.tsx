@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ChordIdentifier } from '../components/chords/ChordIdentifier';
 import { KeyFinderPanel } from '../components/chords/KeyFinderPanel';
 import { EarTrainer } from '../components/ear/EarTrainer';
+import { ProgressionsPanel } from '../components/progressions/ProgressionsPanel';
 import {
   ChordDictionary,
   applyDictionaryRouteParams,
@@ -22,7 +23,7 @@ import { HeaderSubtitle, useAppShell } from '../shell/AppShell';
 import { getCurrentCustomTunings } from '../shell/useCustomTunings';
 
 const STORAGE_DICTIONARY_KEY = 'afinador_chords_dictionary';
-const TABS: readonly ChordsTab[] = ['dictionary', 'identify', 'ear', 'key'];
+const TABS: readonly ChordsTab[] = ['dictionary', 'identify', 'ear', 'key', 'progressions'];
 
 function loadDictionaryState(params?: ChordDictionaryParams): DictionaryState {
   const customTunings = getCurrentCustomTunings();
@@ -47,7 +48,10 @@ interface ChordsSectionProps {
   dictionaryParams?: ChordDictionaryParams;
 }
 
-/** Sección Acordes: Diccionario (Spec 003), Identificar (Spec 005), Oído (Spec 034) y Tonalidad (Spec 035). */
+/**
+ * Sección Acordes: Diccionario (Spec 003), Identificar (Spec 005), Oído (Spec 034), Tonalidad
+ * (Spec 035) y Progresiones (Spec 036).
+ */
 export function ChordsSection({ tab, dictionaryParams }: ChordsSectionProps) {
   const [dictionary, setDictionary] = useState<DictionaryState>(() =>
     loadDictionaryState(dictionaryParams)
@@ -86,22 +90,27 @@ export function ChordsSection({ tab, dictionaryParams }: ChordsSectionProps) {
   }, [tab]);
 
   const { navigate } = useAppShell();
+  const openDictionary = useCallback(
+    (nextParams: ChordDictionaryParams) => {
+      appliedParamsRef.current = undefined;
+      setDictionary((prev) => applyDictionaryRouteParams(prev, nextParams, getCurrentCustomTunings()));
+      navigate({ section: 'chords', tab: 'dictionary', params: nextParams });
+    },
+    [navigate]
+  );
   const openInDictionary = useCallback(
     (reading: ChordReading, tuningId: string) => {
-      const customTunings = getCurrentCustomTunings();
-      const isGuitar = findTuning(tuningId, customTunings)?.instrument.startsWith('guitar') ?? false;
+      const isGuitar =
+        findTuning(tuningId, getCurrentCustomTunings())?.instrument.startsWith('guitar') ?? false;
       const hasAlternateBass = pitchClassOf(reading.bass) !== pitchClassOf(reading.root);
-      const nextParams: ChordDictionaryParams = {
+      openDictionary({
         root: formatPitchName(reading.root),
         qualityId: reading.quality.id,
         ...(hasAlternateBass ? { bass: formatPitchName(reading.bass) } : {}),
         ...(isGuitar ? { tuningId } : {}),
-      };
-      appliedParamsRef.current = undefined;
-      setDictionary((prev) => applyDictionaryRouteParams(prev, nextParams, customTunings));
-      navigate({ section: 'chords', tab: 'dictionary', params: nextParams });
+      });
     },
-    [navigate]
+    [openDictionary]
   );
 
   return (
@@ -113,7 +122,9 @@ export function ChordsSection({ tab, dictionaryParams }: ChordsSectionProps) {
             ? 'Escribí los acordes de un tema y te digo en qué tonalidad está'
             : tab === 'ear'
               ? 'Entrená el oído: intervalos, acordes y modos'
-            : 'Diccionario de acordes con digitaciones'}
+              : tab === 'progressions'
+                ? 'Armá una progresión y tocá encima con el metrónomo'
+                : 'Diccionario de acordes con digitaciones'}
       </HeaderSubtitle>
 
       <nav ref={tabsNavRef} className="sub-tabs chords-subtabs" aria-label="Herramientas de acordes">
@@ -132,6 +143,7 @@ export function ChordsSection({ tab, dictionaryParams }: ChordsSectionProps) {
       {tab === 'dictionary' && <ChordDictionary state={dictionary} onChange={updateDictionary} />}
       {tab === 'identify' && <ChordIdentifier onOpenInDictionary={openInDictionary} />}
       {tab === 'ear' && <EarTrainer />}
+      {tab === 'progressions' && <ProgressionsPanel onOpenInDictionary={openDictionary} />}
       {tab === 'key' && (
         <KeyFinderPanel
           onOpenInGym={(params) => navigate({ section: 'tabs', subRoute: 'scales', params })}

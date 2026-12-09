@@ -118,6 +118,8 @@ describe('Rutas por hash (Specs 006 y 008)', () => {
     expect(routeToHash({ section: 'chords', tab: 'key' })).toBe('#/acordes/tonalidad');
     expect(parseRoute('#/acordes/oido')).toEqual({ section: 'chords', tab: 'ear' });
     expect(routeToHash({ section: 'chords', tab: 'ear' })).toBe('#/acordes/oido');
+    expect(parseRoute('#/acordes/progresiones')).toEqual({ section: 'chords', tab: 'progressions' });
+    expect(routeToHash({ section: 'chords', tab: 'progressions' })).toBe('#/acordes/progresiones');
   });
 
   it('lee y escribe la tónica y la escala del Gimnasio (Spec 035 §2.3)', () => {

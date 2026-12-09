@@ -90,7 +90,7 @@ function keyFifths(tonic: PitchName, mode: KeyMode): number {
 }
 
 /** Nombre de la tónica con la armadura más simple (E♭ mayor y no D♯ mayor). */
-function simplestTonic(pc: number, mode: KeyMode): PitchName {
+export function simplestKeyTonic(pc: number, mode: KeyMode): PitchName {
   let best: PitchName | null = null;
   for (const r of DICTIONARY_ROOTS) {
     if (pitchClassOf(r) !== pc) continue;
@@ -198,7 +198,7 @@ function evaluate(chords: readonly ParsedChordSymbol[], tonic: PitchName, mode: 
   }
   const relativeMode: KeyMode = mode === 'major' ? 'minor' : 'major';
   const relativePc = mod12(pitchClassOf(tonic) + (mode === 'major' ? 9 : 3));
-  const relativeTonic = simplestTonic(relativePc, relativeMode);
+  const relativeTonic = simplestKeyTonic(relativePc, relativeMode);
   return {
     tonic,
     mode,
@@ -224,7 +224,7 @@ export function findKeys(chords: readonly ParsedChordSymbol[]): KeyCandidate[] {
   const out: KeyCandidate[] = [];
   for (const mode of ['major', 'minor'] as const) {
     for (let pc = 0; pc < 12; pc++) {
-      const candidate = evaluate(usable, simplestTonic(pc, mode), mode);
+      const candidate = evaluate(usable, simplestKeyTonic(pc, mode), mode);
       if (candidate.containedCount > 0) out.push(candidate);
     }
   }

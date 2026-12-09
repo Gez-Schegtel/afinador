@@ -9,7 +9,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { MetronomeEngine } from '../audio/metronome-engine';
+import { MetronomeEngine, type MetronomeClickListener } from '../audio/metronome-engine';
 import { audioArbitrator } from './audio-arbitrator';
 import {
   resolveMetronomeSettings,
@@ -29,6 +29,8 @@ export interface MetronomeController {
   readonly stop: () => void;
   readonly toggle: () => void;
   readonly getVisualClick: () => ScheduledClick | null;
+  /** Acompañamiento sobre el mismo reloj (Spec 036); el motor lo quita solo al detenerse. */
+  readonly setClickListener: (listener: MetronomeClickListener | null) => void;
 }
 
 const MetronomeContext = createContext<MetronomeController | null>(null);
@@ -135,6 +137,11 @@ export function MetronomeProvider({ children }: { children: ReactNode }) {
     []
   );
 
+  const setClickListener = useCallback(
+    (listener: MetronomeClickListener | null) => getEngine().setClickListener(listener),
+    [getEngine]
+  );
+
   const value = useMemo<MetronomeController>(
     () => ({
       settings,
@@ -146,8 +153,9 @@ export function MetronomeProvider({ children }: { children: ReactNode }) {
       stop,
       toggle,
       getVisualClick,
+      setClickListener,
     }),
-    [settings, running, wakeLocked, error, updateSettings, start, stop, toggle, getVisualClick]
+    [settings, running, wakeLocked, error, updateSettings, start, stop, toggle, getVisualClick, setClickListener]
   );
 
   return (

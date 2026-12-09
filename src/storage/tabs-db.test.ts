@@ -121,6 +121,34 @@ describe('Biblioteca BYOT y almacenamiento local (Spec 009)', () => {
     expect((await dbC.getHistory())[0]?.speedPct).toBe(80);
   });
 
+  it('lleva las progresiones guardadas en el backup y acepta backups sin ese campo (Spec 036)', async () => {
+    const dbA = new TabsLibraryService(createMemoryTabsBackend());
+    await dbA.importFileBytes(strToU8(sampleTexA), 'tema-a.alphatex');
+    const blues = {
+      id: 'prog-1',
+      name: 'Blues en A',
+      savedAt: '2026-12-09T10:00:00.000Z',
+      tonic: 'A',
+      mode: 'major' as const,
+      chips: [
+        { symbol: 'A7', bars: 4 as const },
+        { symbol: 'D7', bars: 2 as const },
+      ],
+    };
+    const withProgressions = await dbA.exportFullBackupZip({ progressions: [blues] });
+    const restored = await new TabsLibraryService(createMemoryTabsBackend()).importFullBackupZip(
+      withProgressions
+    );
+    expect(restored.progressions).toEqual([blues]);
+
+    const withoutProgressions = await dbA.exportFullBackupZip();
+    const old = await new TabsLibraryService(createMemoryTabsBackend()).importFullBackupZip(
+      withoutProgressions
+    );
+    expect(old.progressions).toEqual([]);
+    expect(old.restoredCount).toBe(1);
+  });
+
   it('exporta e importa afinaciones propias en el backup completo sin duplicarlas (Spec 019)', async () => {
     const dbA = new TabsLibraryService(createMemoryTabsBackend());
     await dbA.importFileBytes(strToU8(sampleTexA), 'tema-a.alphatex');

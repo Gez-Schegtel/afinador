@@ -7,7 +7,7 @@ test.describe('Entrenamiento auditivo (Spec 034)', () => {
     await openRoute(page, '#/acordes/oido');
     const nav = page.getByRole('navigation', { name: 'Herramientas de acordes' });
     await expect(nav.getByRole('link', { name: 'Oído' })).toHaveAttribute('aria-current', 'page');
-    await expect(nav.getByRole('link')).toHaveText(['Diccionario', 'Identificar', 'Oído', 'Tonalidad']);
+    await expect(nav.getByRole('link')).toHaveText(['Diccionario', 'Identificar', 'Oído', 'Tonalidad', 'Progresiones']);
 
     await page.getByRole('button', { name: 'Escuchar', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Repetir' })).toBeVisible();

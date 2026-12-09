@@ -28,6 +28,7 @@ import {
 import * as libraryOps from './library';
 import * as revisionOps from './revisions';
 import * as setlistOps from './setlists';
+import type { SavedProgression } from './progression-storage';
 
 export {
   DB_NAME,
@@ -216,7 +217,10 @@ export class TabsLibraryService {
 
   /** Exporta un Backup Portable completo de toda la biblioteca, favoritos, setlists, historial, bucles y afinaciones propias. */
   public exportFullBackupZip(
-    options: { customTunings?: readonly TuningDefinition[] } = {}
+    options: {
+      customTunings?: readonly TuningDefinition[];
+      progressions?: readonly SavedProgression[];
+    } = {}
   ): Promise<Uint8Array> {
     return backupOps.exportFullBackupZip(this.backend, options);
   }
@@ -225,6 +229,7 @@ export class TabsLibraryService {
     restoredCount: number;
     customTunings: readonly TuningDefinition[];
     ignoredCustomTunings: number;
+    progressions: readonly SavedProgression[];
   }> {
     return backupOps.importFullBackupZip(this.backend, zipBytes);
   }

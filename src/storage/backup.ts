@@ -27,13 +27,17 @@ import {
   saveFavoriteSet,
   saveUserSoundFont,
 } from './library';
+import { sanitizeSavedProgressions, type SavedProgression } from './progression-storage';
 import { listSetlists } from './setlists';
 import { ensurePersistentStorage } from './storage-persistence';
 
 /** Exporta un Backup Portable completo de toda la biblioteca, favoritos, setlists, historial, bucles y afinaciones propias. */
 export async function exportFullBackupZip(
   backend: TabsKVBackend,
-  options: { customTunings?: readonly TuningDefinition[] } = {}
+  options: {
+    customTunings?: readonly TuningDefinition[];
+    progressions?: readonly SavedProgression[];
+  } = {}
 ): Promise<Uint8Array> {
   const [indices, favorites, setlists, history, loopsByDoc, soundfont] = await Promise.all([
     backend.getAll<TabIndexEntry>('indices'),
@@ -71,6 +75,9 @@ export async function exportFullBackupZip(
     hasSoundFont: Boolean(soundfont),
     ...(soundfont ? { soundFontName: soundfont.name } : {}),
     ...(storedCustomTunings ? { customTunings: storedCustomTunings } : {}),
+    ...(options.progressions && options.progressions.length > 0
+      ? { progressions: [...options.progressions] }
+      : {}),
   };
   files['manifest.json'] = strToU8(JSON.stringify(manifest, null, 2));
   return zipSync(files);
@@ -83,6 +90,7 @@ export async function importFullBackupZip(
   restoredCount: number;
   customTunings: readonly TuningDefinition[];
   ignoredCustomTunings: number;
+  progressions: readonly SavedProgression[];
 }> {
   const files = unzipWithLimits(zipBytes);
   const manifestBytes = files['manifest.json'];
@@ -122,5 +130,6 @@ export async function importFullBackupZip(
     restoredCount,
     customTunings: parsedCustom.tunings,
     ignoredCustomTunings: parsedCustom.ignoredCount,
+    progressions: sanitizeSavedProgressions(manifest.progressions ?? []),
   };
 }

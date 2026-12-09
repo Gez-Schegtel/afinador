@@ -4,7 +4,7 @@
  * Funcionan igual en `/` (Capacitor/local) y en `/afinador/` (GitHub Pages) sin reglas de servidor.
  */
 
-export type ChordsTab = 'dictionary' | 'identify' | 'ear' | 'key';
+export type ChordsTab = 'dictionary' | 'identify' | 'ear' | 'key' | 'progressions';
 export type TabsSubRoute = 'library' | 'practice' | 'editor' | 'scales' | 'catalogs';
 
 export interface ChordDictionaryParams {
@@ -57,6 +57,7 @@ export const CHORDS_TAB_LABELS: Readonly<Record<ChordsTab, string>> = {
   identify: 'Identificar',
   ear: 'Oído',
   key: 'Tonalidad',
+  progressions: 'Progresiones',
 };
 
 export const TABS_SUBROUTE_ORDER: readonly TabsSubRoute[] = [
@@ -116,7 +117,9 @@ export function parseRoute(hash: string | null | undefined): AppRoute {
             ? 'key'
             : parts[1] === 'oido'
               ? 'ear'
-              : 'dictionary';
+              : parts[1] === 'progresiones'
+                ? 'progressions'
+                : 'dictionary';
       if (tab === 'dictionary' && queryPart.length > 0) {
         const sp = new URLSearchParams(queryPart);
         const root = sp.get('raiz')?.trim() || undefined;
@@ -171,6 +174,7 @@ export function routeToHash(route: AppRoute): string {
       if (route.tab === 'identify') return '#/acordes/identificar';
       if (route.tab === 'key') return '#/acordes/tonalidad';
       if (route.tab === 'ear') return '#/acordes/oido';
+      if (route.tab === 'progressions') return '#/acordes/progresiones';
       const p = route.params;
       if (p && (p.root || p.qualityId || p.bass || p.tuningId)) {
         const sp = new URLSearchParams();

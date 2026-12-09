@@ -55,6 +55,21 @@ export interface MetronomeEngineCallbacks {
   onError?: (message: string) => void;
 }
 
+/**
+ * Oyente de cada evento programado (Spec 036 §3): acompaña sobre el mismo reloj y la misma
+ * ventana de *look-ahead* que el metrónomo, sin un `AudioContext` propio.
+ */
+export interface MetronomeClickListener {
+  onClickScheduled(
+    click: ScheduledClick,
+    ctx: AudioContext,
+    destination: AudioNode,
+    settings: MetronomeSettings
+  ): void;
+  /** El metrónomo se detuvo o el oyente fue reemplazado: el contexto ya no sirve. */
+  onStop?(): void;
+}
+
 type EngineState = 'idle' | 'starting' | 'running';
 
 /**
@@ -78,12 +93,20 @@ export class MetronomeEngine {
   private startGeneration = 0;
   private readonly wakeLocker: ScreenWakeLocker;
   private readonly callbacks: MetronomeEngineCallbacks;
+  private clickListener: MetronomeClickListener | null = null;
 
   constructor(settings: MetronomeSettings, callbacks: MetronomeEngineCallbacks = {}) {
     this.settings = settings;
     this.callbacks = callbacks;
     this.wakeLocker = new ScreenWakeLocker(callbacks.onWakeLockChange);
     this.tick = this.tick.bind(this);
+  }
+
+  /** Suma (o quita con `null`) el oyente de eventos programados; se quita solo al detenerse. */
+  public setClickListener(listener: MetronomeClickListener | null): void {
+    const previous = this.clickListener;
+    this.clickListener = listener;
+    if (previous && previous !== listener) previous.onStop?.();
   }
 
   public isRunning(): boolean {
@@ -171,6 +194,9 @@ export class MetronomeEngine {
     this.visualQueue.length = 0;
     this.lastVisual = null;
     this.woodNoiseBuffer = null;
+    const listener = this.clickListener;
+    this.clickListener = null;
+    listener?.onStop?.();
 
     // Cerrar el contexto silencia también los clics ya programados en la ventana de look-ahead.
     const ctx = this.ctx;
@@ -246,6 +272,13 @@ export class MetronomeEngine {
     for (const click of clicks) {
       if (click.audible && click.kind !== null) {
         this.scheduleClick(ctx, click.time, click.kind);
+      }
+      if (this.clickListener) {
+        try {
+          this.clickListener.onClickScheduled(click, ctx, ctx.destination, this.settings);
+        } catch {
+          // Un error del acompañamiento no debe frenar el metrónomo.
+        }
       }
       this.visualQueue.push(click);
     }

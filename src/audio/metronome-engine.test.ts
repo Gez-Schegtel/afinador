@@ -363,4 +363,49 @@ describe('MetronomeEngine (Spec 017, etapa 1)', () => {
     await gapEngine.stop();
     gapEngine.dispose();
   });
+
+  it('el oyente de Spec 036 recibe cada evento una sola vez, con el mismo time que el clic', async () => {
+    const engine = new MetronomeEngine(
+      settings({ numerator: 4, denominator: 4, bpm: 300, accents: ['strong', 'normal', 'mute', 'normal'] })
+    );
+    const seen: { time: number; pulseIndex: number; audible: boolean }[] = [];
+    const onStop = vi.fn();
+    engine.setClickListener({
+      onClickScheduled: (click, ctx, destination, current) => {
+        expect(destination).toBe(ctx.destination);
+        expect(current.bpm).toBe(300);
+        seen.push({ time: click.time, pulseIndex: click.pulseIndex, audible: click.audible });
+      },
+      onStop,
+    });
+    await engine.start();
+    const ctx = contexts.at(-1)!;
+    const worker = workers.at(-1)!;
+    for (let t = 0.05; t <= 1.0; t += 0.05) {
+      ctx.currentTime = t;
+      worker.onmessage?.();
+      worker.onmessage?.(); // dos tics seguidos no repiten eventos
+    }
+    const times = seen.map((s) => s.time);
+    expect(new Set(times).size).toBe(times.length);
+    expect(seen.length).toBeGreaterThanOrEqual(5);
+    // El clic audible se programa exactamente en el mismo instante que recibe el oyente.
+    const audibleTimes = seen.filter((s) => s.audible).map((s) => s.time);
+    const oscStarts = ctx.oscillators.map((o) => (o.start as ReturnType<typeof vi.fn>).mock.calls[0]![0] as number);
+    expect(oscStarts).toEqual(audibleTimes);
+    // El pulso en silencio también llega (los acordes suenan aunque el clic calle).
+    expect(seen.some((s) => s.pulseIndex === 2 && !s.audible)).toBe(true);
+
+    await engine.stop();
+    expect(onStop).toHaveBeenCalledTimes(1);
+    // Al detenerse se quita el oyente: un nuevo arranque no lo llama.
+    const before = seen.length;
+    await engine.start();
+    const ctx2 = contexts.at(-1)!;
+    ctx2.currentTime = 0.3;
+    workers.at(-1)!.onmessage?.();
+    expect(seen.length).toBe(before);
+    await engine.stop();
+    engine.dispose();
+  });
 });

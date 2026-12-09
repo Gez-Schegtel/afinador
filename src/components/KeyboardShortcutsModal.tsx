@@ -29,7 +29,7 @@ const SHORTCUT_GROUPS: readonly ShortcutGroup[] = [
       {
         keys: 'Espacio',
         description:
-          'Afinador: activar o detener entrada · Metrónomo: iniciar o parar · Práctica: reproducir o pausar · Oído: escuchar o repetir',
+          'Afinador: activar o detener entrada · Metrónomo: iniciar o parar · Práctica: reproducir o pausar · Oído: escuchar o repetir · Progresiones: reproducir o detener',
       },
       { keys: 'Tab / Shift + Tab', description: 'Mover el foco entre controles y botones' },
       { keys: 'Esc', description: 'Cerrar diálogos modales y devolver el foco al disparador' },

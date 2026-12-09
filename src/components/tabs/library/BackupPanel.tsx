@@ -2,6 +2,7 @@
 import { useRef } from 'react';
 import type { TuningDefinition } from '../../../core/music/tunings';
 import { useCustomTunings } from '../../../shell/useCustomTunings';
+import { importSavedProgressions, loadProgressionStore } from '../../../storage/progression-storage';
 import { recordBackupExported, type TabsLibraryService } from '../../../storage/tabs-db';
 
 export function downloadUint8(bytes: Uint8Array, fileName: string, mime = 'application/zip'): void {
@@ -29,7 +30,10 @@ export async function runFullBackupExport(
   libraryService: TabsLibraryService,
   customTunings: readonly TuningDefinition[]
 ): Promise<void> {
-  const zipBytes = await libraryService.exportFullBackupZip({ customTunings });
+  const zipBytes = await libraryService.exportFullBackupZip({
+    customTunings,
+    progressions: loadProgressionStore().saved,
+  });
   downloadUint8(zipBytes, `endurend-backup-${new Date().toISOString().slice(0, 10)}.zip`);
   recordBackupExported();
 }
@@ -65,8 +69,9 @@ export function BackupPanel({
     if (!file) return;
     try {
       const bytes = new Uint8Array(await file.arrayBuffer());
-      const { restoredCount, customTunings: backupTunings, ignoredCustomTunings } =
+      const { restoredCount, customTunings: backupTunings, ignoredCustomTunings, progressions } =
         await libraryService.importFullBackupZip(bytes);
+      const addedProgressions = importSavedProgressions(progressions);
       const merged =
         backupTunings.length > 0
           ? importCustomTunings(backupTunings)
@@ -75,6 +80,9 @@ export function BackupPanel({
       const parts = [`${restoredCount} partituras`];
       if (merged.addedCount > 0) {
         parts.push(`${merged.addedCount} afinaciones propias nuevas`);
+      }
+      if (addedProgressions > 0) {
+        parts.push(`${addedProgressions} progresiones nuevas`);
       }
       if (ignoredCustomTunings > 0) {
         parts.push(`${ignoredCustomTunings} afinaciones inválidas omitidas`);
