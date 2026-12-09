@@ -3590,6 +3590,268 @@ select {
   }
 }
 
+/* Registro de práctica local (Spec 037) */
+.practice-log {
+  gap: 12px;
+  color: var(--text-primary);
+}
+
+.practice-log h2,
+.practice-log h3 {
+  margin: 0;
+  color: var(--text-primary);
+}
+
+.practice-log h2 {
+  font-size: 1.05rem;
+}
+
+.practice-log h3 {
+  font-size: 0.92rem;
+}
+
+.practice-log-head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.practice-summary {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.practice-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-weight: 700;
+  font-size: 0.88rem;
+}
+
+.practice-toggle input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--select);
+}
+
+.practice-privacy,
+.practice-note {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--text-primary);
+}
+
+.practice-note:empty {
+  display: none;
+}
+
+.practice-warning {
+  margin: 0;
+  font-size: 0.86rem;
+  border-left: 3px solid var(--led-red);
+  padding-left: 8px;
+}
+
+.practice-range {
+  display: flex;
+  gap: 6px;
+}
+
+.practice-range .chip-btn,
+.practice-footer .chip-btn,
+.practice-confirm-actions .chip-btn {
+  flex: 0 1 auto;
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: 0.84rem;
+  color: var(--text-primary);
+}
+
+.practice-bars {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  align-items: end;
+  padding-bottom: 4px;
+}
+
+/* 30 días entran sin desplazar: barras finas, fecha cada 5 días; los números están en la tabla. */
+.practice-bars.is-30 {
+  grid-template-columns: repeat(30, minmax(0, 1fr));
+  gap: 2px;
+}
+
+.practice-bars.is-30 .practice-bar-value {
+  display: none;
+}
+
+.practice-bars.is-30 .practice-bar-col:not(.is-tick) .practice-bar-day {
+  visibility: hidden;
+}
+
+.practice-bar-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.practice-bar-value,
+.practice-bar-day {
+  font-size: 0.7rem;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.practice-bar-value {
+  min-height: 1em;
+  font-weight: 700;
+}
+
+.practice-bar-day {
+  color: var(--text-secondary);
+}
+
+.practice-bar-track {
+  width: 100%;
+  height: 120px;
+  display: flex;
+  align-items: flex-end;
+  border-bottom: 2px solid var(--border-subtle);
+}
+
+.practice-bar-fill {
+  width: 100%;
+  border-radius: 6px 6px 0 0;
+  background: var(--select);
+}
+
+.practice-columns {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.practice-table-wrap {
+  overflow-x: auto;
+}
+
+.practice-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.practice-table caption {
+  text-align: left;
+  font-weight: 800;
+  padding-bottom: 6px;
+}
+
+.practice-table th,
+.practice-table td {
+  padding: 6px 6px;
+  border-bottom: 1px solid var(--border-subtle);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.practice-table th:first-child,
+.practice-table thead th:first-child {
+  text-align: left;
+}
+
+.practice-table thead th {
+  color: var(--text-secondary);
+}
+
+.practice-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.practice-details summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-weight: 700;
+  font-size: 0.86rem;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.practice-details ul,
+.practice-ear-list {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.practice-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.practice-danger-btn {
+  border-color: var(--led-red);
+}
+
+.practice-confirm-card {
+  width: min(440px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  color: var(--text-primary);
+}
+
+.practice-confirm-card p {
+  margin: 0;
+}
+
+.practice-confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+@media (min-width: 900px) {
+  .practice-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .practice-range .chip-btn,
+  .practice-footer .chip-btn,
+  .practice-confirm-actions .chip-btn,
+  .practice-details summary,
+  .practice-toggle {
+    min-height: 36px;
+  }
+
+  .practice-bars.is-30 {
+    gap: 4px;
+  }
+
+  .practice-bars.is-30 .practice-bar-value {
+    display: block;
+    font-size: 0.6rem;
+    white-space: normal;
+    text-align: center;
+  }
+}
+
 /* Tablaturas (Spec 008) */
 .tabs-subtabs {
   grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));

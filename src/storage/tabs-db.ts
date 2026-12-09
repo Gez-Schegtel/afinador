@@ -29,6 +29,8 @@ import * as libraryOps from './library';
 import * as revisionOps from './revisions';
 import * as setlistOps from './setlists';
 import type { SavedProgression } from './progression-storage';
+import * as practiceLogOps from './practice-log-store';
+import type { PracticeLog } from '../core/practice/practice-log';
 
 export {
   DB_NAME,
@@ -232,6 +234,19 @@ export class TabsLibraryService {
     progressions: readonly SavedProgression[];
   }> {
     return backupOps.importFullBackupZip(this.backend, zipBytes);
+  }
+
+  // --- Registro de práctica local (Spec 037) ---
+  public loadPracticeLog(): Promise<PracticeLog> {
+    return practiceLogOps.loadPracticeLog(this.backend);
+  }
+
+  public savePracticeLog(log: PracticeLog): Promise<void> {
+    return practiceLogOps.savePracticeLog(this.backend, log);
+  }
+
+  public clearPracticeLog(): Promise<void> {
+    return practiceLogOps.clearPracticeLog(this.backend);
   }
 
   // --- Catálogos Externos JSON / Offline .zip (Spec 011) ---

@@ -2,6 +2,7 @@
 import { useRef } from 'react';
 import type { TuningDefinition } from '../../../core/music/tunings';
 import { useCustomTunings } from '../../../shell/useCustomTunings';
+import { practiceTracker } from '../../../shell/practice-tracker';
 import { importSavedProgressions, loadProgressionStore } from '../../../storage/progression-storage';
 import { recordBackupExported, type TabsLibraryService } from '../../../storage/tabs-db';
 
@@ -30,6 +31,7 @@ export async function runFullBackupExport(
   libraryService: TabsLibraryService,
   customTunings: readonly TuningDefinition[]
 ): Promise<void> {
+  await practiceTracker.flush();
   const zipBytes = await libraryService.exportFullBackupZip({
     customTunings,
     progressions: loadProgressionStore().saved,
@@ -72,6 +74,7 @@ export function BackupPanel({
       const { restoredCount, customTunings: backupTunings, ignoredCustomTunings, progressions } =
         await libraryService.importFullBackupZip(bytes);
       const addedProgressions = importSavedProgressions(progressions);
+      await practiceTracker.reload();
       const merged =
         backupTunings.length > 0
           ? importCustomTunings(backupTunings)

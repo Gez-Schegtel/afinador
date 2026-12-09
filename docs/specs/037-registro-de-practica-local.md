@@ -1,7 +1,7 @@
 # Spec 037 — Registro de Práctica Local: Tiempo por Día y Progreso de Velocidad
 
 - **ID:** `037`
-- **Estado:** `Aprobado` <!-- Borrador | Aprobado | En progreso | Implementado -->
+- **Estado:** `Implementado` <!-- Borrador | Aprobado | En progreso | Implementado -->
 - **Fecha:** `2026-12-07`
 - **Áreas afectadas:**
   - Núcleo puro nuevo: `src/core/practice/practice-log.ts` (acumular, agrupar por día y resumir)
@@ -81,9 +81,22 @@ Nueva vista en la barra de la Biblioteca, después de «Historial»: **«Mi prá
 
 ## 5. Criterios de Aceptación y Tests
 
-- [ ] `practice-log.test.ts`: tramos de menos de `10 s`, tramo que cruza la medianoche, racha con días salteados, resumen semanal, velocidad máxima solo con vuelta completa, `mergeLogs` sin duplicar minutos.
-- [ ] Test de almacenamiento: escritura periódica y al ocultar; registro apagado no escribe; backup con y sin `practiceLog` (compatibilidad con backups viejos).
-- [ ] Test de componente: «Mi práctica» con un registro de ejemplo muestra los totales en texto y en la tabla equivalente; «Borrar registro» con diálogo accesible.
-- [ ] E2E: con el reloj de Playwright controlado, reproducir una partitura `40 s` y el metrónomo `40 s` muestra «Hoy: 1 min» en «Mi práctica» (redondeo hacia abajo; menos de un minuto se muestra «menos de 1 min») y sobrevive a una recarga; auditoría `axe`.
-- [ ] Verificación visual en `412×915` y `1440×900`.
-- [ ] `README.md` (función y tamaño medido), `ROADMAP.md`, índice de specs y nota de privacidad en el README (todo local).
+- [x] `practice-log.test.ts`: tramos de menos de `10 s`, tramo que cruza la medianoche, racha con días salteados, resumen semanal, velocidad máxima solo con vuelta completa, `mergeLogs` sin duplicar minutos.
+- [x] Test de almacenamiento: escritura periódica y al ocultar; registro apagado no escribe; backup con y sin `practiceLog` (compatibilidad con backups viejos).
+- [x] Test de componente: «Mi práctica» con un registro de ejemplo muestra los totales en texto y en la tabla equivalente; «Borrar registro» con diálogo accesible.
+- [x] E2E: con el reloj de Playwright controlado, reproducir una partitura `40 s` y el metrónomo `40 s` muestra «Hoy: 1 min» en «Mi práctica» (redondeo hacia abajo; menos de un minuto se muestra «menos de 1 min») y sobrevive a una recarga; auditoría `axe`.
+- [x] Verificación visual en `412×915` y `1440×900`.
+- [x] `README.md` (función y tamaño medido), `ROADMAP.md`, índice de specs y nota de privacidad en el README (todo local).
+
+## 6. Notas de Implementación (09/12/2026)
+
+- **Núcleo puro:** `src/core/practice/practice-log.ts` (registro por día, `addSpan` que parte en la medianoche local, `summarize`, `lastDays`, `scoreProgress`, `metronomeProgress`, `mergeLogs`, `formatPracticeTime`, `sanitizePracticeLog`) y `src/core/practice/speed-round.ts` (vuelta completa y BPM sostenido).
+- **«Esta semana»** va de lunes a hoy. **La racha** cuenta hasta ayer si hoy todavía no hay práctica (no se corta a la mañana).
+- **Vuelta completa (Tablaturas):** empieza cuando el cursor está a `2` negras o menos del inicio del bucle (o de la partitura) y termina al dar la vuelta el bucle o con `playerFinished`. Un salto con el cursor la invalida: más de `480` *ticks* hacia atrás sin dar la vuelta, o más de `7680` hacia adelante. La velocidad que se acredita es la más baja usada durante esa vuelta (el Entrenador de velocidad puede subirla a mitad). Los ejercicios del Gimnasio se agrupan por escala, raíz y sistema (se quita la hora del id).
+- **Metrónomo:** «sostenido» = `4` compases completos al mismo BPM; con el entrenador de tempo se guarda el BPM máximo de los compases completos. El aviso llega por `MetronomeEngineCallbacks.onBarStart`, sin tocar `MetronomeSection.tsx`. Progresiones cuenta dentro del metrónomo, una sola vez.
+- **Oído:** suma de la 1.ª a la última respuesta; más de `2` minutos sin responder abre una sesión nueva (que también necesita `10 s` para contar).
+- **Recolector** (`src/shell/practice-tracker.ts`): los cambios se encolan hasta leer el registro guardado (así una escritura temprana no pisa lo anterior). Los `10 s` mínimos valen para el tramo entero; si un tramo se guarda en partes (cada `30 s`), las partes siguientes ya no tienen mínimo. Con la cuota llena muestra un aviso y deja de escribir; tras restaurar un backup se une lo guardado con lo que está en memoria.
+- **`PracticePlayer.tsx`** sigue en su techo: la llamada a `usePracticeTracking` entró al juntar en una línea la llamada a `resolveScrollMode`. El techo bajó de `1489` a `1487`.
+- **30 días en celular:** en vez de desplazamiento horizontal (§2.3), las 30 barras entran a lo ancho, con la fecha cada 5 días y sin el número encima. El número de cada día está en la tabla equivalente, y en escritorio también va escrito sobre cada barra. Con desplazamiento, los días recientes quedaban fuera de la pantalla.
+- **Tamaño medido** (`practice-log-size.test.ts`): un año simulado con las 3 actividades todos los días, 3 partituras con velocidad, BPM del metrónomo y los 3 ejercicios de Oído ocupa `235.538` bytes en JSON (≈ `230 KiB`).
+- **E2E** (`e2e/registro-practica.spec.ts`): con `page.clock`, `40 s` de metrónomo y `40 s` de partitura dan «Hoy: 1 min» (cada actividad, «menos de 1 min»), también después de recargar, y pasan `axe` sin desplazamiento horizontal. En el navegador de pruebas `api.play()` no arranca hasta cargar el banco de sonidos, así que la prueba reintenta «Reproducir».

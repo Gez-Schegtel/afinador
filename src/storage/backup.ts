@@ -27,6 +27,8 @@ import {
   saveFavoriteSet,
   saveUserSoundFont,
 } from './library';
+import { mergeLogs, sanitizePracticeLog } from '../core/practice/practice-log';
+import { hasPracticeDays, loadPracticeLog, savePracticeLog } from './practice-log-store';
 import { sanitizeSavedProgressions, type SavedProgression } from './progression-storage';
 import { listSetlists } from './setlists';
 import { ensurePersistentStorage } from './storage-persistence';
@@ -39,13 +41,14 @@ export async function exportFullBackupZip(
     progressions?: readonly SavedProgression[];
   } = {}
 ): Promise<Uint8Array> {
-  const [indices, favorites, setlists, history, loopsByDoc, soundfont] = await Promise.all([
+  const [indices, favorites, setlists, history, loopsByDoc, soundfont, practiceLog] = await Promise.all([
     backend.getAll<TabIndexEntry>('indices'),
     getFavoriteSet(backend),
     listSetlists(backend),
     getHistory(backend),
     backend.get<Record<string, SavedLoopPreset[]>>('meta', META_LOOPS),
     loadUserSoundFont(backend),
+    loadPracticeLog(backend),
   ]);
 
   const files: Record<string, Uint8Array> = {};
@@ -78,6 +81,7 @@ export async function exportFullBackupZip(
     ...(options.progressions && options.progressions.length > 0
       ? { progressions: [...options.progressions] }
       : {}),
+    ...(hasPracticeDays(practiceLog) ? { practiceLog } : {}),
   };
   files['manifest.json'] = strToU8(JSON.stringify(manifest, null, 2));
   return zipSync(files);
@@ -121,6 +125,14 @@ export async function importFullBackupZip(
       manifest.soundFontName || 'custom.sf2',
       files['soundfont/custom.sf2']!
     );
+  }
+
+  // Registro de práctica: se suman los días nuevos y en los repetidos queda el mayor (Spec 037 §2.4).
+  if (manifest.practiceLog) {
+    const imported = sanitizePracticeLog(manifest.practiceLog);
+    if (hasPracticeDays(imported)) {
+      await savePracticeLog(backend, mergeLogs(await loadPracticeLog(backend), imported));
+    }
   }
 
   void ensurePersistentStorage();

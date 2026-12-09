@@ -51,6 +51,8 @@ const TIMBRE_PARAMS: Readonly<Record<MetronomeSound, Readonly<Record<ClickKind, 
 
 export interface MetronomeEngineCallbacks {
   onRunningChange?: (running: boolean) => void;
+  /** Comienzo de cada compás programado (registro de práctica, Spec 037). */
+  onBarStart?: (click: ScheduledClick) => void;
   onWakeLockChange?: (locked: boolean) => void;
   onError?: (message: string) => void;
 }
@@ -273,6 +275,7 @@ export class MetronomeEngine {
       if (click.audible && click.kind !== null) {
         this.scheduleClick(ctx, click.time, click.kind);
       }
+      if (click.unitInBar === 0 && click.isPulseStart) this.callbacks.onBarStart?.(click);
       if (this.clickListener) {
         try {
           this.clickListener.onClickScheduled(click, ctx, ctx.destination, this.settings);

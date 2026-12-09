@@ -29,6 +29,7 @@ import {
   type PendingSingleImport,
 } from './library/ImportPanel';
 import { LibraryList } from './library/LibraryList';
+import { PracticeLogPanel } from './library/PracticeLogPanel';
 import { SetlistsPanel } from './library/SetlistsPanel';
 
 export type LibraryTabView =
@@ -37,7 +38,8 @@ export type LibraryTabView =
   | 'user'
   | 'favorites'
   | 'setlists'
-  | 'history';
+  | 'history'
+  | 'practice';
 
 const INSTRUMENT_FILTERS: ReadonlyArray<{ value: TrackFamily | 'all'; label: string }> = [
   { value: 'all', label: 'Todos' },
@@ -285,6 +287,7 @@ export function TabsLibrary({
               ['favorites', 'Favoritos'],
               ['setlists', `Setlists (${setlists.length})`],
               ['history', `Historial (${history.length})`],
+              ['practice', 'Mi práctica'],
             ] as const
           ).map(([id, label]) => (
             <button
@@ -300,7 +303,7 @@ export function TabsLibrary({
           ))}
         </div>
 
-        {view !== 'setlists' && view !== 'history' && (
+        {view !== 'setlists' && view !== 'history' && view !== 'practice' && (
           <div className="library-filter-row">
             <input
               type="search"
@@ -332,7 +335,7 @@ export function TabsLibrary({
           </div>
         )}
 
-        {showFilters && view !== 'setlists' && view !== 'history' && (
+        {showFilters && view !== 'setlists' && view !== 'history' && view !== 'practice' && (
           <div className="secondary-filters-panel">
             <div className="secondary-filters-grid">
               <label className="gym-field">
@@ -477,7 +480,9 @@ export function TabsLibrary({
       </div>
 
       {/* Listado principal */}
-      {view === 'setlists' ? (
+      {view === 'practice' ? (
+        <PracticeLogPanel />
+      ) : view === 'setlists' ? (
         <SetlistsPanel
           libraryService={libraryService}
           setlists={setlists}

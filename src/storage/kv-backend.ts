@@ -415,6 +415,8 @@ export interface FullBackupManifest {
   readonly customTunings?: readonly StoredCustomTuning[];
   /** Progresiones guardadas (Spec 036 §2.6); ausente en backups anteriores. */
   readonly progressions?: readonly unknown[];
+  /** Registro de práctica por día (Spec 037 §2.4); ausente en backups anteriores. */
+  readonly practiceLog?: unknown;
 }
 
 export interface ScoreRevisionRecord {

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { strToU8, zipSync } from 'fflate';
 import { describe, expect, it, vi } from 'vitest';
+import { EMPTY_PRACTICE_LOG, addSpan } from '../core/practice/practice-log';
 import { mergeCustomTunings } from '../core/music/custom-tunings';
 import { formatSpelledNote, parseSpelledNote } from '../core/music/spelling';
 import type { TuningDefinition } from '../core/music/tunings';
@@ -147,6 +148,26 @@ describe('Biblioteca BYOT y almacenamiento local (Spec 009)', () => {
     );
     expect(old.progressions).toEqual([]);
     expect(old.restoredCount).toBe(1);
+  });
+
+  it('lleva el registro de práctica en el backup y lo une sin duplicar minutos (Spec 037)', async () => {
+    const t = new Date(2026, 11, 9, 10).getTime();
+    const dbA = new TabsLibraryService(createMemoryTabsBackend());
+    await dbA.savePracticeLog(addSpan(EMPTY_PRACTICE_LOG, 'metronome', t, t + 600_000));
+    const zip = await dbA.exportFullBackupZip();
+
+    const dbB = new TabsLibraryService(createMemoryTabsBackend());
+    await dbB.savePracticeLog(addSpan(EMPTY_PRACTICE_LOG, 'tabs', t - 86_400_000, t - 86_000_000));
+    await dbB.importFullBackupZip(zip);
+    await dbB.importFullBackupZip(zip);
+    const merged = await dbB.loadPracticeLog();
+    expect(merged.days['2026-12-09']!.seconds.metronome).toBe(600);
+    expect(merged.days['2026-12-08']!.seconds.tabs).toBe(400);
+
+    // Un backup sin registro (versiones anteriores) no toca el guardado.
+    const empty = await new TabsLibraryService(createMemoryTabsBackend()).exportFullBackupZip();
+    await dbB.importFullBackupZip(empty);
+    expect(await dbB.loadPracticeLog()).toEqual(merged);
   });
 
   it('exporta e importa afinaciones propias en el backup completo sin duplicarlas (Spec 019)', async () => {

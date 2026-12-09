@@ -11,6 +11,7 @@ import {
 } from 'react';
 import { MetronomeEngine, type MetronomeClickListener } from '../audio/metronome-engine';
 import { audioArbitrator } from './audio-arbitrator';
+import { practiceTracker } from './practice-tracker';
 import {
   resolveMetronomeSettings,
   type MetronomeSettings,
@@ -63,7 +64,11 @@ export function MetronomeProvider({ children }: { children: ReactNode }) {
         onRunningChange: (nextRunning) => {
           runningRef.current = nextRunning;
           setRunning(nextRunning);
+          // Registro de práctica (Spec 037): el metrónomo cuenta en cualquier sección.
+          if (nextRunning) practiceTracker.start('metronome');
+          else practiceTracker.stop('metronome');
         },
+        onBarStart: (click) => practiceTracker.metronomeBar(click.bpm, settingsRef.current.trainer.enabled),
         onWakeLockChange: setWakeLocked,
         onError: setError,
       });
@@ -85,6 +90,8 @@ export function MetronomeProvider({ children }: { children: ReactNode }) {
     runningRef.current = running;
     audioArbitrator.setActive('metronome', running);
   }, [running]);
+
+  useEffect(() => practiceTracker.attachPageLifecycle(), []);
 
   useEffect(
     () =>

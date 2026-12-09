@@ -1,6 +1,6 @@
 # Prompts de implementación pendientes
 
-Un prompt por etapa, en el orden recomendado. Cada bloque ya incluye el **flujo común** al final: copiá el bloque completo y pegalo en una conversación nueva. Los prompts ya completados (1–29: Specs 015–032 y auditorías hasta Q8; 31: Spec 033; 32: Spec 039, que solo espera la prueba manual con lector de pantalla de pendientes-manuales.md; 33: Spec 035; 34: Spec 034 y 35: Spec 036, que esperan su prueba en teléfono; 37: Spec 040) se borraron de este archivo; quedan en el historial de git (`git log -p -- docs/prompts-implementacion.md`).
+Un prompt por etapa, en el orden recomendado. Cada bloque ya incluye el **flujo común** al final: copiá el bloque completo y pegalo en una conversación nueva. Los prompts ya completados (1–29: Specs 015–032 y auditorías hasta Q8; 31: Spec 033; 32: Spec 039, que solo espera la prueba manual con lector de pantalla de pendientes-manuales.md; 33: Spec 035; 34: Spec 034 y 35: Spec 036, que esperan su prueba en teléfono; 36: Spec 037; 37: Spec 040) se borraron de este archivo; quedan en el historial de git (`git log -p -- docs/prompts-implementacion.md`).
 
 **Antes de pegar cada uno:**
 
@@ -13,7 +13,6 @@ Un prompt por etapa, en el orden recomendado. Cada bloque ya incluye el **flujo 
 | # | Etapa | Estado |
 | :--- | :--- | :--- |
 | 30 | Auditoría X5: vulnerabilidades de compilación (no antes del 17/12/2026) | ☐ |
-| 36 | Spec 037: registro de práctica local | ☐ |
 
 ---
 
@@ -37,57 +36,6 @@ Resolvé X5 de AUDITORIA.md: cross-spawn (GHSA-ghv9-86vm-4v8m) y tar (vía @capa
   - npm audit sin las vulnerabilidades resueltas;
   - ROADMAP.md (lista de GHSA aceptadas) y docs/pendientes-manuales.md §6 al día;
   - X5 resuelto (o parcial) en AUDITORIA.md.
-
-— Flujo común —
-- Antes de tocar código, leé ROADMAP.md, docs/specs/README.md, la spec indicada y las specs de las
-  que depende (GEMINI.md §1.1).
-- Tests primero, sobre el código actual, verificando que fallen por la razón esperada. Si un test
-  existente cambia porque la spec lo pide, explicame cuál y por qué; nunca lo cambies para tapar una
-  regresión.
-- src/core/dsp y src/core/music siguen 100% puros (§2.4). Sin asignaciones por cuadro en el audio
-  (§2.1). Sin pedidos a servidores externos (§4.1). Dependencias nuevas solo si la spec las prevé,
-  con una versión publicada hace al menos 2 semanas.
-- Documentación en el mismo commit, con todo lo que cambie de forma visible: README.md (solo valores
-  medidos), specs afectadas, AUDITORIA.md (si corresponde) y ROADMAP.md.
-- Si tocás UI: verificación visual en 1440×900 y 412×915 con las capturas de npm run e2e
-  (test-results/), sin desplazamiento horizontal. No dejes capturas en el repositorio.
-- Checklist en este orden, con salida 0: npm run lint · npm test -- --run · npm run coverage ·
-  npm run e2e · VITE_BASE_PATH=/afinador/ npm run build · npm run cap:sync · git status
-- Al terminar: estado de la spec al día, hito en ROADMAP.md y README.md al día.
-- Un solo commit con push a main. Después detenete y resumime qué cambió y qué quedó pendiente.
-  Si algo falla tras 3 intentos, frená sin commitear y dejame el diagnóstico.
-```
-
----
-
-## 36 · Spec 037: registro de práctica local
-
-*Después del 34 y del 35 (Specs 034 y 036), para registrar también «Oído» y «Progresiones». Si alguna de las dos no se aprobó, implementá el resto y dejá su fuente anotada como pendiente.*
-
-```
-Implementá la Spec 037 (docs/specs/037-registro-de-practica-local.md).
-
-Antes de empezar, confirmá en la spec y en docs/specs/README.md que esté Aprobada. Si sigue en
-Borrador, frená y preguntame: no la implementes sin aprobación (GEMINI.md §1.2). Si está aprobada,
-pasala a En progreso. No cambies las decisiones de §2 y §3.
-
-Orden sugerido:
-1. src/core/practice/practice-log.ts (puro): addSpan (corte a medianoche, tramos < 10 s), racha,
-   resumen semanal, velocidad máxima solo con vuelta completa, mergeLogs sin duplicar minutos.
-2. src/storage/practice-log-store.ts sobre TabsKVBackend (meta/practice_log): escritura cada 30 s
-   y al ocultar la página, con el manejo de cuota de Spec 023; campo opcional practiceLog en el
-   backup.
-3. PracticeTracker en src/shell/ alimentado por MetronomeContext.tsx y por un hook nuevo
-   usePracticeTracking en PracticePlayer.
-4. Vista «Mi práctica» en la Biblioteca (PracticeLogPanel.tsx): barras HTML/CSS con el número
-   escrito, tabla equivalente, «Registrar mi práctica» y «Borrar registro» con diálogo accesible.
-
-Cuidado: PracticePlayer.tsx (1489) y MetronomeSection.tsx (654) tienen techo legacy con margen 0:
-el primero solo recibe la llamada al hook reemplazando líneas; el segundo no se toca. Nada sale del
-dispositivo. Medí el tamaño del registro por año de uso simulado y anotalo en el README.
-E2E con el reloj de Playwright: 40 s de partitura + 40 s de metrónomo → «Hoy: 1 min», también
-después de recargar.
-Cierre: spec en Implementado, README (función, tamaño medido y nota de privacidad), ROADMAP e índice.
 
 — Flujo común —
 - Antes de tocar código, leé ROADMAP.md, docs/specs/README.md, la spec indicada y las specs de las

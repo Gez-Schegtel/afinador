@@ -87,6 +87,7 @@ import {
 } from './PracticeDrawers';
 import { VirtualKeyboard } from './VirtualKeyboard';
 import { usePracticeShortcuts } from './usePracticeShortcuts';
+import { usePracticeTracking } from './usePracticeTracking';
 
 function resolveScrollMode(
   autoScroll: boolean,
@@ -350,11 +351,7 @@ export function PracticePlayer({
         ? alphaTab.LayoutMode.Horizontal
         : alphaTab.LayoutMode.Page;
     settings.player.enableUserInteraction = true;
-    settings.player.scrollMode = resolveScrollMode(
-      p.autoScroll,
-      false,
-      prefersReducedMotionRef.current
-    );
+    settings.player.scrollMode = resolveScrollMode(p.autoScroll, false, prefersReducedMotionRef.current);
     if (scrollFrameRef.current) {
       settings.player.scrollElement = scrollFrameRef.current;
     }
@@ -727,6 +724,7 @@ export function PracticePlayer({
     setShowLiveInstrument((s) => !s);
   }, []);
 
+  usePracticeTracking(apiRef, ready, doc);
   usePracticeShortcuts({
     activeTrackIndex,
     mixStates,

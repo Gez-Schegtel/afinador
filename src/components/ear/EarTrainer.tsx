@@ -16,6 +16,7 @@ import {
   type ToneEvent,
 } from '../../core/music/ear-training';
 import { audioArbitrator } from '../../shell/audio-arbitrator';
+import { practiceTracker } from '../../shell/practice-tracker';
 import { useSpaceShortcut } from '../../shell/AppShell';
 import { EarSettingsPanel } from './EarSettingsPanel';
 import {
@@ -107,17 +108,23 @@ export function EarTrainer() {
 
   const focusNext = () => requestAnimationFrame(() => nextButtonRef.current?.focus());
 
+  /** Suma la pregunta al puntaje y al registro de práctica (Spec 037), una sola vez. */
+  const countAnswer = (q: EarQuestion, correct: boolean) => {
+    setScore((s) => recordAnswer(s, scoreKey(q, q.answerId), correct));
+    practiceTracker.earAnswer(q.exercise, correct);
+  };
+
   const choose = (id: string) => {
     if (!question || attempt.resolved) return;
     const label = optionLabel(question.exercise, id);
     if (checkAnswer(question, id)) {
-      if (!attempt.recorded) setScore((s) => recordAnswer(s, scoreKey(question, question.answerId), true));
+      if (!attempt.recorded) countAnswer(question, true);
       setAttempt({ ...attempt, resolved: 'correct', recorded: true });
       setAnnouncement(`Correcto: ${answerText(question)}`);
       focusNext();
       return;
     }
-    if (!attempt.recorded) setScore((s) => recordAnswer(s, scoreKey(question, question.answerId), false));
+    if (!attempt.recorded) countAnswer(question, false);
     setAttempt({
       ...attempt,
       wrong: attempt.wrong.includes(id) ? attempt.wrong : [...attempt.wrong, id],
@@ -129,7 +136,7 @@ export function EarTrainer() {
 
   const reveal = () => {
     if (!question || attempt.resolved) return;
-    if (!attempt.recorded) setScore((s) => recordAnswer(s, scoreKey(question, question.answerId), false));
+    if (!attempt.recorded) countAnswer(question, false);
     setAttempt({ ...attempt, resolved: 'revealed', recorded: true });
     setAnnouncement(`La respuesta era: ${answerText(question)}`);
     focusNext();
