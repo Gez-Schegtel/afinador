@@ -2592,8 +2592,25 @@ select {
 }
 
 /* Acordes: Diccionario · Identificar · Tonalidad (Spec 035) */
+/* 4 pestañas (Spec 034): a lo ancho si entran; si no, la barra se desplaza sin cortar el texto. */
 .chords-subtabs {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(max-content, 1fr);
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.chords-subtabs .sub-tab {
+  padding: 0 4px;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+@media (min-width: 900px) {
+  .chords-subtabs .sub-tab {
+    letter-spacing: 0.05em;
+  }
 }
 
 .identify-card-actions {

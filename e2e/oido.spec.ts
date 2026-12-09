@@ -28,9 +28,11 @@ test.describe('Entrenamiento auditivo (Spec 034)', () => {
     await expect(page.locator('.ear-result')).toHaveCount(0);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow).toBeLessThanOrEqual(0);
+    // Ninguna pestaña corta su texto; si no entran todas, la barra se desplaza y la activa se ve.
     const tabsFit = await nav
       .getByRole('link')
       .evaluateAll((els) => els.every((el) => el.scrollWidth <= el.clientWidth));
     expect(tabsFit).toBe(true);
+    await expect(nav.getByRole('link', { name: 'Oído' })).toBeInViewport({ ratio: 1 });
   });
 });

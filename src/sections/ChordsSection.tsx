@@ -76,6 +76,15 @@ export function ChordsSection({ tab, dictionaryParams }: ChordsSectionProps) {
     );
   }, []);
 
+  // Si la barra de pestañas se desplaza a lo ancho (celular angosto), la activa queda a la vista.
+  const tabsNavRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const nav = tabsNavRef.current;
+    const active = nav?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!nav || !active || nav.scrollWidth <= nav.clientWidth) return;
+    nav.scrollLeft = active.offsetLeft - (nav.clientWidth - active.offsetWidth) / 2;
+  }, [tab]);
+
   const { navigate } = useAppShell();
   const openInDictionary = useCallback(
     (reading: ChordReading, tuningId: string) => {
@@ -107,7 +116,7 @@ export function ChordsSection({ tab, dictionaryParams }: ChordsSectionProps) {
             : 'Diccionario de acordes con digitaciones'}
       </HeaderSubtitle>
 
-      <nav className="sub-tabs chords-subtabs" aria-label="Herramientas de acordes">
+      <nav ref={tabsNavRef} className="sub-tabs chords-subtabs" aria-label="Herramientas de acordes">
         {TABS.map((t) => (
           <a
             key={t}
