@@ -64,4 +64,17 @@ describe('AudioArbitrator (Spec 008)', () => {
     arb.release('tabs');
     expect(isAudioBusy()).toBe(false);
   });
+
+  it('stopChannel detiene un canal activo puntual y no toca los inactivos (Spec 034)', () => {
+    const arb = new AudioArbitrator({ onBusyChange: () => {} });
+    const stopMetronome = vi.fn();
+    arb.register('metronome', { stop: stopMetronome });
+    expect(arb.stopChannel('metronome')).toBe(false);
+    expect(stopMetronome).not.toHaveBeenCalled();
+    arb.setActive('metronome', true);
+    expect(arb.stopChannel('metronome')).toBe(true);
+    expect(stopMetronome).toHaveBeenCalledTimes(1);
+    expect(arb.isActive('metronome')).toBe(false);
+  });
 });
+

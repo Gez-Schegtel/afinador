@@ -104,6 +104,17 @@ export class AudioArbitrator {
     return stopped;
   }
 
+  /**
+   * Detiene un canal puntual si está activo, aunque no choque con ningún otro (p. ej. la pestaña
+   * «Oído» pausa el metrónomo para que la pregunta se oiga limpia, Spec 034 §6). `true` si lo detuvo.
+   */
+  public stopChannel(channel: AudioChannel): boolean {
+    if (!this.activeChannels.has(channel)) return false;
+    this.setActive(channel, false);
+    void this.handles.get(channel)?.stop();
+    return true;
+  }
+
   public release(channel: AudioChannel): void {
     this.setActive(channel, false);
   }

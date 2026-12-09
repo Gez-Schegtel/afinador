@@ -1,7 +1,7 @@
 # Spec 034 — Entrenamiento Auditivo: Reconocer Intervalos, Acordes y Modos de Oído
 
 - **ID:** `034`
-- **Estado:** `Aprobado` <!-- Borrador | Aprobado | En progreso | Implementado -->
+- **Estado:** `En progreso` <!-- Borrador | Aprobado | En progreso | Implementado -->
 - **Fecha:** `2026-12-07`
 - **Áreas afectadas:**
   - Núcleo puro nuevo: `src/core/music/ear-training.ts` (generación de preguntas y corrección)
@@ -96,10 +96,31 @@ En `localStorage`, clave `endurend_ear_training`: ejercicio, nivel, opciones per
 
 ## 5. Criterios de Aceptación y Tests
 
-- [ ] `ear-training.test.ts`: con semilla fija, cada nivel produce solo respuestas de su conjunto; los intervalos ascendentes, descendentes y armónicos tocan las alturas correctas; los modos tocan la escala de `spellScale` y su acorde de tónica; `checkAnswer` y el puntaje.
-- [ ] `reference-tone.test.ts`: `playSequence` programa cada nota en `currentTime + i × noteMs` y se cancela con `stop()`.
-- [ ] Test de componente: elegir una opción incorrecta toca la elegida, la marca con ✗ y anuncia el resultado en la región `aria-live`; los atajos `Espacio`, `1`–`9` y `Enter`.
-- [ ] E2E: `#/acordes/oido` carga sin errores de consola, responde una pregunta en `412×915` y `1440×900` y pasa la auditoría `axe`.
-- [ ] Verificación visual en `412×915` y `1440×900`.
+- [x] `ear-training.test.ts`: con semilla fija, cada nivel produce solo respuestas de su conjunto; los intervalos ascendentes, descendentes y armónicos tocan las alturas correctas; los modos tocan la escala de `spellScale` y su acorde de tónica; `checkAnswer` y el puntaje.
+- [x] `reference-tone.test.ts`: `playSequence` programa cada nota en `currentTime + i × noteMs` y se cancela con `stop()`.
+- [x] Test de componente: elegir una opción incorrecta toca la elegida, la marca con ✗ y anuncia el resultado en la región `aria-live`; los atajos `Espacio`, `1`–`9` y `Enter`.
+- [x] E2E: `#/acordes/oido` carga sin errores de consola, responde una pregunta en `412×915` y `1440×900` y pasa la auditoría `axe`.
+- [x] Verificación visual en `412×915` y `1440×900`.
 - [ ] Prueba manual en [`pendientes-manuales.md`](../pendientes-manuales.md): en un teléfono Android, «Escuchar» suena sin cortes y sin solaparse con el metrónomo.
-- [ ] `README.md` (función nueva), `ROADMAP.md` e índice de specs.
+- [x] `README.md` (función nueva), `ROADMAP.md` e índice de specs.
+
+## 6. Notas de Implementación (08/12/2026)
+
+- **Estado:** queda `En progreso` hasta la prueba manual en un teléfono Android (§5, [`pendientes-manuales.md`](../pendientes-manuales.md)).
+- **Pestañas:** el orden es Diccionario · Identificar · **Oído** · Tonalidad. La barra «Herramientas de acordes» mide 384 px en `412×915`: 4 pestañas de 92 px, sin cortes («DICCIONARIO» e «IDENTIFICAR» entran justo). En `1440×900`, 301 px cada una. Con la 5.ª de la [Spec 036](./036-progresiones-para-acompanar.md) ya no van a entrar a lo ancho, así que ahí la barra tiene que pasar a desplazamiento horizontal (§3).
+- **Audio:** `ReferenceToneEngine.playTimeline(events)` toca una línea de tiempo de notas (`midi`, `atSec`, `durationSec`), toda programada sobre `AudioContext.currentTime`, y `stop()` la cancela entera. El núcleo puro arma esa línea de tiempo para las tres formas de preguntar, así que también los intervalos armónicos y los acordes rasgueados pasan por `playTimeline` y no por `playChord`. El volumen baja con la cantidad de notas que suenan juntas. `playSequence` (Spec 040) comparte la misma programación.
+- **Registro:**
+  - intervalos y modos: la tónica va de C3 a B3 (MIDI 48–59);
+  - acordes: en posición cerrada desde la fundamental, así se oye mejor el tipo que con una digitación de guitarra;
+  - modos: la escala sube una octava (0,34 s por nota) y, tras una pausa de 0,35 s, suena rasgueada la tríada de la tónica (`harmonizeScale`: Dm en D dórico, B° en B locrio).
+- **Ortografía:** para cada raíz se elige el nombre del diccionario con menos alteraciones en la respuesta (`D♭–F` y no `C♯–E♯`). Solo `B+` (`F𝄪`) y algunas `°7` (`B𝄫`) necesitan doble alteración, y es la escritura correcta.
+- **Opciones:** el tritono se escribe como 4.ª aumentada (`C–F♯`). Las de acordes usan su nombre y su cifrado («Dominante (7)», «Semidisminuido (m7♭5)»).
+- **Preguntas:** no se repite la misma respuesta sobre la misma raíz dos veces seguidas. Cambiar de ejercicio, nivel, opciones o forma de tocar descarta la pregunta en curso, pero el puntaje se mantiene: se lleva por ejercicio y opción y no se guarda (§2.4).
+- **Corrección:** después de un error se puede reintentar, pero la pregunta ya cuenta como fallada. Al resolverla, las opciones quedan `aria-disabled` y el foco pasa a «Siguiente».
+- **Teclado:**
+  - `Espacio` usa el atajo global de la app (`useSpaceShortcut`, no actúa con el foco en un control);
+  - `1`–`9` y `Enter` (`useEarShortcuts`) no actúan en campos de texto, selectores ni diálogos, y `Enter` sobre un botón o enlace conserva su activación normal;
+  - el diálogo «Atajos de teclado» suma el grupo «Entrenamiento Auditivo».
+- **«Personalizado»:** es una opción más del selector «Nivel» y muestra las casillas «Elegir opciones (mínimo 2)». La última casilla marcada que dejaría menos de 2 opciones queda deshabilitada.
+- **Metrónomo (decisión del usuario, 09/12/2026):** el metrónomo sigue sonando al cambiar de sección y el árbitro deja sonar juntos el tono y el metrónomo en toda la app. Por eso la pestaña «Oído» pausa el metrónomo al tocar una pregunta (`AudioArbitrator.stopChannel('metronome')`, nuevo) y avisa «Pausé el metrónomo para que se oiga la pregunta.». En el Diccionario, Identificar, el Gimnasio y Tonalidad, el tono y el metrónomo siguen pudiendo sonar juntos.
+

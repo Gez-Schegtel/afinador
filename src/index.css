@@ -2593,7 +2593,7 @@ select {
 
 /* Acordes: Diccionario · Identificar · Tonalidad (Spec 035) */
 .chords-subtabs {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 .identify-card-actions {
@@ -2974,6 +2974,196 @@ select {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     align-items: start;
+  }
+}
+
+
+/* Entrenamiento auditivo (Spec 034) */
+.ear-trainer {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ear-side,
+.ear-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ear-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ear-custom,
+.ear-radios {
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  margin: 0;
+  padding: 6px 10px 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+}
+
+.ear-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  color: var(--text-primary);
+  font-size: 0.88rem;
+}
+
+.ear-check input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--select);
+}
+
+.ear-score {
+  border-top: 1px solid var(--border-subtle);
+  padding-top: 8px;
+}
+
+.ear-score-main {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 0.95rem;
+}
+
+.ear-score-streak {
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+.ear-score-list {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  font-size: 0.84rem;
+  color: var(--text-primary);
+  columns: 2;
+}
+
+.ear-play-row,
+.ear-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ear-listen {
+  flex: 1 1 auto;
+  min-height: 52px;
+  font-size: 1rem;
+  color: var(--text-primary);
+}
+
+.ear-secondary,
+.ear-next {
+  flex: 1 1 auto;
+  min-height: 44px;
+  padding: 0 14px;
+}
+
+.ear-next:not(:disabled) {
+  border-color: var(--select);
+  color: var(--text-primary);
+}
+
+.ear-next:disabled,
+.ear-secondary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.ear-audio-msg {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--text-primary);
+  border-left: 3px solid var(--led-red);
+  padding-left: 8px;
+}
+
+.ear-options {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.ear-option {
+  width: 100%;
+  min-height: 48px;
+  font-size: 0.86rem;
+  color: var(--text-primary);
+}
+
+.ear-option[aria-disabled='true'] {
+  cursor: default;
+}
+
+.ear-option.is-correct {
+  border: 2px solid var(--led-green);
+  background: rgba(80, 200, 120, 0.14);
+}
+
+.ear-option.is-wrong {
+  border: 2px dashed var(--led-red);
+  background: rgba(230, 80, 80, 0.12);
+}
+
+.ear-result {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.ear-result.is-correct {
+  border-left: 4px solid var(--led-green);
+  padding-left: 8px;
+}
+
+.ear-result.is-revealed {
+  border-left: 4px dashed var(--select);
+  padding-left: 8px;
+}
+
+.ear-keys {
+  margin: 0;
+}
+
+@media (min-width: 900px) {
+  .ear-trainer {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    align-items: start;
+  }
+
+  .ear-options {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .ear-check,
+  .ear-secondary,
+  .ear-next {
+    min-height: 36px;
+  }
+
+  .ear-listen {
+    flex: 0 1 220px;
+  }
+}
+
+@media (min-width: 1200px) {
+  .ear-options {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 

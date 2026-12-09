@@ -60,6 +60,14 @@ test.describe('Auditoría automática de accesibilidad WCAG 2.2 AA (axe)', () =>
     await expectNoA11yViolations(page, 'Acordes → Tonalidad → Escalas para improvisar');
   });
 
+  test('sin violaciones en Acordes → Oído con una pregunta respondida (Spec 034)', async ({ page }) => {
+    await openRoute(page, '#/acordes/oido');
+    await page.getByRole('button', { name: 'Escuchar', exact: true }).click();
+    await page.getByRole('button', { name: 'Mostrar respuesta' }).click();
+    await expect(page.locator('.ear-result')).toBeVisible();
+    await expectNoA11yViolations(page, 'Acordes → Oído');
+  });
+
   test('sin violaciones en Tablaturas → Práctica con partitura abierta', async ({ page }) => {
     await openRoute(page, '#/tablaturas');
     await page.getByRole('button', { name: 'Practicar' }).first().click();

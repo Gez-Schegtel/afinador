@@ -4,7 +4,7 @@
  * Funcionan igual en `/` (Capacitor/local) y en `/afinador/` (GitHub Pages) sin reglas de servidor.
  */
 
-export type ChordsTab = 'dictionary' | 'identify' | 'key';
+export type ChordsTab = 'dictionary' | 'identify' | 'ear' | 'key';
 export type TabsSubRoute = 'library' | 'practice' | 'editor' | 'scales' | 'catalogs';
 
 export interface ChordDictionaryParams {
@@ -55,6 +55,7 @@ export const SECTION_LABELS: Readonly<Record<SectionId, string>> = {
 export const CHORDS_TAB_LABELS: Readonly<Record<ChordsTab, string>> = {
   dictionary: 'Diccionario',
   identify: 'Identificar',
+  ear: 'Oído',
   key: 'Tonalidad',
 };
 
@@ -109,7 +110,13 @@ export function parseRoute(hash: string | null | undefined): AppRoute {
   switch (parts[0]) {
     case 'acordes': {
       const tab: ChordsTab =
-        parts[1] === 'identificar' ? 'identify' : parts[1] === 'tonalidad' ? 'key' : 'dictionary';
+        parts[1] === 'identificar'
+          ? 'identify'
+          : parts[1] === 'tonalidad'
+            ? 'key'
+            : parts[1] === 'oido'
+              ? 'ear'
+              : 'dictionary';
       if (tab === 'dictionary' && queryPart.length > 0) {
         const sp = new URLSearchParams(queryPart);
         const root = sp.get('raiz')?.trim() || undefined;
@@ -163,6 +170,7 @@ export function routeToHash(route: AppRoute): string {
     case 'chords': {
       if (route.tab === 'identify') return '#/acordes/identificar';
       if (route.tab === 'key') return '#/acordes/tonalidad';
+      if (route.tab === 'ear') return '#/acordes/oido';
       const p = route.params;
       if (p && (p.root || p.qualityId || p.bass || p.tuningId)) {
         const sp = new URLSearchParams();

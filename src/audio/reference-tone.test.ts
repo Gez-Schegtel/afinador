@@ -180,6 +180,37 @@ describe('Tono de referencia audible y exclusión en AudioArbitrator (Spec 012)'
     }
   });
 
+  it('playTimeline programa cada nota en currentTime + atSec y stop() cancela todo (Spec 034)', async () => {
+    vi.useFakeTimers();
+    try {
+      const ctx = new FakeAudioContext();
+      vi.stubGlobal('window', { AudioContext: function MockCtx() { return ctx; } });
+      const arb = new AudioArbitrator({ onBusyChange: () => {} });
+      const engine = new ReferenceToneEngine(arb);
+
+      const played = await engine.playTimeline(
+        [
+          { midi: 50, atSec: 0, durationSec: 0.5 },
+          { midi: 52, atSec: 0.34, durationSec: 0.5 },
+          { midi: 53, atSec: 0.68, durationSec: 0.5 },
+        ],
+        440
+      );
+      expect(played).toBe(true);
+      expect(ctx.oscillators.map((o) => o.startTimes[0])).toEqual(
+        [1, 1, 1, 1, 1.34, 1.34, 1.34, 1.34, 1.68, 1.68, 1.68, 1.68].map((t) => expect.closeTo(t, 5))
+      );
+      expect(arb.isActive('tone')).toBe(true);
+
+      engine.stop();
+      expect(ctx.oscillators.every((o) => o.stopped && o.disconnected)).toBe(true);
+      expect(arb.isActive('tone')).toBe(false);
+      engine.dispose();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('crea los 4 armónicos de cuerda pulsada y cancela todos los nodos del tono anterior al reproducir otro (Spec 022 §2.2)', async () => {
     vi.useFakeTimers();
     try {

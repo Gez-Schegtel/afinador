@@ -177,6 +177,24 @@ export class ReferenceToneEngine {
     return this.playStaggered(midis, a4Hz, noteMs, durationSec, 0.24, yieldToTuner);
   }
 
+  /**
+   * Toca una línea de tiempo de notas (`atSec` relativo al inicio), toda programada sobre
+   * `AudioContext.currentTime`: escalas, intervalos y el acorde de la tónica de un modo (Spec 034).
+   * El volumen de cada nota baja con la cantidad de notas que suenan a la vez.
+   */
+  public async playTimeline(
+    events: readonly { readonly midi: number; readonly atSec: number; readonly durationSec: number }[],
+    a4Hz: number,
+    options: { readonly yieldToTuner?: boolean } = {}
+  ): Promise<boolean> {
+    let maxConcurrent = 1;
+    for (const e of events) {
+      const sounding = events.filter((o) => o.atSec <= e.atSec && e.atSec < o.atSec + o.durationSec).length;
+      maxConcurrent = Math.max(maxConcurrent, sounding);
+    }
+    return this.playEvents(events, a4Hz, 0.28 / Math.sqrt(maxConcurrent), options.yieldToTuner ?? true);
+  }
+
   private async playStaggered(
     midis: readonly number[],
     a4Hz: number,
@@ -185,7 +203,17 @@ export class ReferenceToneEngine {
     peakGain: number,
     yieldToTuner: boolean
   ): Promise<boolean> {
-    if (midis.length === 0) return false;
+    const events = midis.map((midi, idx) => ({ midi, atSec: (idx * stepMs) / 1000, durationSec }));
+    return this.playEvents(events, a4Hz, peakGain, yieldToTuner);
+  }
+
+  private async playEvents(
+    events: readonly { readonly midi: number; readonly atSec: number; readonly durationSec: number }[],
+    a4Hz: number,
+    peakGain: number,
+    yieldToTuner: boolean
+  ): Promise<boolean> {
+    if (events.length === 0) return false;
     if (yieldToTuner && this.arbitrator.isActive('tuner')) return false;
 
     this.stop();
@@ -196,19 +224,17 @@ export class ReferenceToneEngine {
 
     const now = ctx.currentTime;
     const nodes: { stop?: () => void; disconnect: () => void }[] = [];
-
-    midis.forEach((midi, idx) => {
-      const start = now + (idx * stepMs) / 1000;
-      nodes.push(...this.scheduleNote(ctx, midi, a4Hz, start, durationSec, peakGain));
-    });
+    let endSec = 0;
+    for (const e of events) {
+      nodes.push(...this.scheduleNote(ctx, e.midi, a4Hz, now + e.atSec, e.durationSec, peakGain));
+      endSec = Math.max(endSec, e.atSec + e.durationSec);
+    }
 
     this.activeNodes = nodes;
     this.arbitrator.setActive('tone', true);
-
-    const totalSec = ((midis.length - 1) * stepMs) / 1000 + durationSec + 0.05;
     this.activeTimer = setTimeout(() => {
       this.stop();
-    }, Math.round(totalSec * 1000));
+    }, Math.round((endSec + 0.05) * 1000));
     return true;
   }
 

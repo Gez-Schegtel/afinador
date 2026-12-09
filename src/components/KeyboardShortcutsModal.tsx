@@ -29,7 +29,7 @@ const SHORTCUT_GROUPS: readonly ShortcutGroup[] = [
       {
         keys: 'Espacio',
         description:
-          'Afinador: activar o detener entrada · Metrónomo: iniciar o parar · Práctica: reproducir o pausar',
+          'Afinador: activar o detener entrada · Metrónomo: iniciar o parar · Práctica: reproducir o pausar · Oído: escuchar o repetir',
       },
       { keys: 'Tab / Shift + Tab', description: 'Mover el foco entre controles y botones' },
       { keys: 'Esc', description: 'Cerrar diálogos modales y devolver el foco al disparador' },
@@ -42,6 +42,16 @@ const SHORTCUT_GROUPS: readonly ShortcutGroup[] = [
     items: [
       { keys: 'Espacio', description: 'Iniciar o detener el metrónomo' },
       { keys: 'T', description: 'Marcar tempo al vuelo (Tap Tempo)' },
+    ],
+  },
+  {
+    id: 'ear',
+    title: 'Entrenamiento Auditivo (Acordes → Oído)',
+    matchesRoute: (r) => r.section === 'chords' && r.tab === 'ear',
+    items: [
+      { keys: 'Espacio', description: 'Escuchar la pregunta o repetirla' },
+      { keys: '1–9', description: 'Elegir la opción N' },
+      { keys: 'Enter', description: 'Pasar a la siguiente pregunta' },
     ],
   },
   {
