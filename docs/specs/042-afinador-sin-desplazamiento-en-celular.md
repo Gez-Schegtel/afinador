@@ -37,7 +37,7 @@ De arriba hacia abajo, todo dentro del alto visible:
 5. **Botón «ACTIVAR / DETENER AFINADOR»**, ancho completo, como hoy.
 
 - El texto del indicador en espera pasa de «Activá el pedal abajo» a «Tocá «Activar afinador» para empezar» (en Manual, «Modo manual · Tocá «Activar afinador»»), también en escritorio.
-- **Pantallas bajas (alto `<= 760 px`):** el estroboscopio pasa de `30` a `24 px`, el espacio de la nota de `98` a `80 px` y los espacios entre bloques de `12` a `8 px`.
+- **Pantallas bajas (alto `<= 760 px`):** el estroboscopio pasa de `30` a `24 px`, el espacio de la nota de `98` a `80 px`, el relleno del visor a `10 px`, los espacios entre bloques de `12` a `8 px` y el mínimo del arco de `96` a `84 px`. En la CI (otras fuentes) `360×740` en Manual se había pasado `1 px` con mínimo `96`; con `84` quedan `8 px` de margen.
 - **Cabecera en celulares angostos (`< 412 px`):** el botón «Atajos de teclado» se lee «Atajos» (nombre accesible completo), así la cabecera entra en una línea y no en dos (`121` → `65 px` de alto en `360` y `390 px` de ancho).
 - **«Curva de afinación» encendida:** la curva va debajo del indicador, y el indicador se achica para dejarle lugar. Si en una pantalla muy baja no entra, se acepta desplazar (es una opción que el usuario activa).
 - **Octavación** (procedimiento guiado de varios pasos) y el **modo guiado** reemplazan la pantalla mientras duran; en celulares chicos pueden necesitar desplazamiento.
@@ -66,7 +66,7 @@ Sin cambios: los ajustes se guardan donde ya se guardan. El panel no recuerda si
 
 - **`TunerControlsColumn.tsx`** se divide en dos partes: «controles de uso» (fila de cuerdas en Manual, tono de referencia y botón) y «ajustes» (modo, calibración, opciones y Octavación). En escritorio se dibujan juntas, como hoy; en celular, los ajustes van dentro de `TunerSettingsSheet`.
 - **`TunerSettingsSheet.tsx` (nuevo):** el panel desde abajo, reutilizable si otra sección lo necesita después.
-- **Alto del indicador:** sin JavaScript. Con `.pedal-workspace.is-fit` (celular, sin Octavación ni Modo Guiado) el gabinete mide `100dvh` y el arco del indicador **parte de `96 px` y crece hasta `205 px`** con el lugar que sobra (`flex: 1 1 96px`). Que crezca en vez de achicarse hace que el mínimo cuente en el alto propio del gabinete: si ni con `96 px` entra, la página se desplaza y nada se encima. El lienzo del arco va con `position: absolute` para no aportar alto propio. `TunerGauge.tsx` ya redibuja el `<canvas>` con su `ResizeObserver`, sin re-renders de React (§3.1 de `GEMINI.md`).
+- **Alto del indicador:** sin JavaScript. Con `.pedal-workspace.is-fit` (celular, sin Octavación ni Modo Guiado) el gabinete mide `100dvh` y el arco del indicador **parte de `96 px` y crece hasta `205 px`** con el lugar que sobra (`flex: 1 1 96px`). Que crezca en vez de achicarse hace que el mínimo cuente en el alto propio del gabinete: si ni con `96 px` (`84 px` en pantallas bajas) entra, la página se desplaza y nada se encima. El lienzo del arco va con `position: absolute` para no aportar alto propio. `TunerGauge.tsx` ya redibuja el `<canvas>` con su `ResizeObserver`, sin re-renders de React (§3.1 de `GEMINI.md`).
 - **Sin cambios** en el DSP, el audio, los permisos ni los datos guardados.
 - **Topes de líneas:** el panel va en su propio archivo; `TunerSection.tsx` pasa de `595` a `596` líneas.
 
@@ -82,7 +82,7 @@ Sin cambios: los ajustes se guardan donde ya se guardan. El panel no recuerda si
 Los altos de §1 eran la pantalla entera. Al medir, el criterio pasó al **alto visible** real (pantalla menos la barra del navegador), que es lo que importa en el teléfono.
 
 - [x] E2E ([`e2e/afinador-celular.spec.ts`](../../e2e/afinador-celular.spec.ts)) en `412×915`, `412×839`, `390×844`, `390×760` y `360×740`: el afinador en espera entra sin desplazamiento (alto de la página ≤ alto de la ventana) y «ACTIVAR AFINADOR» se ve entero, en Automático y en Manual.
-- [x] `360×640`: no entra del todo (la navegación ocupa dos filas en `<= 360 px` de ancho); la página se desplaza `19 px` en Automático y `96 px` en Manual, el visor no se encima con «⚙ Ajustes» y el botón se alcanza desplazando.
+- [x] `360×640`: no entra del todo (la navegación ocupa dos filas en `<= 360 px` de ancho); la página se desplaza `1 px` en Automático y `78 px` en Manual, el visor no se encima con «⚙ Ajustes» y el botón se alcanza desplazando.
 - [x] E2E en `1440×900` (Chromium y Firefox): sin «⚙ Ajustes»; modo, calibración y opciones siguen a la vista; la página sigue midiendo `900`.
 - [x] E2E del panel: se abre con el foco en «✕ Cerrar»; `432 Hz` se aplica al instante y el resumen lo muestra; se cierra con `Esc`, con «✕ Cerrar» y tocando fuera, y el foco vuelve a «⚙ Ajustes»; `axe` sin violaciones con el panel abierto; «Octavación» cierra el panel y entra al procedimiento.
 - [x] Tests de componente (`TunerSection.test.tsx`): escritorio sin «⚙ Ajustes»; en celular, resumen según modo y `A4`, cuerdas fuera del panel, «🔊» con su nombre accesible y `is-fit` desactivado en Octavación.
@@ -99,6 +99,6 @@ Los altos de §1 eran la pantalla entera. Al medir, el criterio pasó al **alto 
 | `412×915` | `1054–1110` | `845–901` / `845–901` | `915` / `915` | `205` / `205 px` |
 | `412×839` | — | `769–825` / `769–825` | `839` / `839` | `205` / `205 px` |
 | `390×844` | `1110–1166` | `774–830` / `774–830` | `844` / `844` | `205` / `195 px` |
-| `390×760` | — | `690–746` / `690–746` | `760` / `760` | `205` / `153 px` |
-| `360×740` | — | `670–726` / `680–736` | `740` / `740` | `163` / `96 px` |
-| `360×640` | `1157–1213` | `603–659` / `680–736` | `659` / `736` | `96` / `96 px` |
+| `390×760` | — | `690–746` / `690–746` | `760` / `760` | `205` / `159 px` |
+| `360×740` | — | `670–726` / `670–726` | `740` / `740` | `169` / `92 px` |
+| `360×640` | `1157–1213` | `585–641` / `662–718` | `641` / `718` | `84` / `84 px` |

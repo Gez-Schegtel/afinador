@@ -6076,7 +6076,8 @@ select {
   }
 }
 
-/* Spec 042: en pantallas bajas se recortan también el estroboscopio y el aire alrededor de la nota. */
+/* Spec 042: en pantallas bajas se recortan también el estroboscopio, el aire alrededor de la nota
+   y el mínimo del arco (deja margen para fuentes un poco más altas que las de las pruebas). */
 @media (max-width: 899px) and (max-height: 760px) {
   .pedal-chassis:has(.pedal-workspace.is-fit),
   .pedal-workspace.is-fit,
@@ -6090,5 +6091,14 @@ select {
 
   .pedal-workspace.is-fit .pedal-note-stage {
     min-height: 80px;
+  }
+
+  .pedal-workspace.is-fit .pedal-screen {
+    padding: 10px 12px;
+  }
+
+  .pedal-workspace.is-fit .pedal-screen > .arc-window {
+    min-height: 84px;
+    flex-basis: 84px;
   }
 }
