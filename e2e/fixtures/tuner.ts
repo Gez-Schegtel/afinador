@@ -13,3 +13,27 @@ export const tunerVisor = (page: Page) =>
   page.getByRole('region', { name: 'Visor del afinador cromático' });
 
 export const tunerStatus = (page: Page) => tunerVisor(page).getByRole('status');
+
+/** Botón «⚙ Ajustes» del afinador: solo existe en el celular (Spec 042). */
+export const tunerSettingsButton = (page: Page) => page.getByRole('button', { name: /^⚙ Ajustes/ });
+
+/**
+ * Deja a la vista los ajustes del afinador (modo, calibración y opciones): en el celular abre el
+ * panel desde abajo; en escritorio ya están en la columna derecha y no hace nada.
+ */
+export async function openTunerSettings(page: Page): Promise<void> {
+  const button = tunerSettingsButton(page);
+  if (await button.isVisible()) {
+    await button.click();
+    await expect(page.getByRole('dialog', { name: 'Ajustes del afinador' })).toBeVisible();
+  }
+}
+
+/** Cierra el panel de ajustes si está abierto (celular). */
+export async function closeTunerSettings(page: Page): Promise<void> {
+  const dialog = page.getByRole('dialog', { name: 'Ajustes del afinador' });
+  if (await dialog.isVisible()) {
+    await dialog.getByRole('button', { name: '✕ Cerrar' }).click();
+    await expect(dialog).toBeHidden();
+  }
+}

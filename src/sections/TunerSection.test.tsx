@@ -121,7 +121,7 @@ describe('TunerSection (Spec 022 §2.2)', () => {
     const footswitch = container.querySelector('.footswitch-btn') as HTMLButtonElement | null;
     expect(footswitch?.textContent?.trim()).toBe('ACTIVAR AFINADOR');
     expect(footswitch?.disabled).toBe(false);
-    expect(container.textContent).toContain('En espera · Activá el pedal abajo');
+    expect(container.textContent).toContain('En espera · Tocá «Activar afinador» para empezar');
     expect(container.querySelector('.error-banner')).toBeNull();
     expect(headerSubtitleEl.textContent).toContain('Guitarra y Bajo · 25–2000 Hz');
   });
@@ -182,7 +182,7 @@ describe('TunerSection (Spec 022 §2.2)', () => {
     });
 
     expect(engine.targetHz).not.toBeNull();
-    expect(container.textContent).toContain('Modo manual · Activá el pedal abajo');
+    expect(container.textContent).toContain('Modo manual · Tocá «Activar afinador»');
 
     const a432Btn = [...container.querySelectorAll('button')].find(
       (b) => b.textContent?.trim() === '432 Hz'
@@ -400,5 +400,55 @@ describe('TunerSection (Spec 022 §2.2)', () => {
     const diagCard = container.querySelector('.tuner-diagnostics-card');
     expect(diagCard?.textContent).toContain('48000 Hz');
     expect(diagCard?.textContent).toContain('×1');
+  });
+});
+
+describe('TunerSection en el celular (Spec 042)', () => {
+  const mockPhone = () =>
+    vi.spyOn(window, 'matchMedia').mockImplementation(
+      (query: string) =>
+        ({ matches: false, media: query, addEventListener: () => {}, removeEventListener: () => {} }) as unknown as MediaQueryList
+    );
+  const buttonByText = (root: ParentNode, text: string) =>
+    [...root.querySelectorAll('button')].find((b) => b.textContent?.trim() === text)!;
+  const settingsButton = () => container.querySelector<HTMLButtonElement>('.tuner-settings-btn')!;
+  const dialog = () => container.querySelector('[role="dialog"]');
+
+  it('en escritorio los ajustes quedan en la columna y no hay «⚙ Ajustes»', () => {
+    renderTuner();
+    expect(container.querySelector('.tuner-settings-btn')).toBeNull();
+    expect(container.textContent).toContain('MODO DE AFINACIÓN');
+  });
+
+  it('guarda los ajustes en un panel, con un resumen que sigue al modo y a A4', () => {
+    mockPhone();
+    renderTuner();
+    expect(container.textContent).not.toContain('MODO DE AFINACIÓN');
+    expect(settingsButton().textContent).toBe('⚙ AjustesAutomático · A4 440 Hz');
+    expect(container.querySelector('.pedal-workspace')!.classList.contains('is-fit')).toBe(true);
+
+    act(() => settingsButton().click());
+    expect(dialog()!.getAttribute('aria-modal')).toBe('true');
+    expect(dialog()!.textContent).toContain('Ajustes del afinador');
+    act(() => buttonByText(dialog()!, 'MANUAL').click());
+    act(() => buttonByText(dialog()!, '432 Hz').click());
+    // Las cuerdas no se repiten dentro del panel: están en la pantalla principal.
+    expect(dialog()!.querySelector('.string-btns')).toBeNull();
+    act(() => buttonByText(dialog()!, '✕ Cerrar').click());
+
+    expect(dialog()).toBeNull();
+    expect(settingsButton().textContent).toBe('⚙ AjustesManual · Guitarra de 6 · Estándar · A4 432 Hz');
+    expect(container.querySelector('[aria-label="Cuerdas de la afinación"]')).not.toBeNull();
+    expect(container.querySelector('.tuner-tone-btn')!.getAttribute('aria-label')).toMatch(/^Tono de referencia \(/);
+  });
+
+  it('«Octavación» cierra el panel, entra al procedimiento y deja de ajustar el alto', () => {
+    mockPhone();
+    renderTuner();
+    act(() => settingsButton().click());
+    act(() => buttonByText(dialog()!, 'Octavación').click());
+    expect(dialog()).toBeNull();
+    expect(settingsButton().textContent).toContain('Octavación · A4 440 Hz');
+    expect(container.querySelector('.pedal-workspace')!.classList.contains('is-fit')).toBe(false);
   });
 });

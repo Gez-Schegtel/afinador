@@ -13,7 +13,7 @@ Este documento centraliza **todo lo que requiere intervención humana** (pruebas
 | 1 | Hardware real (guitarra / bajo y micrófono) | [Spec 026](./specs/026-afinador-octavacion-y-diagnostico-de-audio.md) | `Pendiente` | Octavación de 6 cuerdas con ajuste físico de silleta, curva de 4 s y diagnóstico real |
 | 2 | Lectores de pantalla reales | [Spec 024](./specs/024-accesibilidad.md) · [Spec 039](./specs/039-nombres-de-notas-en-ingles.md) | `Pendiente` | Recorrido completo con TalkBack (Android) y Orca / NVDA (escritorio) + foco y atajo `F` + notas alteradas habladas («C sostenido», «B bemol») |
 | 3 | Navegadores y PWA (persistencia y recarga) | [Spec 023](./specs/023-datos-seguros-y-actualizaciones.md) | `Pendiente` | Estado del almacenamiento en Chrome sin instalar, PWA instalada y APK Android + banner PWA |
-| 4 | Verificación en teléfono Android real | [Spec 021](./specs/021-exportadores-fieles-y-microfono.md) · [Spec 025](./specs/025-android-y-publicacion.md) · [Spec 030](./specs/030-exportar-partituras-a-pdf.md) | `Pendiente` | Chequeo CI/`aapt` + las 8 pruebas en [`verificacion-android.md`](./verificacion-android.md) + exportación a PDF ([`Spec 030`](./specs/030-exportar-partituras-a-pdf.md)) |
+| 4 | Verificación en teléfono Android real | [Spec 021](./specs/021-exportadores-fieles-y-microfono.md) · [Spec 025](./specs/025-android-y-publicacion.md) · [Spec 030](./specs/030-exportar-partituras-a-pdf.md) · [Spec 042](./specs/042-afinador-sin-desplazamiento-en-celular.md) | `Pendiente` | Chequeo CI/`aapt` + las 8 pruebas en [`verificacion-android.md`](./verificacion-android.md) + exportación a PDF ([`Spec 030`](./specs/030-exportar-partituras-a-pdf.md)) + afinador sin desplazar ([`Spec 042`](./specs/042-afinador-sin-desplazamiento-en-celular.md)) |
 | 5 | Infraestructura, firma, Release `v0.1.0` y F-Droid | [Spec 025](./specs/025-android-y-publicacion.md) | `Pendiente` | GitHub Pages, `release.jks`, 4 Secrets, tag `v0.1.0` y envío reproducible a `fdroiddata` |
 | 6 | Mantenimiento periódico y decisiones humanas | [Spec 023](./specs/023-datos-seguros-y-actualizaciones.md) · `ROADMAP.md` | `Continuo` | Revisiones semanales de Dependabot, vulnerabilidades de compilación (`X5`) y saltos mayores de Capacitor/Gradle |
 | 7 | Comprobaciones opcionales externas | [Specs 012–014, 021 y 030](./specs/README.md) | `Opcional` | Exportaciones en DAW/MuseScore/Guitar Pro, entrada Web MIDI real e impresión física en papel |
@@ -66,7 +66,7 @@ Referencia: [Spec 023 — Datos Seguros y Actualizaciones sin Pérdidas](./specs
 
 ---
 
-## 4. Verificación en Teléfono Android Real (`Spec 021` + `Spec 025` + `Spec 030`)
+## 4. Verificación en Teléfono Android Real (`Spec 021` + `Spec 025` + `Spec 030` + `Spec 042`)
 
 Referencias: [Protocolo Android (`docs/verificacion-android.md`)](./verificacion-android.md) · [Spec 025](./specs/025-android-y-publicacion.md) · [Spec 021](./specs/021-exportadores-fieles-y-microfono.md) · [Spec 030](./specs/030-exportar-partituras-a-pdf.md).
 
@@ -87,6 +87,7 @@ Referencias: [Protocolo Android (`docs/verificacion-android.md`)](./verificacion
   9. **Exportar partituras a PDF (`Spec 030` §5):** probar tanto en la variante **`full`** como en **`offline`**:
      - confirmar primero (opcionalmente con un APK previo) que antes del cambio tocar **«Imprimir / PDF»** no hacía nada en la WebView de Android;
      - con el APK actualizado (`PrintPlugin`), abrir «Modo Dórico en D» y «Pentatónica Menor de A por Todo el Mástil», tocar **«Imprimir / PDF» → «Generar PDF» → «Guardar como PDF»** en el diálogo nativo de Android y verificar que el PDF resulta vectorial, completo y sin recortes ni hojas en blanco (también en la vista ChordPro).
+  10. **Afinador sin desplazamiento (`Spec 042` §5):** con el navegador (barra de direcciones visible) y con la app instalada, abrir el Afinador: el indicador y «ACTIVAR AFINADOR» tienen que verse enteros sin desplazar, en Automático y en Manual. Abrir «⚙ Ajustes», cambiar a `432 Hz`, cerrar tocando fuera del panel y con el botón «Atrás» del teléfono (anotar qué hace «Atrás» con el panel abierto), y confirmar que el resumen dice «A4 432 Hz».
 
 *Al completar:* completá la tabla en [`docs/verificacion-android.md`](./verificacion-android.md), tildá la prueba Android en [`Spec 021`](./specs/021-exportadores-fieles-y-microfono.md) §5 y [`Spec 030`](./specs/030-exportar-partituras-a-pdf.md) §5, actualizá [`docs/specs/README.md`](./specs/README.md) / [`ROADMAP.md`](../ROADMAP.md) y dejá constancia para volcar los números medidos en [`README.md`](../README.md) y decidir eventuales ajustes (`@capacitor/app` o `latencyHint`).
 

@@ -535,7 +535,8 @@ export function TunerSection() {
         />
       )}
 
-      <div className="pedal-workspace">
+      {/* En el celular, sin Octavación ni Modo Guiado, el afinador ocupa justo el alto de la pantalla (Spec 042). */}
+      <div className={`pedal-workspace ${intonation.active || guidedSession ? '' : 'is-fit'}`}>
         <TunerScreenColumn
           frameRef={gaugeFrameRef}
           displayMatch={displayMatch}

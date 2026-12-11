@@ -81,9 +81,11 @@ export function App() {
               type="button"
               className="chip-btn shortcuts-trigger-btn"
               aria-haspopup="dialog"
+              aria-label="Atajos de teclado"
               onClick={() => setShowShortcuts(true)}
             >
-              Atajos de teclado
+              {/* En celulares angostos se lee «Atajos» para que la cabecera entre en una línea (Spec 042). */}
+              Atajos<span className="shortcuts-trigger-extra"> de teclado</span>
             </button>
           </div>
         </header>

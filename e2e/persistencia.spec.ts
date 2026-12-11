@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { expect, openRoute, test } from './fixtures/test';
+import { closeTunerSettings, openTunerSettings } from './fixtures/tuner';
 
 test.describe('Los ajustes sobreviven a una recarga', () => {
   test('tempo y compás del metrónomo', async ({ page }) => {
@@ -15,11 +16,14 @@ test.describe('Los ajustes sobreviven a una recarga', () => {
 
   test('calibración A4 del afinador', async ({ page }) => {
     await openRoute(page, '#/afinador');
+    await openTunerSettings(page);
     await page.getByRole('button', { name: '432 Hz' }).click();
     await page.reload();
+    await openTunerSettings(page);
     await expect(page.getByRole('spinbutton', { name: 'Frecuencia de A 4 en Hz' })).toHaveValue(
       '432'
     );
+    await closeTunerSettings(page);
   });
 
   test('preferencias del gimnasio de escalas', async ({ page }) => {

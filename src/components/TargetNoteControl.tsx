@@ -37,6 +37,8 @@ interface TargetNoteControlProps {
   onToggleMode: (manual: boolean) => void;
   onSelectTargetMidi: (midi: number) => void;
   onSelectTuning: (instrumentId: InstrumentId, tuningId: string) => void;
+  /** En el celular las cuerdas se muestran en la pantalla principal y no dentro de los ajustes (Spec 042). */
+  showStringButtons?: boolean;
 }
 
 /** Teclas negras con ambos nombres enarmónicos (C♯ / D♭); teclas blancas solo con su letra. */
@@ -63,6 +65,7 @@ export function TargetNoteControl({
   onToggleMode,
   onSelectTargetMidi,
   onSelectTuning,
+  showStringButtons = true,
 }: TargetNoteControlProps) {
   const currentNote = useMemo(
     () => describeMidiNote(targetMidi, a4Hz, targetSpelling),
@@ -75,11 +78,6 @@ export function TargetNoteControl({
 
   const currentNoteIndex = ((targetMidi % 12) + 12) % 12;
   const currentOctave = Math.floor(targetMidi / 12) - 1;
-  const stringCount = tuning.notes.length;
-  const stringGridStyle = {
-    '--string-cols': stringCount,
-    '--string-cols-mobile': stringCount > 6 ? 4 : stringCount,
-  } as CSSProperties;
 
   return (
     <section
@@ -160,35 +158,9 @@ export function TargetNoteControl({
             )}
           </div>
 
-          <div
-            className="string-btns"
-            role="group"
-            aria-label="Cuerdas de la afinación"
-            style={stringGridStyle}
-          >
-            {tuning.notes.map((note, index) => {
-              const midi = spelledToMidi(note);
-              const active = midi === targetMidi;
-              return (
-                <button
-                  key={`${tuning.id}-${index}`}
-                  type="button"
-                  className={`string-btn ${active ? 'is-active' : ''}`}
-                  onClick={() => onSelectTargetMidi(midi)}
-                  aria-pressed={active}
-                  aria-label={`Cuerda ${stringLabel(tuning, index)}: ${formatSpelledNote(note)}`}
-                >
-                  <span className="string-btn-num">
-                    {stringLabel(tuning, index)}
-                  </span>
-                  <span className="string-btn-note">
-                    {formatSpelledNote(note)}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-
+          {showStringButtons && (
+            <TuningStringButtons tuning={tuning} targetMidi={targetMidi} onSelectTargetMidi={onSelectTargetMidi} />
+          )}
           <div className="target-summary-header">
             <span className="target-select-label">Nota objetivo</span>
             <span className="target-hz-badge">
@@ -245,5 +217,50 @@ export function TargetNoteControl({
         </div>
       )}
     </section>
+  );
+}
+
+interface TuningStringButtonsProps {
+  readonly tuning: TuningDefinition;
+  readonly targetMidi: number;
+  readonly onSelectTargetMidi: (midi: number) => void;
+}
+
+/** Botones de las cuerdas de la afinación elegida (modo Manual). */
+export function TuningStringButtons({ tuning, targetMidi, onSelectTargetMidi }: TuningStringButtonsProps) {
+  const stringCount = tuning.notes.length;
+  const stringGridStyle = {
+    '--string-cols': stringCount,
+    '--string-cols-mobile': stringCount > 6 ? 4 : stringCount,
+  } as CSSProperties;
+  return (
+    <div
+      className="string-btns"
+      role="group"
+      aria-label="Cuerdas de la afinación"
+      style={stringGridStyle}
+    >
+      {tuning.notes.map((note, index) => {
+        const midi = spelledToMidi(note);
+        const active = midi === targetMidi;
+        return (
+          <button
+            key={`${tuning.id}-${index}`}
+            type="button"
+            className={`string-btn ${active ? 'is-active' : ''}`}
+            onClick={() => onSelectTargetMidi(midi)}
+            aria-pressed={active}
+            aria-label={`Cuerda ${stringLabel(tuning, index)}: ${formatSpelledNote(note)}`}
+          >
+            <span className="string-btn-num">
+              {stringLabel(tuning, index)}
+            </span>
+            <span className="string-btn-note">
+              {formatSpelledNote(note)}
+            </span>
+          </button>
+        );
+      })}
+    </div>
   );
 }

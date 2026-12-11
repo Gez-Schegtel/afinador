@@ -500,14 +500,14 @@ export function TunerGauge({
               <span className="idle-hint">
                 {isListening
                   ? `Modo manual · Esperando ${lockedNote.fullName}...`
-                  : 'Modo manual · Activá el pedal abajo'}
+                  : 'Modo manual · Tocá «Activar afinador»'}
               </span>
             </>
           ) : (
             <span className="idle-hint">
               {isListening
                 ? 'Tocá cualquier cuerda (guitarra o bajo)...'
-                : 'En espera · Activá el pedal abajo'}
+                : 'En espera · Tocá «Activar afinador» para empezar'}
             </span>
           )}
         </div>

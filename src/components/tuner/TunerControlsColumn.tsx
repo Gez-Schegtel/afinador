@@ -1,13 +1,21 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-/** Columna derecha de controles del afinador (modo normal, octavación, calibración, opciones y pedal). */
+/**
+ * Controles del afinador (modo normal, octavación, calibración, opciones y pedal).
+ * En escritorio forman la columna derecha. En el celular (`< 900px`) solo quedan a la vista los
+ * controles de uso y los ajustes pasan a un panel desde abajo, para que el afinador entre en la
+ * pantalla sin desplazarse (Spec 042).
+ */
 
+import { useState } from 'react';
 import type { IntonationReference } from '../../core/music/intonation';
 import type { NoteDescriptor } from '../../core/music/notes';
 import type { PitchName } from '../../core/music/spelling';
-import type { InstrumentId, TuningDefinition } from '../../core/music/tunings';
+import { INSTRUMENTS, type InstrumentId, type TuningDefinition } from '../../core/music/tunings';
 import { CalibrationControl } from '../CalibrationControl';
-import { TargetNoteControl } from '../TargetNoteControl';
+import { useMediaQuery } from '../../shell/useMediaQuery';
+import { TargetNoteControl, TuningStringButtons } from '../TargetNoteControl';
 import { IntonationPanel } from './IntonationPanel';
+import { TunerSettingsSheet } from './TunerSettingsSheet';
 import type { IntonationMeasurement, IntonationStep } from './useIntonationSession';
 
 interface TunerControlsColumnProps {
@@ -81,29 +89,36 @@ export function TunerControlsColumn({
   onPlayReferenceTone,
   onToggleListening,
 }: TunerControlsColumnProps) {
-  return (
-    <div className="pedal-controls-col">
-      {intonation.active ? (
-        <IntonationPanel
-          tuning={tuning}
-          reference={intonation.reference}
-          selectedStringIndex={intonation.selectedStringIndex}
-          step={intonation.step}
-          awaitingRelease={intonation.awaitingRelease}
-          captureProgress={intonation.captureProgress}
-          refHz={intonation.refHz}
-          targetNote={intonation.targetNoteLabel}
-          isListening={isListening}
-          measurements={intonation.measurements}
-          currentMeasurement={intonation.currentMeasurement}
-          onExit={intonation.exit}
-          onSelectString={intonation.selectString}
-          onChangeReference={intonation.setReference}
-          onRepeatStep={intonation.repeatStep}
-          onContinueToFret12={intonation.continueToFret12}
-          onResetString={intonation.resetString}
-        />
-      ) : (
+  const isDesktop = useMediaQuery('(min-width: 900px)');
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  // Si la ventana pasa a escritorio con el panel abierto, el panel se cierra (Spec 042 §2.3).
+  if (isDesktop && settingsOpen) setSettingsOpen(false);
+
+  const intonationPanel = intonation.active ? (
+    <IntonationPanel
+      tuning={tuning}
+      reference={intonation.reference}
+      selectedStringIndex={intonation.selectedStringIndex}
+      step={intonation.step}
+      awaitingRelease={intonation.awaitingRelease}
+      captureProgress={intonation.captureProgress}
+      refHz={intonation.refHz}
+      targetNote={intonation.targetNoteLabel}
+      isListening={isListening}
+      measurements={intonation.measurements}
+      currentMeasurement={intonation.currentMeasurement}
+      onExit={intonation.exit}
+      onSelectString={intonation.selectString}
+      onChangeReference={intonation.setReference}
+      onRepeatStep={intonation.repeatStep}
+      onContinueToFret12={intonation.continueToFret12}
+      onResetString={intonation.resetString}
+    />
+  ) : null;
+
+  const settings = (
+    <>
+      {!intonation.active && (
         <TargetNoteControl
           isManual={isManual}
           targetMidi={targetMidi}
@@ -114,6 +129,7 @@ export function TunerControlsColumn({
           onToggleMode={onToggleMode}
           onSelectTargetMidi={onSelectTargetMidi}
           onSelectTuning={onSelectTuning}
+          showStringButtons={isDesktop}
         />
       )}
 
@@ -131,7 +147,14 @@ export function TunerControlsColumn({
           </label>
 
           {!intonation.active && (
-            <button type="button" className="chip-btn" onClick={onEnterIntonation}>
+            <button
+              type="button"
+              className="chip-btn"
+              onClick={() => {
+                setSettingsOpen(false);
+                onEnterIntonation();
+              }}
+            >
               Octavación
             </button>
           )}
@@ -146,31 +169,91 @@ export function TunerControlsColumn({
           <span>Avisos sonoros de afinado</span>
         </label>
       </div>
+    </>
+  );
 
-      {effectiveIsManual && (
-        <div className="tabs-toolbar-actions">
-          <button
-            type="button"
-            className="chip-btn"
-            onClick={() => onPlayReferenceTone(effectiveTargetMidi)}
-          >
-            🔊 Tono de referencia ({lockedNote?.fullName ?? effectiveTargetMidi})
-          </button>
-        </div>
+  const referenceTone = effectiveIsManual && (
+    <div className="tabs-toolbar-actions">
+      <button
+        type="button"
+        className="chip-btn"
+        onClick={() => onPlayReferenceTone(effectiveTargetMidi)}
+      >
+        🔊 Tono de referencia ({lockedNote?.fullName ?? effectiveTargetMidi})
+      </button>
+    </div>
+  );
+
+  const footswitch = (
+    <footer className="pedal-footswitch-area">
+      <button
+        type="button"
+        className={`footswitch-btn ${isListening ? 'is-listening' : ''}`}
+        onClick={onToggleListening}
+        disabled={isBusy}
+        aria-busy={isBusy}
+      >
+        <span className="footswitch-led" />
+        {footswitchLabel}
+      </button>
+    </footer>
+  );
+
+  if (isDesktop) {
+    return (
+      <div className="pedal-controls-col">
+        {intonationPanel}
+        {settings}
+        {referenceTone}
+        {footswitch}
+      </div>
+    );
+  }
+
+  const summary = [
+    intonation.active
+      ? 'Octavación'
+      : isManual
+        ? `Manual · ${INSTRUMENTS.find((inst) => inst.id === instrumentId)?.label ?? ''} · ${tuning.name}`
+        : 'Automático',
+    `A4 ${a4Hz} Hz`,
+  ].join(' · ');
+
+  return (
+    <div className="pedal-controls-col">
+      {intonationPanel}
+      {!intonation.active && isManual && (
+        <TuningStringButtons
+          tuning={tuning}
+          targetMidi={targetMidi}
+          onSelectTargetMidi={onSelectTargetMidi}
+        />
       )}
-
-      <footer className="pedal-footswitch-area">
+      <div className="tuner-settings-row">
         <button
           type="button"
-          className={`footswitch-btn ${isListening ? 'is-listening' : ''}`}
-          onClick={onToggleListening}
-          disabled={isBusy}
-          aria-busy={isBusy}
+          className="tuner-settings-btn"
+          aria-haspopup="dialog"
+          onClick={() => setSettingsOpen(true)}
         >
-          <span className="footswitch-led" />
-          {footswitchLabel}
+          <span className="tuner-settings-btn-label">⚙ Ajustes</span>
+          <span className="tuner-settings-btn-summary">{summary}</span>
         </button>
-      </footer>
+        {effectiveIsManual && (
+          <button
+            type="button"
+            className="tuner-tone-btn"
+            aria-label={`Tono de referencia (${lockedNote?.fullName ?? effectiveTargetMidi})`}
+            onClick={() => onPlayReferenceTone(effectiveTargetMidi)}
+          >
+            🔊 {lockedNote?.fullName ?? effectiveTargetMidi}
+          </button>
+        )}
+      </div>
+      {footswitch}
+      {settingsOpen && (
+        <TunerSettingsSheet onClose={() => setSettingsOpen(false)}>{settings}</TunerSettingsSheet>
+      )}
     </div>
   );
 }
