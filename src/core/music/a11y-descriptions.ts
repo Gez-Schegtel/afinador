@@ -195,9 +195,14 @@ export function describeFretboardState(
 /** Formatea una lectura cromática del afinador para la región `aria-live` (Spec 024 §2.2). */
 export function formatTunerAnnouncement(match: ChromaticMatch | null): string {
   if (!match) return '';
-  const noteLabel = spokenPitchName(match.note, match.note.octave);
+  // En el modo Cuerdas se nombra la cuerda reconocida (Spec 044 §2.4).
+  const stringPrefix = match.stringNumber ? `${match.stringNumber}.ª cuerda, ` : '';
+  const noteLabel = `${stringPrefix}${spokenPitchName(match.note, match.note.octave)}`;
   if (match.direction === 'in-tune') {
     return `${noteLabel}, afinado`;
+  }
+  if (match.pendingInTune) {
+    return `${noteLabel}, casi afinado`;
   }
   const absCents = Math.max(1, Math.round(Math.abs(match.cents)));
   const unit = absCents === 1 ? 'cent' : 'cents';
@@ -231,7 +236,7 @@ export function stepTunerAnnouncement(
     if (prev.lastStateKey === null) return prev;
     return { ...prev, lastStateKey: null };
   }
-  const stateKey = `${match.note.midi}:${match.direction}`;
+  const stateKey = `${match.note.midi}:${match.direction}:${match.pendingInTune ? 1 : 0}:${match.stringNumber ?? 0}`;
   if (stateKey === prev.lastStateKey) {
     return prev;
   }

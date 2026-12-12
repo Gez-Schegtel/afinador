@@ -24,7 +24,7 @@ describe('Mapeo cromático estilo pedal con histéresis Schmitt trigger', () => 
     expect(match.direction).toBe('in-tune');
   });
 
-  it('entra en AFINADO a ±2.5 cents y se mantiene clavado con histéresis hasta ±4.0 cents', () => {
+  it('entra en AFINADO a ±2.5 cents y se mantiene clavado con histéresis hasta ±3.5 cents (Spec 044)', () => {
     const e2 = midiToFrequency(40, 440); // 82.41 Hz
 
     // A +2.2 cents entra en AFINADO
@@ -42,8 +42,8 @@ describe('Mapeo cromático estilo pedal con histéresis Schmitt trigger', () => 
     );
     expect(stillLocked.direction).toBe('in-tune');
 
-    // Recién al superar ±4.0 cents (ej. +4.4 cents) pasa a ALTO
-    const unlocked = resolveChromaticNote(e2 * Math.pow(2, 4.4 / 1200), 440, {
+    // Recién al superar ±3.5 cents (ej. +3.6 cents) pasa a ALTO
+    const unlocked = resolveChromaticNote(e2 * Math.pow(2, 3.6 / 1200), 440, {
       previousMidi: stillLocked.note.midi,
       previousDirection: stillLocked.direction,
     });

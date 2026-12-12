@@ -274,13 +274,13 @@ describe('TuningPicker y TuningEditor (Spec 019)', () => {
     act(() => {
       root.render(
         <TargetNoteControl
-          isManual
+          mode="manual"
           targetMidi={36}
           a4Hz={440}
           instrumentId="guitar6"
           tuning={openC6Tuning}
           targetSpelling={{ letter: 'C', accidental: 0 }}
-          onToggleMode={vi.fn()}
+          onSelectMode={vi.fn()}
           onSelectTargetMidi={vi.fn()}
           onSelectTuning={vi.fn()}
         />

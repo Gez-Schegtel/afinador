@@ -25,9 +25,12 @@ export const IN_TUNE_TOLERANCE_CENTS = 2.5;
 
 /**
  * Histéresis de salida (Schmitt trigger): una vez que engancha AFINADO en ±2.5 cents,
- * se mantiene clavado en verde mientras no se desvíe más allá de ±4.0 cents.
+ * se mantiene clavado en verde mientras no se desvíe más allá de ±3.5 cents (Spec 044 §2.2).
  */
-export const IN_TUNE_EXIT_HYSTERESIS_CENTS = 4.0;
+export const IN_TUNE_EXIT_HYSTERESIS_CENTS = 3.5;
+
+/** Tiempo seguido dentro de ±2.5 cents antes de confirmar AFINADO (Spec 044 §2.2). */
+export const IN_TUNE_DWELL_MS = 300;
 
 /**
  * Histéresis para cambio de nota cromática (±56 cents) para evitar que el nombre de la nota
@@ -105,6 +108,10 @@ export interface ChromaticMatch {
   direction: TuningDirection;
   isNearCenter: boolean;
   note: NoteDescriptor;
+  /** Dentro de ±2.5 cents pero todavía sin los 0,3 s que confirman AFINADO (Spec 044 §2.2). */
+  pendingInTune?: boolean;
+  /** Número de cuerda reconocida en el modo Cuerdas (1 = la más aguda), si la hay (Spec 044 §2.4). */
+  stringNumber?: number;
 }
 
 export interface HysteresisContext {

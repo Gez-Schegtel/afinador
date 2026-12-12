@@ -13,7 +13,10 @@ interface TunerGaugeProps {
   frameRef: React.RefObject<GaugeFrameData>;
   displayMatch: ChromaticMatch | null;
   lockedNote?: NoteDescriptor | null;
-  isManual?: boolean;
+  /** Manual y Cuerdas: más allá de ±55 cents la escala pasa a ±6 semitonos (Spec 001, Spec 044). */
+  wideRange?: boolean;
+  /** Texto de espera mientras escucha sin nota (modo Cuerdas, Spec 044 §2.4). */
+  idleHint?: string | null;
   isListening: boolean;
   isHolding: boolean;
   a4Hz: number;
@@ -76,7 +79,8 @@ export function TunerGauge({
   frameRef,
   displayMatch,
   lockedNote = null,
-  isManual = false,
+  wideRange = false,
+  idleHint = null,
   isListening,
   isHolding,
   a4Hz,
@@ -84,11 +88,11 @@ export function TunerGauge({
 }: TunerGaugeProps) {
   const strobeCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const arcCanvasRef = useRef<HTMLCanvasElement | null>(null);
-  const isManualRef = useRef(isManual);
+  const wideRangeRef = useRef(wideRange);
 
   useEffect(() => {
-    isManualRef.current = isManual;
-  }, [isManual]);
+    wideRangeRef.current = wideRange;
+  }, [wideRange]);
 
   useEffect(() => {
     const strobeCanvas = strobeCanvasRef.current;
@@ -152,7 +156,7 @@ export function TunerGauge({
       const frame = frameRef.current;
       const match = frame?.match ?? null;
       const active = match !== null;
-      const manual = isManualRef.current;
+      const manual = wideRangeRef.current;
       const lockedInTune = active && match.direction === 'in-tune';
 
       // Auto-rango con histéresis en modo Manual:
@@ -259,12 +263,10 @@ export function TunerGauge({
       const h = arcSize.h;
       arcCtx.clearRect(0, 0, w, h);
 
+      // Aguja honesta: siempre la desviación real, también dentro del verde (Spec 044 §2.1).
       let targetCents = 0;
       if (match) {
-        targetCents =
-          lockedInTune && Math.abs(match.cents) <= 1.8
-            ? match.cents * 0.35
-            : Math.max(-activeScaleMax, Math.min(activeScaleMax, match.cents));
+        targetCents = Math.max(-activeScaleMax, Math.min(activeScaleMax, match.cents));
       }
 
       const targetOpacity = active ? (frame?.isHolding ? 0.65 : 1) : 0.22;
@@ -272,7 +274,8 @@ export function TunerGauge({
         currentNeedleCents = targetCents;
         needleOpacity = targetOpacity;
       } else {
-        const dampingRate = active ? 7.5 : 5.0;
+        // ≈ 50 ms: solo para que el movimiento sea fluido; el filtro ya estabiliza la lectura (Spec 044).
+        const dampingRate = active ? 20 : 5.0;
         currentNeedleCents +=
           (targetCents - currentNeedleCents) * (1 - Math.exp(-dampingRate * dt));
 
@@ -444,13 +447,19 @@ export function TunerGauge({
   if (displayMatch) {
     if (isInTune) {
       badgeLabel = '✓ AFINADO';
-    } else if (isManual && Math.abs(displayMatch.cents) > 55) {
+    } else if (displayMatch.pendingInTune) {
+      badgeLabel = 'CASI · MANTENÉ';
+    } else if (wideRange && Math.abs(displayMatch.cents) > 55) {
       const semitonesOff = (Math.abs(displayMatch.cents) / 100).toFixed(1);
       badgeLabel = isFlat
         ? `MUY BAJO (−${semitonesOff} st) · SUBIR ↑↑`
         : `MUY ALTO (+${semitonesOff} st) · BAJAR ↓↓`;
     } else {
       badgeLabel = isFlat ? 'BAJO · SUBIR ↑' : 'ALTO · BAJAR ↓';
+    }
+    // Modo Cuerdas: el número de cuerda va delante («6ª · BAJO · SUBIR ↑»).
+    if (displayMatch.stringNumber) {
+      badgeLabel = `${displayMatch.stringNumber}ª · ${badgeLabel}`;
     }
   }
 
@@ -537,7 +546,7 @@ export function TunerGauge({
           ) : (
             <span className="idle-hint">
               {isListening
-                ? 'Tocá cualquier cuerda (guitarra o bajo)...'
+                ? (idleHint ?? 'Tocá cualquier cuerda (guitarra o bajo)...')
                 : 'En espera · Tocá «Activar afinador» para empezar'}
             </span>
           )}

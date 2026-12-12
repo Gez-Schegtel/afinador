@@ -138,7 +138,8 @@ describe('TunerSection (Spec 022 §2.2)', () => {
     expect(engine.startCalls).toBe(1);
     expect(footswitch.textContent?.trim()).toBe('DETENER ENTRADA');
     expect(headerSubtitleEl.textContent).toContain('48.0 kHz');
-    expect(container.textContent).toContain('Tocá cualquier cuerda');
+    // Modo Cuerdas (el de inicio, Spec 044): pide una cuerda al aire de la afinación elegida.
+    expect(container.textContent).toContain('Tocá una cuerda al aire · Guitarra de 6 · Estándar');
 
     await act(async () => {
       footswitch.click();
@@ -227,7 +228,7 @@ describe('TunerSection (Spec 022 §2.2)', () => {
         isHolding: false,
       });
     });
-    expect(liveRegion?.textContent).toBe('E 2, 12 cents bajo');
+    expect(liveRegion?.textContent).toBe('6.ª cuerda, E 2, 12 cents bajo');
 
     // 2. Cambio de estado dentro del mismo segundo (t=1600ms): no debe re-anunciar aún
     fakeNow = 1600;
@@ -239,7 +240,7 @@ describe('TunerSection (Spec 022 §2.2)', () => {
         isHolding: false,
       });
     });
-    expect(liveRegion?.textContent).toBe('E 2, 12 cents bajo');
+    expect(liveRegion?.textContent).toBe('6.ª cuerda, E 2, 12 cents bajo');
 
     // 3. Pasado 1 segundo (t=2300ms): anuncia afinado
     fakeNow = 2300;
@@ -251,7 +252,7 @@ describe('TunerSection (Spec 022 §2.2)', () => {
         isHolding: false,
       });
     });
-    expect(liveRegion?.textContent).toBe('E 2, afinado');
+    expect(liveRegion?.textContent).toBe('6.ª cuerda, E 2, afinado');
 
     // 4. Sigue en afinado a t=4000ms: la lectura no cambia innecesariamente el contenido
     fakeNow = 4000;
@@ -263,7 +264,7 @@ describe('TunerSection (Spec 022 §2.2)', () => {
         isHolding: false,
       });
     });
-    expect(liveRegion?.textContent).toBe('E 2, afinado');
+    expect(liveRegion?.textContent).toBe('6.ª cuerda, E 2, afinado');
   });
 
   it('mantiene desactivados por defecto los avisos sonoros de afinado (Spec 024 §6.2)', () => {
@@ -403,6 +404,52 @@ describe('TunerSection (Spec 022 §2.2)', () => {
   });
 });
 
+describe('TunerSection: modo Cuerdas (Spec 044)', () => {
+  const modeButton = (label: string) =>
+    [...container.querySelectorAll('[aria-label="Modo de detección"] button')].find(
+      (b) => b.textContent?.trim() === label
+    ) as HTMLButtonElement;
+
+  it('arranca en Cuerdas, resalta la cuerda reconocida y tocar una cuerda pasa a Manual', async () => {
+    renderTuner();
+    const engine = engineState.instances.at(-1)!;
+    expect(['CUERDAS', 'CROMÁTICO', 'MANUAL'].map((l) => modeButton(l).getAttribute('aria-pressed'))).toEqual([
+      'true',
+      'false',
+      'false',
+    ]);
+    expect(engine.targetHz).toBeNull();
+
+    const footswitch = container.querySelector('.footswitch-btn') as HTMLButtonElement;
+    await act(async () => {
+      footswitch.click();
+    });
+    act(() => {
+      engine.callbacks.onPitch({
+        frequency: 110 * Math.pow(2, -20 / 1200),
+        clarity: 0.96,
+        rms: 0.08,
+        isHolding: false,
+      });
+    });
+
+    expect(container.querySelector('.lock-badge')?.textContent).toBe('5ª · BAJO · SUBIR ↑');
+    const strings = [...container.querySelectorAll<HTMLButtonElement>('[aria-label="Cuerdas de la afinación"] button')];
+    expect(strings.map((b) => b.classList.contains('is-detected'))).toEqual([false, true, false, false, false, false]);
+    expect(strings.every((b) => b.getAttribute('aria-pressed') === 'false')).toBe(true);
+
+    act(() => strings[0]!.click());
+    expect(modeButton('MANUAL').getAttribute('aria-pressed')).toBe('true');
+    expect(engine.targetHz).toBeCloseTo(82.4069, 3);
+    expect(localStorage.getItem('afinador_mode')).toBe('manual');
+
+    act(() => modeButton('CROMÁTICO').click());
+    expect(engine.targetHz).toBeNull();
+    expect(localStorage.getItem('afinador_mode')).toBe('chromatic');
+    expect(container.textContent).toContain('Cromático · Cualquier nota (25–2000 Hz)');
+  });
+});
+
 describe('TunerSection en el celular (Spec 042)', () => {
   const mockPhone = () =>
     vi.spyOn(window, 'matchMedia').mockImplementation(
@@ -424,7 +471,9 @@ describe('TunerSection en el celular (Spec 042)', () => {
     mockPhone();
     renderTuner();
     expect(container.textContent).not.toContain('MODO DE AFINACIÓN');
-    expect(settingsButton().textContent).toBe('⚙ AjustesAutomático · A4 440 Hz');
+    expect(settingsButton().textContent).toBe('⚙ AjustesCuerdas · Guitarra de 6 · Estándar · A4 440 Hz');
+    // En Cuerdas la fila de cuerdas no ocupa la pantalla principal del celular (Spec 044 §2.4).
+    expect(container.querySelector('[aria-label="Cuerdas de la afinación"]')).toBeNull();
     expect(container.querySelector('.pedal-workspace')!.classList.contains('is-fit')).toBe(true);
 
     act(() => settingsButton().click());

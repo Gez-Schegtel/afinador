@@ -20,12 +20,16 @@ import {
 import {
   describeMidiNote,
   midiToFrequency,
-  resolveChromaticNote,
   type ChromaticMatch,
-  type HysteresisContext,
 } from '../core/music/notes';
-import { spelledToMidi, type PitchName } from '../core/music/spelling';
+import { spelledToMidi } from '../core/music/spelling';
 import {
+  TunerReadingResolver,
+  type TunerMode,
+  type TunerReadingConfig,
+} from '../core/music/tuner-reading';
+import {
+  INSTRUMENTS,
   resolveTuningSelection,
   spellingForMidi,
   tuningMidis,
@@ -39,12 +43,12 @@ import { TunerStatusHeader } from '../components/tuner/TunerStatusHeader';
 import {
   STORAGE_A4_KEY,
   STORAGE_INSTRUMENT_KEY,
-  STORAGE_MANUAL_MODE_KEY,
+  STORAGE_MODE_KEY,
   STORAGE_STABILITY_GRAPH_KEY,
   STORAGE_TARGET_MIDI_KEY,
   STORAGE_TUNING_KEY,
   loadInitialA4,
-  loadInitialManualMode,
+  loadInitialTunerMode,
   loadInitialStabilityGraph,
   loadInitialTargetMidi,
   loadInitialTuning,
@@ -61,21 +65,16 @@ import { getCurrentCustomTunings, useCustomTunings } from '../shell/useCustomTun
 
 const UI_READOUT_INTERVAL_MS = 85; // ~12 Hz para lectura digital calma y legible
 
-interface ManualConfig {
-  isManual: boolean;
-  targetMidi: number;
-  spelling: PitchName | null;
-}
-
 export function TunerSection() {
   const { navigate } = useAppShell();
   const [guidedSession, setGuidedSession] = useState<GuidedTuningSession | null>(() =>
     getActiveGuidedSession()
   );
   const [a4Hz, setA4Hz] = useState<number>(loadInitialA4);
-  const [isManual, setIsManual] = useState<boolean>(() =>
-    getActiveGuidedSession() ? true : loadInitialManualMode()
+  const [mode, setMode] = useState<TunerMode>(() =>
+    getActiveGuidedSession() ? 'manual' : loadInitialTunerMode()
   );
+  const isManual = mode === 'manual';
   const [targetMidi, setTargetMidi] = useState<number>(() => {
     const g = getActiveGuidedSession();
     return g ? effectiveGuidedStringMidi(g, g.activeStringIndex) : loadInitialTargetMidi();
@@ -131,11 +130,12 @@ export function TunerSection() {
   const [diagnostics, setDiagnostics] = useState<AudioInputDiagnostics | null>(null);
   const stabilityBufferRef = useRef(new StabilityRingBuffer());
 
-  const effectiveIsManual = intonation.active ? true : isManual;
+  const effectiveMode: TunerMode = intonation.active ? 'manual' : mode;
+  const effectiveIsManual = effectiveMode === 'manual';
   const effectiveTargetMidi = intonation.active ? intonation.targetMidi : targetMidi;
   const effectiveTargetSpelling = intonation.active ? intonation.targetSpelling : targetSpelling;
 
-  const manualConfigKey = `${intonation.active ? 1 : 0}:${effectiveIsManual ? 1 : 0}:${effectiveTargetMidi}:${
+  const manualConfigKey = `${intonation.active ? 1 : 0}:${effectiveMode}:${tuning.id}:${effectiveTargetMidi}:${
     effectiveTargetSpelling ? `${effectiveTargetSpelling.letter}${effectiveTargetSpelling.accidental}` : ''
   }`;
   const manualConfigKeyRef = useRef(manualConfigKey);
@@ -157,16 +157,15 @@ export function TunerSection() {
   const [inputLevel, setInputLevel] = useState(0);
 
   const a4Ref = useRef<number>(a4Hz);
-  const manualConfigRef = useRef<ManualConfig>({
-    isManual,
-    targetMidi,
-    spelling: targetSpelling,
+  const readingConfigRef = useRef<TunerReadingConfig>({
+    mode: effectiveMode,
+    targetMidi: effectiveTargetMidi,
+    targetSpelling: effectiveTargetSpelling,
+    tuning,
   });
   const lastFrequencyRef = useRef<number | null>(null);
-  const hysteresisRef = useRef<HysteresisContext>({
-    previousMidi: null,
-    previousDirection: null,
-  });
+  // Nota o cuerda, histéresis y permanencia de 0,3 s antes del verde (Spec 044).
+  const resolver = useMemo(() => new TunerReadingResolver(), []);
   const lastUiUpdateTimeRef = useRef<number>(0);
 
   const gaugeFrameRef = useRef<GaugeFrameData>({
@@ -198,34 +197,28 @@ export function TunerSection() {
     setA4Hz(nextA4Hz);
     saveToStorage(STORAGE_A4_KEY, String(nextA4Hz));
 
-    if (manualConfigRef.current.isManual) {
+    if (readingConfigRef.current.mode === 'manual') {
       engineRef.current?.setTargetFrequency(
-        midiToFrequency(manualConfigRef.current.targetMidi, nextA4Hz),
+        midiToFrequency(readingConfigRef.current.targetMidi, nextA4Hz),
         false
       );
     }
 
     if (lastFrequencyRef.current !== null) {
-      const forcedMidi = manualConfigRef.current.isManual
-        ? manualConfigRef.current.targetMidi
-        : null;
-      const updated = resolveChromaticNote(
+      const now = performance.now();
+      const { match: updated, inToleranceForMs } = resolver.resolve(
         lastFrequencyRef.current,
         nextA4Hz,
-        hysteresisRef.current,
-        forcedMidi,
-        manualConfigRef.current.spelling
+        readingConfigRef.current,
+        now,
+        gaugeFrameRef.current.isHolding
       );
-      hysteresisRef.current = {
-        previousMidi: updated.note.midi,
-        previousDirection: updated.direction,
-      };
       gaugeFrameRef.current.match = updated;
-      notifyPitch(updated, performance.now());
+      notifyPitch(updated, now);
       setReadout((prev) => {
         const guided = guidedSessionRef.current;
         if (guided) {
-          const nextGuided = applyGuidedTuneReading(guided, updated, prev.isHolding);
+          const nextGuided = applyGuidedTuneReading(guided, updated, prev.isHolding, inToleranceForMs);
           if (nextGuided !== guided) {
             guidedSessionRef.current = nextGuided;
             setGuidedSession(nextGuided);
@@ -239,7 +232,7 @@ export function TunerSection() {
         };
       });
     }
-  }, [notifyPitch]);
+  }, [notifyPitch, resolver]);
 
   useEffect(() => {
     saveToStorage(STORAGE_INSTRUMENT_KEY, tuningSelection.instrument);
@@ -248,22 +241,20 @@ export function TunerSection() {
 
   useEffect(() => {
     manualConfigKeyRef.current = manualConfigKey;
-    manualConfigRef.current = {
-      isManual: effectiveIsManual,
+    readingConfigRef.current = {
+      mode: effectiveMode,
       targetMidi: effectiveTargetMidi,
-      spelling: effectiveTargetSpelling,
+      targetSpelling: effectiveTargetSpelling,
+      tuning,
     };
     // En Modo Guiado o en Octavación no sobrescribimos las preferencias permanentes de Spec 002.
     if (!guidedSessionRef.current && !intonation.active) {
       saveToStorage(STORAGE_TARGET_MIDI_KEY, String(targetMidi));
-      saveToStorage(STORAGE_MANUAL_MODE_KEY, isManual ? '1' : '0');
+      saveToStorage(STORAGE_MODE_KEY, mode);
     }
 
     lastFrequencyRef.current = null;
-    hysteresisRef.current = {
-      previousMidi: null,
-      previousDirection: null,
-    };
+    resolver.reset();
     gaugeFrameRef.current.match = null;
     gaugeFrameRef.current.isHolding = false;
 
@@ -272,9 +263,12 @@ export function TunerSection() {
       true
     );
   }, [
-    isManual,
+    mode,
     targetMidi,
+    effectiveMode,
     effectiveIsManual,
+    tuning,
+    resolver,
     effectiveTargetMidi,
     effectiveTargetSpelling,
     intonation.active,
@@ -290,26 +284,19 @@ export function TunerSection() {
 
         if (reading.frequency !== null) {
           lastFrequencyRef.current = reading.frequency;
-          const prevCtx = hysteresisRef.current;
-          const forcedMidi = manualConfigRef.current.isManual
-            ? manualConfigRef.current.targetMidi
-            : null;
-          const match = resolveChromaticNote(
+          const prevMatch = gaugeFrameRef.current.match;
+          const { match, inToleranceForMs } = resolver.resolve(
             reading.frequency,
             a4Ref.current,
-            prevCtx,
-            forcedMidi,
-            manualConfigRef.current.spelling
+            readingConfigRef.current,
+            now,
+            reading.isHolding
           );
 
           const stateChanged =
-            match.note.midi !== prevCtx.previousMidi ||
-            match.direction !== prevCtx.previousDirection;
-
-          hysteresisRef.current = {
-            previousMidi: match.note.midi,
-            previousDirection: match.direction,
-          };
+            match.note.midi !== prevMatch?.note.midi ||
+            match.direction !== prevMatch?.direction ||
+            match.pendingInTune !== prevMatch?.pendingInTune;
 
           gaugeFrameRef.current = {
             match,
@@ -340,7 +327,12 @@ export function TunerSection() {
             notifyPitch(match, now);
             const guided = guidedSessionRef.current;
             if (guided) {
-              const nextGuided = applyGuidedTuneReading(guided, match, reading.isHolding);
+              const nextGuided = applyGuidedTuneReading(
+                guided,
+                match,
+                reading.isHolding,
+                inToleranceForMs
+              );
               if (nextGuided !== guided) {
                 guidedSessionRef.current = nextGuided;
                 setGuidedSession(nextGuided);
@@ -350,10 +342,7 @@ export function TunerSection() {
           }
         } else {
           lastFrequencyRef.current = null;
-          hysteresisRef.current = {
-            previousMidi: null,
-            previousDirection: null,
-          };
+          resolver.reset();
           gaugeFrameRef.current = {
             match: null,
             isHolding: false,
@@ -382,10 +371,7 @@ export function TunerSection() {
         setSampleRate(sr);
         if (!running) {
           lastFrequencyRef.current = null;
-          hysteresisRef.current = {
-            previousMidi: null,
-            previousDirection: null,
-          };
+          resolver.reset();
           gaugeFrameRef.current = {
             match: null,
             isHolding: false,
@@ -415,9 +401,9 @@ export function TunerSection() {
     engineRef.current = engine;
     // El efecto de modo Manual corre antes que este: enviar la configuración vigente al
     // motor recién creado (modo Manual persistido entre sesiones).
-    if (manualConfigRef.current.isManual) {
+    if (readingConfigRef.current.mode === 'manual') {
       engine.setTargetFrequency(
-        midiToFrequency(manualConfigRef.current.targetMidi, a4Ref.current),
+        midiToFrequency(readingConfigRef.current.targetMidi, a4Ref.current),
         true
       );
     }
@@ -428,7 +414,7 @@ export function TunerSection() {
       unregisterAudio();
       void engine.stop();
     };
-  }, [notifyPitch, resetOnStop, shouldIgnorePitch]);
+  }, [notifyPitch, resetOnStop, shouldIgnorePitch, resolver]);
 
   useEffect(() => {
     const toneEngine = new ReferenceToneEngine();
@@ -494,6 +480,9 @@ export function TunerSection() {
   useEffect(() => () => audioArbitrator.release('tuner'), []);
 
   const isBusy = engineStatus === 'starting' || engineStatus === 'stopping';
+  const instrumentLabel = INSTRUMENTS.find((inst) => inst.id === tuningSelection.instrument)?.label ?? '';
+  const stringsIdleHint =
+    effectiveMode === 'strings' ? `Tocá una cuerda al aire · ${instrumentLabel} · ${tuning.name}` : null;
   const footswitchLabel =
     engineStatus === 'starting'
       ? 'INICIANDO…'
@@ -524,7 +513,7 @@ export function TunerSection() {
             guidedSessionRef.current = updated;
             setGuidedSession(updated);
             setActiveGuidedSession(updated);
-            setIsManual(true);
+            setMode('manual');
             setTargetMidi(midi);
           }}
           onExit={() => {
@@ -541,7 +530,8 @@ export function TunerSection() {
           frameRef={gaugeFrameRef}
           displayMatch={displayMatch}
           lockedNote={lockedNote}
-          isManual={effectiveIsManual}
+          wideRange={effectiveMode !== 'chromatic'}
+          idleHint={stringsIdleHint}
           isListening={isListening}
           isHolding={isHolding}
           a4Hz={a4Hz}
@@ -553,7 +543,8 @@ export function TunerSection() {
         />
 
         <TunerControlsColumn
-          isManual={isManual}
+          mode={mode}
+          detectedStringNumber={displayMatch?.stringNumber ?? null}
           targetMidi={targetMidi}
           effectiveIsManual={effectiveIsManual}
           effectiveTargetMidi={effectiveTargetMidi}
@@ -568,7 +559,7 @@ export function TunerSection() {
           showStabilityGraph={showStabilityGraph}
           audioCuesEnabled={audioCuesEnabled}
           intonation={intonation}
-          onToggleMode={setIsManual}
+          onSelectMode={setMode}
           onSelectTargetMidi={setTargetMidi}
           onSelectTuning={handleSelectTuning}
           onChangeA4={handleChangeA4}

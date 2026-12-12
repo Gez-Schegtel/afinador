@@ -2073,6 +2073,10 @@ select {
   gap: 3px;
 }
 
+.mode-switch.is-three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 .target-header > .mode-switch {
   width: 100%;
   max-width: 300px;
@@ -2442,6 +2446,13 @@ select {
 
 .string-btn.is-active .string-btn-num {
   color: var(--select);
+}
+
+/* Modo Cuerdas: la cuerda reconocida se resalta con borde punteado, sin quedar presionada (Spec 044). */
+.string-btn.is-detected {
+  border-color: var(--select);
+  border-style: dashed;
+  color: var(--text-primary);
 }
 
 /* Footswitch del pedal */

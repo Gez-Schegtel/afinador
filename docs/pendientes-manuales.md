@@ -10,7 +10,7 @@ Este documento centraliza **todo lo que requiere intervención humana** (pruebas
 
 | # | Área | Origen | Estado | Resumen |
 |---|---|---|---|---|
-| 1 | Hardware real (guitarra / bajo y micrófono) | [Spec 026](./specs/026-afinador-octavacion-y-diagnostico-de-audio.md) | `Pendiente` | Octavación de 6 cuerdas con ajuste físico de silleta, curva de 4 s y diagnóstico real |
+| 1 | Hardware real (guitarra / bajo y micrófono) | [Spec 026](./specs/026-afinador-octavacion-y-diagnostico-de-audio.md) · [Spec 044](./specs/044-afinador-respuesta-rapida-y-modo-cuerdas.md) | `Pendiente` | Octavación de 6 cuerdas con ajuste físico de silleta, curva de 4 s, diagnóstico real y modo Cuerdas con aguja rápida en el teléfono |
 | 2 | Lectores de pantalla reales | [Spec 024](./specs/024-accesibilidad.md) · [Spec 039](./specs/039-nombres-de-notas-en-ingles.md) | `Pendiente` | Recorrido completo con TalkBack (Android) y Orca / NVDA (escritorio) + foco y atajo `F` + notas alteradas habladas («C sostenido», «B bemol») |
 | 3 | Navegadores y PWA (persistencia y recarga) | [Spec 023](./specs/023-datos-seguros-y-actualizaciones.md) | `Pendiente` | Estado del almacenamiento en Chrome sin instalar, PWA instalada y APK Android + banner PWA |
 | 4 | Verificación en teléfono Android real | [Spec 021](./specs/021-exportadores-fieles-y-microfono.md) · [Spec 025](./specs/025-android-y-publicacion.md) · [Spec 030](./specs/030-exportar-partituras-a-pdf.md) · [Spec 042](./specs/042-afinador-sin-desplazamiento-en-celular.md) | `Pendiente` | Chequeo CI/`aapt` + las 8 pruebas en [`verificacion-android.md`](./verificacion-android.md) + exportación a PDF ([`Spec 030`](./specs/030-exportar-partituras-a-pdf.md)) + afinador sin desplazar ([`Spec 042`](./specs/042-afinador-sin-desplazamiento-en-celular.md)) |
@@ -32,6 +32,14 @@ Referencia: [Spec 026 — Afinador: Modo Octavación, Monitor de Estabilidad y D
 - [ ] **Curva de afinación (`4 s`) y diagnóstico de entrada:**
   1. Activá **«Curva de afinación»** y verificá con notas reales el trazado en tiempo real (`-25` a `+25 cents`) y el resumen ataque → *sustain* al decaer la nota.
   2. En escritorio (`>= 900 px`), revisá el panel de diagnóstico de entrada (`AudioContext.sampleRate`, factor de decimación y ajustes reales `echoCancellation`, `noiseSuppression` y `autoGainControl` de `track.getSettings()`).
+
+- [ ] **Modo Cuerdas y aguja rápida ([Spec 044](./specs/044-afinador-respuesta-rapida-y-modo-cuerdas.md)), con guitarra real en el teléfono:**
+  1. Abrí el Afinador (arranca en **Cuerdas**) y tocá cada cuerda al aire: el cartel tiene que nombrar la cuerda correcta («6ª · …», «5ª · …») aunque esté bastante desafinada.
+  2. Girá la clavija despacio mientras suena: la aguja tiene que acompañar el giro sin quedar atrás y, con la cuerda quieta, quedarse serena.
+  3. Al acercarte al centro tiene que aparecer «CASI · MANTENÉ» y, a los 0,3 s, **«✓ AFINADO»**.
+  4. Probá también en **Cromático** y **Manual**, y una afinación distinta (por ejemplo, Drop D).
+  5. En **Afinación guiada** (desde una pista en Tablaturas), la cuerda se tiene que marcar mientras suena afinada, sin tener que apagarla.
+  6. Contame si la aguja se siente bien o si preferís que sea más rápida o más calma: el ajuste es un número.
 
 *Al completar:* tildá la prueba manual en [`Spec 026`](./specs/026-afinador-octavacion-y-diagnostico-de-audio.md) §5 y quitá la nota «resta prueba manual con guitarra real» de [`docs/specs/README.md`](./specs/README.md) y [`ROADMAP.md`](../ROADMAP.md).
 

@@ -11,7 +11,7 @@ import { tunerSettingsButton } from './fixtures/tuner';
 /**
  * Alto visible en celulares reales: la pantalla menos la barra de estado, la de direcciones de Chrome y
  * la de navegación de Android (100–150 px). 412×790 es el del celular del usuario (captura del
- * 12/12/2026); 360×600 es un celular chico con la barra de Chrome a la vista: ahí entra en Automático,
+ * 12/12/2026); 360×600 es un celular chico con la barra de Chrome a la vista: ahí entra en Cuerdas (el modo de inicio, Spec 044),
  * pero la fila de cuerdas del modo Manual no (se llega al botón desplazando, sin que nada se encime).
  */
 const PHONE_VIEWPORTS = [
@@ -51,13 +51,13 @@ test.describe('Afinador en el celular (Spec 042)', () => {
   test.skip(({ isMobile }) => !isMobile, 'Solo en el celular');
 
   for (const viewport of PHONE_VIEWPORTS) {
-    test(`en ${viewport.width}×${viewport.height} entra sin desplazar en Automático${
+    test(`en ${viewport.width}×${viewport.height} entra sin desplazar en Cuerdas${
       viewport.manualFits ? ' y en Manual' : ''
     }`, async ({ page }) => {
       await page.setViewportSize({ width: viewport.width, height: viewport.height });
       await openRoute(page, '#/afinador');
       await expectFitsWithoutScroll(page);
-      await expect(tunerSettingsButton(page)).toContainText('Automático · A4 440 Hz');
+      await expect(tunerSettingsButton(page)).toContainText('Cuerdas · Guitarra de 6 · Estándar · A4 440 Hz');
 
       await tunerSettingsButton(page).click();
       await settingsDialog(page).getByRole('button', { name: 'MANUAL' }).click();

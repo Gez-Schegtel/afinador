@@ -36,6 +36,7 @@
 - **Comportamiento en celular (`< 900px`):** se mantiene la tarjeta vertical. Instrumento y Afinación van en una grilla de 2 columnas (como Nota/Octava). Los botones de cuerda forman una grilla de hasta 6 columnas; con 7 u 8 cuerdas pasan a 4 columnas (2 filas), sin achicar las áreas táctiles.
 - **Comportamiento en escritorio (`>= 900px`):** columna de controles derecha; todas las cuerdas en una sola fila.
 - **Persistencia / Estado:** `localStorage` con `afinador_manual_mode` (`'1'`/`'0'`), `afinador_instrument` y `afinador_tuning_id`, además del ya existente `afinador_target_midi`. Valores por defecto: **Automático**, **Guitarra 6 cuerdas · Estándar** y **E2**. Un valor guardado desconocido (por ejemplo, una afinación eliminada del catálogo) cae a la estándar del instrumento.
+  - **Enmienda (12/12/2026, [Spec 044](./044-afinador-respuesta-rapida-y-modo-cuerdas.md)):** el modo pasa a guardarse en `afinador_mode` (`strings` / `chromatic` / `manual`); `afinador_manual_mode` solo se lee una vez para migrar (`1` → Manual, el resto → Cuerdas). La afinación elegida también la usa el modo Cuerdas.
 - Las frecuencias mostradas se recalculan con el `A4` activo.
 
 ### 2.2 Base teórica y convenciones

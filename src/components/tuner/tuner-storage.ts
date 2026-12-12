@@ -3,6 +3,7 @@
 
 import { DEFAULT_A4_HZ, clampA4, clampTargetMidi } from '../../core/music/notes';
 import type { IntonationReference } from '../../core/music/intonation';
+import { isTunerMode, type TunerMode } from '../../core/music/tuner-reading';
 import {
   resolveTuningSelection,
   type InstrumentId,
@@ -12,7 +13,9 @@ import { getCurrentCustomTunings } from '../../shell/useCustomTunings';
 
 export const STORAGE_A4_KEY = 'afinador_a4_hz';
 export const STORAGE_TARGET_MIDI_KEY = 'afinador_target_midi';
+/** Clave anterior a la Spec 044 (solo se lee para migrar). */
 export const STORAGE_MANUAL_MODE_KEY = 'afinador_manual_mode';
+export const STORAGE_MODE_KEY = 'afinador_mode';
 export const STORAGE_INSTRUMENT_KEY = 'afinador_instrument';
 export const STORAGE_TUNING_KEY = 'afinador_tuning_id';
 export const STORAGE_AUDIO_CUES_KEY = 'afinador_audio_cues';
@@ -39,11 +42,17 @@ export function loadInitialTargetMidi(): number {
   }
 }
 
-export function loadInitialManualMode(): boolean {
+/**
+ * Modo del afinador (Spec 044 §2.5). Sin `afinador_mode` se migra desde `afinador_manual_mode`:
+ * `1` → Manual; cualquier otro valor o ausencia → Cuerdas (el nuevo modo de inicio).
+ */
+export function loadInitialTunerMode(): TunerMode {
   try {
-    return localStorage.getItem(STORAGE_MANUAL_MODE_KEY) === '1';
+    const stored = localStorage.getItem(STORAGE_MODE_KEY);
+    if (isTunerMode(stored)) return stored;
+    return localStorage.getItem(STORAGE_MANUAL_MODE_KEY) === '1' ? 'manual' : 'strings';
   } catch {
-    return false;
+    return 'strings';
   }
 }
 

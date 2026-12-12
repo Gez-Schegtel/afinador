@@ -55,12 +55,21 @@ export function guidedStringLabel(
   return note ? `${stringNum}ª · ${formatSpelledNote(note)}` : `${stringNum}ª`;
 }
 
+/** Tiempo dentro de ±2.5 cents (0,3 s hasta el verde + 0,1 s en verde) para marcar la cuerda mientras suena (Spec 044 §2.3). */
+export const GUIDED_CONFIRM_MS = 400;
+
+/**
+ * Marca la cuerda activa como afinada cuando la lectura está en verde y, o bien lleva
+ * `GUIDED_CONFIRM_MS` dentro de ±2.5 cents mientras suena, o bien la cuerda se apagó en verde.
+ */
 export function applyGuidedTuneReading(
   session: GuidedTuningSession,
   match: ChromaticMatch | null,
-  isHolding: boolean
+  isHolding: boolean,
+  inToleranceForMs: number = 0
 ): GuidedTuningSession {
-  if (!match || !isHolding || match.direction !== 'in-tune') return session;
+  if (!match || match.direction !== 'in-tune') return session;
+  if (!isHolding && inToleranceForMs < GUIDED_CONFIRM_MS) return session;
   const targetMidi = effectiveGuidedStringMidi(session, session.activeStringIndex);
   if (match.note.midi !== targetMidi) return session;
   if (session.completedStrings[session.activeStringIndex]) return session;

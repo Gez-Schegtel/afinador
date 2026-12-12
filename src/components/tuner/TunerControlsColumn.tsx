@@ -10,6 +10,7 @@ import { useState } from 'react';
 import type { IntonationReference } from '../../core/music/intonation';
 import type { NoteDescriptor } from '../../core/music/notes';
 import type { PitchName } from '../../core/music/spelling';
+import type { TunerMode } from '../../core/music/tuner-reading';
 import { INSTRUMENTS, type InstrumentId, type TuningDefinition } from '../../core/music/tunings';
 import { CalibrationControl } from '../CalibrationControl';
 import { useMediaQuery } from '../../shell/useMediaQuery';
@@ -19,7 +20,8 @@ import { TunerSettingsSheet } from './TunerSettingsSheet';
 import type { IntonationMeasurement, IntonationStep } from './useIntonationSession';
 
 interface TunerControlsColumnProps {
-  readonly isManual: boolean;
+  readonly mode: TunerMode;
+  readonly detectedStringNumber: number | null;
   readonly targetMidi: number;
   readonly effectiveIsManual: boolean;
   readonly effectiveTargetMidi: number;
@@ -52,7 +54,7 @@ interface TunerControlsColumnProps {
     readonly continueToFret12: () => void;
     readonly resetString: (idx: number) => void;
   };
-  readonly onToggleMode: (manual: boolean) => void;
+  readonly onSelectMode: (mode: TunerMode) => void;
   readonly onSelectTargetMidi: (midi: number) => void;
   readonly onSelectTuning: (instrumentId: InstrumentId, tuningId: string) => void;
   readonly onChangeA4: (a4Hz: number) => void;
@@ -64,7 +66,8 @@ interface TunerControlsColumnProps {
 }
 
 export function TunerControlsColumn({
-  isManual,
+  mode,
+  detectedStringNumber,
   targetMidi,
   effectiveIsManual,
   effectiveTargetMidi,
@@ -79,7 +82,7 @@ export function TunerControlsColumn({
   showStabilityGraph,
   audioCuesEnabled,
   intonation,
-  onToggleMode,
+  onSelectMode,
   onSelectTargetMidi,
   onSelectTuning,
   onChangeA4,
@@ -120,13 +123,14 @@ export function TunerControlsColumn({
     <>
       {!intonation.active && (
         <TargetNoteControl
-          isManual={isManual}
+          mode={mode}
+          detectedStringNumber={detectedStringNumber}
           targetMidi={targetMidi}
           a4Hz={a4Hz}
           instrumentId={instrumentId}
           tuning={tuning}
           targetSpelling={targetSpelling}
-          onToggleMode={onToggleMode}
+          onSelectMode={onSelectMode}
           onSelectTargetMidi={onSelectTargetMidi}
           onSelectTuning={onSelectTuning}
           showStringButtons={isDesktop}
@@ -210,19 +214,22 @@ export function TunerControlsColumn({
     );
   }
 
+  const instrumentLabel = INSTRUMENTS.find((inst) => inst.id === instrumentId)?.label ?? '';
   const summary = [
     intonation.active
       ? 'Octavación'
-      : isManual
-        ? `Manual · ${INSTRUMENTS.find((inst) => inst.id === instrumentId)?.label ?? ''} · ${tuning.name}`
-        : 'Automático',
+      : mode === 'manual'
+        ? `Manual · ${instrumentLabel} · ${tuning.name}`
+        : mode === 'strings'
+          ? `Cuerdas · ${instrumentLabel} · ${tuning.name}`
+          : 'Cromático',
     `A4 ${a4Hz} Hz`,
   ].join(' · ');
 
   return (
     <div className="pedal-controls-col">
       {intonationPanel}
-      {!intonation.active && isManual && (
+      {!intonation.active && mode === 'manual' && (
         <TuningStringButtons
           tuning={tuning}
           targetMidi={targetMidi}

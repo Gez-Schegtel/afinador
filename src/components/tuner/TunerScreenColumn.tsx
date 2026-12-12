@@ -12,7 +12,8 @@ interface TunerScreenColumnProps {
   readonly frameRef: React.RefObject<GaugeFrameData>;
   readonly displayMatch: ChromaticMatch | null;
   readonly lockedNote: NoteDescriptor | null;
-  readonly isManual: boolean;
+  readonly wideRange: boolean;
+  readonly idleHint: string | null;
   readonly isListening: boolean;
   readonly isHolding: boolean;
   readonly a4Hz: number;
@@ -27,7 +28,8 @@ export function TunerScreenColumn({
   frameRef,
   displayMatch,
   lockedNote,
-  isManual,
+  wideRange,
+  idleHint,
   isListening,
   isHolding,
   a4Hz,
@@ -43,7 +45,8 @@ export function TunerScreenColumn({
         frameRef={frameRef}
         displayMatch={displayMatch}
         lockedNote={lockedNote}
-        isManual={isManual}
+        wideRange={wideRange}
+        idleHint={idleHint}
         isListening={isListening}
         isHolding={isHolding}
         a4Hz={a4Hz}

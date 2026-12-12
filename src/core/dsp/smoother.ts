@@ -12,6 +12,11 @@
  *    descarta el 25% inferior y superior de picos/batidos acústicos y promedia el centro.
  * 4. Filtro EMA de doble velocidad: firme y sedoso dentro de la misma nota (< 18 cents)
  *    para clavar la aguja sin oscilación, y ágil al girar la clavija o cambiar de cuerda.
+ * 5. Modo seguimiento (Spec 044 §2.1): sobre los últimos 20 cuadros (≈ 430 ms) se ajusta una
+ *    recta; si su recorrido supera 3 × el residuo + 1,5 cents (tendencia sostenida, no temblor),
+ *    la salida sigue la mediana de 3 cuadros con factor 0,5. Tras 4 cuadros sin tendencia vuelve
+ *    al modo calmo arrancando desde las últimas lecturas. Así la aguja no llega tarde al girar la
+ *    clavija (atraso de 8,6 a ~2,5 cents a 20 ct/s) sin temblar más con la nota quieta.
  */
 
 export interface SmoothedPitch {
@@ -33,6 +38,17 @@ export interface PitchSmootherOptions {
 }
 
 const HISTORY_SIZE = 12;
+/** Cuadros sobre los que se busca una tendencia (recta) en el modo seguimiento. */
+export const TREND_WINDOW_FRAMES = 20;
+/** Cuadros mínimos para estimar una tendencia. */
+const TREND_MIN_FRAMES = 6;
+/** La tendencia es real si su recorrido supera `TREND_RESIDUAL_FACTOR × residuo + TREND_MIN_TRAVEL`. */
+const TREND_RESIDUAL_FACTOR = 3;
+const TREND_MIN_TRAVEL_SEMITONES = 0.015;
+/** Factor del suavizado en el modo seguimiento (sobre la mediana de 3 cuadros). */
+const TRACKING_ALPHA = 0.5;
+/** Cuadros seguidos sin tendencia para volver al modo calmo. */
+const TRACKING_EXIT_FRAMES = 4;
 
 function freqToLogSemitones(freq: number): number {
   return 12 * Math.log2(freq);
@@ -76,6 +92,14 @@ export class PitchSmoother {
   private prevRms = 0;
   private attackBlankFrames = 0;
   private manualMode = false;
+  /** Últimas 3 lecturas crudas (mediana) y ventana circular de medianas para la tendencia. */
+  private readonly recent = new Float64Array(3);
+  private recentCount = 0;
+  private readonly trendWindow = new Float64Array(TREND_WINDOW_FRAMES);
+  private trendCount = 0;
+  private trendHead = 0;
+  private tracking = false;
+  private calmFrames = 0;
 
   constructor(options?: PitchSmootherOptions) {
     this.steadyAlpha = options?.steadyAlpha ?? 0.085;
@@ -96,6 +120,76 @@ export class PitchSmoother {
     this.lastValidTimestamp = 0;
     this.prevRms = 0;
     this.attackBlankFrames = 0;
+    this.resetTrend();
+  }
+
+  private resetTrend(): void {
+    this.recentCount = 0;
+    this.trendCount = 0;
+    this.trendHead = 0;
+    this.tracking = false;
+    this.calmFrames = 0;
+  }
+
+  /** Mediana de las últimas (hasta) 3 lecturas crudas, ya incluida `rawSemi`. */
+  private pushRecent(rawSemi: number): number {
+    const r = this.recent;
+    if (this.recentCount < 3) {
+      r[this.recentCount++] = rawSemi;
+    } else {
+      r[0] = r[1]!;
+      r[1] = r[2]!;
+      r[2] = rawSemi;
+    }
+    if (this.recentCount === 1) return r[0]!;
+    if (this.recentCount === 2) return 0.5 * (r[0]! + r[1]!);
+    const a = r[0]!;
+    const b = r[1]!;
+    const c = r[2]!;
+    return Math.max(Math.min(a, b), Math.min(Math.max(a, b), c));
+  }
+
+  /** Agrega la mediana a la ventana y dice si hay una tendencia sostenida (recta). */
+  private pushTrend(value: number): boolean {
+    const w = this.trendWindow;
+    w[this.trendHead] = value;
+    this.trendHead = (this.trendHead + 1) % TREND_WINDOW_FRAMES;
+    if (this.trendCount < TREND_WINDOW_FRAMES) this.trendCount++;
+    const n = this.trendCount;
+    if (n < TREND_MIN_FRAMES) return false;
+
+    const start = (this.trendHead - n + TREND_WINDOW_FRAMES) % TREND_WINDOW_FRAMES;
+    let sumT = 0;
+    let sumY = 0;
+    let sumTT = 0;
+    let sumTY = 0;
+    for (let i = 0; i < n; i++) {
+      const y = w[(start + i) % TREND_WINDOW_FRAMES]!;
+      sumT += i;
+      sumY += y;
+      sumTT += i * i;
+      sumTY += i * y;
+    }
+    const den = n * sumTT - sumT * sumT;
+    const slope = den > 0 ? (n * sumTY - sumT * sumY) / den : 0;
+    const intercept = (sumY - slope * sumT) / n;
+    let sq = 0;
+    for (let i = 0; i < n; i++) {
+      const e = w[(start + i) % TREND_WINDOW_FRAMES]! - (intercept + slope * i);
+      sq += e * e;
+    }
+    const residual = Math.sqrt(sq / n);
+    const travel = Math.abs(slope) * (n - 1);
+    return travel > TREND_RESIDUAL_FACTOR * residual + TREND_MIN_TRAVEL_SEMITONES;
+  }
+
+  /** Al volver al modo calmo, la historia arranca desde las últimas medianas (sin lecturas viejas). */
+  private seedHistoryFromTrend(): void {
+    this.history.length = 0;
+    const n = Math.min(3, this.trendCount);
+    for (let i = n; i >= 1; i--) {
+      this.history.push(this.trendWindow[(this.trendHead - i + TREND_WINDOW_FRAMES) % TREND_WINDOW_FRAMES]!);
+    }
   }
 
   public update(
@@ -152,6 +246,7 @@ export class PitchSmoother {
             if (Math.abs(rawSemi - prev) < 0.5) {
               this.history.length = 0;
               this.jumpCandidates.length = 0;
+              this.resetTrend();
               this.smoothedSemi = 0.5 * (prev + rawSemi);
             } else if (this.jumpCandidates.length > 3) {
               this.jumpCandidates.shift();
@@ -167,6 +262,7 @@ export class PitchSmoother {
             // Nueva nota confirmada: salto limpio sin arrastrar el promedio anterior
             this.history.length = 0;
             this.jumpCandidates.length = 0;
+            this.resetTrend();
             this.smoothedSemi = interquartileTrimmedMean([
               first,
               second,
@@ -190,6 +286,16 @@ export class PitchSmoother {
         this.jumpCandidates.length = 0;
       }
 
+      const medianSemi = this.pushRecent(rawSemi);
+      const trending = this.pushTrend(medianSemi);
+      if (trending) {
+        this.tracking = true;
+        this.calmFrames = 0;
+      } else if (this.tracking && ++this.calmFrames >= TRACKING_EXIT_FRAMES) {
+        this.tracking = false;
+        this.seedHistoryFromTrend();
+      }
+
       this.history.push(rawSemi);
       if (this.history.length > HISTORY_SIZE) {
         this.history.shift();
@@ -199,6 +305,9 @@ export class PitchSmoother {
 
       if (this.smoothedSemi === null) {
         this.smoothedSemi = trimmedSemi;
+      } else if (this.tracking) {
+        // Clavija girando: seguir la tendencia sin el atraso del modo calmo.
+        this.smoothedSemi += TRACKING_ALPHA * (medianSemi - this.smoothedSemi);
       } else {
         const diffSemitones = Math.abs(trimmedSemi - this.smoothedSemi);
         // < 18 cents (0.18 semitonos): modo ultra-estable para clavar la nota;
@@ -234,6 +343,7 @@ export class PitchSmoother {
     this.history.length = 0;
     this.jumpCandidates.length = 0;
     this.smoothedSemi = null;
+    this.resetTrend();
     return {
       frequency: null,
       clarity: 0,

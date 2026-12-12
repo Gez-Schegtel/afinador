@@ -17,6 +17,7 @@
 ## 2. Propuesta Funcional y UX (Móvil y PC)
 
 - **Selector `MODO DE AFINACIÓN` (`AUTOMÁTICO` / `MANUAL`):**
+  - **Enmienda (12/12/2026, [Spec 044](./044-afinador-respuesta-rapida-y-modo-cuerdas.md)):** el selector pasa a tener tres modos, `CUERDAS` (el de inicio, reconoce la cuerda de la afinación), `CROMÁTICO` (el Automático de antes) y `MANUAL`; en Cuerdas también se usa la escala amplia de `±6 semitonos`.
   - **Automático:** detección cromática libre en `27.5–2000 Hz` (luego ampliada a `25–2000 Hz` para ver un A0 bajo de tono).
   - **Manual:** despliega la sección **«Nota objetivo»** con dos selectores directos (**Nota** `C..B` y **Octava** `0..5`, cubriendo `A0–B5`) más botones rápidos de 1 clic para las cuerdas estándar de Guitarra (`6ª E2..1ª E4`) y Bajo (`5ª B0..1ª G2`). El último objetivo elegido persiste en `localStorage` (`afinador_target_midi`).
 - **Auto-escala visual en modo Manual:** cuando el error supera `±55 cents`, el arco pasa automáticamente a **Escala Amplia (`±6 semitonos`)** indicando los semitonos faltantes; al acercarse dentro de `±46 cents`, vuelve a **Escala Fina (`±50 cents`)** para afinar con precisión.
