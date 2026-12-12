@@ -135,10 +135,10 @@ Revisión anterior: 03/12/2026, ver `git show 066e68b:AUDITORIA.md`.
 - **Propuesta de arreglo:** prompt 30 del ROADMAP a partir del `17/12/2026` (`npm audit fix` sin `--force`, o `overrides`), verificando `cap:sync` y el APK de la CI.
 - **Spec sugerida:** mantenimiento bajo [Spec 023](./docs/specs/023-datos-seguros-y-actualizaciones.md) (sin spec nueva).
 
-### Q7 · Archivos *legacy* al límite de líneas (heredado, parcial)
+### Q7 · Archivos *legacy* al límite de líneas (heredado)
 
 - **Prioridad:** Media
-- **Estado:** Resuelto parcialmente (05/12/2026); quedan `8` archivos
+- **Estado:** Resuelto (12/12/2026): los `8` archivos quedaron por debajo de `600` líneas y `LEGACY_FILE_LINE_CAPS` está vacío. Cada uno sigue exportando lo mismo (reexporta lo que se movió), así que ningún import cambió. Se verificó con fotos de referencia tomadas antes de dividir: `720` ejercicios de escala, los `26` ejemplos de fábrica con su MusicXML, compases y línea de tiempo del metrónomo, `192` variantes del mástil y `678` pasos del reproductor de Práctica dieron idénticos, y `16` capturas de pantalla (móvil y escritorio) coincidieron píxel a píxel.
 - **Ubicación:** [`src/file-size.test.ts:27`](./src/file-size.test.ts#L27)
 - **Evidencia:** margen `0` en los `8` techos: `scale-generator.ts 1557`, `PracticePlayer.tsx 1489`, `factory-examples.ts 1144`, `meters.ts 1012`, `ScaleNeckMap.tsx 766`, `musicxml-exporter.ts 713`, `commands.ts 677` y `MetronomeSection.tsx 654`. Cualquier línea nueva en esos archivos obliga a extraer código antes. `T9`–`T11` tocan `chord-identify.ts`, `scales.ts` y `harmony.ts`, que no tienen techo.
 - **Propuesta de arreglo:** dividir cada archivo cuando una spec lo necesite (como se hizo con `ScaleGym.tsx` y `scale-fingering.ts`).
@@ -223,7 +223,7 @@ Ideas apoyadas en lo que ya existe en el núcleo puro; cada una necesita su spec
 4. ~~**`Q9`**~~: resuelto el 12/12/2026 (el error `staves` era «Solo Tab» con batería).
 5. **`U3`** y **`U4`**: ajustes chicos de texto y maquetación.
 6. Ideas **`F7`–`F11`**: resueltas después de esta revisión (F7–F10 implementadas como Specs 034–037; F11 descartada, Spec 038).
-7. **`Q7`**: bajo demanda. ~~**`X4`**~~: resuelto el `12/12/2026`.
+7. ~~**`Q7`**~~ y ~~**`X4`**~~: resueltos el `12/12/2026`.
 
 ---
 
@@ -235,7 +235,7 @@ Ideas apoyadas en lo que ya existe en el núcleo puro; cada una necesita su spec
 | `P` | Posiciones y diapasón | `P3` | *(ninguno)* |
 | `M` | Metrónomo y ritmo | `M2` | *(ninguno)* |
 | `X` | Exportación, importación, seguridad y bundle | `X6` | *(ninguno)* |
-| `Q` | Calidad de código, pruebas y publicación | `Q9` | `Q5`, `Q7 (parcial: 8 legacy)` |
+| `Q` | Calidad de código, pruebas y publicación | `Q9` | `Q5` |
 | `F` | Funcionalidades, catálogo y biblioteca | `F11` | *(ninguno: F7–F10 implementadas, F11 descartada)* |
 | `I` | Identificador (revisión 1) | `I1` | *(ninguno)* |
 | `U` | Interfaz, UX y accesibilidad | `U4` | *(ninguno)* |

@@ -2,18 +2,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BeatLedGrid } from '../components/metronome/BeatLedGrid';
 import { MetronomePracticeTools } from '../components/metronome/MetronomePracticeTools';
+import { MetronomeSoundCard } from '../components/metronome/MetronomeSoundCard';
+import { MetronomeTempoCard } from '../components/metronome/MetronomeTempoCard';
 import {
   BEAT_UNIT_NAMES,
   BEAT_UNIT_PLURALS,
   BEAT_UNIT_SYMBOLS,
-  DEFAULT_VOLUME,
   INITIAL_TAP_TEMPO,
-  MAX_BPM,
   MAX_NUMERATOR,
-  MIN_BPM,
   MIN_NUMERATOR,
   QUICK_METERS,
-  SOUND_LABELS,
   VALID_DENOMINATORS,
   applyMeterSelection,
   buildBarPattern,
@@ -28,22 +26,15 @@ import {
   meterSpecFromSettings,
   pulseCountFor,
   recordTap,
-  subdivisionLabel,
   subdivisionOptionsFor,
   validateCustomGrouping,
   type MeterDenominator,
-  type MetronomeSound,
   type PulseAccent,
 } from '../core/rhythm/meters';
-import {
-  HeaderActions,
-  HeaderSubtitle,
-  useSpaceShortcut,
-} from '../shell/AppShell';
+import { HeaderActions, HeaderSubtitle, useSpaceShortcut } from '../shell/AppShell';
 import { useMetronome } from '../shell/MetronomeContext';
 
 const GROUPING_PREVIEW_LIMIT = 6;
-const SOUND_ORDER: readonly MetronomeSound[] = ['classic', 'wood', 'cowbell', 'beep'];
 const IGNORED_KEY_TAGS = new Set(['INPUT', 'SELECT', 'TEXTAREA']);
 
 interface LivePlaybackState {
@@ -305,80 +296,16 @@ export function MetronomeSection() {
 
         {/* Controles (§2.8): 3. tempo + Tap · 4. compás · 5. subdivisión/sonido · 6. práctica · 7. Iniciar/Detener */}
         <div className="pedal-controls-col metronome-controls-col">
-          <section className="calibration-card" aria-label="Tempo">
-            <div className="calibration-header">
-              <div className="calibration-title-group">
-                <span className="calibration-label">TEMPO</span>
-                <span className="calibration-range">
-                  {MIN_BPM}–{MAX_BPM} · BPM de {BEAT_UNIT_NAMES[classification.beatUnit]} ({unitSymbol})
-                </span>
-              </div>
-              <div className="calibration-stepper">
-                <button
-                  type="button"
-                  className="step-btn"
-                  onClick={() => stepBpm(-5)}
-                  disabled={settings.bpm <= MIN_BPM}
-                  aria-label="Bajar 5 BPM"
-                >
-                  −5
-                </button>
-                <button
-                  type="button"
-                  className="step-btn step-btn-fine"
-                  onClick={() => stepBpm(-1)}
-                  disabled={settings.bpm <= MIN_BPM}
-                  aria-label="Bajar 1 BPM"
-                >
-                  −1
-                </button>
-                <label className="hz-input-wrap">
-                  <span className="hz-prefix">{unitSymbol}</span>
-                  <input
-                    type="number"
-                    inputMode="numeric"
-                    min={MIN_BPM}
-                    max={MAX_BPM}
-                    step="1"
-                    value={bpmInput}
-                    onChange={(e) => setBpmDraft(e.target.value)}
-                    onBlur={commitBpm}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') e.currentTarget.blur();
-                    }}
-                    aria-label="Tempo en BPM"
-                  />
-                  <span className="hz-suffix">BPM</span>
-                </label>
-                <button
-                  type="button"
-                  className="step-btn step-btn-fine"
-                  onClick={() => stepBpm(1)}
-                  disabled={settings.bpm >= MAX_BPM}
-                  aria-label="Subir 1 BPM"
-                >
-                  +1
-                </button>
-                <button
-                  type="button"
-                  className="step-btn"
-                  onClick={() => stepBpm(5)}
-                  disabled={settings.bpm >= MAX_BPM}
-                  aria-label="Subir 5 BPM"
-                >
-                  +5
-                </button>
-                <button
-                  type="button"
-                  className="step-btn tap-btn"
-                  onClick={handleTap}
-                  title="Marcar tempo manualmente (tecla T)"
-                >
-                  Tap
-                </button>
-              </div>
-            </div>
-          </section>
+          <MetronomeTempoCard
+            bpm={settings.bpm}
+            bpmInput={bpmInput}
+            unitSymbol={unitSymbol}
+            beatUnitName={BEAT_UNIT_NAMES[classification.beatUnit]}
+            onStep={stepBpm}
+            onDraftChange={setBpmDraft}
+            onCommit={commitBpm}
+            onTap={handleTap}
+          />
 
           <section className="target-card" aria-label="Compás">
             <div className="target-header">
@@ -569,64 +496,14 @@ export function MetronomeSection() {
             )}
           </section>
 
-          <section className="target-card" aria-label="Subdivisión y sonido">
-            <div className="sub-sound-block">
-              <span className="meter-sub-label">Subdivisión</span>
-              <div className="preset-chips" role="group" aria-label="Subdivisión">
-                {subdivisionOptions.map((mode) => {
-                  const active = settings.subdivision === mode;
-                  return (
-                    <button
-                      key={mode}
-                      type="button"
-                      className={`chip-btn ${active ? 'is-active' : ''}`}
-                      aria-pressed={active}
-                      onClick={() => updateSettings({ subdivision: mode })}
-                    >
-                      {subdivisionLabel(mode, settings.denominator)}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="sub-sound-block">
-              <span className="meter-sub-label">Sonido</span>
-              <div className="preset-chips" role="group" aria-label="Sonido del clic">
-                {SOUND_ORDER.map((snd) => {
-                  const active = settings.sound === snd;
-                  return (
-                    <button
-                      key={snd}
-                      type="button"
-                      className={`chip-btn ${active ? 'is-active' : ''}`}
-                      aria-pressed={active}
-                      onClick={() => updateSettings({ sound: snd })}
-                    >
-                      {SOUND_LABELS[snd]}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <label className="volume-row">
-              <span className="meter-sub-label">Volumen</span>
-              <input
-                type="range"
-                min={0}
-                max={100}
-                value={settings.volume}
-                onChange={(e) =>
-                  updateSettings({
-                    volume: Number.parseInt(e.target.value, 10) || 0,
-                  })
-                }
-                aria-label="Volumen del clic"
-              />
-              <span className="volume-value">{settings.volume ?? DEFAULT_VOLUME}%</span>
-            </label>
-          </section>
+          <MetronomeSoundCard
+            subdivision={settings.subdivision}
+            subdivisionOptions={subdivisionOptions}
+            denominator={settings.denominator}
+            sound={settings.sound}
+            volume={settings.volume}
+            onChange={updateSettings}
+          />
 
           <MetronomePracticeTools
             trainer={settings.trainer}

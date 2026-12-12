@@ -6,100 +6,44 @@
  * Zona 3 (Consola inferior, Speed Trainer, Count-in, Metrónomo, Transposición y Mezclador).
  */
 
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ChangeEvent,
-} from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import * as alphaTab from '@coderline/alphatab/core';
-import {
-  SCORE_THEME_LABELS,
-  applyScoreTheme,
-  createAlphaTabSettings,
-  staveProfileToAlphaTab,
-  type ScoreTheme,
-} from '../../audio/alphatab-runtime';
+import { staveProfileToAlphaTab } from '../../audio/alphatab-runtime';
 import {
   ScreenWakeController,
   computeBarStartTicks,
-  findActiveBeatAtTick,
-  findBarIndexAtTick,
-  formatPlaybackTime,
   loadPracticePreferences,
   savePracticePreferences,
   type ActiveBeatSnapshot,
   type PracticePreferences,
-  type PracticeStaveMode,
 } from '../../audio/tab-audio-engine';
-import { formatPracticeAnnouncement } from '../../core/music/a11y-descriptions';
-import { extractChordProFromDocument, parseChordProText } from '../../core/music/chordpro';
-import {
-  createGuidedTuningSession,
-  setActiveGuidedSession,
-} from '../../core/music/guided-tuning';
-import { applyTrackPan, documentToAlphaTabScore } from '../../core/tabs/alphatab-bridge';
 import type { BeatSyncMap } from '../../core/tabs/beat-sync';
 import type { ScoreDocument } from '../../core/tabs/model';
-import { nextCountInBars } from '../../core/tabs/practice-shortcuts';
 import {
-  clampTranspositionSemitones,
   computeLoopTickRange,
   effectiveBpmAtSpeed,
   formatEffectiveTuningLabel,
   resolveSetlistAdjacent,
 } from '../../core/tabs/practice-state';
 import {
-  SPEED_PRESETS_PCT,
-  advanceSpeedTrainerOnLoop,
-  clampSpeedPct,
   createSpeedTrainerState,
   normalizeSpeedTrainerConfig,
   type SpeedTrainerConfig,
   type SpeedTrainerState,
 } from '../../core/tabs/speed-trainer';
-import { HeaderActions, HeaderSubtitle, useSpaceShortcut } from '../../shell/AppShell';
-import { audioArbitrator } from '../../shell/audio-arbitrator';
+import { HeaderActions, HeaderSubtitle } from '../../shell/AppShell';
 import { useLatestRef } from '../../shell/useLatestRef';
 import { usePrefersReducedMotion } from '../../shell/usePrefersReducedMotion';
-import type {
-  SavedLoopPreset,
-  ScoreRevisionRecord,
-  SetlistRecord,
-} from '../../storage/tabs-db';
-import { BeatMapperView } from './BeatMapperView';
-import { ChordProView } from './ChordProView';
-import { DiffViewer } from './DiffViewer';
-import { ExportScorePanel } from './ExportScorePanel';
-import { LiveFretboard } from './LiveFretboard';
-import { PdfExportDialog } from './PdfExportDialog';
+import type { SavedLoopPreset, ScoreRevisionRecord, SetlistRecord } from '../../storage/tabs-db';
 import { ScoreSheetHeader } from './ScoreSheetHeader';
-import {
-  LoopsDrawer,
-  MixerDrawer,
-  PRACTICE_DRAWER_TITLES,
-  SettingsDrawer,
-  SpeedTrainerDrawer,
-  TransposeDrawer,
-  type PracticeDrawerId,
-  type TrackMixState,
-} from './PracticeDrawers';
-import { VirtualKeyboard } from './VirtualKeyboard';
-import { usePracticeShortcuts } from './usePracticeShortcuts';
-import { usePracticeTracking } from './usePracticeTracking';
-
-function resolveScrollMode(
-  autoScroll: boolean,
-  scrolledAway: boolean,
-  reducedMotion: boolean
-): alphaTab.ScrollMode {
-  if (!autoScroll || scrolledAway) return alphaTab.ScrollMode.Off;
-  return reducedMotion ? alphaTab.ScrollMode.OffScreen : alphaTab.ScrollMode.Continuous;
-}
-
-const METRONOME_STOPPED_MSG = 'Se detuvo el metrónomo para reproducir la tablatura.';
+import type { PracticeDrawerId, TrackMixState } from './PracticeDrawers';
+import { PracticeConsole } from './PracticeConsole';
+import { PracticeDrawerPanel } from './PracticeDrawerPanel';
+import { PracticeSectionStrip } from './PracticeSectionStrip';
+import { PracticeSidePanels } from './PracticeSidePanels';
+import { PracticeTopBar } from './PracticeTopBar';
+import { usePracticeAlphaTab } from './usePracticeAlphaTab';
+import { usePracticeControls } from './usePracticeControls';
 
 export interface PracticePlayerProps {
   doc: ScoreDocument;
@@ -328,431 +272,85 @@ export function PracticePlayer({
     computedRange ? { startTick: computedRange.startTick, endTick: computedRange.endTick } : null
   );
 
-  // Inicializar alphaTab una sola vez por documento
-  useEffect(() => {
-    const container = viewportRef.current;
-    if (!container) return;
-    const wake = wakeRef.current;
-
-    setReady(false);
-    setErrorMsg(null);
-    const p = prefsRef.current;
-    const settings = createAlphaTabSettings(p.theme);
-    settings.display.scale = p.zoomPct / 100;
-    settings.display.staveProfile = staveProfileRef.current;
-    settings.display.layoutMode =
-      p.layoutMode === 'horizontal'
-        ? alphaTab.LayoutMode.Horizontal
-        : alphaTab.LayoutMode.Page;
-    settings.player.enableUserInteraction = true;
-    settings.player.scrollMode = resolveScrollMode(p.autoScroll, false, prefersReducedMotionRef.current);
-    if (scrollFrameRef.current) {
-      settings.player.scrollElement = scrollFrameRef.current;
-    }
-
-    const api = new alphaTab.AlphaTabApi(container, settings);
-    apiRef.current = api;
-
-    const unsubLoaded = api.scoreLoaded.on(() => {
-      api.playbackSpeed = prefsRef.current.speedPct / 100;
-      api.metronomeVolume = prefsRef.current.metronomeEnabled ? metronomeVol : 0;
-      api.countInVolume = prefsRef.current.countInBars > 0 ? 0.85 : 0;
-      if (userSoundFontRef.current) {
-        api.loadSoundFont(userSoundFontRef.current, false);
-      }
-      if (
-        typeof resumeBarRef.current === 'number' &&
-        resumeBarRef.current > 0 &&
-        barStartsRef.current[resumeBarRef.current] !== undefined
-      ) {
-        api.tickPosition = barStartsRef.current[resumeBarRef.current] ?? 0;
-      }
-      setReady(true);
-    });
-
-    const unsubError = api.error.on((err) => {
-      setErrorMsg(err.message || 'No se pudo procesar la partitura.');
-    });
-
-    const unsubState = api.playerStateChanged.on((args) => {
-      const playing = args.state === alphaTab.synth.PlayerState.Playing;
-      setIsPlaying(playing);
-      audioArbitrator.setActive('tabs', playing);
-      if (playing) {
-        void wakeRef.current.acquire();
-      } else {
-        void wakeRef.current.release();
-        const pos = livePosRef.current;
-        onProgressSaveRef.current?.(trackIdxRef.current, pos.barIndex, prefsRef.current.speedPct);
-        if (args.state === alphaTab.synth.PlayerState.Paused) {
-          setPracticeAnnouncement(
-            formatPracticeAnnouncement(
-              'paused',
-              pos.barIndex,
-              barStartsRef.current.length,
-              `${formatPlaybackTime(pos.currentTime)} / ${formatPlaybackTime(pos.endTime)}`
-            )
-          );
-        }
-      }
-    });
-
-    const handleLoopStep = () => {
-      const st = trainerStateRef.current;
-      if (!st.active || !loopEnabledRef.current) return;
-      const next = advanceSpeedTrainerOnLoop(trainerConfigRef.current, st);
-      trainerStateRef.current = next;
-      setTrainerState(next);
-      if (next.currentPct !== prefsRef.current.speedPct) {
-        api.playbackSpeed = next.currentPct / 100;
-        setPrefs((prev) => ({ ...prev, speedPct: next.currentPct }));
-      }
-    };
-
-    const unsubPosition = api.playerPositionChanged.on((args) => {
-      const barIdx = findBarIndexAtTick(barStartsRef.current, args.currentTick);
-      livePosRef.current = {
-        currentTime: args.currentTime,
-        endTime: Math.max(1, args.endTime),
-        currentTick: args.currentTick,
-        endTick: Math.max(1, args.endTick),
-        barIndex: barIdx,
-      };
-      // Detectar vuelta de bucle A–B para avanzar el Speed Trainer
-      const activeRange = loopRangeRef.current;
-      if (
-        loopEnabledRef.current &&
-        activeRange &&
-        prevTickRef.current > activeRange.endTick - 360 &&
-        args.currentTick < prevTickRef.current - 480
-      ) {
-        handleLoopStep();
-      }
-      prevTickRef.current = args.currentTick;
-    });
-
-    const unsubRange = api.playbackRangeChanged.on((ev) => {
-      if (!ev.playbackRange) return;
-      const starts = barStartsRef.current;
-      const a = findBarIndexAtTick(starts, ev.playbackRange.startTick);
-      const b = findBarIndexAtTick(
-        starts,
-        Math.max(ev.playbackRange.startTick, ev.playbackRange.endTick - 1)
-      );
-      setLoopStartBar(Math.min(a, b));
-      setLoopEndBar(Math.max(a, b));
-      setLoopEnabled(true);
-      api.isLooping = true;
-    });
-
-    const unsubFinished = api.playerFinished.on(() => {
-      if (loopEnabledRef.current && !loopRangeRef.current) {
-        handleLoopStep();
-      }
-    });
-
-    const unregisterAudio = audioArbitrator.register('tabs', {
-      stop: () => {
-        api.pause();
-        audioArbitrator.setActive('tabs', false);
-        void wakeRef.current.release();
-      },
-    });
-
-    // Directo con la pista activa (y su perfil de notación), sin dibujar antes la primera.
-    api.renderScore(documentToAlphaTabScore(doc), [doc.tracks[trackIdxRef.current] ? trackIdxRef.current : 0]);
-
-    // Animación RAF ligera solo para actualizar el texto de contador y barra sin re-renders
-    let rafId = 0;
-    let lastCounterText = '';
-    const tickUi = () => {
-      const pos = livePosRef.current;
-      const txt = `${formatPlaybackTime(pos.currentTime)} / ${formatPlaybackTime(pos.endTime)} · Compás ${pos.barIndex + 1}/${Math.max(1, doc.masterBars.length)}`;
-      if (counterElRef.current && txt !== lastCounterText) {
-        counterElRef.current.textContent = txt;
-        lastCounterText = txt;
-      }
-      if (scrubElRef.current && !draggingScrubRef.current && pos.endTick > 0) {
-        scrubElRef.current.max = String(pos.endTick);
-        scrubElRef.current.value = String(pos.currentTick);
-      }
-      if (showLiveInstrumentRef.current) {
-        const snap = findActiveBeatAtTick(doc, trackIdxRef.current, barStartsRef.current, pos.currentTick);
-        if (snap.key !== lastBeatKeyRef.current) {
-          lastBeatKeyRef.current = snap.key;
-          setActiveBeatDisplay(snap);
-        }
-      }
-      rafId = requestAnimationFrame(tickUi);
-    };
-    rafId = requestAnimationFrame(tickUi);
-
-    return () => {
-      cancelAnimationFrame(rafId);
-      unregisterAudio();
-      audioArbitrator.release('tabs');
-      void wake.release();
-      unsubLoaded();
-      unsubError();
-      unsubState();
-      unsubPosition();
-      unsubRange();
-      unsubFinished();
-      api.destroy();
-      apiRef.current = null;
-      setIsPlaying(false);
-    };
-    // Motivo: la instancia AlphaTabApi solo debe recrearse cuando cambia el documento (`doc`);
-    // el resto del estado (pista, bucle, velocidad, metrónomo) se lee por refs o efectos propios.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [doc]);
-
-  // Cambio de pista sin detener reproducción ni perder posición
-  useEffect(() => {
-    const api = apiRef.current;
-    if (!api?.score) return;
-    const track = api.score.tracks[activeTrackIndex];
-    if (track) {
-      api.settings.display.staveProfile = staveProfileRef.current;
-      api.updateSettings();
-      api.renderTracks([track]);
-    }
-  }, [activeTrackIndex, staveProfileRef]);
-
-  // Actualizar ajustes visuales en alphaTab (tema, notación, zoom, layout, auto-scroll)
-  useEffect(() => {
-    const api = apiRef.current;
-    if (!api) return;
-    applyScoreTheme(api.settings, prefs.theme);
-    api.settings.display.scale = prefs.zoomPct / 100;
-    api.settings.display.staveProfile = staveProfile;
-    api.settings.display.layoutMode =
-      prefs.layoutMode === 'horizontal'
-        ? alphaTab.LayoutMode.Horizontal
-        : alphaTab.LayoutMode.Page;
-    api.settings.player.scrollMode = resolveScrollMode(
-      prefs.autoScroll,
-      scrolledAway,
-      prefersReducedMotion
-    );
-    api.updateSettings();
-    api.render();
-  }, [prefs.theme, prefs.zoomPct, staveProfile, prefs.layoutMode, prefs.autoScroll, scrolledAway, prefersReducedMotion]);
-
-  // Actualizar velocidad, metrónomo, count-in y bucle
-  useEffect(() => {
-    const api = apiRef.current;
-    if (!api) return;
-    api.playbackSpeed = prefs.speedPct / 100;
-  }, [prefs.speedPct]);
-
-  useEffect(() => {
-    const api = apiRef.current;
-    if (!api) return;
-    api.metronomeVolume = prefs.metronomeEnabled ? metronomeVol : 0;
-  }, [prefs.metronomeEnabled, metronomeVol]);
-
-  useEffect(() => {
-    const api = apiRef.current;
-    if (!api) return;
-    api.countInVolume = prefs.countInBars > 0 ? 0.85 : 0;
-  }, [prefs.countInBars]);
-
-  useEffect(() => {
-    const api = apiRef.current;
-    if (!api) return;
-    api.isLooping = loopEnabled;
-    api.playbackRange = loopEnabled && computedRange
-      ? { startTick: computedRange.startTick, endTick: computedRange.endTick }
-      : null;
-  }, [loopEnabled, computedRange]);
-
-  const togglePlayback = useCallback(() => {
-    const api = apiRef.current;
-    if (!api) return;
-    if (isPlaying) {
-      api.pause();
-      return;
-    }
-    void audioArbitrator.acquire('tabs').then((stopped) => {
-      if (stopped.includes('metronome')) setStatusMsg(METRONOME_STOPPED_MSG);
-      api.play();
-    });
-  }, [isPlaying]);
-
-  useSpaceShortcut(togglePlayback);
-
-  const jumpToBar = useCallback(
-    (barIdx: number) => {
-      const api = apiRef.current;
-      if (!api) return;
-      const clamped = Math.max(0, Math.min(totalBars - 1, barIdx));
-      const tick = barStarts[clamped] ?? 0;
-      api.tickPosition = tick;
-      const nextPos = { ...livePosRef.current, currentTick: tick, barIndex: clamped };
-      livePosRef.current = nextPos;
-      setPracticeAnnouncement(
-        formatPracticeAnnouncement(
-          'jump',
-          clamped,
-          totalBars,
-          `${formatPlaybackTime(nextPos.currentTime)} / ${formatPlaybackTime(nextPos.endTime)}`
-        )
-      );
-    },
-    [barStarts, totalBars]
-  );
-
-  const applyTrackMix = useCallback(
-    (trackIdx: number, patch: Partial<TrackMixState>) => {
-      setMixStates((prev) =>
-        prev.map((item, idx) => (idx === trackIdx ? { ...item, ...patch } : item))
-      );
-      const api = apiRef.current;
-      const abTrack = api?.score?.tracks[trackIdx];
-      if (!api || !abTrack) return;
-      if (patch.volume !== undefined) {
-        api.changeTrackVolume([abTrack], patch.volume);
-      }
-      if (patch.mute !== undefined) {
-        api.changeTrackMute([abTrack], patch.mute);
-      }
-      if (patch.solo !== undefined) {
-        api.changeTrackSolo([abTrack], patch.solo);
-      }
-      if (patch.pan !== undefined) {
-        applyTrackPan(abTrack, patch.pan);
-        if (!isPlaying) {
-          api.loadMidiForScore();
-        }
-      }
-    },
-    [isPlaying]
-  );
-
-  const applyTransposition = useCallback(
-    (nextSt: number) => {
-      const clamped = clampTranspositionSemitones(nextSt);
-      setTransposeSt(clamped);
-      const api = apiRef.current;
-      if (!api?.score) return;
-      const pitchedTracks = api.score.tracks.filter((_, idx) => !doc.tracks[idx]?.isPercussion);
-      if (pitchedTracks.length > 0) {
-        api.changeTrackTranspositionPitch(pitchedTracks, clamped);
-      }
-    },
-    [doc.tracks]
-  );
-
-  const toggleSpeedTrainer = useCallback(
-    (enable?: boolean) => {
-      const nextActive = enable ?? !trainerState.active;
-      const next = createSpeedTrainerState(trainerConfig, nextActive);
-      setTrainerState(next);
-      trainerStateRef.current = next;
-      if (nextActive) {
-        setLoopEnabled(true);
-        setPrefs((prev) => ({ ...prev, speedPct: next.currentPct }));
-      }
-    },
-    [trainerConfig, trainerState.active, trainerStateRef]
-  );
-
-  const openGuidedTuner = useCallback(() => {
-    if (activeTrack && !activeTrack.isPercussion && activeTrack.tuning.length > 0) {
-      setActiveGuidedSession(
-        createGuidedTuningSession({
-          docId: doc.id,
-          songTitle: doc.title,
-          trackName: activeTrack.name,
-          tuning: activeTrack.tuning,
-          capo: activeTrack.capo,
-        })
-      );
-    }
-    onOpenTuner?.();
-  }, [activeTrack, doc.id, doc.title, onOpenTuner]);
-
-  const chordProDoc = useMemo(
-    () =>
-      chordProText
-        ? parseChordProText(chordProText)
-        : extractChordProFromDocument(doc, activeTrackIndex),
-    [chordProText, doc, activeTrackIndex]
-  );
-
-  const handleBeatMapperSynthControl = useCallback(
-    ({
-      playing,
-      tick,
-      speedRatio,
-      synthVol,
-    }: {
-      playing: boolean;
-      tick: number;
-      speedRatio: number;
-      synthVol: number;
-    }) => {
-      const api = apiRef.current;
-      if (!api) return;
-      api.masterVolume = synthVol;
-      api.playbackSpeed = speedRatio;
-      const wasPlaying = beatMapperPlayingRef.current;
-      beatMapperPlayingRef.current = playing;
-      if (playing && !wasPlaying) {
-        api.tickPosition = tick;
-        void audioArbitrator.acquire('tabs').then((stopped) => {
-          if (stopped.includes('metronome')) setStatusMsg(METRONOME_STOPPED_MSG);
-          apiRef.current?.play();
-        });
-      } else if (!playing && wasPlaying) {
-        api.pause();
-      }
-    },
-    []
-  );
-
-  const toggleLiveInstrument = useCallback(() => {
-    setShowLiveInstrument((s) => !s);
-  }, []);
-
-  usePracticeTracking(apiRef, ready, doc);
-  usePracticeShortcuts({
+  usePracticeAlphaTab({
+    doc,
     activeTrackIndex,
-    mixStates,
+    viewportRef,
+    scrollFrameRef,
+    apiRef,
+    wakeRef,
+    counterElRef,
+    scrubElRef,
     livePosRef,
-    trainerStateRef,
-    applyTrackMix,
-    jumpToBar,
-    toggleSpeedTrainer,
-    setLoopEnabled,
+    prevTickRef,
+    draggingScrubRef,
+    trackIdxRef,
     setPrefs,
-    setDrawer,
-    onToggleLiveInstrument: toggleLiveInstrument,
-    onOpenEditor,
-    onOpenTuner: openGuidedTuner,
+    prefs,
+    setReady,
+    setIsPlaying,
+    setPracticeAnnouncement,
+    prefersReducedMotion,
+    prefersReducedMotionRef,
+    setErrorMsg,
+    scrolledAway,
+    setActiveBeatDisplay,
+    showLiveInstrumentRef,
+    lastBeatKeyRef,
+    setLoopEnabled,
+    loopEnabled,
+    setLoopStartBar,
+    setLoopEndBar,
+    metronomeVol,
+    setTrainerState,
+    loopEnabledRef,
+    trainerConfigRef,
+    trainerStateRef,
+    prefsRef,
+    userSoundFontRef,
+    resumeBarRef,
+    onProgressSaveRef,
+    barStartsRef,
+    staveProfile,
+    staveProfileRef,
+    computedRange,
+    loopRangeRef,
   });
 
-  const handleSaveLoopSubmit = async () => {
-    if (!onSaveLoop) return;
-    const label =
-      newLoopName.trim() || `Compases ${loopStartBar + 1}–${loopEndBar + 1}`;
-    await onSaveLoop(label, loopStartBar, loopEndBar);
-    setNewLoopName('');
-    setStatusMsg(`Bucle guardado: ${label}`);
-  };
-
-  const handleSoundFontPick = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file) return;
-    const bytes = new Uint8Array(await file.arrayBuffer());
-    apiRef.current?.loadSoundFont(bytes, false);
-    if (onLoadUserSoundFont) {
-      await onLoadUserSoundFont(file.name, bytes);
-    }
-    setStatusMsg(`SoundFont activo: ${file.name}`);
-  };
+  const { togglePlayback, jumpToBar, applyTrackMix, applyTransposition, toggleSpeedTrainer, openGuidedTuner, chordProDoc, handleBeatMapperSynthControl, toggleLiveInstrument, handleSaveLoopSubmit, handleSoundFontPick } = usePracticeControls({
+    doc,
+    activeTrackIndex,
+    chordProText,
+    onSaveLoop,
+    onLoadUserSoundFont,
+    onOpenEditor,
+    onOpenTuner,
+    apiRef,
+    livePosRef,
+    setPrefs,
+    ready,
+    isPlaying,
+    setPracticeAnnouncement,
+    setStatusMsg,
+    setDrawer,
+    setShowLiveInstrument,
+    beatMapperPlayingRef,
+    setLoopEnabled,
+    loopStartBar,
+    loopEndBar,
+    newLoopName,
+    setNewLoopName,
+    setTransposeSt,
+    setMixStates,
+    mixStates,
+    trainerConfig,
+    trainerState,
+    setTrainerState,
+    trainerStateRef,
+    barStarts,
+    totalBars,
+    activeTrack,
+  });
 
   const activeMix = mixStates[activeTrackIndex] ?? {
     volume: 1,
@@ -780,196 +378,31 @@ export function PracticePlayer({
 
       <div className="practice-shell">
         {/* ZONA 1: BARRA SUPERIOR */}
-        <header className="panel-card practice-topbar">
-          <div className="practice-topbar-left">
-            <button type="button" className="chip-btn" onClick={onBackToLibrary}>
-              ← Biblioteca
-            </button>
-
-            {activeSetlist && onNavigateSetlist && (
-              <div className="practice-setlist-nav" aria-label={`Setlist ${activeSetlist.name}`}>
-                <button
-                  type="button"
-                  className="chip-btn"
-                  disabled={!setlistPrevId}
-                  onClick={() => setlistPrevId && onNavigateSetlist(setlistPrevId)}
-                >
-                  ◀ Ant.
-                </button>
-                <span className="origin-badge">{activeSetlist.name}</span>
-                <button
-                  type="button"
-                  className="chip-btn"
-                  disabled={!setlistNextId}
-                  onClick={() => setlistNextId && onNavigateSetlist(setlistNextId)}
-                >
-                  Sig. ▶
-                </button>
-              </div>
-            )}
-
-            <div className="practice-song-meta">
-              <div className="library-item-title">
-                <strong>{doc.title}</strong>
-                <span className="origin-badge">
-                  {doc.origin.kind === 'factory'
-                    ? 'Fábrica'
-                    : doc.origin.kind === 'studio'
-                      ? 'Estudio'
-                      : doc.origin.kind === 'catalog'
-                        ? doc.origin.sourceName
-                        : isTemporary
-                          ? 'Temporal'
-                          : 'Mi Tab'}
-                </span>
-              </div>
-              <div className="practice-song-sub">
-                {doc.artist && (
-                  <button
-                    type="button"
-                    className="link-inline-btn"
-                    onClick={() => onFilterByArtist?.(doc.artist)}
-                  >
-                    {doc.artist}
-                  </button>
-                )}
-                <button
-                  type="button"
-                  className="link-inline-btn"
-                  onClick={openGuidedTuner}
-                  title="Abrir Afinador Guiado por Pista (T)"
-                >
-                  {tuningBadgeText} · Afinar (T)
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <div className="practice-topbar-right">
-            <label className="tabs-theme-label">
-              <span>Pista</span>
-              <select
-                className="target-select tabs-theme-select"
-                value={activeTrackIndex}
-                onChange={(e) => onChangeTrackIndex(Number(e.target.value))}
-                aria-label="Selector de pista"
-              >
-                {doc.tracks.map((t, idx) => (
-                  <option key={t.id} value={idx}>
-                    {t.isPercussion ? '🥁 ' : t.family === 'bass' ? '🎸 ' : '🎶 '}
-                    {t.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <button
-              type="button"
-              className={`chip-btn ${activeMix.solo ? 'is-active' : ''}`}
-              onClick={() => applyTrackMix(activeTrackIndex, { solo: !activeMix.solo })}
-              title="Solo pista activa (S)"
-            >
-              S
-            </button>
-            <button
-              type="button"
-              className={`chip-btn ${activeMix.mute ? 'is-active' : ''}`}
-              onClick={() => applyTrackMix(activeTrackIndex, { mute: !activeMix.mute })}
-              title="Silenciar pista activa (Shift+M)"
-            >
-              M
-            </button>
-
-            <select
-              className="target-select tabs-theme-select"
-              value={prefs.staveProfile}
-              onChange={(e) =>
-                setPrefs((prev) => ({ ...prev, staveProfile: e.target.value as PracticeStaveMode }))
-              }
-              aria-label="Modo de notación"
-            >
-              <option value="Tab">Solo Tab</option>
-              <option value="ScoreTab">Tab + Pentagrama</option>
-              <option value="Score">Solo Pentagrama</option>
-            </select>
-
-            <select
-              className="target-select tabs-theme-select"
-              value={prefs.theme}
-              onChange={(e) =>
-                setPrefs((prev) => ({ ...prev, theme: e.target.value as ScoreTheme }))
-              }
-              aria-label="Tema de la partitura"
-            >
-              {(Object.keys(SCORE_THEME_LABELS) as ScoreTheme[]).map((k) => (
-                <option key={k} value={k}>
-                  {SCORE_THEME_LABELS[k]}
-                </option>
-              ))}
-            </select>
-
-            {isTemporary && onKeepTemporaryDocument && (
-              <button
-                type="button"
-                className="chip-btn is-active"
-                onClick={() => void onKeepTemporaryDocument(doc)}
-              >
-                Conservar en Biblioteca
-              </button>
-            )}
-
-            {onToggleFavorite && !isTemporary && (
-              <button
-                type="button"
-                className={`chip-btn ${isFavorite ? 'is-active' : ''}`}
-                onClick={() => void onToggleFavorite()}
-                aria-label={isFavorite ? 'Quitar favorito' : 'Marcar favorito'}
-              >
-                {isFavorite ? '★' : '☆'}
-              </button>
-            )}
-
-            {onAddToSetlist && !isTemporary && setlists.length > 0 && (
-              <select
-                className="target-select tabs-theme-select"
-                defaultValue=""
-                aria-label="Agregar tema a setlist"
-                onChange={(e) => {
-                  if (e.target.value) void onAddToSetlist(e.target.value);
-                  e.target.value = '';
-                }}
-              >
-                <option value="">+ Setlist…</option>
-                {setlists.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
-                  </option>
-                ))}
-              </select>
-            )}
-
-            {onOpenEditor && (
-              <button
-                type="button"
-                className="chip-btn is-active"
-                onClick={onOpenEditor}
-                title="Abrir en Modo Edición (E)"
-              >
-                Editar (E)
-              </button>
-            )}
-
-            <button
-              type="button"
-              className="chip-btn"
-              aria-haspopup="dialog"
-              onClick={() => setShowPdfDialog(true)}
-              title="Imprimir / Exportar PDF vectorial"
-            >
-              Imprimir / PDF
-            </button>
-          </div>
-        </header>
+        <PracticeTopBar
+          doc={doc}
+          activeTrackIndex={activeTrackIndex}
+          onChangeTrackIndex={onChangeTrackIndex}
+          isTemporary={isTemporary}
+          isFavorite={isFavorite}
+          setlists={setlists}
+          activeSetlist={activeSetlist}
+          onBackToLibrary={onBackToLibrary}
+          onNavigateSetlist={onNavigateSetlist}
+          onKeepTemporaryDocument={onKeepTemporaryDocument}
+          onToggleFavorite={onToggleFavorite}
+          onAddToSetlist={onAddToSetlist}
+          onFilterByArtist={onFilterByArtist}
+          onOpenEditor={onOpenEditor}
+          prefs={prefs}
+          setPrefs={setPrefs}
+          setShowPdfDialog={setShowPdfDialog}
+          setlistPrevId={setlistPrevId}
+          setlistNextId={setlistNextId}
+          applyTrackMix={applyTrackMix}
+          openGuidedTuner={openGuidedTuner}
+          activeMix={activeMix}
+          tuningBadgeText={tuningBadgeText}
+        />
 
         {errorMsg && (
           <div className="error-banner" role="alert">
@@ -997,85 +430,22 @@ export function PracticePlayer({
           aria-label={`Partitura: ${doc.title}, ${totalBars} compases`}
         >
           {/* Barra rápida de secciones y Bucle A-B */}
-          <div className="practice-section-strip">
-            <div className="preset-chips">
-              {sectionMarkers.map((sec) => (
-                <button
-                  key={`${sec.barIndex}-${sec.label}`}
-                  type="button"
-                  className="chip-btn"
-                  onClick={() => jumpToBar(sec.barIndex)}
-                >
-                  {sec.label} ({sec.barIndex + 1})
-                </button>
-              ))}
-            </div>
-
-            <div className="practice-loop-bar">
-              <button
-                type="button"
-                className={`chip-btn ${loopEnabled ? 'is-active' : ''}`}
-                onClick={() => {
-                  const next = !loopEnabled;
-                  setLoopEnabled(next);
-                  if (!next && trainerState.active) toggleSpeedTrainer(false);
-                }}
-              >
-                {loopEnabled ? 'Bucle A–B ON' : 'Bucle A–B'}
-              </button>
-              <label className="tabs-theme-label">
-                <span>A</span>
-                <input
-                  type="number"
-                  className="target-select bar-num-input"
-                  min={1}
-                  max={totalBars}
-                  value={loopStartBar + 1}
-                  onChange={(e) => {
-                    const a = Math.max(0, Math.min(totalBars - 1, Number(e.target.value) - 1));
-                    setLoopStartBar(Math.min(a, loopEndBar));
-                    setLoopEnabled(true);
-                  }}
-                  aria-label="Compás inicial del bucle"
-                />
-              </label>
-              <label className="tabs-theme-label">
-                <span>B</span>
-                <input
-                  type="number"
-                  className="target-select bar-num-input"
-                  min={1}
-                  max={totalBars}
-                  value={loopEndBar + 1}
-                  onChange={(e) => {
-                    const b = Math.max(0, Math.min(totalBars - 1, Number(e.target.value) - 1));
-                    setLoopEndBar(Math.max(b, loopStartBar));
-                    setLoopEnabled(true);
-                  }}
-                  aria-label="Compás final del bucle"
-                />
-              </label>
-              {loopEnabled && (
-                <button
-                  type="button"
-                  className="chip-btn"
-                  onClick={() => {
-                    setLoopEnabled(false);
-                    if (trainerState.active) toggleSpeedTrainer(false);
-                  }}
-                >
-                  Limpiar
-                </button>
-              )}
-              <button
-                type="button"
-                className={`chip-btn ${drawer === 'loops' ? 'is-active' : ''}`}
-                onClick={() => setDrawer((d) => (d === 'loops' ? 'none' : 'loops'))}
-              >
-                Bucles ({savedLoops.length})
-              </button>
-            </div>
-          </div>
+          <PracticeSectionStrip
+            savedLoops={savedLoops}
+            drawer={drawer}
+            setDrawer={setDrawer}
+            loopEnabled={loopEnabled}
+            setLoopEnabled={setLoopEnabled}
+            loopStartBar={loopStartBar}
+            setLoopStartBar={setLoopStartBar}
+            loopEndBar={loopEndBar}
+            setLoopEndBar={setLoopEndBar}
+            trainerState={trainerState}
+            totalBars={totalBars}
+            sectionMarkers={sectionMarkers}
+            jumpToBar={jumpToBar}
+            toggleSpeedTrainer={toggleSpeedTrainer}
+          />
 
           {prefs.leftHanded && (
             <p className="tuning-changes">
@@ -1112,367 +482,108 @@ export function PracticePlayer({
           </div>
         </section>
 
-        {/* INSTRUMENTO EN VIVO (DIAPASÓN / TECLADO, OCULTO EN PERCUSIÓN) */}
-        {showLiveInstrument && activeTrack && !activeTrack.isPercussion && (
-          activeTrack.family === 'keyboard' || activeTrack.tuning.length === 0 ? (
-            <VirtualKeyboard
-              activeMidis={activeBeatDisplay.midis}
-              leftHanded={prefs.leftHanded}
-            />
-          ) : (
-            <LiveFretboard
-              tuning={activeTrack.tuning}
-              capo={activeTrack.capo}
-              leftHanded={prefs.leftHanded}
-              activeNotes={activeBeatDisplay.fretNotes}
-              scaleContext={doc.scaleContext}
-            />
-          )
-        )}
-
-        {/* VISTA CHORDPRO Y CEJILLA MATEMÁTICA (CAPO 0–12) */}
-        {showChordPro && (
-          <ChordProView
-            chordProDoc={chordProDoc}
-            tuning={activeTrack?.tuning ?? []}
-            leftHanded={prefs.leftHanded}
-            onChangeLeftHanded={(left) =>
-              setPrefs((p) => ({ ...p, leftHanded: left }))
-            }
-          />
-        )}
-
-        {/* PANEL BEAT-MAPPER, REVISIONES A/B Y EXPORTACIÓN OFFLINE (SPEC 014) */}
-        {showExportPanel && (
-          <ExportScorePanel
-            doc={doc}
-            activeTrackIndex={activeTrackIndex}
-            defaultStaveProfile={prefs.staveProfile}
-            onClose={() => setShowExportPanel(false)}
-          />
-        )}
-        {showPdfDialog && (
-          <PdfExportDialog doc={doc} activeTrackIndex={activeTrackIndex} defaultStaveProfile={prefs.staveProfile} onClose={() => setShowPdfDialog(false)} />
-        )}
-
-        {showBeatMapper && (
-          <BeatMapperView
-            doc={doc}
-            initialSyncMap={beatSyncMap}
-            onSaveSyncMap={onSaveBeatSyncMap ?? (async () => {})}
-            onSynthControl={handleBeatMapperSynthControl}
-          />
-        )}
-
-        {showDiffViewer && (
-          <DiffViewer
-            currentDoc={doc}
-            revisions={revisions}
-            onSaveSnapshot={async (label) => {
-              await onSaveRevision?.(label, doc);
-              setStatusMsg(`Instantánea «${label}» guardada.`);
-            }}
-            onDeleteRevision={async (revId) => {
-              await onDeleteRevision?.(revId);
-            }}
-            onRestoreRevision={(snapshot, label) => {
-              onRestoreRevision?.(snapshot, label);
-              setStatusMsg(`Revisión «${label}» restaurada.`);
-            }}
-            onAuditionBar={(barIdx) => {
-              jumpToBar(barIdx);
-              if (!isPlaying) {
-                togglePlayback();
-              }
-            }}
-            onClose={() => setShowDiffViewer(false)}
-          />
-        )}
+        <PracticeSidePanels
+          doc={doc}
+          activeTrackIndex={activeTrackIndex}
+          beatSyncMap={beatSyncMap}
+          revisions={revisions}
+          onSaveBeatSyncMap={onSaveBeatSyncMap}
+          onSaveRevision={onSaveRevision}
+          onDeleteRevision={onDeleteRevision}
+          onRestoreRevision={onRestoreRevision}
+          prefs={prefs}
+          setPrefs={setPrefs}
+          isPlaying={isPlaying}
+          setStatusMsg={setStatusMsg}
+          showLiveInstrument={showLiveInstrument}
+          showChordPro={showChordPro}
+          showBeatMapper={showBeatMapper}
+          showDiffViewer={showDiffViewer}
+          setShowDiffViewer={setShowDiffViewer}
+          showExportPanel={showExportPanel}
+          setShowExportPanel={setShowExportPanel}
+          showPdfDialog={showPdfDialog}
+          setShowPdfDialog={setShowPdfDialog}
+          activeBeatDisplay={activeBeatDisplay}
+          activeTrack={activeTrack}
+          togglePlayback={togglePlayback}
+          jumpToBar={jumpToBar}
+          chordProDoc={chordProDoc}
+          handleBeatMapperSynthControl={handleBeatMapperSynthControl}
+        />
 
         {/* PANELES DESLIZABLES / DRAWERS CONTEXTUALES */}
         {drawer !== 'none' && (
-          <section className="panel-card practice-drawer" aria-label="Panel de herramienta">
-            <div className="tabs-toolbar">
-              <strong>{PRACTICE_DRAWER_TITLES[drawer]}</strong>
-              <button type="button" className="chip-btn" onClick={() => setDrawer('none')}>
-                Cerrar
-              </button>
-            </div>
-
-            {drawer === 'speed-trainer' && (
-              <SpeedTrainerDrawer
-                config={trainerConfig}
-                state={trainerState}
-                onConfigChange={setTrainerConfig}
-                onToggle={() => toggleSpeedTrainer()}
-              />
-            )}
-
-            {drawer === 'mixer' && (
-              <MixerDrawer
-                tracks={doc.tracks}
-                mixStates={mixStates}
-                masterVol={masterVol}
-                onMasterVolChange={(v) => {
-                  setMasterVol(v);
-                  if (apiRef.current) apiRef.current.masterVolume = v;
-                }}
-                metronomeVol={metronomeVol}
-                onMetronomeVolChange={setMetronomeVol}
-                onTrackMix={applyTrackMix}
-                manualTrackChanges={prefs.manualTrackChanges}
-                onManualTrackChangesChange={(enabled) =>
-                  setPrefs((p) => ({ ...p, manualTrackChanges: enabled }))
-                }
-                userSoundFontName={userSoundFontName}
-                onPickSoundFont={(e) => void handleSoundFontPick(e)}
-                {...(onClearUserSoundFont
-                  ? {
-                      onUseBuiltInSoundFont: () => {
-                        void onClearUserSoundFont();
-                        setStatusMsg('Restaurado SoundFont sonivox.sf2 integrado.');
-                      },
-                    }
-                  : {})}
-              />
-            )}
-
-            {drawer === 'transpose' && (
-              <TransposeDrawer
-                semitones={transposeSt}
-                onChange={applyTransposition}
-                soundingLabel={tuningBadgeText}
-              />
-            )}
-
-            {drawer === 'loops' && (
-              <LoopsDrawer
-                startBar={loopStartBar}
-                endBar={loopEndBar}
-                newLoopName={newLoopName}
-                onNewLoopNameChange={setNewLoopName}
-                {...(onSaveLoop ? { onSave: () => void handleSaveLoopSubmit() } : {})}
-                savedLoops={savedLoops}
-                onSelectLoop={(lp) => {
-                  setLoopStartBar(lp.startBar);
-                  setLoopEndBar(lp.endBar);
-                  setLoopEnabled(true);
-                }}
-                {...(onDeleteLoop
-                  ? { onDeleteLoop: (loopId: string) => void onDeleteLoop(loopId) }
-                  : {})}
-              />
-            )}
-
-            {drawer === 'settings' && <SettingsDrawer prefs={prefs} onPrefsChange={setPrefs} />}
-          </section>
+          <PracticeDrawerPanel
+            doc={doc}
+            userSoundFontName={userSoundFontName}
+            savedLoops={savedLoops}
+            onSaveLoop={onSaveLoop}
+            onDeleteLoop={onDeleteLoop}
+            onClearUserSoundFont={onClearUserSoundFont}
+            apiRef={apiRef}
+            prefs={prefs}
+            setPrefs={setPrefs}
+            setStatusMsg={setStatusMsg}
+            drawer={drawer}
+            setDrawer={setDrawer}
+            setLoopEnabled={setLoopEnabled}
+            loopStartBar={loopStartBar}
+            setLoopStartBar={setLoopStartBar}
+            loopEndBar={loopEndBar}
+            setLoopEndBar={setLoopEndBar}
+            newLoopName={newLoopName}
+            setNewLoopName={setNewLoopName}
+            transposeSt={transposeSt}
+            masterVol={masterVol}
+            setMasterVol={setMasterVol}
+            metronomeVol={metronomeVol}
+            setMetronomeVol={setMetronomeVol}
+            mixStates={mixStates}
+            trainerConfig={trainerConfig}
+            setTrainerConfig={setTrainerConfig}
+            trainerState={trainerState}
+            applyTrackMix={applyTrackMix}
+            applyTransposition={applyTransposition}
+            toggleSpeedTrainer={toggleSpeedTrainer}
+            handleSaveLoopSubmit={handleSaveLoopSubmit}
+            handleSoundFontPick={handleSoundFontPick}
+            tuningBadgeText={tuningBadgeText}
+          />
         )}
 
         {/* ZONA 3: CONSOLA INFERIOR DE PRÁCTICA */}
-        <footer className="panel-card practice-console">
-          <div className="practice-transport-row">
-            <div className="tabs-toolbar-actions">
-              <button
-                type="button"
-                className="chip-btn"
-                onClick={() => jumpToBar(0)}
-                title="Volver al inicio (Home)"
-              >
-                ⏮ Inicio
-              </button>
-              <button
-                type="button"
-                className="chip-btn"
-                onClick={() => jumpToBar(livePosRef.current.barIndex - 1)}
-                title="Compás anterior (←)"
-              >
-                ◀
-              </button>
-              <button
-                type="button"
-                className={`chip-btn ${isPlaying ? 'is-active' : ''}`}
-                onClick={togglePlayback}
-                disabled={!ready}
-              >
-                {isPlaying ? '⏸ Pausar' : '▶ Reproducir'}
-              </button>
-              <button
-                type="button"
-                className="chip-btn"
-                onClick={() => jumpToBar(livePosRef.current.barIndex + 1)}
-                title="Compás siguiente (→)"
-              >
-                ▶|
-              </button>
-            </div>
-
-            <input
-              ref={scrubElRef}
-              type="range"
-              className="practice-scrub"
-              min={0}
-              max={1}
-              defaultValue={0}
-              aria-label="Posición de reproducción"
-              onPointerDown={() => {
-                draggingScrubRef.current = true;
-              }}
-              onPointerUp={() => {
-                draggingScrubRef.current = false;
-              }}
-              onChange={(e) => {
-                const tick = Number(e.target.value);
-                if (apiRef.current) apiRef.current.tickPosition = tick;
-              }}
-            />
-
-            <span ref={counterElRef} className="practice-time-counter">
-              00:00 / 00:00 · Compás 1/{totalBars}
-            </span>
-          </div>
-
-          <div className="practice-tools-row">
-            <div className="preset-chips" aria-label="Velocidad de reproducción">
-              {SPEED_PRESETS_PCT.map((pct) => (
-                <button
-                  key={pct}
-                  type="button"
-                  className={`chip-btn ${prefs.speedPct === pct ? 'is-active' : ''}`}
-                  onClick={() => setPrefs((p) => ({ ...p, speedPct: pct }))}
-                >
-                  {pct}%
-                </button>
-              ))}
-              <button
-                type="button"
-                className="chip-btn"
-                onClick={() =>
-                  setPrefs((p) => ({ ...p, speedPct: clampSpeedPct(p.speedPct - 5) }))
-                }
-              >
-                -5%
-              </button>
-              <button
-                type="button"
-                className="chip-btn"
-                onClick={() =>
-                  setPrefs((p) => ({ ...p, speedPct: clampSpeedPct(p.speedPct + 5) }))
-                }
-              >
-                +5%
-              </button>
-              <span className="origin-badge">
-                {prefs.speedPct}% · {effectiveBpm} BPM
-              </span>
-            </div>
-
-            <div className="tabs-toolbar-actions">
-              <button
-                type="button"
-                className={`chip-btn ${trainerState.active || drawer === 'speed-trainer' ? 'is-active' : ''}`}
-                onClick={() =>
-                  setDrawer((d) => (d === 'speed-trainer' ? 'none' : 'speed-trainer'))
-                }
-              >
-                Speed Trainer {trainerState.active ? `(${trainerState.currentPct}%)` : ''}
-              </button>
-
-              <button
-                type="button"
-                className={`chip-btn ${prefs.countInBars > 0 ? 'is-active' : ''}`}
-                onClick={() =>
-                  setPrefs((p) => ({
-                    ...p,
-                    countInBars: nextCountInBars(p.countInBars),
-                  }))
-                }
-                title="Conteo previo (C)"
-              >
-                Count-in: {prefs.countInBars === 0 ? 'Off' : `${prefs.countInBars} comp.`}
-              </button>
-
-              <button
-                type="button"
-                className={`chip-btn ${prefs.metronomeEnabled ? 'is-active' : ''}`}
-                onClick={() =>
-                  setPrefs((p) => ({ ...p, metronomeEnabled: !p.metronomeEnabled }))
-                }
-                title="Metrónomo de partitura (M)"
-              >
-                Metrónomo {prefs.metronomeEnabled ? 'ON' : 'OFF'}
-              </button>
-
-              <button
-                type="button"
-                className={`chip-btn ${transposeSt !== 0 || drawer === 'transpose' ? 'is-active' : ''}`}
-                onClick={() =>
-                  setDrawer((d) => (d === 'transpose' ? 'none' : 'transpose'))
-                }
-              >
-                Tono {transposeSt === 0 ? '0' : transposeSt > 0 ? `+${transposeSt}` : transposeSt}
-              </button>
-
-              <button
-                type="button"
-                className={`chip-btn ${drawer === 'mixer' ? 'is-active' : ''}`}
-                onClick={() => setDrawer((d) => (d === 'mixer' ? 'none' : 'mixer'))}
-              >
-                Mezclador
-              </button>
-
-              <button
-                type="button"
-                className={`chip-btn ${drawer === 'settings' ? 'is-active' : ''}`}
-                onClick={() => setDrawer((d) => (d === 'settings' ? 'none' : 'settings'))}
-              >
-                Zoom {prefs.zoomPct}% · Ajustes
-              </button>
-
-              {activeTrack && !activeTrack.isPercussion && (
-                <button
-                  type="button"
-                  className={`chip-btn ${showLiveInstrument ? 'is-active' : ''}`}
-                  onClick={toggleLiveInstrument}
-                  title="Mostrar u ocultar instrumento en vivo (F)"
-                >
-                  {activeTrack.family === 'keyboard' ? 'Teclado en vivo' : 'Diapasón en vivo'}
-                </button>
-              )}
-
-              <button
-                type="button"
-                className={`chip-btn ${showChordPro ? 'is-active' : ''}`}
-                onClick={() => setShowChordPro((s) => !s)}
-              >
-                Acordes / Capo
-              </button>
-
-              <button
-                type="button"
-                className={`chip-btn ${showBeatMapper ? 'is-active' : ''}`}
-                onClick={() => setShowBeatMapper((s) => !s)}
-              >
-                Beat-Mapper
-              </button>
-
-              <button
-                type="button"
-                className={`chip-btn ${showDiffViewer ? 'is-active' : ''}`}
-                onClick={() => setShowDiffViewer((s) => !s)}
-              >
-                Revisiones ({revisions.length})
-              </button>
-
-              <button
-                type="button"
-                className={`chip-btn ${showExportPanel ? 'is-active' : ''}`}
-                onClick={() => setShowExportPanel((s) => !s)}
-              >
-                Exportar
-              </button>
-            </div>
-          </div>
-        </footer>
+        <PracticeConsole
+          revisions={revisions}
+          apiRef={apiRef}
+          counterElRef={counterElRef}
+          scrubElRef={scrubElRef}
+          livePosRef={livePosRef}
+          draggingScrubRef={draggingScrubRef}
+          prefs={prefs}
+          setPrefs={setPrefs}
+          ready={ready}
+          isPlaying={isPlaying}
+          drawer={drawer}
+          setDrawer={setDrawer}
+          showLiveInstrument={showLiveInstrument}
+          showChordPro={showChordPro}
+          setShowChordPro={setShowChordPro}
+          showBeatMapper={showBeatMapper}
+          setShowBeatMapper={setShowBeatMapper}
+          showDiffViewer={showDiffViewer}
+          setShowDiffViewer={setShowDiffViewer}
+          showExportPanel={showExportPanel}
+          setShowExportPanel={setShowExportPanel}
+          transposeSt={transposeSt}
+          trainerState={trainerState}
+          totalBars={totalBars}
+          effectiveBpm={effectiveBpm}
+          activeTrack={activeTrack}
+          togglePlayback={togglePlayback}
+          jumpToBar={jumpToBar}
+          toggleLiveInstrument={toggleLiveInstrument}
+        />
       </div>
     </>
   );

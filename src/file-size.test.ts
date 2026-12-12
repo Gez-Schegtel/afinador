@@ -23,41 +23,10 @@ const MAX_LINES = 600;
 /**
  * Excepciones explícitas y justificadas para archivos preexistentes fuera del alcance de Spec 022 §2.1.
  * Conservan su tamaño actual como techo (ratchet) para impedir que sigan creciendo hasta refactorizarse.
+ * Hoy no queda ninguna: los ocho archivos que la tenían se dividieron sin cambiar su comportamiento
+ * (auditoría Q7, 12/12/2026). Una excepción nueva necesita motivo y aprobación.
  */
-const LEGACY_FILE_LINE_CAPS: Readonly<Record<string, { max: number; reason: string }>> = {
-  'core/tabs/scale-generator.ts': {
-    max: 1557,
-    reason: 'Generador procedimental de escalas y ejercicios (fuera de Spec 022 §2.1)',
-  },
-  'components/tabs/PracticePlayer.tsx': {
-    max: 1479,
-    reason: 'Reproductor de práctica (paneles ya extraídos a PracticeDrawers.tsx; fuera de §2.1)',
-  },
-  'core/tabs/factory-examples.ts': {
-    max: 1144,
-    reason: 'Catálogo declarativo de 26 ejercicios de fábrica de Specs 010 y 020',
-  },
-  'core/rhythm/meters.ts': {
-    max: 1012,
-    reason: 'Núcleo puro de compases y timeline v2 de Spec 017 (fuera de §2.1)',
-  },
-  'components/tabs/ScaleNeckMap.tsx': {
-    max: 765,
-    reason: 'Mapa interactivo del diapasón completo de Spec 015',
-  },
-  'core/tabs/exporters/musicxml-exporter.ts': {
-    max: 713,
-    reason: 'Serializador MusicXML 4.0 de Specs 014 y 021',
-  },
-  'core/tabs/commands.ts': {
-    max: 677,
-    reason: 'Catálogo de comandos reversibles del Command Bus de Spec 013',
-  },
-  'sections/MetronomeSection.tsx': {
-    max: 654,
-    reason: 'Consola del metrónomo de Spec 017 (fuera de §2.1)',
-  },
-};
+const LEGACY_FILE_LINE_CAPS: Readonly<Record<string, { max: number; reason: string }>> = {};
 
 function countLines(text: string): number {
   if (text.length === 0) return 0;
