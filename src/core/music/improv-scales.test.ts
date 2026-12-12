@@ -111,6 +111,16 @@ describe('scalesForChords (Spec 040 §2.2 b)', () => {
     expect(rows[2]!.main!.notes.map(formatPitchName)).toEqual(['E', 'F', 'G♯', 'A', 'B', 'C', 'D']);
   });
 
+  it('Ebm Abm Bb7 → sobre Bb7 sugiere B♭ alterada, con la raíz escrita (Spec 043 §2.1)', () => {
+    const list = chords('Ebm Abm Bb7');
+    const rows = scalesForChords(keyNamed(list, 'E♭ menor'), list);
+    const all = [rows[2]!.main!, ...rows[2]!.alternatives];
+    const altered = all.find((s) => s.scaleId === 'altered');
+    expect(altered?.name).toBe('B♭ alterada');
+    expect(altered?.notes.map(formatPitchName)).toEqual(['B♭', 'C♭', 'D♭', 'E𝄫', 'F♭', 'G♭', 'A♭']);
+    expect(all.some((s) => s.name.startsWith('A♯'))).toBe(false);
+  });
+
   it('Dm7 G7 Cmaj7 en C mayor → G7 con G mixolidio', () => {
     const list = chords('Dm7 G7 Cmaj7');
     const rows = scalesForChords(keyNamed(list, 'C mayor'), list);

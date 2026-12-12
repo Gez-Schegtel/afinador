@@ -246,4 +246,28 @@ describe('KeyFinderPanel (Spec 035)', () => {
     expect(cards()[0]!.querySelector('h3')!.textContent).toBe('D♯ menor (relativa de F♯ mayor)');
     expect(button('Por qué D♯ menor y no E♭ menor', cards()[0]!)).toBeTruthy();
   });
+
+  it('el «i» de dobles alteraciones aparece en la blues de E♭ menor y en B♭ alterada (Spec 043)', () => {
+    mount();
+    typeChords('Ebm Abm Bb7');
+    const whole = improvList('Escalas para toda la progresión');
+    const bluesTip = button('Cómo se escribe E♭ blues menor', whole);
+    act(() => bluesTip.click());
+    const live = document.getElementById(bluesTip.getAttribute('aria-controls')!)!;
+    expect(live.textContent).toBe(
+      'Esta escala lleva B𝄫, que suena como A. Se escribe así para que cada nota de la escala use su propia letra; en el instrumento se toca igual que A.'
+    );
+    // Las escalas sin dobles alteraciones no llevan «i».
+    expect(whole.querySelector('[aria-label="Cómo se escribe E♭ menor pentatónica"]')).toBeNull();
+
+    act(() => button('Acorde por acorde').click());
+    const perChord = improvList('Escalas acorde por acorde');
+    expect(perChord.textContent).toContain('B♭ alterada');
+    expect(perChord.textContent).not.toContain('A♯ alterada');
+    const alteredTip = button('Cómo se escribe B♭ alterada', perChord);
+    act(() => alteredTip.click());
+    expect(document.getElementById(alteredTip.getAttribute('aria-controls')!)!.textContent).toContain(
+      'Esta escala lleva E𝄫, que suena como D.'
+    );
+  });
 });

@@ -12,7 +12,11 @@ import {
   type ImprovSuggestion,
 } from '../../core/music/improv-scales';
 import { keyEnharmonicNote, type KeyCandidate } from '../../core/music/key-finder';
-import { DIMINISHED_SCALE_IDS, DIMINISHED_SPELLING_NOTE } from '../../core/music/scales';
+import {
+  DIMINISHED_SCALE_IDS,
+  DIMINISHED_SPELLING_NOTE,
+  doubleAccidentalNote,
+} from '../../core/music/scales';
 import { formatPitchName, pitchClassOf, type PitchName } from '../../core/music/spelling';
 import type { ScaleGymParams } from '../../navigation/routes';
 import { audioArbitrator } from '../../shell/audio-arbitrator';
@@ -96,10 +100,16 @@ function ScaleNotes({
   );
 }
 
-/** Popup que explica por qué una disminuida repite una letra (Spec 041 §2.2.1). */
-function DiminishedTip({ scale }: { scale: ImprovSuggestion }) {
-  if (!DIMINISHED_SCALE_IDS.has(scale.scaleId)) return null;
-  return <InfoTip label={`Cómo se escribe ${scale.name}`} text={DIMINISHED_SPELLING_NOTE} />;
+/**
+ * Popup que explica la escritura de la escala: por qué una disminuida repite una letra (Spec 041
+ * §2.2.1) o con qué nota suena cada doble alteración (Spec 043 §2.2).
+ */
+function SpellingTip({ scale }: { scale: ImprovSuggestion }) {
+  const text = DIMINISHED_SCALE_IDS.has(scale.scaleId)
+    ? DIMINISHED_SPELLING_NOTE
+    : doubleAccidentalNote(scale.notes);
+  if (!text) return null;
+  return <InfoTip label={`Cómo se escribe ${scale.name}`} text={text} />;
 }
 
 function ProgressionScale({
@@ -112,7 +122,7 @@ function ProgressionScale({
       <h4 className="improv-scale-title">
         {scale.name}
         {scale.forChord && <span className="improv-scale-for"> (para el {scale.forChord})</span>}
-        <DiminishedTip scale={scale} />
+        <SpellingTip scale={scale} />
       </h4>
       <ScaleNotes notes={scale.notes} />
       <p className="improv-reason">{improvReasonText(scale.reason)}</p>
@@ -147,7 +157,7 @@ function ChordRow({
         {row.symbol}
         {row.main && <> → {row.main.name}</>}
         {statusLabel && <span className="improv-scale-for"> ({statusLabel})</span>}
-        {row.main && <DiminishedTip scale={row.main} />}
+        {row.main && <SpellingTip scale={row.main} />}
       </h4>
       {row.main ? (
         <>
@@ -170,7 +180,7 @@ function ChordRow({
                 {row.alternatives.map((alt) => (
                   <li key={`${alt.scaleId}-${formatPitchName(alt.root)}`} className="improv-alt">
                     <strong>{alt.name}</strong>
-                    <DiminishedTip scale={alt} />
+                    <SpellingTip scale={alt} />
                     <span className="improv-reason"> · {improvReasonText(alt.reason)}</span>
                     <ScaleActions scale={alt} onOpenInGym={onOpenInGym} onListen={onListen} />
                   </li>

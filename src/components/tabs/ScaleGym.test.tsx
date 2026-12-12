@@ -289,6 +289,29 @@ describe('Gimnasio de Escalas (Specs 010 y 015)', () => {
     expect(chordBtns[3]!.textContent).toContain('♭IV+maj7');
   });
 
+  it('explica con un «i» las dobles alteraciones de la escala elegida (Spec 043)', () => {
+    renderGym({ scaleId: 'altered', rootPc: 5, system: 'caged', neckFrets: 22 });
+    expect(container.textContent).toContain('F  G♭  A♭  B𝄫  C♭  D♭  E♭');
+    // Los acordes de cada grado son botones de un grupo, sin `role="listitem"` (axe `aria-allowed-attr`).
+    const grid = container.querySelector('.harmony-grid')!;
+    expect(grid.getAttribute('role')).toBe('group');
+    expect(grid.querySelectorAll('[role="listitem"]')).toHaveLength(0);
+    const tip = [...container.querySelectorAll<HTMLButtonElement>('.info-tip-btn')].find((b) =>
+      b.getAttribute('aria-label')?.startsWith('Cómo se escribe la ')
+    );
+    expect(tip).toBeTruthy();
+    act(() => tip!.click());
+    expect(document.getElementById(tip!.getAttribute('aria-controls')!)!.textContent).toContain(
+      'Esta escala lleva B𝄫, que suena como A.'
+    );
+    act(() => root.unmount());
+    root = createRoot(container);
+    // Tónica D♯ / E♭: el Gimnasio escribe la blues menor en D♯ (sin dobles), así que no hay «i».
+    renderGym({ scaleId: 'blues-minor', rootPc: 3, system: 'caged', neckFrets: 22 });
+    expect(container.textContent).toContain('D♯  F♯  G♯  A  A♯  C♯');
+    expect(container.querySelectorAll('.info-tip')).toHaveLength(0);
+  });
+
   it('muestra la enarmonía del cifrado en las notas del acorde elegido (Em6 con D♭, Spec 033 §2.3)', () => {
     renderGym({ scaleId: 'double-harmonic', rootPc: 0, system: 'caged', neckFrets: 22 });
     const iii = container.querySelector('[data-harmony-chord="2"]') as HTMLElement;

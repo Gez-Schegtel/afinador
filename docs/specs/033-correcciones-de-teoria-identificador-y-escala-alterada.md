@@ -77,6 +77,7 @@ El botón «Ver X en el diccionario» abre la nueva 1.ª lectura, con `?bajo=` c
 - **Armonización** (panel «Acordes de la escala»): sale de las notas escritas, con números romanos relativos a la tónica: `iø7 · ♭ii(maj7) · ♭iii7 · ♭IV+maj7 · ♭V7 · ♭VI7 · ♭viiø7`. En Do: `Cm7♭5 [C E♭ G♭ B♭]`, `D♭m(maj7)`, `E♭m7`, `F♭maj7♯5`, `G♭7`, `A♭7`, `B♭m7♭5`.
 - **Acorde pedal y acompañamiento:** siguen siendo `7♯5♯9` sobre la tónica; sus notas se escriben como acorde del diccionario (`C E G♯ B♭ D♯`), no con la ortografía de la escala, igual que hoy.
 - **Raíces con dobles alteraciones:** cuando la escala escrita tiene alguna 𝄫/𝄪 y existe una raíz enarmónica del diccionario que la escribe **sin** dobles, se usa esa (`D♭` → `C♯`, `E♭` → `D♯`, `G♭` → `F♯`, `A♭` → `G♯`, `B♭` → `A♯`), con el aviso que ya muestra la regla de triples alteraciones. `F` se queda con su única `B𝄫`. **Esta extensión vale solo para `altered`**: aplicarla a todas las escalas cambiaría la tónica que eligió quien toca en otras (p. ej. `D♭` menor armónica) y se deja fuera (§4).
+  - **Enmienda (12/12/2026, [Spec 043](./043-dobles-alteraciones-con-aviso.md)):** esta extensión se retiró por decisión del usuario. La alterada se escribe sobre la raíz recibida (`B♭ C♭ D♭ E𝄫 F♭ G♭ A♭`), con un aviso «i» para las dobles alteraciones. Donde la app elige el nombre (tónica `A♯ / B♭` del Gimnasio) sigue ganando el de menos alteraciones, así que ahí la alterada sigue saliendo en `A♯`.
 
 ### 2.3 T11
 

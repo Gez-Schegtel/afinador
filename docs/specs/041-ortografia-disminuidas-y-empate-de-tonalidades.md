@@ -105,3 +105,4 @@ Sin cambios de datos guardados. La única interfaz nueva son los botones «i» d
   - Otras escalas con dobles alteraciones en tónicas poco usuales (`D♯ mayor` con `F𝄪` y `C𝄪`, la alterada en `F`, la ultralocria y el arpegio `°7` con `𝄫7`): es la escritura teórica correcta y el usuario elige esa tónica.
   - La blues menor de E♭ escribe la ♭5 como `B𝄫`.
   - Sobre `Bb7` en E♭ menor, «Escalas para improvisar» sugiere «A♯ alterada» por la regla de la Spec 033 (cambiar de raíz si la alterada sale con dobles).
+  - **Resueltos el 12/12/2026 por la [Spec 043](./043-dobles-alteraciones-con-aviso.md):** se mantiene `B𝄫` con un aviso «i» en toda escala con dobles alteraciones, y sobre `Bb7` se sugiere «B♭ alterada».

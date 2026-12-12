@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-/** Popups «i» de la Spec 041: empate de tonalidades enarmónicas y escalas disminuidas. */
+/** Popups «i» de las Specs 041 y 043: empate de tonalidades, disminuidas y dobles alteraciones. */
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { expect, openRoute, test } from './fixtures/test';
@@ -61,5 +61,35 @@ test.describe('Ortografía enarmónica (Spec 041)', () => {
     await expect(note.getByRole('status')).toContainText('G♭ mayor también se escribe F♯ mayor');
     await expectBubbleInViewport(page);
     await expectCleanPage(page, 'Progresiones con el «i» abierto');
+  });
+});
+
+test.describe('Dobles alteraciones con aviso (Spec 043)', () => {
+  test('Tonalidad: la blues de E♭ menor explica B𝄫 y sobre Bb7 sugiere B♭ alterada', async ({ page }) => {
+    await openRoute(page, '#/acordes/tonalidad');
+    await page.getByLabel('Escribí los acordes').fill('Ebm Abm Bb7');
+    await page.getByRole('button', { name: 'Agregar acordes' }).click();
+    const tip = page.getByRole('button', { name: 'Cómo se escribe E♭ blues menor' });
+    await tip.click();
+    await expect(page.locator('.info-tip-bubble')).toHaveText(
+      'Esta escala lleva B𝄫, que suena como A. Se escribe así para que cada nota de la escala use su propia letra; en el instrumento se toca igual que A.'
+    );
+    await expectBubbleInViewport(page);
+    await expectCleanPage(page, 'Tonalidad con el «i» de la blues abierto');
+    await page.keyboard.press('Escape');
+    // En celular hay un selector entre las dos vistas; desde 1100 px se ven las dos a la vez.
+    const perChordToggle = page.getByRole('button', { name: 'Acorde por acorde' });
+    if (await perChordToggle.isVisible()) await perChordToggle.click();
+    await expect(page.getByLabel('Escalas acorde por acorde')).toContainText('B♭ alterada');
+    await expect(page.getByLabel('Escalas acorde por acorde')).not.toContainText('A♯ alterada');
+  });
+
+  test('Gimnasio: la alterada en F explica su B𝄫', async ({ page }) => {
+    await openRoute(page, '#/tablaturas/escalas?raiz=F&escala=altered');
+    const tip = page.getByRole('button', { name: /^Cómo se escribe la / });
+    await tip.click();
+    await expect(page.locator('.info-tip-bubble')).toContainText('Esta escala lleva B𝄫, que suena como A.');
+    await expectBubbleInViewport(page);
+    await expectCleanPage(page, 'Gimnasio con la alterada en F');
   });
 });

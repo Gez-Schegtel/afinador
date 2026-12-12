@@ -191,7 +191,8 @@ export function ScaleHarmonyPanel({
           </div>
 
           {isHeptatonic ? (
-            <div className="harmony-grid" role="list" aria-label="Acordes de cada grado">
+            // Grupo y no lista: un `listitem` no admite `aria-pressed` (axe `aria-allowed-attr`, Spec 024).
+            <div className="harmony-grid" role="group" aria-label="Acordes de cada grado">
               {harmonizedChords.map((ch) => {
                 const key = `deg-${ch.degreeIndex}`;
                 const isSel = selectedChord?.key === key;
@@ -199,7 +200,6 @@ export function ScaleHarmonyPanel({
                   <button
                     key={ch.degreeIndex}
                     type="button"
-                    role="listitem"
                     data-harmony-chord={ch.degreeIndex}
                     className={isSel ? 'harmony-chord-btn is-active' : 'harmony-chord-btn'}
                     aria-pressed={isSel}

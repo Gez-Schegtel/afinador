@@ -2,9 +2,10 @@
 import { describe, expect, it } from 'vitest';
 import { DICTIONARY_ROOTS, chordPitchClasses, findQuality } from './chords';
 import { interval, transpose } from './intervals';
-import { formatPitchName, mod12, pitchClassOf } from './spelling';
+import { formatPitchName, mod12, pitchClassOf, type PitchName } from './spelling';
 import {
   displayDegreeSpellings,
+  doubleAccidentalNote,
   SCALES_CATALOG,
   SCALE_CATEGORY_LABELS,
   findScale,
@@ -90,22 +91,23 @@ describe('Catálogo de escalas, modos y arpegios (Spec 010)', () => {
 describe('Escala alterada con siete letras (Spec 033 §2.2)', () => {
   const altered = findScale('altered')!;
 
-  it('escribe 7 letras distintas en las 17 raíces y usa la raíz enarmónica sin dobles alteraciones', () => {
+  it('escribe 7 letras distintas en las 17 raíces, siempre sobre la raíz recibida (Spec 043 §2.1)', () => {
     for (const root of DICTIONARY_ROOTS) {
       const notes = spellScale(root, altered);
       expect(new Set(notes.map((n) => n.letter)).size).toBe(7);
-      const doubles = notes.filter((n) => Math.abs(n.accidental) >= 2);
-      if (root.letter === 'F' && root.accidental === 0) {
-        expect(doubles.map(formatPitchName)).toEqual(['B𝄫']);
-      } else {
-        expect(doubles).toEqual([]);
-      }
+      expect(formatPitchName(notes[0]!)).toBe(formatPitchName(root));
     }
     expect(spellScale({ letter: 'C', accidental: 0 }, altered).map(formatPitchName)).toEqual([
       'C', 'D♭', 'E♭', 'F♭', 'G♭', 'A♭', 'B♭',
     ]);
-    // D♭ → C♯ (C♯ D E F G A B)
+    // Antes (Spec 033 §2.2) B♭ pasaba a A♯; ahora se respeta la raíz escrita (Spec 043).
+    expect(spellScale({ letter: 'B', accidental: -1 }, altered).map(formatPitchName)).toEqual([
+      'B♭', 'C♭', 'D♭', 'E𝄫', 'F♭', 'G♭', 'A♭',
+    ]);
     expect(spellScale({ letter: 'D', accidental: -1 }, altered).map(formatPitchName)).toEqual([
+      'D♭', 'E𝄫', 'F♭', 'G𝄫', 'A𝄫', 'B𝄫', 'C♭',
+    ]);
+    expect(spellScale({ letter: 'C', accidental: 1 }, altered).map(formatPitchName)).toEqual([
       'C♯', 'D', 'E', 'F', 'G', 'A', 'B',
     ]);
   });
@@ -128,6 +130,53 @@ describe('Escala alterada con siete letras (Spec 033 §2.2)', () => {
       if (def.id === 'altered') continue;
       expect(def.displayDegreeLabels).toEqual(def.degreeLabels);
       expect(displayDegreeSpellings({ letter: 'C', accidental: 0 }, def)).toEqual([]);
+    }
+  });
+});
+
+describe('Aviso de dobles alteraciones (Spec 043 §2.2)', () => {
+  const pn = (t: string): PitchName => {
+    const rest = t.slice(1);
+    const accidental = rest === '𝄫' ? -2 : rest === '𝄪' ? 2 : rest === '♭' ? -1 : rest === '♯' ? 1 : 0;
+    return { letter: t[0], accidental } as PitchName;
+  };
+
+  it('sin dobles alteraciones no hay aviso', () => {
+    expect(doubleAccidentalNote(['C', 'D', 'E', 'F', 'G', 'A', 'B'].map(pn))).toBeNull();
+    expect(doubleAccidentalNote(spellScale(pn('E♭'), findScale('ionian')!))).toBeNull();
+  });
+
+  it('una nota: blues menor de E♭ (B𝄫 suena como A)', () => {
+    const notes = spellScale(pn('E♭'), findScale('blues-minor')!);
+    expect(notes.map(formatPitchName)).toEqual(['E♭', 'G♭', 'A♭', 'B𝄫', 'B♭', 'D♭']);
+    expect(doubleAccidentalNote(notes)).toBe(
+      'Esta escala lleva B𝄫, que suena como A. Se escribe así para que cada nota de la escala use su propia letra; en el instrumento se toca igual que A.'
+    );
+  });
+
+  it('varias notas, en el orden de la escala: blues menor de G♭', () => {
+    expect(doubleAccidentalNote(spellScale(pn('G♭'), findScale('blues-minor')!))).toBe(
+      'Esta escala lleva B𝄫 (suena como A) y D𝄫 (suena como C). Se escriben así para que cada nota de la escala use su propia letra; en el instrumento se tocan igual.'
+    );
+    expect(doubleAccidentalNote(['B♭', 'C♭', 'D♭', 'E𝄫', 'F𝄪', 'G𝄫'].map(pn))).toBe(
+      'Esta escala lleva E𝄫 (suena como D), F𝄪 (suena como G) y G𝄫 (suena como F). Se escriben así para que cada nota de la escala use su propia letra; en el instrumento se tocan igual.'
+    );
+  });
+
+  it('tecla negra: C𝄫 suena como B♭ y E𝄪 como F♯', () => {
+    expect(doubleAccidentalNote([pn('C𝄫')])).toContain('C𝄫, que suena como B♭');
+    expect(doubleAccidentalNote([pn('E𝄪')])).toContain('E𝄪, que suena como F♯');
+    expect(doubleAccidentalNote([pn('F𝄪')])).toContain('F𝄪, que suena como G');
+  });
+
+  it('barrido: hay aviso si y solo si la escala escrita lleva 𝄫 o 𝄪, y nunca hay triples', () => {
+    for (const def of SCALES_CATALOG) {
+      for (const root of DICTIONARY_ROOTS) {
+        const notes = spellScale(root, def);
+        const hasDouble = notes.some((n) => Math.abs(n.accidental) === 2);
+        expect(notes.every((n) => Math.abs(n.accidental) <= 2)).toBe(true);
+        expect(doubleAccidentalNote(notes) !== null).toBe(hasDouble);
+      }
     }
   });
 });

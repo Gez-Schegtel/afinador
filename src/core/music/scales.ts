@@ -7,6 +7,7 @@
 import { interval, intervalLabel, transpose } from './intervals';
 import {
   defaultSharpPitchName,
+  formatPitchName,
   mod12,
   pitchClassOf,
   samePitchName,
@@ -452,8 +453,21 @@ export function scalesForCategory(category: ScaleCategory): readonly ScaleDefini
   return SCALES_CATALOG.filter((s) => s.category === category);
 }
 
-function hasDoubleAccidental(notes: readonly PitchName[]): boolean {
-  return notes.some((p) => Math.abs(p.accidental) >= 2);
+/**
+ * Texto del aviso «i» para una escala escrita con dobles alteraciones (Spec 043 §2.2), con cada
+ * nota 𝄫/𝄪 y el nombre con el que suena; `null` si no tiene ninguna.
+ */
+export function doubleAccidentalNote(notes: readonly PitchName[]): string | null {
+  const doubles = notes.filter((n) => Math.abs(n.accidental) === 2);
+  if (doubles.length === 0) return null;
+  const soundsAs = (n: PitchName) => formatPitchName(simplifyDoubleAccidental(n, n.accidental < 0));
+  if (doubles.length === 1) {
+    const n = doubles[0]!;
+    return `Esta escala lleva ${formatPitchName(n)}, que suena como ${soundsAs(n)}. Se escribe así para que cada nota de la escala use su propia letra; en el instrumento se toca igual que ${soundsAs(n)}.`;
+  }
+  const items = doubles.map((n) => `${formatPitchName(n)} (suena como ${soundsAs(n)})`);
+  const list = `${items.slice(0, -1).join(', ')} y ${items[items.length - 1]}`;
+  return `Esta escala lleva ${list}. Se escriben así para que cada nota de la escala use su propia letra; en el instrumento se tocan igual.`;
 }
 
 function trySpellAll(root: PitchName, degreeLabels: readonly string[]): PitchName[] | null {
@@ -495,17 +509,9 @@ export function enharmonicScaleAlternative(root: PitchName, scale: ScaleDefiniti
 }
 
 function spellScaleStrict(root: PitchName, scale: ScaleDefinition): PitchName[] {
+  // Spec 043 §2.1: la raíz recibida se respeta aunque la escala lleve 𝄫/𝄪 (la alterada ya no
+  // cambia a la enarmónica sin dobles); solo las triples alteraciones fuerzan otra raíz.
   const direct = trySpellAll(root, scale.degreeLabels);
-  if (direct && scale.id === 'altered' && hasDoubleAccidental(direct)) {
-    // Spec 033 §2.2 (solo la alterada): si otra raíz enarmónica del diccionario la escribe sin
-    // dobles alteraciones (D♭ → C♯), se usa esa; F se queda con su única B𝄫.
-    const rootPc = pitchClassOf(root);
-    for (const alt of DICTIONARY_ROOTS) {
-      if (pitchClassOf(alt) !== rootPc || samePitchName(alt, root)) continue;
-      const attempt = trySpellAll(alt, scale.degreeLabels);
-      if (attempt && !hasDoubleAccidental(attempt)) return attempt;
-    }
-  }
   if (direct) return direct;
 
   const rootPc = pitchClassOf(root);

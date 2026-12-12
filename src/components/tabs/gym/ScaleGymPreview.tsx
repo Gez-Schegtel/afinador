@@ -4,6 +4,7 @@ import {
   DIMINISHED_SCALE_IDS,
   DIMINISHED_SPELLING_NOTE,
   displayDegreeSpellings,
+  doubleAccidentalNote,
   type ScaleCategory,
   type ScaleDefinition,
 } from '../../../core/music/scales';
@@ -86,6 +87,10 @@ export function ScaleGymPreview({
     () => displayDegreeSpellings(rootPitch, scaleDef),
     [rootPitch, scaleDef]
   );
+  // Disminuidas: por qué repiten una letra (Spec 041); el resto, con qué nota suena cada 𝄫/𝄪 (Spec 043).
+  const spellingNote = DIMINISHED_SCALE_IDS.has(scaleDef.id)
+    ? DIMINISHED_SPELLING_NOTE
+    : doubleAccidentalNote(spelledNotes);
 
   return (
     <div className="panel-card gym-preview">
@@ -96,9 +101,7 @@ export function ScaleGymPreview({
           </strong>
           <span className="chord-alt">
             {scaleDef.description}
-            {DIMINISHED_SCALE_IDS.has(scaleDef.id) && (
-              <InfoTip label={`Cómo se escribe la ${scaleDef.name}`} text={DIMINISHED_SPELLING_NOTE} />
-            )}
+            {spellingNote && <InfoTip label={`Cómo se escribe la ${scaleDef.name}`} text={spellingNote} />}
           </span>
         </div>
         <dl className="chord-facts">
