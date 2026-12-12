@@ -59,8 +59,8 @@ function render(plucks: readonly Pluck[], seconds: number): Float32Array {
     const n = ratios.length;
     const re = ratios.map((_, k) => Math.cos(k));
     const im = ratios.map((_, k) => Math.sin(k));
-    const stepRe = new Array<number>(n).fill(1);
-    const stepIm = new Array<number>(n).fill(0);
+    const stepRe = ratios.map(() => 1);
+    const stepIm = ratios.map(() => 0);
     const env = gains.map((g) => g * norm);
     const start = Math.round(pluck.at * SR);
     for (let i = start; i < out.length; i++) {
