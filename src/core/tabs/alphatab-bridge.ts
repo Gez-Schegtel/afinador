@@ -6,7 +6,7 @@
  */
 
 export { alphaTabScoreToDocument, type BridgeImportOptions } from './bridge/from-alphatab';
-export { documentToAlphaTabScore } from './bridge/to-alphatab';
+export { applyTrackPan, documentToAlphaTabScore } from './bridge/to-alphatab';
 export {
   inspectMidiBytes,
   isMidiFileName,

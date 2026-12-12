@@ -312,7 +312,9 @@ describe('Reparto por todo el mástil y paginación (Spec 032)', () => {
   });
 
   // Un test por instrumento: el barrido completo en uno solo tardaba ~4,5 s y, con la cobertura
-  // corriendo en paralelo, llegó a pasar el tope global de 30 s (auditoría Q9).
+  // corriendo en paralelo, llegó a pasar el tope global de 30 s (auditoría Q9). La guitarra de 7
+  // cuerdas sola tarda ~3,5 s y también pasó los 30 s con la cobertura (12/12/2026): mismo tope
+  // propio de 90 s que el barrido de 17 × 45.
   const ZONE_SWEEP_INSTRUMENTS = [
     { name: 'guitar6', midis: () => STANDARD },
     { name: 'guitar7', midis: () => tuningMidis(findTuning('guitar7-standard')!) },
@@ -348,7 +350,7 @@ describe('Reparto por todo el mástil y paginación (Spec 032)', () => {
         }
       }
     }
-  });
+  }, 90_000);
 
   it('selectVoicingsAcrossNeck y orderVoicingsForPaging manejan límites y devuelven páginas sin duplicados', () => {
     expect(selectVoicingsAcrossNeck([], { maxResults: 12 })).toEqual([]);

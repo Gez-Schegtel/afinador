@@ -68,6 +68,11 @@ describe('alphatab-runtime (Spec 008 / Spec 022 §2.2)', () => {
     expect(staveProfileToAlphaTab('Tab')).toBe(alphaTab.StaveProfile.Tab);
     expect(staveProfileToAlphaTab('ScoreTab')).toBe(alphaTab.StaveProfile.ScoreTab);
     expect(staveProfileToAlphaTab('Score')).toBe(alphaTab.StaveProfile.Score);
+    // La batería no tiene tablatura: con «Solo Tab» alphaTab se quedaba sin pentagramas y fallaba
+    // con «reading 'staves'» (auditoría Q9). Solo batería → pentagrama de percusión.
+    expect(staveProfileToAlphaTab('Tab', true)).toBe(alphaTab.StaveProfile.Score);
+    expect(staveProfileToAlphaTab('ScoreTab', true)).toBe(alphaTab.StaveProfile.ScoreTab);
+    expect(staveProfileToAlphaTab('Tab', false)).toBe(alphaTab.StaveProfile.Tab);
 
     const printSettings = createPrintSettings({
       scale: 0.9,

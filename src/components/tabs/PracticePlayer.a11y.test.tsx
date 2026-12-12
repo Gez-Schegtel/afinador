@@ -73,6 +73,10 @@ vi.mock('@coderline/alphatab/core', async (importOriginal) => {
     play() {}
     pause() {}
     destroy() {}
+    loadMidiForScore() {}
+    changeTrackVolume() {}
+    changeTrackMute() {}
+    changeTrackSolo() {}
   }
 
   return {
@@ -91,14 +95,13 @@ let headerSubtitleEl: HTMLParagraphElement;
 let headerActionsEl: HTMLDivElement;
 let root: Root;
 
-function renderPractice(): void {
+function renderPractice(doc = getFactoryExamples()[0]!): void {
   const services: AppShellServices = {
     headerSubtitleEl,
     headerActionsEl,
     setSpaceAction: vi.fn(),
     navigate: vi.fn(),
   };
-  const doc = getFactoryExamples()[0]!;
   act(() => {
     root.render(
       <AppShellContext.Provider value={services}>
@@ -210,5 +213,59 @@ describe('PracticePlayer accesibilidad, atajo F y movimiento reducido (Spec 024)
     renderPractice();
     const api = apiState.instances.at(-1)!;
     expect(api.settings.player.scrollMode).toBe(alphaTab.ScrollMode.OffScreen);
+  });
+});
+
+describe('PracticePlayer: estado por partitura y mezclador (regresión de las reglas de React de oxlint 1.97)', () => {
+  function loopButton(): HTMLButtonElement {
+    const btn = Array.from(container.querySelectorAll<HTMLButtonElement>('button')).find((b) =>
+      b.textContent?.startsWith('Bucle A–B')
+    );
+    if (!btn) throw new Error('sin botón de bucle');
+    return btn;
+  }
+
+  it('al cambiar de partitura apaga el bucle A–B y vuelve el tono a 0', () => {
+    const [first, second] = getFactoryExamples();
+    renderPractice(first);
+    act(() => loopButton().click());
+    expect(loopButton().textContent).toBe('Bucle A–B ON');
+
+    renderPractice(second);
+    expect(loopButton().textContent).toBe('Bucle A–B');
+    const toneChip = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.startsWith('Tono ')
+    );
+    expect(toneChip?.textContent).toBe('Tono 0');
+  });
+
+  it('con la misma partitura conserva el bucle A–B entre renders', () => {
+    const doc = getFactoryExamples()[0]!;
+    renderPractice(doc);
+    act(() => loopButton().click());
+    renderPractice(doc);
+    expect(loopButton().textContent).toBe('Bucle A–B ON');
+  });
+
+  it('el paneo del mezclador llega al balance MIDI de la pista en alphaTab', () => {
+    renderPractice();
+    const api = apiState.instances.at(-1)!;
+    const mixerBtn = Array.from(container.querySelectorAll<HTMLButtonElement>('button')).find(
+      (b) => b.textContent === 'Mezclador'
+    );
+    act(() => mixerBtn!.click());
+    const panLabel = Array.from(container.querySelectorAll('label')).find((l) =>
+      l.textContent?.startsWith('Pan ')
+    );
+    const panInput = panLabel?.querySelector('input');
+    expect(panInput).toBeTruthy();
+    const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+    act(() => {
+      setValue.call(panInput, '-1');
+      panInput!.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    const score = api.score as { tracks: Array<{ playbackInfo: { balance: number } }> };
+    expect(score.tracks[0]!.playbackInfo.balance).toBe(0);
+    expect(panLabel?.textContent).toContain('Pan L');
   });
 });

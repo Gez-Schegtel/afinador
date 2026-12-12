@@ -88,6 +88,9 @@ test.describe('Navegación entre secciones (Spec 006)', () => {
 });
 
 test.describe('Guardas de Spec 028 §2.4', () => {
+  // Prueban la guarda de las pruebas, no la app: alcanza con un navegador.
+  test.skip(({ browserName, isMobile }) => browserName !== 'chromium' || isMobile, 'una sola vez');
+
   test('un pedido a otro servidor se bloquea y se registra', async ({ page, guards }) => {
     await openRoute(page, '#/afinador');
     await page.evaluate(() => fetch('https://example.com/').catch(() => undefined));

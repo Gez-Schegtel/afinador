@@ -11,40 +11,21 @@ async function openPracticeLog(page: Page): Promise<void> {
 }
 
 test.describe('Registro de práctica (Spec 037)', () => {
-  test('40 s de partitura y 40 s de metrónomo dan «Hoy: 1 min», también después de recargar', async ({ page }) => {
-    test.setTimeout(90_000);
-
-    // La partitura arranca con el reloj real: con el reloj de Playwright ya instalado, alphaTab a
-    // veces queda «en pausa, compás 1» bajo carga. El reloj se instala después, en la misma hora.
-    await openRoute(page, '#/tablaturas');
-    await page.getByRole('button', { name: 'Practicar' }).first().click();
-    const play = page.getByRole('button', { name: '▶ Reproducir' });
-    const pause = page.getByRole('button', { name: '⏸ Pausar' });
-    await expect(play).toBeEnabled({ timeout: 20_000 });
-    // `api.play()` no arranca hasta que el sintetizador cargó el banco de sonidos, y bajo carga a
-    // veces pasa a «En pausa» enseguida: se reintenta hasta que siga sonando un segundo después.
-    await expect(async () => {
-      if (await play.isVisible()) await play.click();
-      await expect(pause).toBeVisible({ timeout: 3_000 });
-      await page.waitForTimeout(1_000);
-      await expect(pause).toBeVisible({ timeout: 0 });
-    }).toPass({ timeout: 45_000 });
-    await page.clock.install({ time: await page.evaluate(() => Date.now()) });
-    await page.clock.fastForward(40_000);
-    // La partitura (6 compases, 16 s) puede terminar sola durante el salto del reloj.
-    if (await pause.isVisible()) await pause.click();
-    await expect(play).toBeVisible();
-
-    await page.getByRole('navigation', { name: 'Secciones' }).getByRole('link', { name: /^Metrónomo/ }).click();
+  // La parte de partitura se prueba en `usePracticeTracking.test.tsx` con eventos de alphaTab: acá
+  // dependía de que el sintetizador del navegador sonara de verdad, y bajo carga a veces pasaba solo a
+  // «En pausa» (falló 1 de cada 10–15 corridas en paralelo sin que el registro tuviera la culpa).
+  test('70 s de metrónomo dan «Hoy: 1 min», también después de recargar', async ({ page }) => {
+    await page.clock.install();
+    await openRoute(page, '#/metronomo');
     await page.getByRole('button', { name: 'INICIAR METRÓNOMO' }).click();
     await expect(page.getByRole('button', { name: 'DETENER METRÓNOMO' })).toBeVisible();
-    await page.clock.fastForward(40_000);
+    await page.clock.fastForward(70_000);
     await page.getByRole('button', { name: 'DETENER METRÓNOMO' }).click();
 
     await openPracticeLog(page);
     const summary = page.locator('.practice-summary');
     const today = page.locator('.practice-table tbody tr').first();
-    await expect(today.locator('td')).toHaveText(['menos de 1 min', 'menos de 1 min', '0 min', '1 min']);
+    await expect(today.locator('td')).toHaveText(['0 min', '1 min', '0 min', '1 min']);
     await expect(summary).toHaveText(/^Hoy: 1 min · Esta semana: 1 min · Racha: 1 día seguido$/);
 
     await page.reload();

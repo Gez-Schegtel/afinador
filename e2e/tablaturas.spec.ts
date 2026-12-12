@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import type { Page } from '@playwright/test';
-import { expect, openRoute, test } from './fixtures/test';
+import { expect, openRoute, test, waitForScoreDrawn } from './fixtures/test';
 
 const tabsTools = (page: Page) => page.getByRole('navigation', { name: 'Herramientas de tablaturas' });
 
@@ -12,6 +12,7 @@ async function openFactoryExample(page: Page, title: string): Promise<void> {
     .locator('xpath=ancestor::*[.//button[normalize-space()="Practicar"]][1]');
   await card.getByRole('button', { name: 'Practicar' }).click();
   await expect(page.getByRole('region', { name: new RegExp(`^Partitura: ${title}`) })).toBeVisible();
+  await waitForScoreDrawn(page);
 }
 
 function buildExternalDropDMidiBuffer(): Buffer {
@@ -148,6 +149,27 @@ test.describe('Práctica (Specs 009 y 012)', () => {
     expect(colors.box).not.toBe('rgba(0, 0, 0, 0)');
     expect(colors.box).not.toBe(colors.chassis);
     await expect(page.getByRole('img', { name: /Diapasón en vivo/ })).toBeVisible();
+  });
+
+  // Auditoría Q9: la batería no tiene tablatura; con «Solo Tab» alphaTab se quedaba sin pentagramas
+  // y fallaba en su worker con «Cannot read properties of undefined (reading 'staves')».
+  test('la pista de batería se dibuja también con «Solo Tab»', async ({ page }) => {
+    await page.addInitScript(() => {
+      if (!localStorage.getItem('endurend_practice_prefs')) {
+        localStorage.setItem('endurend_practice_prefs', JSON.stringify({ staveProfile: 'Tab' }));
+      }
+    });
+    await openRoute(page, '#/tablaturas');
+    await page.getByRole('button', { name: 'Batería', exact: true }).click();
+    await page.getByRole('button', { name: 'Practicar' }).first().click();
+    await expect(page.getByRole('region', { name: /^Partitura:/ })).toBeVisible();
+    const partials = page.locator('.score-viewport .at-surface svg');
+    await expect(partials.first()).toBeAttached();
+    // Con la batería en pantalla, pasar a «Tab + Pentagrama» y volver a «Solo Tab» tampoco falla.
+    const notation = page.getByRole('combobox', { name: 'Modo de notación' });
+    await notation.selectOption('ScoreTab');
+    await notation.selectOption('Tab');
+    await expect(partials.first()).toBeAttached();
   });
 
   test('vista de acordes / capo y volver a la biblioteca', async ({ page }) => {

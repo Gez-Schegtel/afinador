@@ -40,7 +40,7 @@ import {
   createGuidedTuningSession,
   setActiveGuidedSession,
 } from '../../core/music/guided-tuning';
-import { documentToAlphaTabScore } from '../../core/tabs/alphatab-bridge';
+import { applyTrackPan, documentToAlphaTabScore } from '../../core/tabs/alphatab-bridge';
 import type { BeatSyncMap } from '../../core/tabs/beat-sync';
 import type { ScoreDocument } from '../../core/tabs/model';
 import { nextCountInBars } from '../../core/tabs/practice-shortcuts';
@@ -62,6 +62,7 @@ import {
 } from '../../core/tabs/speed-trainer';
 import { HeaderActions, HeaderSubtitle, useSpaceShortcut } from '../../shell/AppShell';
 import { audioArbitrator } from '../../shell/audio-arbitrator';
+import { useLatestRef } from '../../shell/useLatestRef';
 import { usePrefersReducedMotion } from '../../shell/usePrefersReducedMotion';
 import type {
   SavedLoopPreset,
@@ -193,8 +194,7 @@ export function PracticePlayer({
   });
   const prevTickRef = useRef(0);
   const draggingScrubRef = useRef(false);
-  const trackIdxRef = useRef(activeTrackIndex);
-  trackIdxRef.current = activeTrackIndex;
+  const trackIdxRef = useLatestRef(activeTrackIndex);
 
   const [prefs, setPrefs] = useState<PracticePreferences>(loadPracticePreferences);
   const [ready, setReady] = useState(false);
@@ -221,8 +221,7 @@ export function PracticePlayer({
     fretNotes: [],
     midis: [],
   });
-  const showLiveInstrumentRef = useRef(showLiveInstrument);
-  showLiveInstrumentRef.current = showLiveInstrument;
+  const showLiveInstrumentRef = useLatestRef(showLiveInstrument);
   const lastBeatKeyRef = useRef('none');
 
   const [loopEnabled, setLoopEnabled] = useState(false);
@@ -243,30 +242,23 @@ export function PracticePlayer({
   );
 
   // Refs mutables para handlers de eventos alphaTab
-  const loopEnabledRef = useRef(loopEnabled);
-  loopEnabledRef.current = loopEnabled;
-  const loopRangeRef = useRef<{ startTick: number; endTick: number } | null>(null);
-  const trainerConfigRef = useRef(trainerConfig);
-  trainerConfigRef.current = trainerConfig;
-  const trainerStateRef = useRef(trainerState);
-  trainerStateRef.current = trainerState;
-  const prefsRef = useRef(prefs);
-  prefsRef.current = prefs;
-  const userSoundFontRef = useRef(userSoundFontBytes);
-  userSoundFontRef.current = userSoundFontBytes;
-  const resumeBarRef = useRef(resumeBarIndex);
-  resumeBarRef.current = resumeBarIndex;
-  const onProgressSaveRef = useRef(onProgressSave);
-  onProgressSaveRef.current = onProgressSave;
+  const loopEnabledRef = useLatestRef(loopEnabled);
+  const trainerConfigRef = useLatestRef(trainerConfig);
+  const trainerStateRef = useLatestRef(trainerState);
+  const prefsRef = useLatestRef(prefs);
+  const userSoundFontRef = useLatestRef(userSoundFontBytes);
+  const resumeBarRef = useLatestRef(resumeBarIndex);
+  const onProgressSaveRef = useLatestRef(onProgressSave);
 
   const barStarts = useMemo(() => computeBarStartTicks(doc.masterBars), [doc.masterBars]);
-  const barStartsRef = useRef(barStarts);
-  barStartsRef.current = barStarts;
+  const barStartsRef = useLatestRef(barStarts);
 
   const totalBars = Math.max(1, doc.masterBars.length);
   const baseBpm = doc.masterBars[0]?.tempoChanges[0]?.bpm ?? 100;
   const effectiveBpm = effectiveBpmAtSpeed(baseBpm, prefs.speedPct);
   const activeTrack = doc.tracks[activeTrackIndex] ?? doc.tracks[0];
+  const staveProfile = staveProfileToAlphaTab(prefs.staveProfile, activeTrack?.isPercussion);
+  const staveProfileRef = useLatestRef(staveProfile);
 
   const sectionMarkers = useMemo(() => {
     const out: { barIndex: number; label: string; tick: number }[] = [];
@@ -312,27 +304,29 @@ export function PracticePlayer({
     savePracticePreferences(prefs);
   }, [prefs]);
 
-  // Reiniciar estados locales dependientes de la canción al cambiar de documento
-  useEffect(() => {
+  // Reiniciar estados locales dependientes de la canción al cambiar de documento (durante el render)
+  const [stateDoc, setStateDoc] = useState(doc);
+  if (stateDoc !== doc) {
+    setStateDoc(doc);
     setMixStates(initialMixForDoc(doc));
     setTransposeSt(0);
     setLoopEnabled(false);
     setLoopStartBar(0);
     setLoopEndBar(Math.max(0, doc.masterBars.length - 1));
-    setTrainerState((prev) => createSpeedTrainerState(trainerConfigRef.current, prev.active));
+    setTrainerState((prev) => createSpeedTrainerState(trainerConfig, prev.active));
     setScrolledAway(false);
     setErrorMsg(null);
     setStatusMsg(null);
-  }, [doc]);
+  }
 
   // Sincronizar bucle UI -> alphaTab
   const computedRange = useMemo(
     () => computeLoopTickRange(doc.masterBars, loopStartBar, loopEndBar),
     [doc.masterBars, loopStartBar, loopEndBar]
   );
-  loopRangeRef.current = computedRange
-    ? { startTick: computedRange.startTick, endTick: computedRange.endTick }
-    : null;
+  const loopRangeRef = useLatestRef<{ startTick: number; endTick: number } | null>(
+    computedRange ? { startTick: computedRange.startTick, endTick: computedRange.endTick } : null
+  );
 
   // Inicializar alphaTab una sola vez por documento
   useEffect(() => {
@@ -345,7 +339,7 @@ export function PracticePlayer({
     const p = prefsRef.current;
     const settings = createAlphaTabSettings(p.theme);
     settings.display.scale = p.zoomPct / 100;
-    settings.display.staveProfile = staveProfileToAlphaTab(p.staveProfile);
+    settings.display.staveProfile = staveProfileRef.current;
     settings.display.layoutMode =
       p.layoutMode === 'horizontal'
         ? alphaTab.LayoutMode.Horizontal
@@ -359,12 +353,7 @@ export function PracticePlayer({
     const api = new alphaTab.AlphaTabApi(container, settings);
     apiRef.current = api;
 
-    const unsubLoaded = api.scoreLoaded.on((loadedScore) => {
-      const targetTrack =
-        loadedScore.tracks[trackIdxRef.current] ?? loadedScore.tracks[0];
-      if (targetTrack && trackIdxRef.current !== 0) {
-        api.renderTracks([targetTrack]);
-      }
+    const unsubLoaded = api.scoreLoaded.on(() => {
       api.playbackSpeed = prefsRef.current.speedPct / 100;
       api.metronomeVolume = prefsRef.current.metronomeEnabled ? metronomeVol : 0;
       api.countInVolume = prefsRef.current.countInBars > 0 ? 0.85 : 0;
@@ -470,7 +459,8 @@ export function PracticePlayer({
       },
     });
 
-    api.renderScore(documentToAlphaTabScore(doc));
+    // Directo con la pista activa (y su perfil de notación), sin dibujar antes la primera.
+    api.renderScore(documentToAlphaTabScore(doc), [doc.tracks[trackIdxRef.current] ? trackIdxRef.current : 0]);
 
     // Animación RAF ligera solo para actualizar el texto de contador y barra sin re-renders
     let rafId = 0;
@@ -523,9 +513,11 @@ export function PracticePlayer({
     if (!api?.score) return;
     const track = api.score.tracks[activeTrackIndex];
     if (track) {
+      api.settings.display.staveProfile = staveProfileRef.current;
+      api.updateSettings();
       api.renderTracks([track]);
     }
-  }, [activeTrackIndex]);
+  }, [activeTrackIndex, staveProfileRef]);
 
   // Actualizar ajustes visuales en alphaTab (tema, notación, zoom, layout, auto-scroll)
   useEffect(() => {
@@ -533,7 +525,7 @@ export function PracticePlayer({
     if (!api) return;
     applyScoreTheme(api.settings, prefs.theme);
     api.settings.display.scale = prefs.zoomPct / 100;
-    api.settings.display.staveProfile = staveProfileToAlphaTab(prefs.staveProfile);
+    api.settings.display.staveProfile = staveProfile;
     api.settings.display.layoutMode =
       prefs.layoutMode === 'horizontal'
         ? alphaTab.LayoutMode.Horizontal
@@ -545,7 +537,7 @@ export function PracticePlayer({
     );
     api.updateSettings();
     api.render();
-  }, [prefs.theme, prefs.zoomPct, prefs.staveProfile, prefs.layoutMode, prefs.autoScroll, scrolledAway, prefersReducedMotion]);
+  }, [prefs.theme, prefs.zoomPct, staveProfile, prefs.layoutMode, prefs.autoScroll, scrolledAway, prefersReducedMotion]);
 
   // Actualizar velocidad, metrónomo, count-in y bucle
   useEffect(() => {
@@ -629,7 +621,7 @@ export function PracticePlayer({
         api.changeTrackSolo([abTrack], patch.solo);
       }
       if (patch.pan !== undefined) {
-        abTrack.playbackInfo.balance = Math.max(0, Math.min(16, Math.round((patch.pan + 1) * 8)));
+        applyTrackPan(abTrack, patch.pan);
         if (!isPlaying) {
           api.loadMidiForScore();
         }
@@ -663,7 +655,7 @@ export function PracticePlayer({
         setPrefs((prev) => ({ ...prev, speedPct: next.currentPct }));
       }
     },
-    [trainerConfig, trainerState.active]
+    [trainerConfig, trainerState.active, trainerStateRef]
   );
 
   const openGuidedTuner = useCallback(() => {

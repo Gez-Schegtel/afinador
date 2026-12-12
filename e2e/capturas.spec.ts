@@ -4,7 +4,7 @@
  * Quedan en `test-results/` (ignorado por git); no se comparan píxel a píxel.
  */
 import type { Page } from '@playwright/test';
-import { expect, openRoute, test } from './fixtures/test';
+import { expect, openRoute, test, waitForScoreDrawn } from './fixtures/test';
 
 async function capture(page: Page, name: string): Promise<void> {
   await page.waitForTimeout(400);
@@ -33,6 +33,7 @@ test('capturas de práctica con diapasón en vivo y del metrónomo fuera de su s
   await page.getByRole('navigation', { name: 'Secciones' }).getByRole('link', { name: 'Tablaturas' }).click();
   await page.getByRole('button', { name: 'Practicar' }).nth(2).click();
   await expect(page.getByRole('region', { name: /^Partitura:/ })).toBeVisible();
+  await waitForScoreDrawn(page);
   await page.getByRole('button', { name: 'Diapasón en vivo' }).click();
   await expect(page.locator('.live-instrument-box')).toBeVisible();
   await page.locator('.live-instrument-box').scrollIntoViewIfNeeded();

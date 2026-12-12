@@ -45,7 +45,9 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-async function waitForSelector(selector: string, timeoutMs = 1000): Promise<Element> {
+// Las secciones se cargan con `lazy()`: con todas las pruebas en paralelo la primera carga pasó de
+// 1 s (12/12/2026). El tope solo pesa si falla; cuando aparece, sigue enseguida.
+async function waitForSelector(selector: string, timeoutMs = 10_000): Promise<Element> {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     const found = container.querySelector(selector);

@@ -137,7 +137,8 @@ npm run lint
 npm audit --omit=dev --audit-level=moderate
 
 # Pruebas de extremo a extremo (Playwright): recorridos en Chromium (412×915, 1440×900 y
-# /afinador/), Firefox (1440×900) con micrófono simulado, guardas de red/consola,
+# /afinador/) con micrófono simulado, Firefox (1440×900) en lo que depende del navegador
+# (sonido, partituras, PDF, almacenamiento y service worker), guardas de red/consola,
 # «prueba del mono» y auditoría automática axe WCAG 2.2 AA (Spec 028).
 # La primera vez: npx playwright install chromium firefox
 npm run e2e

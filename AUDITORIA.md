@@ -103,13 +103,13 @@ Revisión anterior: 03/12/2026, ver `git show 066e68b:AUDITORIA.md`.
 ### Q9 · Pruebas inestables en la CI y en local
 
 - **Prioridad:** Media
-- **Estado:** Resuelto parcialmente (07/12/2026): favoritos, barridos de `voicings.test.ts` y `npm run bench` corregidos; queda el error de alphaTab (Sospecha, verificar)
+- **Estado:** Resuelto (12/12/2026): favoritos, barridos de `voicings.test.ts` y `npm run bench` el 07/12/2026; el error de alphaTab el 12/12/2026 (era un error real de «Solo Tab» con batería, ver la evidencia)
 - **Ubicación:** [`e2e/pdf.spec.ts`](./e2e/pdf.spec.ts), [`e2e/mono.spec.ts:83`](./e2e/mono.spec.ts#L83), [`e2e/persistencia.spec.ts:38`](./e2e/persistencia.spec.ts#L38), [`src/core/music/voicings.test.ts`](./src/core/music/voicings.test.ts) y [`vite.config.ts:119`](./vite.config.ts#L119) (`testTimeout: 30000`)
 - **Evidencia:**
   - `Tests` falló `9` veces entre el `03/12` y el `05/12/2026` (entre otras, corridas `47497627355`, `47411541332`, `47411519317`, `47411471886` y `47271084638`), siempre en el trabajo `e2e`. El caso repetido fue `pdf.spec.ts` «ejemplo de fábrica más largo (14 compases)»: `Expected: "11520"`, `Received: "11521"` en la posición restaurada. **Corregido el 05/12/2026** (`066e68b`): el test acepta ±1 tick (unos `0,5 ms`).
   - `persistencia.spec.ts` «favoritos de la biblioteca (IndexedDB)» falló una vez en la rama de Dependabot `playwright/test-1.65.2` (`toHaveCount`) y pasó al reintentar.
   - `voicings.test.ts`: los dos barridos completos tardan `4768 ms` y `4551 ms` solos; con `npm run coverage` en paralelo uno superó el tope de `30 s` una vez (`31.5 s`) y pasó al repetir.
-  - *Sospecha:* `mono.spec.ts` «mono desde #/tablaturas» falló en `47497627355` con `[AlphaTab][Worker] TypeError: Cannot read properties of undefined (reading 'staves')` en `_renderScore`. Parece un render pedido con un índice de pista que ya no existe (cambio de partitura mientras el *worker* dibuja). Si es así, también le puede aparecer al usuario como error de consola, aunque sin efecto visible.
+  - *Sospecha:* `mono.spec.ts` «mono desde #/tablaturas» falló en `47497627355` con `[AlphaTab][Worker] TypeError: Cannot read properties of undefined (reading 'staves')` en `_renderScore`. Parece un render pedido con un índice de pista que ya no existe (cambio de partitura mientras el *worker* dibuja). **Verificado el 12/12/2026:** no era un cambio de partitura, sino el modo «Solo Tab» guardado al abrir una pista de batería (que no tiene tablatura): alphaTab se quedaba sin pentagramas y la partitura quedaba en blanco con el error. Se reproducía siempre; corregido con el pentagrama de percusión para la batería y una prueba e2e.
   - `npm run bench` dio `1.192 ms` y `2.306 ms` en dos corridas seguidas: así no sirve para detectar regresiones menores al doble.
 - **Propuesta de arreglo:** en `persistencia.spec.ts`, esperar el estado guardado (por ejemplo, el contador de favoritos) antes de recargar; partir los barridos de `voicings.test.ts` por instrumento o darles un tope propio; reproducir el error de `staves` cambiando de partitura durante el render y filtrar las pistas pedidas contra la partitura actual en `alphatab-runtime.ts`; informar la mediana de varias corridas en `npm run bench`.
 - **Spec sugerida:** mejora interna de pruebas bajo [Spec 022](./docs/specs/022-calidad-de-codigo-y-tests.md) (sin spec nueva).
@@ -126,7 +126,7 @@ Revisión anterior: 03/12/2026, ver `git show 066e68b:AUDITORIA.md`.
 ### X5 · Vulnerabilidades de compilación (`cross-spawn` crítica y `tar` alta)
 
 - **Prioridad:** Media
-- **Estado:** Confirmado
+- **Estado:** Parcial (12/12/2026): `tar` `8.0.2` y `glob` `14.0.6` con `overrides`; `npm audit` = `2` (`cross-spawn` crítica, elegible desde el `12/12/2026` a las 23:09 UTC, y `minimatch` baja, desde el `14/12/2026`).
 - **Ubicación:** `package-lock.json` (`devDependencies`, vía `@capacitor/cli` y `vite-plugin-pwa`)
 - **Evidencia:** `npm audit` = `6 vulnerabilities (4 moderate, 1 high, 1 critical)`; producción `0`.
   - `cross-spawn` instalado `7.0.6` (crítica: `GHSA-ghv9-86vm-4v8m`, `GHSA-m6qr-m48x-3xhh`, `GHSA-w3gc-668g-rf8f`): `7.1.2` y `8.0.0` publicadas el `29/11/2026` → elegibles desde el **`13/12/2026`**.
@@ -219,8 +219,8 @@ Ideas apoyadas en lo que ya existe en el núcleo puro; cada una necesita su spec
 
 1. **`Q5`**: bloquea el release `v0.1.0` (pruebas en teléfono real, firma y F-Droid).
 2. ~~**`T9`** y **`T10`** (con `T11`)~~: resueltos el 08/12/2026 con la [Spec 033](./docs/specs/033-correcciones-de-teoria-identificador-y-escala-alterada.md).
-3. **`X5`**: prompt 30, a partir del `17/12/2026`.
-4. **`Q9`**: estabilizar las pruebas que quedan, para que una CI en rojo vuelva a indicar un problema real.
+3. **`X5`**: parcial el `12/12/2026` (`tar` y `glob`); faltan `cross-spawn` y `minimatch`, elegibles el `12–14/12/2026`.
+4. ~~**`Q9`**~~: resuelto el 12/12/2026 (el error `staves` era «Solo Tab» con batería).
 5. **`U3`** y **`U4`**: ajustes chicos de texto y maquetación.
 6. Ideas **`F7`–`F11`**, en ese orden, según el interés del usuario.
 7. **`Q7`** y **`X4`**: bajo demanda.
@@ -234,8 +234,8 @@ Ideas apoyadas en lo que ya existe en el núcleo puro; cada una necesita su spec
 | `T` | Teoría musical | `T11` | *(ninguno)* |
 | `P` | Posiciones y diapasón | `P3` | *(ninguno)* |
 | `M` | Metrónomo y ritmo | `M2` | *(ninguno)* |
-| `X` | Exportación, importación, seguridad y bundle | `X6` | `X4`, `X5` |
-| `Q` | Calidad de código, pruebas y publicación | `Q9` | `Q5`, `Q7 (parcial: 8 legacy)`, `Q9 (parcial: error staves)` |
+| `X` | Exportación, importación, seguridad y bundle | `X6` | `X4`, `X5 (parcial: cross-spawn y minimatch)` |
+| `Q` | Calidad de código, pruebas y publicación | `Q9` | `Q5`, `Q7 (parcial: 8 legacy)` |
 | `F` | Funcionalidades, catálogo y biblioteca | `F11` | `F7`–`F11` (ideas) |
 | `I` | Identificador (revisión 1) | `I1` | *(ninguno)* |
 | `U` | Interfaz, UX y accesibilidad | `U4` | *(ninguno)* |

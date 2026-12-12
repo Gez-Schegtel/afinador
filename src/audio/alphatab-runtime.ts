@@ -142,10 +142,16 @@ export function createAlphaTabSettings(theme: ScoreTheme = 'endurend-dark'): alp
   return settings;
 }
 
+/**
+ * Modo de notación elegido → perfil de alphaTab. `onlyPercussion`: todas las pistas a dibujar son
+ * de batería, que no tiene tablatura; con «Solo Tab» alphaTab se quedaría sin pentagramas y fallaría
+ * («reading 'staves'»), así que la batería usa su pentagrama de percusión.
+ */
 export function staveProfileToAlphaTab(
-  mode: 'Tab' | 'ScoreTab' | 'Score'
+  mode: 'Tab' | 'ScoreTab' | 'Score',
+  onlyPercussion = false
 ): alphaTab.StaveProfile {
-  if (mode === 'Tab') return alphaTab.StaveProfile.Tab;
+  if (mode === 'Tab') return onlyPercussion ? alphaTab.StaveProfile.Score : alphaTab.StaveProfile.Tab;
   if (mode === 'Score') return alphaTab.StaveProfile.Score;
   return alphaTab.StaveProfile.ScoreTab;
 }

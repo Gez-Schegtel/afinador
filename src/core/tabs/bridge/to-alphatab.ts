@@ -25,6 +25,11 @@ import {
 
 const { model: m, Settings } = alphaTab;
 
+/** Paneo del modelo (`-1…1`) → balance MIDI de alphaTab (`0…16`, centro `8`). */
+export function applyTrackPan(abTrack: alphaTab.model.Track, pan: number): void {
+  abTrack.playbackInfo.balance = Math.max(0, Math.min(16, Math.round((pan + 1) * 8)));
+}
+
 /** Convierte un `ScoreDocument` al modelo ejecutable y renderizable `alphaTab.model.Score`. */
 export function documentToAlphaTabScore(doc: ScoreDocument): alphaTab.model.Score {
   const score = new m.Score();
@@ -74,7 +79,7 @@ export function documentToAlphaTabScore(doc: ScoreDocument): alphaTab.model.Scor
     abTrack.shortName = trackDoc.shortName;
     abTrack.playbackInfo.program = trackDoc.midiProgram;
     abTrack.playbackInfo.volume = Math.max(0, Math.min(16, Math.round(trackDoc.mix.volume * 15)));
-    abTrack.playbackInfo.balance = Math.max(0, Math.min(16, Math.round((trackDoc.mix.pan + 1) * 8)));
+    applyTrackPan(abTrack, trackDoc.mix.pan);
     abTrack.playbackInfo.isMute = trackDoc.mix.mute;
     abTrack.playbackInfo.isSolo = trackDoc.mix.solo;
     if (trackDoc.isPercussion) {

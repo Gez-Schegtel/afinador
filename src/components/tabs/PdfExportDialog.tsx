@@ -188,7 +188,10 @@ export function PdfExportDialog({
 
     const settings = createPrintSettings({
       scale: currentOptions.scale,
-      staveProfile: staveProfileToAlphaTab(currentOptions.staveProfile),
+      staveProfile: staveProfileToAlphaTab(
+        currentOptions.staveProfile,
+        trackIndices.every((i) => doc.tracks[i]?.isPercussion)
+      ),
     });
     const api = new alphaTab.AlphaTabApi(scoreContainer, settings);
 

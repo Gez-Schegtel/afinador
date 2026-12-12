@@ -91,6 +91,28 @@ export async function openRoute(page: Page, hash: string): Promise<void> {
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 }
 
+/**
+ * Espera a que alphaTab termine de dibujar la partitura de Práctica. Mientras su worker maqueta, la
+ * altura de la partitura cambia y empuja los botones de abajo: un clic en ese momento puede caer
+ * sobre la partitura (pasaba en Firefox con varias pruebas en paralelo, 12/12/2026).
+ */
+export async function waitForScoreDrawn(page: Page): Promise<void> {
+  const surface = page.locator('.score-viewport .at-surface');
+  await expect(surface.locator('svg').first()).toBeAttached();
+  let last = -1;
+  await expect
+    .poll(
+      async () => {
+        const height = await surface.evaluate((el) => el.getBoundingClientRect().height);
+        const stable = height > 0 && height === last;
+        last = height;
+        return stable;
+      },
+      { intervals: [250] }
+    )
+    .toBe(true);
+}
+
 /** Encabezado accesible de la app para cada sección. */
 export const SECTION_HEADINGS = {
   tuner: 'Endurend Musical Gadgets: Afinador cromático',

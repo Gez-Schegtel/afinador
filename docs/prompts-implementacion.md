@@ -1,37 +1,30 @@
 # Prompts de implementación pendientes
 
-Un prompt por etapa, en el orden recomendado. Cada bloque ya incluye el **flujo común** al final: copiá el bloque completo y pegalo en una conversación nueva. Los prompts ya completados (1–29: Specs 015–032 y auditorías hasta Q8; 31: Spec 033; 32: Spec 039, que solo espera la prueba manual con lector de pantalla de pendientes-manuales.md; 33: Spec 035; 34: Spec 034 y 35: Spec 036, que esperan su prueba en teléfono; 36: Spec 037; 37: Spec 040) se borraron de este archivo; quedan en el historial de git (`git log -p -- docs/prompts-implementacion.md`).
+Cada bloque ya incluye el **flujo común** al final: copiá el bloque completo y pegalo en una conversación nueva. Los prompts completados se borran de este archivo y quedan en el historial de git (`git log -p -- docs/prompts-implementacion.md`).
 
-**Antes de pegar cada uno:**
-
-- **Aprobá la spec primero.** Las Specs 033–037 y 039 están aprobadas (07/12/2026) y la 040 el 08/12/2026; la 038 se descartó. Cada prompt igual frena si su spec no figura como `Aprobado`. Si cambiás de idea sobre algo, editá primero la spec y después pegá el prompt.
+- Las pruebas manuales (teléfono, instrumento, lector de pantalla) y la publicación de Android no tienen prompt: están en [`pendientes-manuales.md`](./pendientes-manuales.md).
 - Si preferís revisar antes de que se publique la web, cambiá al final «Un solo commit con push a main» por «Un solo commit sin push».
-- Los prompts 32, 34 y 35 terminan con pruebas manuales tuyas (lector de pantalla, teléfono o instrumento real). La spec queda *En progreso* hasta que las hagas; después avisá para cerrarla.
-- La Spec 025 (Android y publicación, `En progreso`) no tiene prompt: lo que falta son pasos manuales tuyos ([`pendientes-manuales.md`](./pendientes-manuales.md)).
-- El checklist incluye `npm run e2e` (Spec 028). La primera vez instalá el navegador con `npx playwright install chromium`.
 
 | # | Etapa | Estado |
 | :--- | :--- | :--- |
-| 30 | Auditoría X5: vulnerabilidades de compilación (no antes del 17/12/2026) | ☐ |
+| 30 | Auditoría X5, resto: cross-spawn y minimatch (no antes del 14/12/2026) | ☐ |
 
 ---
 
-## 30 · Auditoría X5: vulnerabilidades de compilación (no antes del 17/12/2026)
+## 30 · Auditoría X5, resto: cross-spawn y minimatch (no antes del 14/12/2026)
 
-*No lo pegues antes del 17/12/2026: las versiones corregidas tienen que tener 2 semanas de publicadas (GEMINI.md §4.4).*
+*El 12/12/2026 se resolvieron tar y glob con overrides. Falta esto; no lo pegues antes del 14/12/2026 (GEMINI.md §4.4).*
 
 ```
-Resolvé X5 de AUDITORIA.md: cross-spawn (GHSA-ghv9-86vm-4v8m) y tar (vía @capacitor/cli).
+Resolvé el resto de X5 de AUDITORIA.md: cross-spawn (GHSA-ghv9-86vm-4v8m, vía @capacitor/cli) y
+minimatch (vía rimraf y glob).
 
 - Con npm view <paquete> time, confirmá que cada versión que vayas a instalar tenga al menos 2
-  semanas de publicada. Si no, frená y avisame la fecha.
-- Probá primero npm audit fix sin --force. Si no alcanza, usá overrides en package.json con la
-  versión corregida mínima.
-- tar: la corrección está en la 8.x y @capacitor/cli trae la 7.x. Verificá que npm run cap:sync,
-  npx cap copy y el build del APK en CI sigan funcionando con el override. Si se rompe, sacá el
-  override, dejalo documentado y avisame.
-- Revisá también minimatch y glob (vía vite-plugin-pwa): si ya hay versión compatible con 2
-  semanas, actualizala.
+  semanas de publicada (cross-spawn 7.1.1 desde el 12/12 23:09 UTC; minimatch 11.0.10 desde el
+  14/12). Si no, frená y avisame la fecha.
+- Agregalas a los overrides de package.json e instalá con npm install --before=<fecha de hace 2
+  semanas> para no traer otras versiones nuevas.
+- Verificá npm run cap:sync y el build del APK en la CI.
 - Cierre:
   - npm audit sin las vulnerabilidades resueltas;
   - ROADMAP.md (lista de GHSA aceptadas) y docs/pendientes-manuales.md §6 al día;

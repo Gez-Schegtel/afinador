@@ -74,10 +74,16 @@ export default defineConfig({
     },
     {
       name: 'firefox-escritorio',
+      // Firefox corre solo lo que depende del navegador: sonido, partituras de alphaTab, PDF,
+      // almacenamiento, service worker, foco y navegación. Lo que da igual en cualquier navegador
+      // (texto y teoría, axe sobre el DOM, el mono al azar y las capturas para la revisión visual,
+      // que se hace en Chromium) ya corre en `movil` y `escritorio`: en Firefox costaba el 43 % del
+      // tiempo de `npm run e2e` y causaba casi todas las fallas al azar (12/12/2026).
       testIgnore: [
         /(?:^|[/\\])subdirectorio\.spec\.ts$/,
         /(?:^|[/\\])afinador[^/\\]*\.spec\.ts$/,
         /(?:^|[/\\])metronomo\.spec\.ts$/,
+        /(?:^|[/\\])(?:mono|axe|capturas|ortografia|nombres-de-notas|tonalidad)\.spec\.ts$/,
       ],
       use: { ...FIREFOX_ESCRITORIO, baseURL: ROOT_URL },
     },

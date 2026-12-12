@@ -4,6 +4,7 @@ import { strToU8, zipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 import { getFactoryExamples } from './factory-examples';
 import {
+  applyTrackPan,
   alphaTabScoreToDocument,
   documentToAlphaTabScore,
   parseScoreBytes,
@@ -255,5 +256,24 @@ describe('Puente bidireccional alphaTab <-> ScoreDocument (Spec 008)', () => {
       b.voices[0]!.beats[0]!.notes.map((n) => n.midi).sort((a, b) => a - b)
     );
     expect(restoredMidis).toEqual(origMidis);
+  });
+});
+
+describe('applyTrackPan: paneo del modelo → balance MIDI de alphaTab', () => {
+  it('convierte -1…1 a 0…16 con centro 8, redondea y recorta fuera de rango', () => {
+    const track = new alphaTab.model.Track();
+    const cases: Array<[number, number]> = [
+      [-1, 0],
+      [0, 8],
+      [1, 16],
+      [0.3, 10],
+      [-0.5, 4],
+      [-3, 0],
+      [3, 16],
+    ];
+    for (const [pan, balance] of cases) {
+      applyTrackPan(track, pan);
+      expect(track.playbackInfo.balance).toBe(balance);
+    }
   });
 });
