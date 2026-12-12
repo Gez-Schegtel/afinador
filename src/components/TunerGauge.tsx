@@ -22,6 +22,35 @@ interface TunerGaugeProps {
 
 const MAX_ARC_RAD = (68 * Math.PI) / 180;
 const LED_COUNT = 41; // -max a +max
+/** Separación mínima entre LEDs del arco (px): más juntos se ven como una mancha en pantallas bajas. */
+const MIN_LED_SPACING_PX = 8;
+/** Lugar que ocupan arriba del arco los números de la escala (radio + 21 px y media línea de texto). */
+const LABEL_HEADROOM_PX = 29;
+
+/**
+ * Cantidad de LEDs del arco para un radio: 41 (cada 2,5 cents), 21 (cada 5) u 11 (cada 10), la mayor
+ * que deje al menos `MIN_LED_SPACING_PX` entre LEDs. Siempre impar, con un LED en el centro.
+ */
+export function ledCountForRadius(radius: number): number {
+  const arcLength = radius * 2 * MAX_ARC_RAD;
+  for (const count of [LED_COUNT, 21, 11]) {
+    if (arcLength / (count - 1) >= MIN_LED_SPACING_PX) return count;
+  }
+  return 11;
+}
+
+/** Radio mínimo para mostrar ±10 sin encimarse con el 0 (los números van a radio + 21 px, 13,6° aparte). */
+const MIN_RADIUS_FOR_TEN_LABELS = 90;
+
+/** Números de la escala fina según el radio: con el arco chico, sin ±10. */
+export function fineScaleLabels(radius: number): readonly number[] {
+  return radius >= MIN_RADIUS_FOR_TEN_LABELS ? [-50, -30, -10, 0, 10, 30, 50] : [-50, -30, 0, 30, 50];
+}
+
+/** Radio del arco para un lienzo de `w × h`: los números de arriba (−10, 0, +10) no se cortan. */
+export function arcRadiusFor(w: number, h: number): number {
+  return Math.max(10, Math.min(w * 0.44, h * 0.76, h * 0.9 - LABEL_HEADROOM_PX));
+}
 
 /** Colores del visor tomados de las variables CSS del tema (Spec 007), con valores de respaldo. */
 function readGaugePalette() {
@@ -253,11 +282,13 @@ export function TunerGauge({
 
       const cx = w / 2;
       const cy = h * 0.9;
-      const radius = Math.min(w * 0.44, h * 0.76);
+      const radius = arcRadiusFor(w, h);
 
-      const midLed = (LED_COUNT - 1) / 2;
-      const ledTolerance = activeScaleMax * 0.052;
-      for (let i = 0; i < LED_COUNT; i++) {
+      const ledCount = ledCountForRadius(radius);
+      const midLed = (ledCount - 1) / 2;
+      // Un LED encendido a cada lado de la aguja, sea cual sea la separación entre LEDs.
+      const ledTolerance = (activeScaleMax / midLed) * 1.04;
+      for (let i = 0; i < ledCount; i++) {
         const ledCents = ((i - midLed) / midLed) * activeScaleMax;
         const angle = centsToAngle(ledCents, activeScaleMax);
         const isCenterLed = i === midLed;
@@ -315,7 +346,7 @@ export function TunerGauge({
 
       const scaleTicks = isCoarseScale
         ? [-600, -400, -200, 0, 200, 400, 600]
-        : [-50, -30, -10, 0, 10, 30, 50];
+        : fineScaleLabels(radius);
 
       for (const c of scaleTicks) {
         const angle = centsToAngle(c, activeScaleMax);

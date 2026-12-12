@@ -82,7 +82,7 @@ Sin cambios: los ajustes se guardan donde ya se guardan. El panel no recuerda si
 Los altos de §1 eran la pantalla entera. Al medir, el criterio pasó al **alto visible** real (pantalla menos la barra del navegador), que es lo que importa en el teléfono.
 
 - [x] E2E ([`e2e/afinador-celular.spec.ts`](../../e2e/afinador-celular.spec.ts)) en `412×915`, `412×839`, `390×844`, `390×760` y `360×740`: el afinador en espera entra sin desplazamiento (alto de la página ≤ alto de la ventana) y «ACTIVAR AFINADOR» se ve entero, en Automático y en Manual.
-- [x] `360×640`: no entra del todo (la navegación ocupa dos filas en `<= 360 px` de ancho); la página se desplaza `1 px` en Automático y `78 px` en Manual, el visor no se encima con «⚙ Ajustes» y el botón se alcanza desplazando.
+- [x] `360×640`: no entra del todo (la navegación ocupa dos filas en `<= 360 px` de ancho); la página se desplaza `1 px` en Automático y `78 px` en Manual, el visor no se encima con «⚙ Ajustes» y el botón se alcanza desplazando. *(Superado por la enmienda de §7.)*
 - [x] E2E en `1440×900` (Chromium y Firefox): sin «⚙ Ajustes»; modo, calibración y opciones siguen a la vista; la página sigue midiendo `900`.
 - [x] E2E del panel: se abre con el foco en «✕ Cerrar»; `432 Hz` se aplica al instante y el resumen lo muestra; se cierra con `Esc`, con «✕ Cerrar» y tocando fuera, y el foco vuelve a «⚙ Ajustes»; `axe` sin violaciones con el panel abierto; «Octavación» cierra el panel y entra al procedimiento.
 - [x] Tests de componente (`TunerSection.test.tsx`): escritorio sin «⚙ Ajustes»; en celular, resumen según modo y `A4`, cuerdas fuera del panel, «🔊» con su nombre accesible y `is-fit` desactivado en Octavación.
@@ -102,3 +102,31 @@ Los altos de §1 eran la pantalla entera. Al medir, el criterio pasó al **alto 
 | `390×760` | — | `690–746` / `690–746` | `760` / `760` | `205` / `159 px` |
 | `360×740` | — | `670–726` / `670–726` | `740` / `740` | `169` / `92 px` |
 | `360×640` | `1157–1213` | `585–641` / `662–718` | `641` / `718` | `84` / `84 px` |
+
+## 7. Enmienda del 12/12/2026: celulares reales y «Curva de afinación»
+
+**Problema (captura del usuario en su teléfono, `412×790` visibles):** el botón «ACTIVAR AFINADOR» quedaba fuera de la pantalla y las rayitas del arco se veían apiñadas. La causa era la «Curva de afinación» encendida: ocupaba lugar dentro del alto de la pantalla, el arco bajaba a su mínimo (`96 px`) y aun así el botón quedaba en `874–930`. Las pruebas de §5 medían con la curva apagada (el valor por omisión) y con altos de pantalla más generosos que los reales (Chrome y la barra de Android se llevan `100–150 px`).
+
+**Cambios (solo `< 900 px`; escritorio idéntico píxel por píxel en `1440×900`):**
+
+1. La «Curva de afinación» va **debajo** de «ACTIVAR AFINADOR», fuera del alto de la pantalla: la vista de entrada es siempre indicador, ajustes y botón, y la curva se ve desplazando. El arco ya no se achica por tenerla encendida.
+2. El arco dibuja `41`, `21` u `11` LEDs (cada `2,5`, `5` o `10` cents) según su tamaño, para dejar al menos `8 px` entre rayitas; el radio deja lugar a los números de arriba y, con el arco chico, se omiten `−10` y `+10`, que se enciman con el `0` (`ledCountForRadius`, `arcRadiusFor` y `fineScaleLabels` en `TunerGauge.tsx`, con su test).
+3. La navegación sigue en **una fila** hasta `330 px` de ancho (antes pasaba a dos en `<= 360 px` y se llevaba `47 px`), con letra más chica y áreas táctiles de `44 px`.
+4. Con `<= 700 px` de alto se oculta «Guitarra y Bajo · 25–2000 Hz» en el afinador, y con `<= 640 px` se achican un poco la nota, el estroboscopio y los espacios.
+
+**Criterios (E2E en [`e2e/afinador-celular.spec.ts`](../../e2e/afinador-celular.spec.ts)):**
+
+- [x] Entra sin desplazar en Automático y en Manual en `412×915`, `412×790`, `390×760`, `393×740` y `360×670`; en `360×600` entra en Automático y en Manual el botón se alcanza desplazando sin que nada se encime (la fila de cuerdas no entra sin achicar el arco a un tamaño que ya no sirve).
+- [x] Con la curva encendida en `412×790`: el botón entra, el arco mide `>= 200 px` y la curva queda debajo del botón, entera al desplazar.
+- [x] En `360×670` las cuatro secciones van en una fila con áreas táctiles de `>= 44 px`.
+- [x] `360×540`: el botón se alcanza desplazando y el visor no pisa «⚙ Ajustes».
+
+**Medición (Chromium; «botón» = posición de «ACTIVAR AFINADOR» sin desplazar):**
+
+| Ventana | Antes: botón (Automático / Manual) | Después: botón (Automático / Manual) | Arco antes → después (Automático) |
+| :--- | :--- | :--- | :--- |
+| `412×790`, curva encendida | `874–930` / `790–846` | `720–776` / `720–776` | `96` → `205 px` |
+| `412×790` | `720–776` / `720–776` | `720–776` / `720–776` | `205` → `205 px` |
+| `393×740` | `670–726` / `670–726` | `670–726` / `670–726` | `205` → `205 px` |
+| `360×670` | `600–656` / `662–718` | `600–656` / `600–656` | `99` → `163 px` |
+| `360×600` | `585–641` / desplazando | `530–586` / `574–630` | `84` → `115 px` |

@@ -244,7 +244,23 @@ select {
     color 0.15s ease;
 }
 
+/* Hasta 360 px las cuatro secciones siguen en una fila con letra más chica (en dos filas ocupaban
+   el doble de alto y dejaban el afinador sin lugar, Spec 042); solo debajo de 330 px pasan a dos. */
 @media (max-width: 360px) {
+  .section-nav-btn {
+    padding: 0 2px;
+    font-size: 0.6rem;
+    letter-spacing: 0.01em;
+  }
+
+  .metronome-beat-led.is-in-nav {
+    width: 7px;
+    height: 7px;
+    margin-left: 3px;
+  }
+}
+
+@media (max-width: 329px) {
   .section-nav {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -6074,6 +6090,37 @@ select {
     position: absolute;
     inset: 0;
   }
+
+  /* La «Curva de afinación» va debajo de «Activar afinador», fuera del alto de la pantalla: la vista
+     de entrada sigue siendo indicador, ajustes y botón, y la curva se ve desplazando. Posicionada,
+     no le quita lugar al arco pero sí alarga la página (`::after` deja el margen de abajo). */
+  .pedal-workspace.is-fit {
+    position: relative;
+  }
+
+  /* La curva queda fuera del gabinete: el degradé termina en el color del fondo para que no se vea
+     el corte donde termina la pantalla. */
+  .pedal-chassis:has(.pedal-workspace.is-fit .stability-card) {
+    background:
+      url('./assets/melting-sun.svg') no-repeat right -150px top -170px / 380px 380px,
+      linear-gradient(180deg, #e7b453 0%, var(--bg-chassis) 55%);
+  }
+
+  .pedal-workspace.is-fit .stability-card {
+    position: absolute;
+    top: calc(100% + 22px);
+    left: 0;
+    right: 0;
+  }
+
+  .pedal-workspace.is-fit .stability-card::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    bottom: -14px;
+    width: 1px;
+    height: 1px;
+  }
 }
 
 /* Spec 042: en pantallas bajas se recortan también el estroboscopio, el aire alrededor de la nota
@@ -6100,5 +6147,35 @@ select {
   .pedal-workspace.is-fit .pedal-screen > .arc-window {
     min-height: 84px;
     flex-basis: 84px;
+  }
+}
+
+/* Pantallas de 700 px o menos (celulares chicos con la barra de Chrome a la vista): la línea
+   «Guitarra y Bajo · 25–2000 Hz» se oculta en el afinador y, por debajo de 640 px, se achican un
+   poco más la nota, el estroboscopio y los espacios, para que también entre el modo Manual. */
+@media (max-width: 899px) and (max-height: 700px) {
+  .pedal-chassis:has(.pedal-workspace.is-fit) .brand-subtitle {
+    display: none;
+  }
+}
+
+@media (max-width: 899px) and (max-height: 640px) {
+  .pedal-chassis:has(.pedal-workspace.is-fit),
+  .pedal-workspace.is-fit,
+  .pedal-workspace.is-fit .pedal-controls-col,
+  .pedal-workspace.is-fit .pedal-screen {
+    gap: 6px;
+  }
+
+  .pedal-workspace.is-fit .strobe-window {
+    height: 18px;
+  }
+
+  .pedal-workspace.is-fit .pedal-note-stage {
+    min-height: 64px;
+  }
+
+  .pedal-workspace.is-fit .pedal-screen {
+    padding: 8px 12px;
   }
 }
