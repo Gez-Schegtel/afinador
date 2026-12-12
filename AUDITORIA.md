@@ -126,7 +126,7 @@ Revisión anterior: 03/12/2026, ver `git show 066e68b:AUDITORIA.md`.
 ### X5 · Vulnerabilidades de compilación (`cross-spawn` crítica y `tar` alta)
 
 - **Prioridad:** Media
-- **Estado:** Parcial (12/12/2026): `tar` `8.0.2` y `glob` `14.0.6` con `overrides`; `npm audit` = `2` (`cross-spawn` crítica, elegible desde el `12/12/2026` a las 23:09 UTC, y `minimatch` baja, desde el `14/12/2026`).
+- **Estado:** Resuelto (12/12/2026): `tar` `8.0.2`, `glob` `14.0.6`, `cross-spawn` `7.1.1` y `minimatch` `11.0.10` con `overrides` (las dos últimas antes de cumplir las 2 semanas, por pedido del usuario); `npm audit` = `0`.
 - **Ubicación:** `package-lock.json` (`devDependencies`, vía `@capacitor/cli` y `vite-plugin-pwa`)
 - **Evidencia:** `npm audit` = `6 vulnerabilities (4 moderate, 1 high, 1 critical)`; producción `0`.
   - `cross-spawn` instalado `7.0.6` (crítica: `GHSA-ghv9-86vm-4v8m`, `GHSA-m6qr-m48x-3xhh`, `GHSA-w3gc-668g-rf8f`): `7.1.2` y `8.0.0` publicadas el `29/11/2026` → elegibles desde el **`13/12/2026`**.
@@ -219,7 +219,7 @@ Ideas apoyadas en lo que ya existe en el núcleo puro; cada una necesita su spec
 
 1. **`Q5`**: bloquea el release `v0.1.0` (pruebas en teléfono real, firma y F-Droid).
 2. ~~**`T9`** y **`T10`** (con `T11`)~~: resueltos el 08/12/2026 con la [Spec 033](./docs/specs/033-correcciones-de-teoria-identificador-y-escala-alterada.md).
-3. **`X5`**: parcial el `12/12/2026` (`tar` y `glob`); faltan `cross-spawn` y `minimatch`, elegibles el `12–14/12/2026`.
+3. ~~**`X5`**~~: resuelto el `12/12/2026` (`npm audit` = `0`).
 4. ~~**`Q9`**~~: resuelto el 12/12/2026 (el error `staves` era «Solo Tab» con batería).
 5. **`U3`** y **`U4`**: ajustes chicos de texto y maquetación.
 6. Ideas **`F7`–`F11`**: resueltas después de esta revisión (F7–F10 implementadas como Specs 034–037; F11 descartada, Spec 038).
@@ -234,7 +234,7 @@ Ideas apoyadas en lo que ya existe en el núcleo puro; cada una necesita su spec
 | `T` | Teoría musical | `T11` | *(ninguno)* |
 | `P` | Posiciones y diapasón | `P3` | *(ninguno)* |
 | `M` | Metrónomo y ritmo | `M2` | *(ninguno)* |
-| `X` | Exportación, importación, seguridad y bundle | `X6` | `X4`, `X5 (parcial: cross-spawn y minimatch)` |
+| `X` | Exportación, importación, seguridad y bundle | `X6` | `X4` |
 | `Q` | Calidad de código, pruebas y publicación | `Q9` | `Q5`, `Q7 (parcial: 8 legacy)` |
 | `F` | Funcionalidades, catálogo y biblioteca | `F11` | *(ninguno: F7–F10 implementadas, F11 descartada)* |
 | `I` | Identificador (revisión 1) | `I1` | *(ninguno)* |

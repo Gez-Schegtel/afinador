@@ -124,8 +124,8 @@ Referencia: [`README.md`](../README.md) §6 y [Spec 025](./specs/025-android-y-p
 
 - [ ] **Dependabot y `devDependencies` ([`GEMINI.md`](../GEMINI.md) §4.4 · [Spec 023](./specs/023-datos-seguros-y-actualizaciones.md)):**
   - Revisar los PR semanales de [`.github/dependabot.yml`](../.github/dependabot.yml) respetando el mínimo de **2 semanas** desde la publicación de cada paquete.
-  - Vulnerabilidades de compilación (`X5` en [`AUDITORIA.md`](../AUDITORIA.md)): el `12/12/2026` quedaron resueltas `tar` y `glob` con `overrides` en `package.json`. Faltan `cross-spawn` `7.1.1` (crítica, elegible desde el `12/12/2026` a las 23:09 UTC) y `minimatch` `11.0.10` (baja, elegible desde el `14/12/2026`); son solo de compilación y no entran en la app.
-  - Dependabot en espera de la regla de 2 semanas: `#10` (`oxlint`, el `21/12/2026`, con el código ya corregido) y `#14` (`vite` y `@vitejs/plugin-react`, el `22/12/2026`).
+  - Vulnerabilidades de compilación (`X5` en [`AUDITORIA.md`](../AUDITORIA.md)): resueltas el `12/12/2026` (`tar`, `glob`, `cross-spawn` y `minimatch` con `overrides`); `npm audit` = `0`.
+  - `#10` (`oxlint`) y `#14` (`vite` y `@vitejs/plugin-react`) quedaron instalados en `main` el `12/12/2026` sin esperar las 2 semanas, por tu pedido; Dependabot los cierra solo.
   - Capacitor `9.1.0` ya está publicado (instalado `8.6.3`): es salto mayor, a hacer a mano cuando convenga.
   - Recordar que los saltos de versión mayor de `@capacitor/*`, `gradle-wrapper` y `com.android.tools.build:gradle` están ignorados en Dependabot: deben hacerse manualmente con `npx cap migrate` probando el build del APK.
 - [x] **Decisiones de la auditoría del 05/12/2026 (tomadas el 07/12/2026):** `U3` nombre sin la forma también en escritorio (hecho); Specs 033, 034, 035, 036, 037 y 039 aprobadas (039: acordes con solo el cifrado y el nombre completo en una leyenda; sin la píldora latina del afinador); Spec 038 descartada. Siguiente paso: pegar los prompts 31–36 de [`prompts-implementacion.md`](./prompts-implementacion.md) en ese orden (el 30, no antes del `17/12/2026`).

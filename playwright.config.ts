@@ -93,14 +93,16 @@ export default defineConfig({
       use: { ...MOVIL, baseURL: PAGES_URL },
     },
   ],
+  // Dos `vite preview` del mismo proyecto a la vez (raíz y `/afinador/`): desde Vite 8.4 hace falta
+  // `--bypass-lock`, o el segundo se niega a arrancar («Found another Vite preview process»).
   webServer: [
     {
-      command: 'npx vite preview --outDir dist-e2e/root --port 4173 --strictPort',
+      command: 'npx vite preview --outDir dist-e2e/root --port 4173 --strictPort --bypass-lock',
       url: ROOT_URL,
       reuseExistingServer: !isCI,
     },
     {
-      command: 'npx vite preview --outDir dist-e2e/pages --port 4174 --strictPort',
+      command: 'npx vite preview --outDir dist-e2e/pages --port 4174 --strictPort --bypass-lock',
       url: PAGES_URL,
       reuseExistingServer: !isCI,
       env: { VITE_BASE_PATH: '/afinador/' },

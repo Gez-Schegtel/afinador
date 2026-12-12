@@ -41,17 +41,19 @@
     "@playwright/test": "^1.65.2",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
     "@vitest/coverage-v8": "5.1.2",
     "happy-dom": "^21.0.4",
-    "oxlint": "^1.93.0",
+    "oxlint": "^1.97.0",
     "typescript": "^7.0.2",
-    "vite": "^8.3.8",
+    "vite": "^8.4.2",
     "vite-plugin-pwa": "^2.0.0",
     "vitest": "^5.1.1"
   },
   "overrides": {
     "tar": "8.0.2",
+    "cross-spawn": "7.1.1",
+    "minimatch@^11.0.0": "11.0.10",
     "workbox-build": {
       "glob": "14.0.6"
     }
