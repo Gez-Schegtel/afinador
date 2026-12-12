@@ -86,6 +86,7 @@ Comprueban el estado visible (textos, roles ARIA, atributos), no el sonido. Los 
 | `accesibilidad.spec.ts` | Trampa de foco y retorno con `Esc` en «Atajos de teclado»; todo control enfocado con `Tab` tiene nombre; áreas táctiles ≥ 44 px en celular; con `reducedMotion: 'reduce'` no hay animaciones infinitas y el LED del metrónomo queda fijo |
 | `subdirectorio.spec.ts` | Build `/afinador/`: secciones, alphaTab, Bravura y SoundFont sin errores `4xx/5xx` ni pedidos fuera de `/afinador/` |
 | `offline.spec.ts` | Con el Service Worker activo: cortar la red, recargar y usar afinador, metrónomo y acordes |
+| `tablaturas-motor.spec.ts` | Motor de partituras (auditoría `X4`, Chromium): el núcleo de alphaTab va en dos archivos del build (Tablaturas y el compartido por *worker* y *worklet*); la partitura se dibuja y suena por su `AudioWorkletNode` con menos de `3,6 MB` de JavaScript; el metrónomo no descarga el motor; después de abrir Tablaturas, sin conexión las partituras se dibujan y suenan |
 | `mono.spec.ts` | **Prueba «del mono»** (*monkey testing*): 60 acciones al azar desde cada una de 6 rutas, con semilla fija (`MONO_SEED`, `MONO_ACTIONS`); omite imprimir y los selectores de archivos |
 | `capturas.spec.ts` | Capturas de cada sección, de Práctica con diapasón en vivo y del metrónomo fuera de su sección |
 | `axe.spec.ts` | Auditoría automática WCAG 2.2 AA (`wcag2a`, `wcag2aa`, `wcag21aa`, `wcag22aa`) en 6 rutas principales y una partitura en Práctica (§2.8) |

@@ -6,8 +6,9 @@
  * con `emulateMedia({ media: 'print' })` como sobre el PDF generado con `page.pdf()` en Chromium.
  */
 import fs from 'node:fs';
+import zlib from 'node:zlib';
 import type { Page, TestInfo } from '@playwright/test';
-import { expect, openRoute, test } from './fixtures/test';
+import { expect, openRoute, test, waitForScoreDrawn } from './fixtures/test';
 import { inspectPdf } from './fixtures/pdf-inspect';
 
 const DORIAN_TITLE = 'Modo Dórico en D (Grupos de 3 + Vamp Dm7)';
@@ -37,6 +38,35 @@ async function openFactorySong(page: Page, title: string): Promise<void> {
 async function saveDialogCapture(page: Page, testInfo: TestInfo, fileName: string): Promise<void> {
   await page.screenshot({ path: testInfo.outputPath(fileName) });
 }
+
+/** PDF mínimo de una página cuyo contenido (un trazo) va comprimido en un bloque que termina en `\r`. */
+function pdfWithStreamEndingInCarriageReturn(): Buffer {
+  let compressed: Buffer | null = null;
+  for (let pad = 0; pad < 5000 && !compressed; pad++) {
+    const candidate = zlib.deflateSync(Buffer.from(`0 0 m 100 100 l S % ${'x'.repeat(pad)}`, 'latin1'));
+    if (candidate[candidate.length - 1] === 0x0d) compressed = candidate;
+  }
+  if (!compressed) throw new Error('no se encontró un bloque que termine en \\r');
+  const parts = [
+    '%PDF-1.4\n1 0 obj\n<</Type /Catalog /Pages 2 0 R>>\nendobj\n',
+    '2 0 obj\n<</Type /Pages /Count 1 /Kids [3 0 R]>>\nendobj\n',
+    '3 0 obj\n<</Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R>>\nendobj\n',
+    `4 0 obj\n<</Filter /FlateDecode /Length ${compressed.length}>> stream\n`,
+  ];
+  return Buffer.concat([
+    Buffer.from(parts.join(''), 'latin1'),
+    compressed,
+    Buffer.from('\nendstream\nendobj\ntrailer\n<</Root 1 0 R>>\n%%EOF\n', 'latin1'),
+  ]);
+}
+
+test('el lector de PDF de las pruebas no corta el último byte de un bloque que termina en \\r', ({ browserName, isMobile }) => {
+  test.skip(browserName !== 'chromium' || isMobile, 'No usa el navegador: corre una vez');
+  // Pasaba en ≈ 1 de cada 256 bloques: la página salía vacía y fallaba «Página 1 de 1» al azar.
+  const parsed = inspectPdf(pdfWithStreamEndingInCarriageReturn());
+  expect(parsed.pageCount).toBe(1);
+  expect(parsed.pages[0]!.hasVectorPaths).toBe(true);
+});
 
 test.describe('Exportación de partituras a PDF (Spec 030)', () => {
   test('regresión §1: «Modo Dórico en D» (7 compases) se imprime completa, en ancho A4 y sin barra de metrónomo ni interfaz', async ({
@@ -231,6 +261,9 @@ test.describe('Exportación de partituras a PDF (Spec 030)', () => {
     await openRoute(page, '#/tablaturas/escalas');
     await page.getByRole('button', { name: 'Abrir en Editor' }).click();
     await expect(page.getByRole('region', { name: 'Editor rápido de compases' })).toBeVisible();
+    // Mientras la vista previa se dibuja, la página se mueve: un clic en ese momento podía no abrir
+    // «Exportar» (Firefox con varias pruebas en paralelo, 12/12/2026).
+    await waitForScoreDrawn(page);
 
     const exportBtn = page.getByRole('button', { name: 'Exportar' });
     await exportBtn.click();

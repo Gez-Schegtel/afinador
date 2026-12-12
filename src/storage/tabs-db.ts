@@ -11,6 +11,7 @@ import type { BeatSyncMap } from '../core/tabs/beat-sync';
 import type { ScoreDocument } from '../core/tabs/model';
 import * as backupOps from './backup';
 import * as catalogOps from './catalogs';
+import { defaultTabsBackend } from './default-backend';
 import {
   createIndexedDbTabsBackend,
   type BatchImportSummary,
@@ -325,4 +326,5 @@ export class TabsLibraryService {
   }
 }
 
-export const defaultTabsLibrary = new TabsLibraryService();
+/** Comparte la conexión con el registro de práctica (`default-backend.ts`). */
+export const defaultTabsLibrary = new TabsLibraryService(defaultTabsBackend());

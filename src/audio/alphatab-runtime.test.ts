@@ -1,12 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('./alphatab-render.worker.ts?worker&url', () => ({ default: 'alphatab-render.worker.js' }));
-vi.mock('./alphatab-audio.worklet.ts?worker&url', () => ({ default: 'alphatab-audio.worklet.js' }));
-
 import * as alphaTab from '@coderline/alphatab/core';
 import {
   SCORE_THEME_LABELS,
+  alphaTabScriptUrls,
   applyScoreTheme,
   createAlphaTabSettings,
   createPrintSettings,
@@ -46,6 +44,18 @@ describe('alphatab-runtime (Spec 008 / Spec 022 §2.2)', () => {
     expect(paperColor).not.toBe(lightColor);
 
     await expect(warmTabsOfflineCache()).resolves.toBeUndefined();
+  });
+
+  it('el worker y el worklet son los módulos publicados de alphaTab, en una carpeta con el hash del contenido (X4)', () => {
+    const urls = alphaTabScriptUrls();
+    const dir = /^\/alphatab\/js-[0-9a-f]{10}\//;
+    expect(urls.core).toMatch(dir);
+    expect(urls.core.endsWith('/alphaTab.core.min.mjs')).toBe(true);
+    expect(urls.worker.endsWith('/alphaTab.worker.min.mjs')).toBe(true);
+    expect(urls.worklet.endsWith('/alphaTab.worklet.min.mjs')).toBe(true);
+    // Los tres en la misma carpeta: el worker y el worklet importan `./alphaTab.core.min.mjs`.
+    const folder = (url: string) => url.slice(0, url.lastIndexOf('/'));
+    expect(new Set([folder(urls.core), folder(urls.worker), folder(urls.worklet)]).size).toBe(1);
   });
 
   it('en pantalla oculta el encabezado de alphaTab (interlineado 1,0 fijo) y deja la afinación', () => {

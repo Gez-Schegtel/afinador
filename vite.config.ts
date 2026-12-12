@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { loadEnv, type Plugin } from 'vite';
@@ -11,7 +12,31 @@ interface StaticAssetMapping {
   readonly mime: string;
 }
 
+const ALPHATAB_DIST = 'node_modules/@coderline/alphatab/dist';
+
+/**
+ * El núcleo de alphaTab tal como viene publicado, más sus dos entradas mínimas para el *worker* de
+ * dibujo y el *AudioWorklet* (cada una es una línea que importa `./alphaTab.core.min.mjs`). Antes
+ * Vite empaquetaba el núcleo entero dentro de cada una: ahora las dos comparten un solo archivo
+ * (auditoría X4). La carpeta lleva el hash del contenido para que, al actualizar alphaTab, la caché
+ * de la PWA (`CacheFirst`) no mezcle versiones.
+ */
+const ALPHATAB_JS_FILES = ['alphaTab.core.min.mjs', 'alphaTab.worker.min.mjs', 'alphaTab.worklet.min.mjs'] as const;
+
+function alphaTabJsDir(): string {
+  const hash = createHash('sha256');
+  for (const file of ALPHATAB_JS_FILES) hash.update(fs.readFileSync(path.resolve(process.cwd(), ALPHATAB_DIST, file)));
+  return `alphatab/js-${hash.digest('hex').slice(0, 10)}`;
+}
+
+const ALPHATAB_JS_DIR = alphaTabJsDir();
+
 const ALPHATAB_ASSETS: readonly StaticAssetMapping[] = [
+  ...ALPHATAB_JS_FILES.map((file) => ({
+    src: `${ALPHATAB_DIST}/${file}`,
+    dest: `${ALPHATAB_JS_DIR}/${file}`,
+    mime: 'text/javascript; charset=utf-8',
+  })),
   {
     src: 'node_modules/@coderline/alphatab/dist/font/Bravura.woff2',
     dest: 'alphatab/font/Bravura.woff2',
@@ -35,8 +60,8 @@ const ALPHATAB_ASSETS: readonly StaticAssetMapping[] = [
 ];
 
 /**
- * Sirve en dev y emite en build las fuentes SMuFL (Bravura OFL-1.1) y el SoundFont libre
- * (sonivox.sf2 Apache-2.0) sin CDNs ni dependencia de SharedArrayBuffer.
+ * Sirve en dev y emite en build el núcleo de alphaTab (MPL-2.0, sin modificar), las fuentes SMuFL
+ * (Bravura OFL-1.1) y el SoundFont libre (sonivox.sf2 Apache-2.0) sin CDNs ni SharedArrayBuffer.
  */
 function alphaTabAssetsPlugin(base: string): Plugin {
   const byUrlPath = new Map<string, StaticAssetMapping>();
@@ -109,6 +134,7 @@ export default defineConfig(({ mode }) => {
     base,
     define: {
       __OFFLINE_ONLY__: JSON.stringify(offlineOnly),
+      __ALPHATAB_JS_DIR__: JSON.stringify(ALPHATAB_JS_DIR),
     },
     worker: {
       format: 'iife',
@@ -170,22 +196,27 @@ export default defineConfig(({ mode }) => {
         },
         workbox: {
           globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest,woff,woff2,otf,sf2,sf3}'],
-          // Tablaturas (alphaTab ×3, SoundFont y Bravura, ~5,5 MB) no se precachea: se guarda al
-          // abrir la sección por primera vez (`warmTabsOfflineCache`). Así la primera visita al
-          // afinador no descarga lo que quizá nunca se use.
-          globIgnores: ['**/alphatab/**', '**/assets/TabsSection-*.js', '**/assets/alphatab-*.js'],
+          // Tablaturas (su fragmento con alphaTab, el núcleo compartido del worker y el worklet, el
+          // SoundFont y Bravura, ~4,5 MB) no se precachea: se guarda al abrir la sección por primera
+          // vez (`warmTabsOfflineCache`). Así la primera visita al afinador no descarga lo que quizá
+          // nunca se use.
+          globIgnores: ['**/alphatab/**', '**/assets/TabsSection-*.js'],
           runtimeCaching: [
             {
               urlPattern: ({ url, sameOrigin }) =>
                 sameOrigin &&
-                (url.pathname.includes('/alphatab/') ||
-                  /\/assets\/(TabsSection|alphatab-)[^/]*\.js$/.test(url.pathname)),
+                (url.pathname.includes('/alphatab/') || /\/assets\/TabsSection-[^/]*\.js$/.test(url.pathname)),
               handler: 'CacheFirst',
               options: {
                 cacheName: 'endurend-tabs',
-                // Los .js llevan hash: las versiones viejas se descartan solas.
+                // Los .js llevan hash (el núcleo de alphaTab, en la carpeta): las versiones viejas se
+                // descartan solas.
                 expiration: { maxEntries: 16 },
                 cacheableResponse: { statuses: [200] },
+                // Archivos fijos: si el servidor responde con `Vary: Origin` (`vite preview`), el
+                // `import()` de Tablaturas (que lleva `Origin`) no encontraría lo que guardó
+                // `warmTabsOfflineCache` (sin `Origin`) y la sección no abriría sin conexión.
+                matchOptions: { ignoreVary: true },
               },
             },
           ],

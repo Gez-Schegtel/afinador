@@ -6,8 +6,6 @@
  */
 
 import * as alphaTab from '@coderline/alphatab/core';
-import alphaTabWorkerUrl from './alphatab-render.worker.ts?worker&url';
-import alphaTabWorkletUrl from './alphatab-audio.worklet.ts?worker&url';
 
 export type ScoreTheme = 'endurend-dark' | 'warm-paper' | 'light';
 
@@ -17,14 +15,27 @@ export const SCORE_THEME_LABELS: Readonly<Record<ScoreTheme, string>> = {
   light: 'Claro contraste',
 };
 
+/**
+ * Archivos de alphaTab tal como vienen publicados (`vite.config.ts`): el *worker* de dibujo y el
+ * *AudioWorklet* son módulos de una línea que importan el mismo núcleo, que se descarga una vez.
+ */
+export function alphaTabScriptUrls(): { readonly core: string; readonly worker: string; readonly worklet: string } {
+  const dir = `${basePrefix()}${__ALPHATAB_JS_DIR__}/`;
+  return {
+    core: `${dir}alphaTab.core.min.mjs`,
+    worker: `${dir}alphaTab.worker.min.mjs`,
+    worklet: `${dir}alphaTab.worklet.min.mjs`,
+  };
+}
+
 let environmentReady = false;
 
 export function ensureAlphaTabEnvironment(): void {
   if (environmentReady) return;
+  const urls = alphaTabScriptUrls();
   alphaTab.Environment.initializeMain(
-    // En desarrollo Vite sirve el worker como módulo ES; en el build es IIFE (`worker.format`).
-    () => new Worker(alphaTabWorkerUrl, { type: import.meta.env.DEV ? 'module' : 'classic' }),
-    (context) => context.audioWorklet.addModule(alphaTabWorkletUrl)
+    () => new Worker(urls.worker, { type: 'module' }),
+    (context) => context.audioWorklet.addModule(urls.worklet)
   );
   environmentReady = true;
 }
@@ -59,10 +70,12 @@ export async function warmTabsOfflineCache(): Promise<void> {
     if (!sw.controller) return;
   }
   const prefix = basePrefix();
+  const scripts = alphaTabScriptUrls();
   const urls = [
     import.meta.url, // el propio fragmento de Tablaturas
-    alphaTabWorkerUrl,
-    alphaTabWorkletUrl,
+    scripts.core,
+    scripts.worker,
+    scripts.worklet,
     `${prefix}alphatab/soundfont/sonivox.sf2`,
     `${prefix}alphatab/font/Bravura.woff2`,
   ];

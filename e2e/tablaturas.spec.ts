@@ -289,6 +289,7 @@ test.describe('Editor (Spec 013)', () => {
     await page.getByRole('button', { name: 'Abrir en Editor' }).click();
     const quick = page.getByRole('region', { name: 'Editor rápido de compases' });
     await expect(quick).toBeVisible();
+    await waitForScoreDrawn(page);
     const undo = page.getByRole('button', { name: '↶ Deshacer' });
     const redo = page.getByRole('button', { name: '↷ Rehacer' });
     await expect(undo).toBeDisabled();

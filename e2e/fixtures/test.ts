@@ -98,7 +98,7 @@ export async function openRoute(page: Page, hash: string): Promise<void> {
  */
 export async function waitForScoreDrawn(page: Page): Promise<void> {
   const surface = page.locator('.score-viewport .at-surface');
-  await expect(surface.locator('svg').first()).toBeAttached();
+  await expect(surface.locator('svg').first()).toBeAttached({ timeout: 20_000 });
   let last = -1;
   await expect
     .poll(

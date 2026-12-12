@@ -70,9 +70,18 @@ function inflateObjectStream(body: string): string {
   const dataStart = startMatch.index + startMatch[0].length;
   const endIdx = body.lastIndexOf('endstream');
   if (endIdx <= dataStart) return '';
-  let streamStr = body.slice(dataStart, endIdx);
-  if (streamStr.endsWith('\r\n')) streamStr = streamStr.slice(0, -2);
-  else if (streamStr.endsWith('\n') || streamStr.endsWith('\r')) streamStr = streamStr.slice(0, -1);
+  // Con `/Length` directo se toman exactamente esos bytes: recortar el salto de línea final a ciegas
+  // se comía el último byte comprimido cuando era `\r` o `\n` (≈ 1 de cada 256 bloques) y el texto
+  // de la página salía vacío (falla al azar de `pdf.spec.ts`, 12/12/2026).
+  const declaredLength = /\/Length\s+(\d+)(?!\s+\d+\s+R)/.exec(body.slice(0, startMatch.index));
+  let streamStr: string;
+  if (declaredLength && dataStart + Number(declaredLength[1]) <= endIdx) {
+    streamStr = body.slice(dataStart, dataStart + Number(declaredLength[1]));
+  } else {
+    streamStr = body.slice(dataStart, endIdx);
+    if (streamStr.endsWith('\r\n')) streamStr = streamStr.slice(0, -2);
+    else if (streamStr.endsWith('\n') || streamStr.endsWith('\r')) streamStr = streamStr.slice(0, -1);
+  }
 
   const bytes = Buffer.from(streamStr, 'latin1');
   if (/\/FlateDecode\b/.test(body)) {

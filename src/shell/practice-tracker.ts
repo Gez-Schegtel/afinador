@@ -48,12 +48,20 @@ function isQuotaError(err: unknown): boolean {
   return e?.name === 'StorageQuotaError' || e?.name === 'QuotaExceededError';
 }
 
+/**
+ * La misma base que la Biblioteca, sin cargar la Biblioteca: `tabs-db` arrastra el motor de
+ * partituras (~1,4 MB) y el registro se usa también desde el metrónomo y el oído.
+ */
 async function defaultStore(): Promise<PracticeLogStore> {
-  const { defaultTabsLibrary } = await import('../storage/tabs-db');
+  const [{ defaultTabsBackend }, ops] = await Promise.all([
+    import('../storage/default-backend'),
+    import('../storage/practice-log-store'),
+  ]);
+  const backend = defaultTabsBackend();
   return {
-    load: () => defaultTabsLibrary.loadPracticeLog(),
-    save: (log) => defaultTabsLibrary.savePracticeLog(log),
-    clear: () => defaultTabsLibrary.clearPracticeLog(),
+    load: () => ops.loadPracticeLog(backend),
+    save: (log) => ops.savePracticeLog(backend, log),
+    clear: () => ops.clearPracticeLog(backend),
   };
 }
 

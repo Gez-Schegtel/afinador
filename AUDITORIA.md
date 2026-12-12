@@ -147,7 +147,7 @@ Revisión anterior: 03/12/2026, ver `git show 066e68b:AUDITORIA.md`.
 ### X4 · Empaquetado triplicado de `@coderline/alphatab` (heredado)
 
 - **Prioridad:** Baja
-- **Estado:** Confirmado
+- **Estado:** Resuelto (12/12/2026): el *worker* y el *worklet* comparten el núcleo publicado por alphaTab (`alphatab/js-<hash>/alphaTab.core.min.mjs`, `1206 kB`); el registro de práctica ya no arrastra alphaTab al metrónomo ni al precache (`2186` → `793 KiB`), y Tablaturas vuelve a abrir sin conexión (`ignoreVary`). Pruebas en `e2e/tablaturas-motor.spec.ts`.
 - **Ubicación:** [`src/audio/alphatab-runtime.ts`](./src/audio/alphatab-runtime.ts) y [`vite.config.ts`](./vite.config.ts)
 - **Evidencia:** `TabsSection` `1651.3 kB` + `alphatab-render.worker` `1225.0 kB` + `alphatab-audio.worklet` `1225.0 kB`: tres copias del motor. Quedan fuera del precache inicial, pero pesan en la primera visita a Tablaturas y en el APK.
 - **Propuesta de arreglo:** *entry points* más delgados para el *worker* y el *worklet*, o esperar una versión de alphaTab que separe render, audio y núcleo.
@@ -223,7 +223,7 @@ Ideas apoyadas en lo que ya existe en el núcleo puro; cada una necesita su spec
 4. ~~**`Q9`**~~: resuelto el 12/12/2026 (el error `staves` era «Solo Tab» con batería).
 5. **`U3`** y **`U4`**: ajustes chicos de texto y maquetación.
 6. Ideas **`F7`–`F11`**: resueltas después de esta revisión (F7–F10 implementadas como Specs 034–037; F11 descartada, Spec 038).
-7. **`Q7`** y **`X4`**: bajo demanda.
+7. **`Q7`**: bajo demanda. ~~**`X4`**~~: resuelto el `12/12/2026`.
 
 ---
 
@@ -234,7 +234,7 @@ Ideas apoyadas en lo que ya existe en el núcleo puro; cada una necesita su spec
 | `T` | Teoría musical | `T11` | *(ninguno)* |
 | `P` | Posiciones y diapasón | `P3` | *(ninguno)* |
 | `M` | Metrónomo y ritmo | `M2` | *(ninguno)* |
-| `X` | Exportación, importación, seguridad y bundle | `X6` | `X4` |
+| `X` | Exportación, importación, seguridad y bundle | `X6` | *(ninguno)* |
 | `Q` | Calidad de código, pruebas y publicación | `Q9` | `Q5`, `Q7 (parcial: 8 legacy)` |
 | `F` | Funcionalidades, catálogo y biblioteca | `F11` | *(ninguno: F7–F10 implementadas, F11 descartada)* |
 | `I` | Identificador (revisión 1) | `I1` | *(ninguno)* |
