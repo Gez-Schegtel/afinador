@@ -222,7 +222,7 @@ Ideas apoyadas en lo que ya existe en el núcleo puro; cada una necesita su spec
 3. **`X5`**: parcial el `12/12/2026` (`tar` y `glob`); faltan `cross-spawn` y `minimatch`, elegibles el `12–14/12/2026`.
 4. ~~**`Q9`**~~: resuelto el 12/12/2026 (el error `staves` era «Solo Tab» con batería).
 5. **`U3`** y **`U4`**: ajustes chicos de texto y maquetación.
-6. Ideas **`F7`–`F11`**, en ese orden, según el interés del usuario.
+6. Ideas **`F7`–`F11`**: resueltas después de esta revisión (F7–F10 implementadas como Specs 034–037; F11 descartada, Spec 038).
 7. **`Q7`** y **`X4`**: bajo demanda.
 
 ---
@@ -236,7 +236,7 @@ Ideas apoyadas en lo que ya existe en el núcleo puro; cada una necesita su spec
 | `M` | Metrónomo y ritmo | `M2` | *(ninguno)* |
 | `X` | Exportación, importación, seguridad y bundle | `X6` | `X4`, `X5 (parcial: cross-spawn y minimatch)` |
 | `Q` | Calidad de código, pruebas y publicación | `Q9` | `Q5`, `Q7 (parcial: 8 legacy)` |
-| `F` | Funcionalidades, catálogo y biblioteca | `F11` | `F7`–`F11` (ideas) |
+| `F` | Funcionalidades, catálogo y biblioteca | `F11` | *(ninguno: F7–F10 implementadas, F11 descartada)* |
 | `I` | Identificador (revisión 1) | `I1` | *(ninguno)* |
 | `U` | Interfaz, UX y accesibilidad | `U4` | *(ninguno)* |
 | `D` | Documentación, Fastlane e higiene | `D6` | *(ninguno)* |
