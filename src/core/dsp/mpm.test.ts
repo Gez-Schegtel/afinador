@@ -242,3 +242,86 @@ describe('Rango, ruido e inarmonicidad', () => {
     }
   });
 });
+
+/**
+ * Cuerda de guitarra desenchufada frente al micrófono de un celular (Spec 044, enmienda del
+ * 12/12/2026): cuerpo macizo que radia poco en graves (∝ f² hasta 400 Hz), pasa-altos del
+ * micrófono en 150 Hz y púa en 1/5 de la cuerda. La fundamental queda muy por debajo de los parciales.
+ */
+function phoneGuitarTone(out: Float64Array, f0: number, rms: number, inharmonicity: number, phase: number): void {
+  const partials: [number, number][] = [];
+  for (let k = 1; k <= 16; k++) {
+    const fk = k * f0 * Math.sqrt(1 + inharmonicity * k * k);
+    if (fk > 5000) break;
+    const x = fk / 150;
+    const gain =
+      (Math.abs(Math.sin(k * Math.PI * 0.2)) / k) *
+      Math.min(1, (fk / 400) ** 2) *
+      ((x * x) / Math.sqrt((1 - x * x) ** 2 + 2 * x * x));
+    partials.push([fk, gain]);
+  }
+  const norm = rms / Math.sqrt(partials.reduce((acc, [, g]) => acc + g * g, 0) / 2);
+  for (let i = 0; i < out.length; i++) {
+    let v = 0;
+    for (let k = 0; k < partials.length; k++) {
+      v += partials[k]![1] * Math.sin((2 * Math.PI * partials[k]![0] * i) / 48000 + phase * (k + 1));
+    }
+    out[i]! += v * norm;
+  }
+}
+
+describe('Guitarra desenchufada en el celular (Spec 044, enmienda del 12/12/2026)', () => {
+  const GUITAR_STRINGS_HZ = [82.41, 110, 146.83, 196, 246.94, 329.63];
+
+  it('un Mi2 inarmónico con la fundamental débil marca < 1 cent (antes 11 y 18 cents: se descartaba el QIFFT)', () => {
+    for (const [inharmonicity, maxCents] of [
+      [1.2e-4, 0.6],
+      [2e-4, 1],
+    ] as const) {
+      const f0 = 82.407 * Math.pow(2, -30 / 1200);
+      const frame = new Float64Array(8192);
+      phoneGuitarTone(frame, f0, 0.01, inharmonicity, 0.7);
+      const detected = detectPitchMPM(frame, 48000).frequency!;
+      expect(Math.abs(centsBetween(detected, f0))).toBeLessThan(maxCents);
+    }
+  });
+
+  it('con un Si3 que sigue sonando, el control de subarmónicos lee el Mi4 nuevo y no una octava abajo', () => {
+    const stringsRange = { minFreq: 58, maxFreq: 466 };
+    for (const ringing of [0.37, 0.45]) {
+      const frame = new Float64Array(8192);
+      phoneGuitarTone(frame, 327.4, 0.01, 6e-5, 0.3);
+      phoneGuitarTone(frame, 250.5, 0.01 * ringing, 6e-5, 1.1);
+
+      // Sin el control: el período común con el Si3 gana y se lee 163,7 Hz (caería en la 4.ª cuerda).
+      expect(detectPitchMPM(frame, 48000, stringsRange).frequency).toBeCloseTo(163.7, 0);
+      const checked = detectPitchMPM(frame, 48000, {
+        ...stringsRange,
+        octaveCheckRatio: 0.6,
+        octaveCheckTargets: GUITAR_STRINGS_HZ,
+      });
+      expect(checked.frequency).toBeCloseTo(327.4, 0);
+      // Solo sube si llega cerca de una cuerda de la afinación.
+      const noTarget = detectPitchMPM(frame, 48000, {
+        ...stringsRange,
+        octaveCheckRatio: 0.6,
+        octaveCheckTargets: [110],
+      });
+      expect(noTarget.frequency).toBeCloseTo(163.7, 0);
+    }
+  });
+
+  it('el control de subarmónicos no cambia una cuerda sola (de Mi2 a Mi4)', () => {
+    for (const hz of GUITAR_STRINGS_HZ) {
+      const frame = new Float64Array(8192);
+      phoneGuitarTone(frame, hz, 0.01, 1e-4, 0.5);
+      const checked = detectPitchMPM(frame, 48000, {
+        minFreq: 58,
+        maxFreq: 466,
+        octaveCheckRatio: 0.6,
+        octaveCheckTargets: GUITAR_STRINGS_HZ,
+      });
+      expect(Math.abs(centsBetween(checked.frequency!, hz))).toBeLessThan(2);
+    }
+  });
+});

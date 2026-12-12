@@ -27,7 +27,7 @@
 
 ## 3. Impacto Técnico (DSP / Audio / UI)
 
-- **Sensibilidad en Automático:** ajuste de puerta de entrada en `mpm.ts` (`minRms = 0.0035`, `minClarity = 0.72`) y `smoother.ts` (`0.75` para enganchar; el sostén quedó luego en `0.72`, el umbral del detector, porque `0.68` nunca llegaba a aplicarse).
+- **Sensibilidad en Automático:** ajuste de puerta de entrada en `mpm.ts` (`minRms = 0.0035`, `minClarity = 0.72`) y `smoother.ts` (`0.75` para enganchar; el sostén quedó luego en `0.72`, el umbral del detector, porque `0.68` nunca llegaba a aplicarse). *Enmienda (Spec 044 §7, 12/12/2026):* `0.0035` y `0.0025` pasan a ser el tope de un límite adaptativo que sigue el ruido de fondo (hasta `0.0002`).
 - **Rango DSP asimétrico en Manual (`pitch-worklet.ts`):** al enviar `targetHz` al `AudioWorklet`, acota la búsqueda entre **`-11.5` semitonos abajo** y **`+5` semitonos arriba** (`minRms = 0.0025`, `minClarity = 0.58`, `clarityThreshold = 0.92`) para cubrir hasta casi una octava por debajo sin saltar al 2º armónico, junto con confirmación acelerada (`2` cuadros) en `PitchSmoother`.
 
 ## 4. Fuera de Alcance

@@ -10,6 +10,7 @@ vi.mock('../audio/tuner-engine', () => ({
       return 'idle';
     }
     setTargetFrequency() {}
+    setStringFrequencies() {}
     async start() {}
     async stop() {}
   },

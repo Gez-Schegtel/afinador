@@ -27,6 +27,21 @@ export interface MPMOptions {
   minFreq?: number;
   /** Frecuencia máxima detectable en Hz (default: 2000 Hz) */
   maxFreq?: number;
+  /**
+   * Control de subarmónicos (0 = apagado, el default). Si hay un key maximum en τ/2 o τ/3 (±4%)
+   * con NSDF >= esta fracción de la del período elegido, se elige ese (y se repite). Corrige las
+   * lecturas una o dos octavas (o una octava y una quinta) por debajo que aparecen cuando otras
+   * cuerdas siguen sonando: sus armónicos coinciden con un múltiplo del período de la nota nueva.
+   * Lo usa el modo Cuerdas.
+   */
+  octaveCheckRatio?: number;
+  /**
+   * Frecuencias (Hz) en las que puede terminar el control de subarmónicos: se acepta el escalón
+   * más agudo que quede a <= `OCTAVE_CHECK_RADIUS_SEMITONES` de alguna; si ninguno, se conserva la
+   * lectura original. `null` acepta cualquiera. El modo Cuerdas pasa las cuerdas de la afinación:
+   * en un bajo con la fundamental débil, un La1 real no sube a La2 (que no es una cuerda).
+   */
+  octaveCheckTargets?: ArrayLike<number> | null;
 }
 
 export interface PitchResult {
@@ -41,6 +56,8 @@ const DEFAULT_OPTIONS: Required<MPMOptions> = {
   minClarity: 0.72,
   minFreq: 25,
   maxFreq: 2000,
+  octaveCheckRatio: 0,
+  octaveCheckTargets: null,
 };
 
 /** Opciones del modo Automático (las por defecto). */
@@ -49,6 +66,8 @@ export const AUTO_DETECTION_OPTIONS: Readonly<Required<MPMOptions>> = DEFAULT_OP
 /** Rango del modo Manual alrededor de la nota objetivo (Spec 001): −11.5 / +5 semitonos. */
 export const MANUAL_RANGE_SEMITONES_BELOW = 11.5;
 export const MANUAL_RANGE_SEMITONES_ABOVE = 5;
+/** Claridad mínima del modo Manual (ventana angosta alrededor de una nota conocida). */
+export const MANUAL_MIN_CLARITY = 0.58;
 
 /**
  * Opciones del modo Manual para una nota objetivo: ventana asimétrica para cuerdas muy flojas sin
@@ -59,9 +78,34 @@ export function manualDetectionOptions(targetHz: number): Required<MPMOptions> {
     minFreq: Math.max(25, targetHz * Math.pow(2, -MANUAL_RANGE_SEMITONES_BELOW / 12)),
     maxFreq: Math.min(2200, targetHz * Math.pow(2, MANUAL_RANGE_SEMITONES_ABOVE / 12)),
     minRms: 0.0025,
-    minClarity: 0.58,
+    minClarity: MANUAL_MIN_CLARITY,
     clarityThreshold: 0.92,
+    octaveCheckRatio: 0,
+    octaveCheckTargets: null,
   };
+}
+
+/**
+ * Corrección máxima del QIFFT sobre la estimación MPM. Con la fundamental débil (micrófono de
+ * celular, guitarra desenchufada) y cuerdas inarmónicas, la MPM promedia parciales estirados y
+ * queda ~11 cents alta en un Mi2: con el tope anterior de 10 cents se descartaba la corrección.
+ */
+const QIFFT_MAX_CORRECTION_CENTS = 30;
+
+/** Tolerancia del control de subarmónicos al buscar el key maximum en τ/2 o τ/3. */
+const OCTAVE_CHECK_TOLERANCE = 0.04;
+/** Distancia máxima (semitonos) entre el escalón del control de subarmónicos y una frecuencia válida. */
+export const OCTAVE_CHECK_RADIUS_SEMITONES = 1;
+
+function nearAnyTarget(frequency: number, targets: ArrayLike<number> | null): boolean {
+  if (targets === null) return true;
+  for (let i = 0; i < targets.length; i++) {
+    const target = targets[i]!;
+    if (target > 0 && Math.abs(12 * Math.log2(frequency / target)) <= OCTAVE_CHECK_RADIUS_SEMITONES) {
+      return true;
+    }
+  }
+  return false;
 }
 
 /** Por debajo de esta cantidad de bins la fundamental queda pegada a su imagen negativa (QIFFT sesgado). */
@@ -125,6 +169,8 @@ export class MPMDetector {
     const minClarity = options?.minClarity ?? DEFAULT_OPTIONS.minClarity;
     const minFreq = options?.minFreq ?? DEFAULT_OPTIONS.minFreq;
     const maxFreq = options?.maxFreq ?? DEFAULT_OPTIONS.maxFreq;
+    const octaveCheckRatio = options?.octaveCheckRatio ?? DEFAULT_OPTIONS.octaveCheckRatio;
+    const octaveCheckTargets = options?.octaveCheckTargets ?? DEFAULT_OPTIONS.octaveCheckTargets;
 
     // 1. Eliminar offset DC y calcular RMS en doble precisión
     let sum = 0;
@@ -239,6 +285,35 @@ export class MPMDetector {
       return { frequency: null, clarity: 0, rms };
     }
 
+    // 5b. Control de subarmónicos (opcional): subir mientras τ/2 o τ/3 tengan un key maximum fuerte.
+    if (octaveCheckRatio > 0) {
+      let stepTau = chosenTau;
+      let stepVal = chosenVal;
+      let climbed = true;
+      while (climbed) {
+        climbed = false;
+        const needed = octaveCheckRatio * stepVal;
+        for (let divisor = 2; divisor <= 3 && !climbed; divisor++) {
+          const lo = (stepTau / divisor) * (1 - OCTAVE_CHECK_TOLERANCE);
+          const hi = (stepTau / divisor) * (1 + OCTAVE_CHECK_TOLERANCE);
+          for (let i = 0; i < peakCount; i++) {
+            const peakTau = this.peakTaus[i]!;
+            if (peakTau > hi) break;
+            if (peakTau >= lo && this.peakValues[i]! >= needed) {
+              stepTau = peakTau;
+              stepVal = this.peakValues[i]!;
+              climbed = true;
+              break;
+            }
+          }
+        }
+        if (climbed && nearAnyTarget(sampleRate / stepTau, octaveCheckTargets)) {
+          chosenTau = stepTau;
+          chosenVal = stepVal;
+        }
+      }
+    }
+
     // 6. Interpolación parabólica de 3 puntos para estimación inicial de f0 y claridad
     const y1 = nsdf[chosenTau - 1]!;
     const y2 = chosenVal;
@@ -332,7 +407,7 @@ export class MPMDetector {
 
     if (
       !Number.isFinite(refined) ||
-      Math.abs(1200 * Math.log2(refined / fCenter)) > 10
+      Math.abs(1200 * Math.log2(refined / fCenter)) > QIFFT_MAX_CORRECTION_CENTS
     ) {
       return fCenter;
     }

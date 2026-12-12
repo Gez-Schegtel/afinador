@@ -40,6 +40,7 @@ Referencia: [Spec 026 — Afinador: Modo Octavación, Monitor de Estabilidad y D
   4. Probá también en **Cromático** y **Manual**, y una afinación distinta (por ejemplo, Drop D).
   5. En **Afinación guiada** (desde una pista en Tablaturas), la cuerda se tiene que marcar mientras suena afinada, sin tener que apagarla.
   6. Contame si la aguja se siente bien o si preferís que sea más rápida o más calma: el ajuste es un número.
+  7. **Con la guitarra eléctrica desenchufada (enmienda del 12/12/2026):** afiná de la 6.ª a la 1.ª sin apagar las cuerdas. El cartel tiene que nombrar siempre la cuerda que tocaste, y la aguja no tiene que irse de golpe a un extremo. Si algo falla, grabá con la app de grabadora del teléfono, a la misma distancia, cada cuerda al aire (unos 3 s cada una, de la 6.ª a la 1.ª, sin apagar) y pasame el archivo: con eso armo una prueba con tu guitarra real.
 
 *Al completar:* tildá la prueba manual en [`Spec 026`](./specs/026-afinador-octavacion-y-diagnostico-de-audio.md) §5 y quitá la nota «resta prueba manual con guitarra real» de [`docs/specs/README.md`](./specs/README.md) y [`ROADMAP.md`](../ROADMAP.md).
 

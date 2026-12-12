@@ -392,4 +392,39 @@ describe('TunerEngine — arranque y detención robustos (Spec 006)', () => {
     await engine.stop();
     expect(ring.length).toBe(0);
   });
+
+  it('envía las cuerdas del modo Cuerdas al arrancar, las quita al cambiar de modo y respeta narrowRange (Spec 044)', async () => {
+    const worklets: FakeWorkletNode[] = [];
+    class CapturingWorkletNode extends FakeWorkletNode {
+      constructor() {
+        super();
+        worklets.push(this);
+      }
+    }
+    vi.stubGlobal('AudioWorkletNode', CapturingWorkletNode);
+
+    const readings: (number | null)[] = [];
+    const engine = new TunerEngine({ onPitch: (r) => readings.push(r.frequency) });
+    engine.setTargetFrequency(null, true);
+    engine.setStringFrequencies([82.41, 110, 146.83]);
+    await engine.start();
+    const port = worklets[0]!.port;
+    expect(port.postMessage).toHaveBeenLastCalledWith({ type: 'set-strings', stringsHz: [82.41, 110, 146.83] });
+
+    // Claridad 0,70: solo pasa si el detector buscó alrededor de una cuerda reconocida.
+    const handler = port.onmessage as (ev: MessageEvent) => void;
+    handler({ data: { frequency: 110, clarity: 0.7, rms: 0.01, narrowRange: false } } as MessageEvent);
+    expect(readings.at(-1)).toBeNull();
+    handler({ data: { frequency: 110, clarity: 0.7, rms: 0.01, narrowRange: true } } as MessageEvent);
+    expect(readings.at(-1)).toBeCloseTo(110, 6);
+
+    engine.setTargetFrequency(null, true);
+    expect(port.postMessage).toHaveBeenLastCalledWith({ type: 'set-target', targetHz: null });
+    await engine.stop();
+    port.postMessage.mockClear();
+    await engine.start();
+    const restarted = worklets.at(-1)!.port;
+    expect(restarted.postMessage).not.toHaveBeenCalled();
+    await engine.stop();
+  });
 });

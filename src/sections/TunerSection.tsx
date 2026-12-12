@@ -17,11 +17,7 @@ import {
   StabilityRingBuffer,
   type AttackSustainSummary,
 } from '../core/music/intonation';
-import {
-  describeMidiNote,
-  midiToFrequency,
-  type ChromaticMatch,
-} from '../core/music/notes';
+import { describeMidiNote, type ChromaticMatch } from '../core/music/notes';
 import { spelledToMidi } from '../core/music/spelling';
 import {
   TunerReadingResolver,
@@ -38,6 +34,7 @@ import {
 import { type GaugeFrameData } from '../components/TunerGauge';
 import { GuidedTuningBanner } from '../components/tuner/GuidedTuningBanner';
 import { TunerControlsColumn } from '../components/tuner/TunerControlsColumn';
+import { applyDetectionConfig } from '../components/tuner/engine-config';
 import { TunerScreenColumn } from '../components/tuner/TunerScreenColumn';
 import { TunerStatusHeader } from '../components/tuner/TunerStatusHeader';
 import {
@@ -197,12 +194,7 @@ export function TunerSection() {
     setA4Hz(nextA4Hz);
     saveToStorage(STORAGE_A4_KEY, String(nextA4Hz));
 
-    if (readingConfigRef.current.mode === 'manual') {
-      engineRef.current?.setTargetFrequency(
-        midiToFrequency(readingConfigRef.current.targetMidi, nextA4Hz),
-        false
-      );
-    }
+    applyDetectionConfig(engineRef.current, readingConfigRef.current, nextA4Hz, false);
 
     if (lastFrequencyRef.current !== null) {
       const now = performance.now();
@@ -258,10 +250,7 @@ export function TunerSection() {
     gaugeFrameRef.current.match = null;
     gaugeFrameRef.current.isHolding = false;
 
-    engineRef.current?.setTargetFrequency(
-      effectiveIsManual ? midiToFrequency(effectiveTargetMidi, a4Ref.current) : null,
-      true
-    );
+    applyDetectionConfig(engineRef.current, readingConfigRef.current, a4Ref.current, true);
   }, [
     mode,
     targetMidi,
@@ -399,14 +388,9 @@ export function TunerSection() {
     });
 
     engineRef.current = engine;
-    // El efecto de modo Manual corre antes que este: enviar la configuración vigente al
-    // motor recién creado (modo Manual persistido entre sesiones).
-    if (readingConfigRef.current.mode === 'manual') {
-      engine.setTargetFrequency(
-        midiToFrequency(readingConfigRef.current.targetMidi, a4Ref.current),
-        true
-      );
-    }
+    // El efecto de modo corre antes que este: enviar la configuración vigente al motor recién
+    // creado (modo Manual o Cuerdas persistido entre sesiones).
+    applyDetectionConfig(engine, readingConfigRef.current, a4Ref.current, true);
     const unregisterAudio = audioArbitrator.register('tuner', {
       stop: () => engine.stop(),
     });

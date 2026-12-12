@@ -1,11 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import {
-  AUTO_DETECTION_OPTIONS,
-  MPMDetector,
-  manualDetectionOptions,
-  type MPMOptions,
-} from '../core/dsp/mpm';
-import { ANALYSIS_WINDOW_SIZE, AnalysisFrontEnd } from '../core/dsp/frontend';
+import { MPMDetector } from '../core/dsp/mpm';
+import { ANALYSIS_HOP_SIZE, ANALYSIS_WINDOW_SIZE, AnalysisFrontEnd } from '../core/dsp/frontend';
+import { DetectionController } from '../core/dsp/detection-controller';
+import type { WorkletCommandMessage, WorkletPitchMessage } from './worklet-messages';
 
 declare abstract class AudioWorkletProcessor {
   readonly port: MessagePort;
@@ -24,31 +21,26 @@ declare function registerProcessor(
 
 declare const sampleRate: number;
 
-interface WorkletCommandMessage {
-  type: 'set-target';
-  targetHz: number | null;
-}
-
 /**
  * Procesador de afinación: filtra (24–1800 Hz), decima a ~44.1/48 kHz si hace falta, arma
  * ventanas de 8192 muestras cada 1024 y detecta la altura con MPM + QIFFT (src/core/dsp/).
- * Sin asignaciones grandes por cuadro: todo se preasigna en el constructor.
+ * `DetectionController` elige las opciones de cada cuadro (límite de volumen adaptativo y, en el
+ * modo Cuerdas, la cuerda enganchada). Sin asignaciones grandes por cuadro: todo se preasigna.
  */
 class PitchWorkletProcessor extends AudioWorkletProcessor {
   private readonly frontEnd = new AnalysisFrontEnd(sampleRate);
   private readonly detector = new MPMDetector(ANALYSIS_WINDOW_SIZE);
-  /** Opciones vigentes, recalculadas solo al cambiar la nota objetivo. */
-  private options: MPMOptions = AUTO_DETECTION_OPTIONS;
+  private readonly controller = new DetectionController();
 
   constructor() {
     super();
     this.port.onmessage = (event: MessageEvent<WorkletCommandMessage>) => {
-      if (event.data?.type === 'set-target') {
-        const targetHz = event.data.targetHz;
-        this.options =
-          targetHz !== null && targetHz > 0
-            ? manualDetectionOptions(targetHz)
-            : AUTO_DETECTION_OPTIONS;
+      const data = event.data;
+      if (data?.type === 'set-target') {
+        this.controller.setTarget(data.targetHz);
+        this.detector.reset();
+      } else if (data?.type === 'set-strings') {
+        this.controller.setStrings(data.stringsHz);
         this.detector.reset();
       }
     };
@@ -61,11 +53,19 @@ class PitchWorkletProcessor extends AudioWorkletProcessor {
     }
 
     const frontEnd = this.frontEnd;
+    const controller = this.controller;
     for (let i = 0; i < channel.length; i++) {
       if (frontEnd.push(channel[i]!)) {
-        this.port.postMessage(
-          this.detector.detect(frontEnd.frame, frontEnd.analysisRate, this.options)
-        );
+        const narrowRange = controller.narrowRange;
+        // El resultado del detector viaja tal cual, con la marca de rango angosto (sin otro objeto).
+        const message = this.detector.detect(
+          frontEnd.frame,
+          frontEnd.analysisRate,
+          controller.options()
+        ) as WorkletPitchMessage;
+        message.narrowRange = narrowRange;
+        controller.observe(message, frontEnd.frame, ANALYSIS_HOP_SIZE);
+        this.port.postMessage(message);
       }
     }
     return true;

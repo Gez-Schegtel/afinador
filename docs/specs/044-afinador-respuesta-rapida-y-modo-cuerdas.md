@@ -6,7 +6,7 @@
 - **Áreas afectadas:**
   - Núcleo puro: `src/core/dsp/smoother.ts` (filtro híbrido), `src/core/music/notes.ts` (histéresis de salida y permanencia), `src/core/music/string-detection.ts` (nuevo: cuerda más cercana), `src/core/music/tuner-reading.ts` (nuevo: lectura → nota/cuerda/estado), `src/core/music/guided-tuning.ts`, `src/core/music/a11y-descriptions.ts`
   - Interfaz: `src/sections/TunerSection.tsx`, `src/components/TunerGauge.tsx`, `src/components/TargetNoteControl.tsx`, `src/components/tuner/TunerControlsColumn.tsx`, `src/components/tuner/TunerScreenColumn.tsx`, `src/components/tuner/tuner-storage.ts`, `src/index.css`
-  - El detector (`src/core/dsp/mpm.ts`, `src/core/dsp/frontend.ts`, `src/audio/pitch-worklet.ts`) **no cambia**.
+  - El detector (`src/core/dsp/mpm.ts`, `src/core/dsp/frontend.ts`, `src/audio/pitch-worklet.ts`) **no cambia** en la versión original; la **enmienda del 12/12/2026 (§7)** suma `src/core/dsp/detection-controller.ts` (nuevo), cambia `mpm.ts`, `smoother.ts`, `pitch-worklet.ts` y `tuner-engine.ts`, y agrega `src/audio/worklet-messages.ts` y `src/components/tuner/engine-config.ts`.
 - **Depende de:** [Spec 001](./001-modo-manual-y-consola-desktop.md) (modos), [Spec 002](./002-afinaciones.md) (afinaciones), [Spec 012](./012-herramientas-practica-integradas.md) (afinador guiado), [Spec 019](./019-afinaciones-personalizadas.md), [Spec 024](./024-accesibilidad.md), [Spec 042](./042-afinador-sin-desplazamiento-en-celular.md) (pantalla del celular)
 - **Origen:** diagnóstico del afinador del 12/12/2026 frente a apps de referencia (GuitarTuna). Decisiones del usuario del 12/12/2026:
   1. Aguja: **honesta** (sin «imán» hacia el centro).
@@ -88,7 +88,7 @@ La cuerda activa se marca como afinada cuando lleva **0,4 s** dentro de ±2,5 ce
 Quedan para una etapa posterior, después de medir en teléfonos reales (resultado del diagnóstico, de menor impacto):
 
 - Ventana de análisis según la cuerda (2048–8192 muestras) para bajar la latencia en las cuerdas agudas.
-- Umbral de volumen que se adapte al ruido de fondo de cada micrófono (hoy fijo en `0,0035`).
+- ~~Umbral de volumen que se adapte al ruido de fondo de cada micrófono (hoy fijo en `0,0035`).~~ Hecho en la enmienda del 12/12/2026 (§7).
 - Filtro del zumbido de 50/60 Hz para guitarra eléctrica por cable.
 - Cambios en el detector MPM + QIFFT.
 
@@ -130,3 +130,73 @@ Quedan para una etapa posterior, después de medir en teléfonos reales (resulta
 - **Permanencia:** vive en `TunerReadingResolver` (no en `notes.ts`), junto con la histéresis de nota y de cuerda; `TunerSection.tsx` quedó en menos líneas que antes.
 - **Celular:** en Cuerdas no se muestra la fila de cuerdas en la pantalla principal (así entra sin desplazar igual que el Automático de antes, `360×600`); los tres botones de modo entran en `360` de ancho con 44 px de alto.
 - **Resta la prueba con guitarra real en el teléfono** (`docs/pendientes-manuales.md` §1).
+
+## 7. Enmienda del 12/12/2026: guitarra eléctrica desenchufada en el celular
+
+**Origen:** prueba del usuario con una eléctrica desenchufada frente al teléfono. «En GuitarTuna funciona; en el nuestro la aguja en un momento se va de golpe hacia adelante y le cuesta reconocer las cuerdas». Se reprodujo con un banco sintético que recorre el camino del worklet: cuerpo macizo que radia poco en graves (∝ f² hasta 400 Hz), pasa-altos del micrófono en 150 Hz, cuerdas inarmónicas, ataque de +8 cents, parciales agudos que se apagan antes, ruido de sala y las cuerdas anteriores sonando, porque nadie las apaga al afinar. Encontró tres causas:
+
+1. **No llegaba al límite de volumen.** Una eléctrica desenchufada llega al micrófono a −50…−66 dBFS (RMS 0,0005–0,003). Con el límite fijo de `0,0035`, el afinador no leía nada; si la púa pegaba fuerte, leía solo el ataque y se cortaba.
+2. **Notas fantasma por debajo de la cuerda.** Con la cuerda anterior sonando, sus armónicos coinciden con el doble o el triple del período de la cuerda nueva. La MPM elegía ese período común: un Si3 con el Sol3 sonando se leía como 125,5 Hz y un Mi4 con el Si3 como 164 Hz u 82,5 Hz. El modo Cuerdas lo ponía en otra cuerda a ±200–400 cents y la aguja saltaba al extremo. Es el «se va de golpe».
+3. **Mi grave alto.** Con la fundamental débil y la cuerda inarmónica, la MPM promedia parciales estirados y daba un Mi2 unos 11 cents alto. El QIFFT lo corregía, pero su tope de 10 cents descartaba la corrección.
+
+**Cambios.** Las invariantes de GEMINI.md §2 se mantienen: sin asignaciones por cuadro, `sampleRate` dinámico y audio crudo.
+
+- **`DetectionController` (nuevo, `src/core/dsp/`, puro):** elige las opciones del detector en cada cuadro dentro del worklet.
+  - **Límite de volumen adaptativo (todos los modos):** sigue el piso de ruido (mínimo de la energía, que sube 1 dB/s) y exige estar ×2,5 (+8 dB) encima, entre `0,0002` (−74 dBFS) y el límite fijo de antes (`0,0035` en Cuerdas y Cromático, `0,0025` en Manual). Nunca es más estricto que antes.
+  - **Modo Cuerdas sin cuerda enganchada:** busca solo en el rango de la afinación (±6 semitonos alrededor de sus cuerdas). Usa el control de subarmónicos del detector y acepta claridad `0,6`: con la cuerda anterior sonando, la nueva queda en ~0,70. Estas lecturas solo sirven para reconocer la cuerda; el estabilizador sigue pidiendo su claridad normal.
+  - **Cuerda enganchada:** tras 3 lecturas seguidas en la misma cuerda, busca solo entre los puntos medios con sus vecinas (+0,5 st). Detector y estabilizador exigen claridad `0,65`, salvo debajo de 35 Hz: en el Si0 de los bajos de 5 y 6, el micrófono casi no capta los primeros armónicos y con menos claridad pasaban lecturas 1,5 semitonos altas.
+  - **Cuándo se suelta la cuerda:**
+    - con un golpe de púa (la energía del último salto de 21 ms supera ×1,8 la menor de los 3 anteriores; espera 4 cuadros a que la ventana se renueve);
+    - con 3 cuadros sin altura en su rango y con más energía que su última lectura (sonó otra cuerda);
+    - con ~340 ms de silencio.
+
+    Si la cuerda se apaga entre otras que siguen sonando, queda enganchada y sin lectura, en vez de leer el acorde que forman las demás.
+- **`mpm.ts`:**
+  - **Control de subarmónicos opcional (`octaveCheckRatio`, `octaveCheckTargets`):** si τ/2 o τ/3 tienen un *key maximum* ≥ 0,6 × el elegido, sube y repite. Solo se acepta un escalón que quede a ≤ 1 semitono de una cuerda de la afinación; así un La1 de bajo con la fundamental débil no sube a La2. Apagado por defecto: Cromático y Manual no cambian.
+  - **Tope del QIFFT:** pasa de 10 a 30 cents.
+- **`smoother.ts`:** `update(…, narrowRange)` exige `0,65` cuando el detector buscó alrededor de una cuerda enganchada.
+- **Worklet y motor:**
+  - mensaje `set-strings` con las frecuencias de las cuerdas (`TunerEngine.setStringFrequencies`, enviado por `applyDetectionConfig` desde `TunerSection`);
+  - cada cuadro lleva `narrowRange` en el mismo objeto del resultado.
+
+**Medido con el banco sintético** (48 kHz; −60 dBFS salvo donde se indica):
+
+| Caso | Antes | Ahora |
+| :--- | :---: | :---: |
+| Eléctrica desenchufada a −60 dBFS: cuadros con lectura | 0 % | 95–100 % |
+| 6.ª → 1.ª cada 2,5 s sin apagar (a −40 dBFS para pasar el límite viejo): cuadros en otra cuerda | 315 | 0 |
+| 1.ª → 6.ª, igual | 316 | 0 |
+| Guitarra de 8, mismas secuencias | 215 / 284 | 0 / 3 (al cambiar a la 8.ª) |
+| 6.ª → 1.ª cada 2 s (la anterior más fuerte) | — | 1 (a 0,25 s del golpe) |
+| Las otras 5 cuerdas resonando por simpatía a −12 dB | — | 0 (lectura el 96 % del tiempo) |
+| Error máximo en la cuerda correcta (guitarra de 6, esas secuencias) | 17,6–18,0 ct | 4,2–5,5 ct |
+| Mi2 inarmónico con fundamental débil (B = 1,2·10⁻⁴ / 2·10⁻⁴) | +11,4 / +18,5 ct | +0,43 / +0,77 ct |
+| Primera lectura tras cada golpe | — | 20–276 ms |
+
+**Límites que quedan:**
+
+- En bajos, la cuerda anterior se sigue viendo hasta ~0,45 s después de tocar una más grave: es lo que tarda en reconocerla.
+- El Si0, el Mi1 y el Fa♯1 de una guitarra de 8 por el micrófono del celular siguen con errores de 30–40 cents, igual que antes; si la fundamental es casi nula, llegan a 176–179 cents. El celular casi no capta esas notas.
+- Con zumbido eléctrico de 50/60 Hz, solo posible por cable, la lectura cae al 16 %. Su filtro sigue fuera de alcance.
+- Todo se midió con señales sintéticas: resta confirmarlo con la guitarra real (`docs/pendientes-manuales.md` §1).
+
+**Tests:**
+
+- `detection-controller.test.ts`:
+  - límite adaptativo;
+  - lectura a −60 dBFS, que antes era 0;
+  - rango y enganche;
+  - las tres formas de soltar la cuerda (y la que no la suelta);
+  - salida de Cuerdas;
+  - secuencia 6.ª → 1.ª sin apagar: 0 cuadros en otra cuerda, frente a más de 50 con las opciones de antes.
+- `mpm.test.ts`:
+  - Mi2 inarmónico < 1 cent;
+  - Mi4 con el Si3 sonando;
+  - destinos del control de subarmónicos;
+  - cuerdas solas sin cambios.
+- `smoother.test.ts` (`narrowRange`).
+- `tuner-engine.test.ts` (`set-strings` al arrancar y `narrowRange`).
+- `TunerSection.test.tsx` (las cuerdas llegan al motor; Cromático y Manual las quitan).
+
+**Pruebas de mutación:** fallan los tests correspondientes al apagar el control de subarmónicos, al volver al límite fijo, al volver al tope de 10 cents o al soltar la cuerda cuando se apaga.
+

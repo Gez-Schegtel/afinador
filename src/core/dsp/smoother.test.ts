@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { ANALYSIS_WINDOW_SIZE, AnalysisFrontEnd } from './frontend';
 import { AUTO_DETECTION_OPTIONS, MPMDetector } from './mpm';
-import { PitchSmoother } from './smoother';
+import { NARROW_RANGE_MIN_CLARITY, PitchSmoother } from './smoother';
 
 /**
  * Respuesta en el tiempo de la aguja (Spec 044 §2.1 y §5): secuencias sintéticas de cents a la
@@ -129,5 +129,19 @@ describe('PitchSmoother: aguja rápida y estable (Spec 044 §2.1)', () => {
       settledAt = r.t;
     }
     expect(settledAt).toBeLessThan(0.4);
+  });
+});
+
+describe('PitchSmoother: cuerda reconocida en el modo Cuerdas (Spec 044, enmienda del 12/12/2026)', () => {
+  it('con narrowRange acepta la claridad de una cuerda entre otras que suenan (~0,70); sin él, no', () => {
+    const clarity = NARROW_RANGE_MIN_CLARITY + 0.04;
+    expect(clarity).toBeLessThan(0.72);
+
+    const strict = new PitchSmoother();
+    expect(strict.update(110, clarity, 0.01, 0).frequency).toBeNull();
+
+    const narrow = new PitchSmoother();
+    expect(narrow.update(110, clarity, 0.01, 0, true).frequency).toBeCloseTo(110, 6);
+    expect(narrow.update(110, NARROW_RANGE_MIN_CLARITY - 0.01, 0.01, 21, true).isHolding).toBe(true);
   });
 });

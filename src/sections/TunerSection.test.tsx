@@ -12,6 +12,7 @@ const engineState = vi.hoisted(() => ({
     callbacks: TunerEngineCallbacks;
     status: TunerEngineStatus;
     targetHz: number | null;
+    stringsHz: readonly number[] | null;
     startCalls: number;
     stopCalls: number;
     startHandler: ((inst: {
@@ -26,6 +27,7 @@ vi.mock('../audio/tuner-engine', () => {
     readonly callbacks: TunerEngineCallbacks;
     status: TunerEngineStatus = 'idle';
     targetHz: number | null = null;
+    stringsHz: readonly number[] | null = null;
     startCalls = 0;
     stopCalls = 0;
     startHandler:
@@ -43,6 +45,11 @@ vi.mock('../audio/tuner-engine', () => {
 
     setTargetFrequency(targetHz: number | null): void {
       this.targetHz = targetHz;
+      this.stringsHz = null;
+    }
+
+    setStringFrequencies(stringsHz: readonly number[] | null): void {
+      this.stringsHz = stringsHz;
     }
 
     async start(): Promise<void> {
@@ -419,6 +426,8 @@ describe('TunerSection: modo Cuerdas (Spec 044)', () => {
       'false',
     ]);
     expect(engine.targetHz).toBeNull();
+    // El detector busca solo en el rango de la afinación (Spec 044, enmienda del 12/12/2026).
+    expect(engine.stringsHz?.map((hz) => Math.round(hz * 10) / 10)).toEqual([82.4, 110, 146.8, 196, 246.9, 329.6]);
 
     const footswitch = container.querySelector('.footswitch-btn') as HTMLButtonElement;
     await act(async () => {
@@ -441,10 +450,12 @@ describe('TunerSection: modo Cuerdas (Spec 044)', () => {
     act(() => strings[0]!.click());
     expect(modeButton('MANUAL').getAttribute('aria-pressed')).toBe('true');
     expect(engine.targetHz).toBeCloseTo(82.4069, 3);
+    expect(engine.stringsHz).toBeNull();
     expect(localStorage.getItem('afinador_mode')).toBe('manual');
 
     act(() => modeButton('CROMÁTICO').click());
     expect(engine.targetHz).toBeNull();
+    expect(engine.stringsHz).toBeNull();
     expect(localStorage.getItem('afinador_mode')).toBe('chromatic');
     expect(container.textContent).toContain('Cromático · Cualquier nota (25–2000 Hz)');
   });

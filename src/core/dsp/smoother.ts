@@ -38,6 +38,12 @@ export interface PitchSmootherOptions {
 }
 
 const HISTORY_SIZE = 12;
+/**
+ * Claridad exigida con `narrowRange` (modo Cuerdas con la cuerda ya reconocida): entre la del modo
+ * Manual (0,58) y la del Automático (0,72–0,75). Con otras cuerdas sonando, la cuerda reconocida
+ * queda en ~0,70: con 0,72 la 2.ª y la 1.ª tardaban casi 2 s en aparecer.
+ */
+export const NARROW_RANGE_MIN_CLARITY = 0.65;
 /** Cuadros sobre los que se busca una tendencia (recta) en el modo seguimiento. */
 export const TREND_WINDOW_FRAMES = 20;
 /** Cuadros mínimos para estimar una tendencia. */
@@ -192,11 +198,16 @@ export class PitchSmoother {
     }
   }
 
+  /**
+   * `narrowRange`: el detector buscó solo alrededor de una cuerda ya reconocida (modo Cuerdas con
+   * cuerda enganchada); se exige `NARROW_RANGE_MIN_CLARITY`.
+   */
   public update(
     frequency: number | null,
     clarity: number,
     rms: number,
-    nowMs: number
+    nowMs: number,
+    narrowRange: boolean = false
   ): SmoothedPitch {
     // Detectar golpe brusco de púa/dedo cuando ya había una nota sonando
     if (
@@ -222,9 +233,11 @@ export class PitchSmoother {
 
     const requiredClarity = this.manualMode
       ? 0.58
-      : this.smoothedSemi === null
-        ? 0.75
-        : 0.72;
+      : narrowRange
+        ? NARROW_RANGE_MIN_CLARITY
+        : this.smoothedSemi === null
+          ? 0.75
+          : 0.72;
 
     if (
       frequency !== null &&

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import pitchWorkletUrl from './pitch-worklet.ts?worker&url';
 import { decimationFactor } from '../core/dsp/frontend';
-import type { PitchResult } from '../core/dsp/mpm';
+import type { WorkletCommandMessage, WorkletPitchMessage } from './worklet-messages';
 import { PitchSmoother, type SmoothedPitch } from '../core/dsp/smoother';
 import { PitchFrameRing } from '../core/music/intonation';
 import { ScreenWakeLocker } from './wake-lock';
@@ -109,6 +109,8 @@ export class TunerEngine {
   private startPromise: Promise<void> | null = null;
   private stopPromise: Promise<void> | null = null;
   private targetHz: number | null = null;
+  /** Cuerdas del modo Cuerdas (Hz), o `null` fuera de ese modo. */
+  private stringsHz: readonly number[] | null = null;
   private isResumingContext = false;
   private micLostHandled = false;
 
@@ -120,19 +122,31 @@ export class TunerEngine {
     this.handleContextStateChange = this.handleContextStateChange.bind(this);
   }
 
+  /** Cromático (`null`) o Manual (nota objetivo en Hz). Sale del modo Cuerdas. */
   public setTargetFrequency(
     targetHz: number | null,
     resetSmoother: boolean = false
   ): void {
     this.targetHz = targetHz;
+    this.stringsHz = null;
     this.smoother.setManualMode(targetHz !== null);
     if (resetSmoother) {
       this.smoother.reset();
     }
-    this.workletNode?.port.postMessage({
-      type: 'set-target',
-      targetHz,
-    });
+    this.postCommand({ type: 'set-target', targetHz });
+  }
+
+  /**
+   * Modo Cuerdas (Spec 044): el detector busca solo en el rango de la afinación y engancha la
+   * cuerda reconocida. Llamar después de `setTargetFrequency(null)`.
+   */
+  public setStringFrequencies(stringsHz: readonly number[] | null): void {
+    this.stringsHz = stringsHz && stringsHz.length > 0 ? [...stringsHz] : null;
+    this.postCommand({ type: 'set-strings', stringsHz: this.stringsHz });
+  }
+
+  private postCommand(command: WorkletCommandMessage): void {
+    this.workletNode?.port.postMessage(command);
   }
 
   public getStatus(): TunerEngineStatus {
@@ -229,10 +243,10 @@ export class TunerEngine {
       const silentGain = ctx.createGain();
       silentGain.gain.value = 0;
 
-      worklet.port.onmessage = (event: MessageEvent<PitchResult>) => {
-        const { frequency, clarity, rms } = event.data;
+      worklet.port.onmessage = (event: MessageEvent<WorkletPitchMessage>) => {
+        const { frequency, clarity, rms, narrowRange } = event.data;
         const now = performance.now();
-        const smoothed = this.smoother.update(frequency, clarity, rms, now);
+        const smoothed = this.smoother.update(frequency, clarity, rms, now, narrowRange === true);
         this.pitchRing.push(
           now,
           smoothed.frequency,
@@ -258,10 +272,9 @@ export class TunerEngine {
       this.smoother.reset();
       this.smoother.setManualMode(this.targetHz !== null);
       if (this.targetHz !== null) {
-        worklet.port.postMessage({
-          type: 'set-target',
-          targetHz: this.targetHz,
-        });
+        this.postCommand({ type: 'set-target', targetHz: this.targetHz });
+      } else if (this.stringsHz !== null) {
+        this.postCommand({ type: 'set-strings', stringsHz: this.stringsHz });
       }
 
       for (const track of stream.getTracks()) {
