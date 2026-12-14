@@ -149,6 +149,16 @@ describe('scalesForChords (Spec 040 §2.2 b)', () => {
     const f = rows[1]!;
     expect(f.chordTones.map(formatPitchName)).toEqual(['F', 'A', 'C']);
   });
+
+  it('sugiere escalas coherentes para acordes alterados y compuestos (Spec 045)', () => {
+    const list = chords('Amaj7(#11) G7#5 C7(b9,b13) C7(#9,b13) E7');
+    const rows = scalesForChords(keyNamed(list, 'A menor'), list);
+    expect(rows[0]!.main?.name).toBe('A lidio');
+    expect(rows[1]!.main?.name).toMatch(/^G /);
+    expect(rows[2]!.main?.name).toBe('C frigio dominante');
+    // C7(#9,b13) tiene 5.ª justa omitible: el fallback encuentra C alterada.
+    expect(rows[3]!.main?.name).toBe('C alterada');
+  });
 });
 
 describe('avoidNotes (Spec 040 §2.2)', () => {

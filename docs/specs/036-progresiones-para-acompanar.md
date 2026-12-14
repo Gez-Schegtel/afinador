@@ -41,7 +41,7 @@ Pestaña nueva **«Progresiones»** en Acordes (`#/acordes/progresiones`).
 
 - **«Reproducir» / «Detener»** usa **el metrónomo compartido** (mismo tempo, compás y sonido que la sección Metrónomo, y el LED de la navegación de Spec 027): la progresión suena en bucle sobre sus pulsos.
 - **Rasgueo:** «Un golpe por compás», «Uno por pulso» o «Abajo–arriba en corcheas». Cada golpe usa las alturas de `chordStrumMidis` (registro de guitarra) con un rasgueo de `30 ms` hacia abajo (ascendente) o hacia arriba (descendente).
-- **Volúmenes:** «Volumen de los acordes» independiente del volumen del metrónomo; con el metrónomo en `0` se escuchan solo los acordes.
+- **Volúmenes:** «Volumen de los acordes» independiente del volumen del metrónomo; con el metrónomo en `0` se escuchan solo los acordes. *(Ver enmienda §7: casilla «Clic del metrónomo» para silenciar el clic solo en Progresiones sin tocar el volumen del Metrónomo.)*
 - **Seguimiento:** la ficha que suena se resalta y la siguiente queda marcada «Sigue: G». Un contador muestra «Compás 3/8».
 - **Cambiar la lista mientras suena** se aplica desde el compás siguiente.
 
@@ -61,7 +61,7 @@ Pestaña nueva **«Progresiones»** en Acordes (`#/acordes/progresiones`).
 
 ### 2.6 Persistencia
 
-- En `localStorage`, clave `endurend_progression`: la progresión actual (tonalidad, fichas, duraciones, rasgueo, volumen, transposición y capo). Por defecto, «Pop (I–V–vi–IV)» en Do mayor.
+- En `localStorage`, clave `endurend_progression`: la progresión actual (tonalidad, fichas, duraciones, rasgueo, volumen, transposición y capo; ver enmienda §7 para `metronomeClick`). Por defecto, «Pop (I–V–vi–IV)» en Do mayor.
 - **«Guardar progresión»** con nombre la suma a una lista de progresiones guardadas (misma clave, hasta 50), que se incluye en el backup portátil (`backup.ts`, campo opcional nuevo en el manifiesto, compatible con backups viejos).
 - Tempo y compás son los del metrónomo (no se duplican).
 
@@ -135,4 +135,55 @@ Pestaña nueva **«Progresiones»** en Acordes (`#/acordes/progresiones`).
 - **Tempo:** se muestra de solo lectura (`100 BPM · 4/4`), con un enlace «Cambiar tempo» a la sección Metrónomo.
 - **Celular:** la barra de reproducción queda fija abajo (`position: fixed`). Las 5 pestañas de Acordes ya no entran en `412×915`: la barra muestra `382 px` de `425 px` y se desplaza `43 px` para centrar la activa. En `1440×900` las 5 pestañas miden `240 px` cada una.
 - **Backup:** el manifiesto suma el campo opcional `progressions`. Al restaurar, las progresiones se suman a las guardadas sin repetir (mismo `id` o mismo contenido) y sin pasar de 50. El aviso dice «N progresiones nuevas». Los backups sin ese campo se restauran igual.
+
+---
+
+## 7. Enmienda del 12/12/2026: desactivar el clic del metrónomo en Progresiones
+
+- **Estado de la enmienda:** `Implementado` *(12/12/2026)*
+- **Pedido original:** «Me gustaría poder desactivar el metrónomo en la sección de "Progresiones".» (12/12/2026), con las decisiones elegidas por el usuario:
+  1. Silenciar solo el clic al acompañar en Progresiones, sin alterar el volumen configurado en la sección Metrónomo.
+  2. Ubicar el control en el bloque «Sonido» (junto a «Rasgueo» y «Volumen de los acordes») y guardarlo en `localStorage`.
+
+### 7.1 Problema
+
+Hoy, para escuchar solo los acordes de una progresión sin el clic del metrónomo, hay que salir de Progresiones, ir a la sección Metrónomo, bajar su volumen a `0 %` y volver a subirlo más tarde cuando se quiere usar el metrónomo por separado.
+
+### 7.2 Propuesta funcional y UX (móvil y escritorio)
+
+- **Control en «Sonido»:** dentro del cuadro «Sonido» (`<fieldset className="prog-fieldset">` en [`ProgressionsPanel.tsx`](../../src/components/progressions/ProgressionsPanel.tsx)), debajo de la fila «Rasgueo» / «Volumen de los acordes», se agrega una casilla `<label className="toggle-row">` con el texto **«Clic del metrónomo»** (`type="checkbox"`, activada por defecto para conservar el comportamiento actual).
+- **Celular (`< 900px`) y escritorio (`>= 900px`):** reutiliza `.toggle-row` (`min-height: 44px` en `< 900px` y `36px` en `>= 900px`, casilla de `20×20 px`, sin desborde horizontal).
+- **Comportamiento:**
+  - Al desmarcarla, el clic audible del metrónomo se silencia **solo mientras acompaña la progresión**, sin cambiar `afinador_metronome.volume`.
+  - Los acordes siguen corriendo sobre el mismo reloj interno del metrónomo (tempo, compás, compases mudos «suena N, calla M», registro de práctica de Spec 037, LED de navegación y barra mínima «Detener» de Spec 027).
+  - Se puede activar o desactivar **en vivo** durante la reproducción (rampa suave de `~15 ms` en la ganancia maestra del clic, sin chasquidos y sin interrumpir los acordes).
+  - Si el metrónomo ya estaba sonando por su cuenta antes de pulsar «Reproducir» en Progresiones, no se silencia al abrir la pestaña ni al cambiar la casilla estando detenido: solo aplica mientras la progresión está reproduciendo.
+  - Al detener la reproducción (desde Progresiones, la barra mínima, el afinador, «Oído» o Tablaturas) o al quitar el oyente (`setClickListener(null)`), el silenciamiento transitorio vuelve a `false`, de modo que iniciar el Metrónomo aparte siempre suena al volumen configurado.
+  - Texto de ayuda `.prog-note`: indica que tempo y compás son los del metrónomo y que desmarcar «Clic del metrónomo» silencia solo el clic aquí sin tocar el volumen del Metrónomo; si la casilla está marcada pero `metronome.settings.volume === 0`, avisa que el volumen del metrónomo está en `0 %`.
+- **Persistencia:** campo booleano `metronomeClick` (por defecto `true`) dentro de `ProgressionState` en `endurend_progression` (`localStorage`). Estados guardados previos sin ese campo resuelven a `true`. No se guarda dentro de `SavedProgression`, porque es una preferencia de escucha como `strum` y `volume`.
+
+### 7.3 Impacto técnico
+
+- [`src/audio/metronome-engine.ts`](../../src/audio/metronome-engine.ts) (`388` líneas, techo `600`): estado transitorio `clickMuted = false` + método `setClickMuted(muted: boolean)`. `runStart()`, `updateSettings()` y `setClickMuted()` calculan `effectiveGain = this.clickMuted ? 0 : clampVolume(this.settings.volume) / 100` sobre `this.master` (con `setTargetAtTime(..., 0.015)` cuando está corriendo); `tick()` saltea `scheduleClick()` si `clickMuted` es `true` (sin crear nodos de clic innecesarios y manteniendo `onBarStart`, `clickListener` y `visualQueue`). `stop()` y `setClickListener(null)` restablecen `clickMuted = false` (y restauran la ganancia de `master` si sigue corriendo).
+- [`src/shell/MetronomeContext.tsx`](../../src/shell/MetronomeContext.tsx) (`179` líneas): expone `setClickMuted(muted: boolean)` en `MetronomeController`.
+- [`src/storage/progression-storage.ts`](../../src/storage/progression-storage.ts) (`207` líneas): agrega `metronomeClick: boolean` (`true` por defecto; `r.metronomeClick !== false`).
+- [`src/components/progressions/useProgressionState.ts`](../../src/components/progressions/useProgressionState.ts) (`166` líneas): suma la acción `setMetronomeClick(enabled: boolean)`.
+- [`src/components/progressions/ProgressionsPanel.tsx`](../../src/components/progressions/ProgressionsPanel.tsx) (`164` líneas): al pulsar «Reproducir» llama `setClickMuted(!state.metronomeClick)` antes de `start()`; un `useEffect` sincroniza `setClickMuted(!state.metronomeClick)` solo mientras `playing` es `true`; renderiza la casilla «Clic del metrónomo» y actualiza `.prog-note`.
+- **Pureza, red y dependencias:** cero cambios en `src/core/` ni `AudioWorklet`, cero peticiones de red y cero dependencias nuevas.
+- **Alternativa descartada:** cambiar `metronome.updateSettings({ volume: 0 })` desde Progresiones, porque pisa el volumen global del usuario y deja el metrónomo mudo si la app se cierra o recarga.
+
+### 7.4 Fuera de alcance
+
+- Cambiar tempo o compás desde Progresiones.
+- Control de volumen propio para el clic dentro de Progresiones.
+- Ocultar el LED de navegación o la barra mínima mientras suena la progresión sin clic.
+
+### 7.5 Criterios de aceptación y tests
+
+- [x] `metronome-engine.test.ts`: con `setClickMuted(true)` no se programan clics audibles y `master.gain` queda en `0`, `clickListener` sigue recibiendo cada pulso en `click.time`, alternar `setClickMuted` en marcha actualiza la ganancia, y `stop()` / `setClickListener(null)` restablecen `clickMuted = false` sin tocar `settings.volume`.
+- [x] `progression-storage.test.ts`: `metronomeClick` persiste en `endurend_progression` y estados guardados anteriores sin ese campo resuelven a `true`.
+- [x] `ProgressionsPanel.test.tsx`: desmarcar «Clic del metrónomo» y pulsar «Reproducir» llama `setClickMuted(true)` sin modificar `metronome.settings.volume`; alternarlo en marcha actualiza `setClickMuted`; alternarlo detenido no silencia el metrónomo; con `volume === 0` y casilla marcada muestra el aviso.
+- [x] E2E (`e2e/progresiones.spec.ts`): desmarcar «Clic del metrónomo», recargar y verificar persistencia, reproducir comprobando que los acordes avanzan y el LED/Detener funcionan, área táctil `>= 44 px` en `412×915`, sin desborde y sin violaciones de `axe`.
+- [x] Verificación visual en `412×915` y `1440×900`.
+- [x] Actualizar `README.md`, `ROADMAP.md` y quitar el estado `Borrador` de esta enmienda al implementar.
 

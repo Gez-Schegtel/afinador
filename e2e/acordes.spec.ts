@@ -97,6 +97,54 @@ test.describe('Diccionario de acordes (Spec 003)', () => {
       1
     );
   });
+
+  test('todos los botones «Escuchar» de las digitaciones tienen el mismo tamaño', async ({
+    page,
+    isMobile,
+  }) => {
+    await openRoute(page, '#/acordes/diccionario');
+    const cVoicings = page.getByRole('region', { name: 'Digitaciones de C' });
+    const cButtons = cVoicings.locator('.voicing-card .voicing-play-btn');
+    await expect(cButtons).toHaveCount(12);
+    await expect(cVoicings.locator('.voicing-shape-badge').first()).toBeVisible();
+
+    const measureButtons = async (locator: typeof cButtons) =>
+      locator.evaluateAll((els) =>
+        els.map((el) => {
+          const r = el.getBoundingClientRect();
+          return { width: r.width, height: r.height };
+        })
+      );
+
+    const cSizes = await measureButtons(cButtons);
+    const ref = cSizes[0];
+    expect(ref.width).toBeGreaterThan(0);
+    expect(ref.height).toBeGreaterThan(0);
+    for (const [i, size] of cSizes.entries()) {
+      expect(Math.abs(size.width - ref.width), `ancho en C[${i}]`).toBeLessThanOrEqual(0.5);
+      expect(Math.abs(size.height - ref.height), `alto en C[${i}]`).toBeLessThanOrEqual(0.5);
+      if (isMobile) {
+        expect(size.width, `ancho táctil mínimo en C[${i}]`).toBeGreaterThanOrEqual(44);
+        expect(size.height, `alto táctil mínimo en C[${i}]`).toBeGreaterThanOrEqual(44);
+      }
+    }
+
+    await page.getByRole('combobox', { name: 'Raíz' }).selectOption({ label: 'D' });
+    const dVoicings = page.getByRole('region', { name: 'Digitaciones de D' });
+    const dButtons = dVoicings.locator('.voicing-card .voicing-play-btn');
+    await expect(dButtons).toHaveCount(12);
+    await expect(dVoicings.locator('.voicing-shape-badge').first()).toBeVisible();
+
+    const dSizes = await measureButtons(dButtons);
+    for (const [i, size] of dSizes.entries()) {
+      expect(Math.abs(size.width - ref.width), `ancho en D[${i}]`).toBeLessThanOrEqual(0.5);
+      expect(Math.abs(size.height - ref.height), `alto en D[${i}]`).toBeLessThanOrEqual(0.5);
+      if (isMobile) {
+        expect(size.width, `ancho táctil mínimo en D[${i}]`).toBeGreaterThanOrEqual(44);
+        expect(size.height, `alto táctil mínimo en D[${i}]`).toBeGreaterThanOrEqual(44);
+      }
+    }
+  });
 });
 
 test.describe('Identificador de acordes (Specs 005 y 018)', () => {

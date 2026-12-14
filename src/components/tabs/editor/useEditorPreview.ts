@@ -1,0 +1,119 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
+import * as alphaTab from '@coderline/alphatab/core';
+import { createAlphaTabSettings } from '../../../audio/alphatab-runtime';
+import { documentToAlphaTabScore } from '../../../core/tabs/alphatab-bridge';
+import { withPreviewChordBacking } from '../../../core/tabs/chord-backing';
+import type { ScoreDocument } from '../../../core/tabs/model';
+import { audioArbitrator } from '../../../shell/audio-arbitrator';
+
+interface UseEditorPreviewOptions {
+  readonly doc: ScoreDocument;
+  readonly docRef: RefObject<ScoreDocument>;
+  readonly activeTrackIndex: number;
+  readonly staveProfile: alphaTab.StaveProfile;
+  readonly playChordBacking?: boolean;
+}
+
+/**
+ * Vista previa de alphaTab con Worker en el Editor (Specs 013, 046 y 047).
+ */
+export function useEditorPreview({
+  doc,
+  docRef,
+  activeTrackIndex,
+  staveProfile,
+  playChordBacking = false,
+}: UseEditorPreviewOptions) {
+  const previewContainerRef = useRef<HTMLDivElement | null>(null);
+  const previewApiRef = useRef<alphaTab.AlphaTabApi | null>(null);
+  const staveProfileRef = useRef(staveProfile);
+  const appliedProfileRef = useRef(staveProfile);
+  const trackIdxRef = useRef(activeTrackIndex);
+  const backingRef = useRef(playChordBacking);
+  const [isPreviewPlaying, setIsPreviewPlaying] = useState(false);
+
+  useEffect(() => {
+    staveProfileRef.current = staveProfile;
+  }, [staveProfile]);
+
+  useEffect(() => {
+    trackIdxRef.current = activeTrackIndex;
+  }, [activeTrackIndex]);
+
+  useEffect(() => {
+    backingRef.current = playChordBacking;
+  }, [playChordBacking]);
+
+  useEffect(() => {
+    const el = previewContainerRef.current;
+    if (!el) return;
+    const settings = createAlphaTabSettings('endurend-dark');
+    settings.display.scale = 0.88;
+    settings.display.staveProfile = staveProfileRef.current;
+    // La vista previa de Estudio suele quedar debajo del editor interactivo en pantallas chicas.
+    settings.core.enableLazyLoading = false;
+    appliedProfileRef.current = staveProfileRef.current;
+    const api = new alphaTab.AlphaTabApi(el, settings);
+    previewApiRef.current = api;
+
+    const unsubState = api.playerStateChanged.on((args) => {
+      const playing = args.state === alphaTab.synth.PlayerState.Playing;
+      setIsPreviewPlaying(playing);
+      audioArbitrator.setActive('tabs', playing);
+    });
+    const unreg = audioArbitrator.register('tabs', {
+      stop: () => {
+        api.pause();
+        audioArbitrator.setActive('tabs', false);
+      },
+    });
+    const initialDoc = backingRef.current
+      ? withPreviewChordBacking(docRef.current, trackIdxRef.current)
+      : docRef.current;
+    api.renderScore(documentToAlphaTabScore(initialDoc), [trackIdxRef.current]);
+
+    return () => {
+      unreg();
+      audioArbitrator.release('tabs');
+      unsubState();
+      api.destroy();
+      previewApiRef.current = null;
+      setIsPreviewPlaying(false);
+    };
+  }, [docRef]);
+
+  useEffect(() => {
+    const api = previewApiRef.current;
+    if (!api) return;
+    const timer = setTimeout(() => {
+      if (appliedProfileRef.current !== staveProfile) {
+        api.settings.display.staveProfile = staveProfile;
+        appliedProfileRef.current = staveProfile;
+        api.updateSettings();
+      }
+      const previewDoc = playChordBacking
+        ? withPreviewChordBacking(doc, activeTrackIndex)
+        : doc;
+      const ab = documentToAlphaTabScore(previewDoc);
+      api.renderScore(ab, [activeTrackIndex]);
+    }, 220);
+    return () => clearTimeout(timer);
+  }, [doc, activeTrackIndex, staveProfile, playChordBacking]);
+
+  const togglePlayPreview = useCallback(() => {
+    const api = previewApiRef.current;
+    if (!api) return;
+    if (isPreviewPlaying) {
+      api.pause();
+      return;
+    }
+    void audioArbitrator.acquire('tabs').then(() => api.play());
+  }, [isPreviewPlaying]);
+
+  return {
+    previewContainerRef,
+    isPreviewPlaying,
+    togglePlayPreview,
+  };
+}

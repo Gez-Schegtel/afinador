@@ -24,6 +24,7 @@ import {
   type SlideInType,
   type SlideOutType,
   type StructuralDirection,
+  type TrackClef,
   type TrackFamily,
   type TripletFeel,
   type VibratoType,
@@ -427,6 +428,117 @@ export function inferTrackFamily(
     return 'keyboard';
   }
   return 'other';
+}
+
+export interface AlphaTabClefConfig {
+  readonly clef: alphaTab.model.Clef;
+  readonly ottava: alphaTab.model.Ottavia;
+  readonly displayTranspositionPitch: number;
+  readonly isGrandStaff: boolean;
+}
+
+/** Traduce `TrackClef` a la configuración exacta de `alphaTab` preservando alturas reales y 8vb. */
+export function mapTrackClefToAlphaTab(
+  clef: TrackClef,
+  hasTuning: boolean
+): AlphaTabClefConfig {
+  switch (clef) {
+    case 'percussion':
+      return {
+        clef: m.Clef.Neutral,
+        ottava: m.Ottavia.Regular,
+        displayTranspositionPitch: 0,
+        isGrandStaff: false,
+      };
+    case 'grand':
+      return {
+        clef: m.Clef.G2,
+        ottava: m.Ottavia.Regular,
+        displayTranspositionPitch: 0,
+        isGrandStaff: true,
+      };
+    case 'treble':
+      return {
+        clef: m.Clef.G2,
+        ottava: m.Ottavia.Regular,
+        displayTranspositionPitch: 0,
+        isGrandStaff: false,
+      };
+    case 'treble-8vb':
+      return {
+        clef: m.Clef.G2,
+        ottava: m.Ottavia._8vb,
+        displayTranspositionPitch: 0,
+        isGrandStaff: false,
+      };
+    case 'bass':
+      return {
+        clef: m.Clef.F4,
+        ottava: m.Ottavia.Regular,
+        displayTranspositionPitch: 0,
+        isGrandStaff: false,
+      };
+    case 'bass-8vb':
+      return {
+        clef: m.Clef.F4,
+        ottava: hasTuning ? m.Ottavia.Regular : m.Ottavia._8vb,
+        displayTranspositionPitch: hasTuning ? -12 : 0,
+        isGrandStaff: false,
+      };
+    case 'alto':
+      return {
+        clef: m.Clef.C3,
+        ottava: m.Ottavia.Regular,
+        displayTranspositionPitch: 0,
+        isGrandStaff: false,
+      };
+    case 'tenor':
+      return {
+        clef: m.Clef.C4,
+        ottava: m.Ottavia.Regular,
+        displayTranspositionPitch: 0,
+        isGrandStaff: false,
+      };
+  }
+}
+
+/** Infiere la clave canónica desde un `alphaTab.model.Track` importado. */
+export function inferTrackClefFromAlphaTab(
+  abTrack: alphaTab.model.Track,
+  isPercussion: boolean,
+  hasTuning: boolean
+): TrackClef | undefined {
+  if (isPercussion) return 'percussion';
+  if (!hasTuning && abTrack.staves.length >= 2) return 'grand';
+  const primaryStaff = abTrack.staves[0];
+  const firstBar = primaryStaff?.bars[0];
+  if (!primaryStaff || !firstBar) return undefined;
+  switch (firstBar.clef) {
+    case m.Clef.C3:
+      return 'alto';
+    case m.Clef.C4:
+      return 'tenor';
+    case m.Clef.F4:
+      if (
+        (hasTuning &&
+          (primaryStaff.displayTranspositionPitch === -12 ||
+            firstBar.clefOttava === m.Ottavia._8vb)) ||
+        (!hasTuning && firstBar.clefOttava === m.Ottavia._8vb)
+      ) {
+        return 'bass-8vb';
+      }
+      return 'bass';
+    case m.Clef.G2:
+      if (
+        firstBar.clefOttava === m.Ottavia._8vb ||
+        (hasTuning && primaryStaff.displayTranspositionPitch === -12)
+      ) {
+        return 'treble-8vb';
+      }
+      return 'treble';
+    default:
+      return undefined;
+  }
 }
 
 export function mapDirectionsFromMasterBar(mb: alphaTab.model.MasterBar): StructuralDirection[] | undefined {

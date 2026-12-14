@@ -96,6 +96,7 @@ export class MetronomeEngine {
   private readonly wakeLocker: ScreenWakeLocker;
   private readonly callbacks: MetronomeEngineCallbacks;
   private clickListener: MetronomeClickListener | null = null;
+  private clickMuted = false;
 
   constructor(settings: MetronomeSettings, callbacks: MetronomeEngineCallbacks = {}) {
     this.settings = settings;
@@ -108,7 +109,34 @@ export class MetronomeEngine {
   public setClickListener(listener: MetronomeClickListener | null): void {
     const previous = this.clickListener;
     this.clickListener = listener;
+    if (!listener && this.clickMuted) {
+      this.clickMuted = false;
+      this.applyMasterGain();
+    }
     if (previous && previous !== listener) previous.onStop?.();
+  }
+
+  /**
+   * Silencia solo el clic audible del metrónomo sin alterar `settings.volume` (Spec 036 §7).
+   * Se restablece a `false` al detener el motor o quitar el oyente de acompañamiento.
+   */
+  public setClickMuted(muted: boolean): void {
+    this.clickMuted = muted;
+    this.applyMasterGain();
+  }
+
+  private effectiveMasterGain(): number {
+    return this.clickMuted ? 0 : clampVolume(this.settings.volume) / 100;
+  }
+
+  private applyMasterGain(): void {
+    if (!this.master || !this.ctx) return;
+    const target = this.effectiveMasterGain();
+    if (typeof this.master.gain.setTargetAtTime === 'function') {
+      this.master.gain.setTargetAtTime(target, this.ctx.currentTime, 0.015);
+    } else {
+      this.master.gain.value = target;
+    }
   }
 
   public isRunning(): boolean {
@@ -153,7 +181,7 @@ export class MetronomeEngine {
       }
 
       const master = ctx.createGain();
-      master.gain.value = clampVolume(this.settings.volume) / 100;
+      master.gain.value = this.effectiveMasterGain();
       master.connect(ctx.destination);
 
       this.ctx = ctx;
@@ -198,6 +226,7 @@ export class MetronomeEngine {
     this.woodNoiseBuffer = null;
     const listener = this.clickListener;
     this.clickListener = null;
+    this.clickMuted = false;
     listener?.onStop?.();
 
     // Cerrar el contexto silencia también los clics ya programados en la ventana de look-ahead.
@@ -215,14 +244,7 @@ export class MetronomeEngine {
 
   public updateSettings(settings: MetronomeSettings): void {
     this.settings = settings;
-    if (this.master && this.ctx) {
-      const target = clampVolume(settings.volume) / 100;
-      if (typeof this.master.gain.setTargetAtTime === 'function') {
-        this.master.gain.setTargetAtTime(target, this.ctx.currentTime, 0.015);
-      } else {
-        this.master.gain.value = target;
-      }
-    }
+    this.applyMasterGain();
     if (this.state === 'running' && this.timeline && this.ctx) {
       this.timeline.update(settings, this.ctx.currentTime + 0.05);
     }
@@ -272,7 +294,7 @@ export class MetronomeEngine {
     if (this.state !== 'running' || !this.timeline || !ctx) return;
     const clicks = this.timeline.collectUntil(ctx.currentTime + LOOKAHEAD_S);
     for (const click of clicks) {
-      if (click.audible && click.kind !== null) {
+      if (!this.clickMuted && click.audible && click.kind !== null) {
         this.scheduleClick(ctx, click.time, click.kind);
       }
       if (click.unitInBar === 0 && click.isPulseStart) this.callbacks.onBarStart?.(click);

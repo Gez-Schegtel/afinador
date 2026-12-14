@@ -4,19 +4,29 @@ import {
   DUR_ORDER,
   DURATION_OPTIONS,
   DYNAMICS,
+  TUPLET_OPTIONS,
   isEditableTagName,
   resolveEditorShortcut,
+  type EditorInputMode,
   type EditorKeyInput,
 } from './editor-shortcuts';
 
-function press(key: string, mods: Partial<Omit<EditorKeyInput, 'key'>> = {}) {
-  return resolveEditorShortcut({
-    key,
-    ctrlKey: mods.ctrlKey ?? false,
-    metaKey: mods.metaKey ?? false,
-    altKey: mods.altKey ?? false,
-    shiftKey: mods.shiftKey ?? false,
-  });
+function press(
+  key: string,
+  mods: Partial<Omit<EditorKeyInput, 'key'>> = {},
+  mode: EditorInputMode = 'tab'
+) {
+  return resolveEditorShortcut(
+    {
+      key,
+      code: mods.code,
+      ctrlKey: mods.ctrlKey ?? false,
+      metaKey: mods.metaKey ?? false,
+      altKey: mods.altKey ?? false,
+      shiftKey: mods.shiftKey ?? false,
+    },
+    mode
+  );
 }
 
 describe('Atajos puros del Editor (Spec 013)', () => {
@@ -112,6 +122,82 @@ describe('Atajos puros del Editor (Spec 013)', () => {
     expect(press('g')).toEqual({ type: 'toggle-technique', technique: 'ghostNote', preventDefault: false });
     expect(press('n')).toEqual({ type: 'toggle-technique', technique: 'harmonic', preventDefault: false });
     expect(press('q')).toBeNull();
+  });
+
+  it('soporta grupos irregulares en teclado español mediante e.code y Alt+número (regresión §1)', () => {
+    expect(press('·', { code: 'Digit3', shiftKey: true })).toEqual({
+      type: 'set-tuplet',
+      ratio: { enter: 3, in: 2 },
+      preventDefault: false,
+    });
+    expect(press('3', { altKey: true })).toEqual({
+      type: 'set-tuplet',
+      ratio: { enter: 3, in: 2 },
+      preventDefault: false,
+    });
+    expect(press('6', { altKey: true }, 'staff')).toEqual({
+      type: 'set-tuplet',
+      ratio: { enter: 6, in: 4 },
+      preventDefault: false,
+    });
+    expect(press('4', { altKey: true })).toEqual({
+      type: 'set-tuplet',
+      ratio: { enter: 4, in: 3 },
+      preventDefault: false,
+    });
+    expect(press('"', { code: 'Digit2', shiftKey: true }, 'staff')).toEqual({
+      type: 'set-tuplet',
+      ratio: { enter: 2, in: 3 },
+      preventDefault: false,
+    });
+    expect(TUPLET_OPTIONS).toHaveLength(7);
+  });
+
+  it('mapea el Modo Partitura completo (A-G, 1-7, flechas diatónicas/cromáticas/octava y J enarm.)', () => {
+    expect(press('f', {}, 'staff')).toEqual({
+      type: 'staff-letter',
+      letter: 'F',
+      addToChord: false,
+      preventDefault: true,
+    });
+    expect(press('A', { shiftKey: true }, 'staff')).toEqual({
+      type: 'staff-letter',
+      letter: 'A',
+      addToChord: true,
+      preventDefault: true,
+    });
+    expect(press('3', {}, 'staff')).toEqual({
+      type: 'set-duration',
+      duration: 4,
+      preventDefault: true,
+    });
+    expect(press('ArrowUp', {}, 'staff')).toEqual({
+      type: 'staff-move-pitch',
+      steps: 1,
+      preventDefault: true,
+    });
+    expect(press('ArrowDown', { shiftKey: true }, 'staff')).toEqual({
+      type: 'staff-alter-semitone',
+      delta: -1,
+      preventDefault: true,
+    });
+    expect(press('ArrowUp', { altKey: true }, 'staff')).toEqual({
+      type: 'staff-octave',
+      delta: 1,
+      preventDefault: true,
+    });
+    expect(press('j', {}, 'staff')).toEqual({
+      type: 'toggle-enharmonic',
+      preventDefault: false,
+    });
+    expect(press('ArrowRight', {}, 'staff')).toEqual({
+      type: 'move-caret',
+      dBar: 0,
+      dBeat: 1,
+      dString: 0,
+      keepSelection: false,
+      preventDefault: true,
+    });
   });
 
   it('expone las tablas de duraciones y dinámicas ordenadas', () => {

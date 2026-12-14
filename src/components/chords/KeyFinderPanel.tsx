@@ -15,6 +15,7 @@ import { formatPitchName } from '../../core/music/spelling';
 import type { ScaleGymParams } from '../../navigation/routes';
 import { useMediaQuery } from '../../shell/useMediaQuery';
 import { InfoTip } from '../InfoTip';
+import { ChordPickerBuilder } from './ChordPickerBuilder';
 import { ImprovScalesList } from './ImprovScalesList';
 import { loadKeyFinderChords, saveKeyFinderChords } from './key-finder-storage';
 
@@ -119,6 +120,15 @@ export function KeyFinderPanel({ onOpenInGym }: KeyFinderPanelProps) {
     setText(invalid.join(' '));
   };
 
+  const addSingleChord = (symbol: string) => {
+    if (chords.length >= KEY_FINDER_MAX_CHORDS) {
+      setErrors([`La lista admite hasta ${KEY_FINDER_MAX_CHORDS} acordes.`]);
+      return;
+    }
+    setErrors([]);
+    setChords((prev) => [...prev, symbol]);
+  };
+
   const move = (index: number, dir: 'left' | 'right') => {
     const target = dir === 'left' ? index - 1 : index + 1;
     if (target < 0 || target >= chords.length) return;
@@ -155,7 +165,7 @@ export function KeyFinderPanel({ onOpenInGym }: KeyFinderPanelProps) {
               type="text"
               className="key-finder-text"
               value={text}
-              placeholder="Am F C G"
+              placeholder="Am F C G · Amaj7(#11) G#-"
               autoComplete="off"
               autoCapitalize="off"
               spellCheck={false}
@@ -176,8 +186,15 @@ export function KeyFinderPanel({ onOpenInGym }: KeyFinderPanelProps) {
             ))}
           </div>
         )}
+        <ChordPickerBuilder
+          isFull={chords.length >= KEY_FINDER_MAX_CHORDS}
+          onAddChord={addSingleChord}
+        />
         {chords.length > 0 && (
           <>
+            <span className="key-chips-count">
+              Acordes ({chords.length} de {KEY_FINDER_MAX_CHORDS})
+            </span>
             <ol ref={chipListRef} className="key-chips" aria-label="Acordes de la lista">
               {chords.map((c, i) => (
                 <li key={`${i}-${c}`} className="key-chip">

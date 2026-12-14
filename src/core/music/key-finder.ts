@@ -6,6 +6,7 @@
  */
 
 import { parseChordSymbol, type ParsedChordSymbol } from './capo';
+import { tokenizeChordList } from './chord-parser';
 import { DICTIONARY_ROOTS, chordPitchClasses } from './chords';
 import { harmonizeScale, type HarmonicFunction, type HarmonizedChord } from './harmony';
 import { majorKeyFifths } from './key-signature';
@@ -67,7 +68,7 @@ export interface ModeSuggestion {
 }
 
 export const KEY_FINDER_MIN_CHORDS = 2;
-export const KEY_FINDER_MAX_CHORDS = 8;
+export const KEY_FINDER_MAX_CHORDS = 32;
 
 const MODE_NAMES: readonly (readonly [string, string])[] = [
   ['ionian', 'jónico'],
@@ -79,15 +80,14 @@ const MODE_NAMES: readonly (readonly [string, string])[] = [
   ['locrian', 'locrio'],
 ];
 
-/** Separa el texto por espacios o comas y lee cada cifrado contra el catálogo de acordes. */
+/** Separa el texto por espacios o comas (sin partir paréntesis) y lee cada cifrado. */
 export function parseChordList(text: string): {
   valid: ParsedChordSymbol[];
   invalid: string[];
 } {
   const valid: ParsedChordSymbol[] = [];
   const invalid: string[] = [];
-  for (const token of text.split(/[\s,]+/)) {
-    if (!token) continue;
+  for (const token of tokenizeChordList(text)) {
     const parsed = parseChordSymbol(token);
     if (parsed && parsed.quality) valid.push(parsed);
     else invalid.push(token);

@@ -22,6 +22,26 @@ import {
 } from './rhythm';
 
 export type TrackFamily = 'guitar' | 'bass' | 'drums' | 'keyboard' | 'other';
+export type TrackClef =
+  | 'treble'
+  | 'treble-8vb'
+  | 'bass'
+  | 'bass-8vb'
+  | 'alto'
+  | 'tenor'
+  | 'grand'
+  | 'percussion';
+
+export const TRACK_CLEF_LABELS: Readonly<Record<TrackClef, string>> = {
+  treble: 'Clave de Sol',
+  'treble-8vb': 'Clave de Sol (8vb guitarra)',
+  bass: 'Clave de Fa',
+  'bass-8vb': 'Clave de Fa (8vb bajo)',
+  alto: 'Clave de Do en 3.ª (Alto)',
+  tenor: 'Clave de Do en 4.ª (Tenor)',
+  grand: 'Gran pentagrama (Sol + Fa)',
+  percussion: 'Percusión',
+};
 export type DifficultyLevel = 'beginner' | 'intermediate' | 'advanced';
 export type ScoreOriginKind = 'factory' | 'byot' | 'catalog' | 'studio';
 
@@ -190,13 +210,26 @@ export interface ScoreTrack {
   readonly name: string;
   readonly shortName: string;
   readonly family: TrackFamily;
+  readonly clef?: TrackClef;
   readonly midiProgram: number;
   readonly isPercussion: boolean;
-  /** Cuerdas ordenadas de la más grave (`index 0`) a la más aguda. Vacío en batería. */
+  /** Cuerdas ordenadas de la más grave (`index 0`) a la más aguda. Vacío en batería o solo pentagrama. */
   readonly tuning: readonly SpelledNote[];
   readonly capo: number;
   readonly mix: TrackMix;
   readonly bars: readonly ScoreBar[];
+}
+
+/** Clave efectiva de una pista, preservando el criterio previo cuando `clef` no está definido. */
+export function resolveTrackClef(
+  track: Pick<ScoreTrack, 'clef' | 'isPercussion' | 'family' | 'tuning'>
+): TrackClef {
+  if (track.isPercussion) return 'percussion';
+  if (track.clef) return track.clef;
+  if (track.family === 'keyboard' && track.tuning.length === 0) return 'grand';
+  if (track.family === 'bass') return track.tuning.length > 0 ? 'bass-8vb' : 'bass';
+  if (track.family === 'guitar' && track.tuning.length > 0) return 'treble-8vb';
+  return 'treble';
 }
 
 export interface ScaleContext {
@@ -247,9 +280,12 @@ export interface CreateEmptyScoreOptions {
   readonly artist?: string;
   readonly bpm?: number;
   readonly timeSignature?: TimeSignature;
+  readonly keySignature?: KeySignature;
   readonly barCount?: number;
   readonly trackName?: string;
   readonly family?: TrackFamily;
+  readonly clef?: TrackClef;
+  readonly midiProgram?: number;
   readonly tuning?: readonly SpelledNote[];
   readonly capo?: number;
   readonly origin?: ScoreOrigin;
@@ -262,9 +298,23 @@ export function createEmptyScoreDocument(
   const id = options.id ?? 'score-untitled';
   const bpm = options.bpm ?? 100;
   const ts: TimeSignature = options.timeSignature ?? { numerator: 4, denominator: 4 };
+  const ks: KeySignature = options.keySignature ? { ...options.keySignature } : { fifths: 0, mode: 'major' };
   const barCount = Math.max(1, options.barCount ?? 1);
-  const tuning = options.tuning ?? makeDefaultGuitarTuning();
+  const tuning = options.tuning !== undefined ? [...options.tuning] : makeDefaultGuitarTuning();
   const isPercussion = options.family === 'drums';
+  const trackName = options.trackName ?? 'Guitarra';
+  const shortName = trackName.slice(0, 4) || 'Trk';
+  const midiProgram =
+    options.midiProgram ??
+    (isPercussion
+      ? 0
+      : options.family === 'bass'
+        ? 33
+        : options.family === 'keyboard' ||
+            options.clef === 'grand' ||
+            (options.tuning !== undefined && options.tuning.length === 0)
+          ? 0
+          : 25);
 
   const masterBars: MasterBar[] = [];
   const bars: ScoreBar[] = [];
@@ -274,7 +324,7 @@ export function createEmptyScoreDocument(
       id: `mb-${i + 1}`,
       timeSignature: { ...ts },
       tempoChanges: i === 0 ? [{ tickOffset: 0, bpm }] : [],
-      keySignature: { fifths: 0, mode: 'major' },
+      keySignature: { ...ks },
       repeatStart: false,
       repeatEndCount: 0,
       alternateEndings: [],
@@ -313,10 +363,11 @@ export function createEmptyScoreDocument(
     tracks: [
       {
         id: 'track-1',
-        name: options.trackName ?? 'Guitarra',
-        shortName: 'Gtr',
+        name: trackName,
+        shortName,
         family: options.family ?? 'guitar',
-        midiProgram: 25,
+        ...(options.clef ? { clef: options.clef } : {}),
+        midiProgram,
         isPercussion,
         tuning: isPercussion ? [] : tuning,
         capo: options.capo ?? 0,

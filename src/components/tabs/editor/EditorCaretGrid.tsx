@@ -13,6 +13,7 @@ import type {
   ScoreTrack,
 } from '../../../core/tabs/model';
 import { inspectVoiceRhythm } from '../../../core/tabs/rest-completion';
+import { formatBeatNotesLabel } from '../../../core/tabs/staff-notation';
 import { RhythmTrafficLight } from '../RhythmTrafficLight';
 
 interface EditorCaretGridProps {
@@ -82,33 +83,27 @@ export function EditorCaretGrid({
                 </div>
 
                 <div className="editor-beats-row">
-                  {(voice?.beats ?? []).map((beat, bei) => (
-                    <div key={beat.id} className="editor-beat-col">
-                      <span className="editor-beat-dur">
-                        {beat.isRest ? `R/${beat.duration}` : `1/${beat.duration}`}
-                      </span>
-                      {Array.from({ length: stringCount }, (_, visualIdx) => {
-                        const sIdx = activeTrack.isPercussion ? 0 : stringCount - 1 - visualIdx;
-                        const note = beat.notes.find((n) => n.stringIndex === sIdx);
-                        const isCaret =
-                          bi === cursor.barIndex &&
-                          bei === cursor.beatIndex &&
-                          sIdx === cursor.stringIndex;
-                        return (
-                          <button
-                            key={sIdx}
-                            type="button"
-                            className={`editor-cell-btn ${isCaret ? 'is-caret' : ''}`}
-                            onClick={() =>
-                              onSetCursor({
-                                ...cursor,
-                                barIndex: bi,
-                                beatIndex: bei,
-                                stringIndex: sIdx,
-                              })
-                            }
-                          >
-                            {note
+                  {(voice?.beats ?? []).map((beat, bei) => {
+                    const isUntabbed = !activeTrack.isPercussion && activeTrack.tuning.length === 0;
+                    const dotsLabel = beat.dots === 2 ? '..' : beat.dots === 1 ? '.' : '';
+                    const tupletLabel = beat.tuplet ? ` [${beat.tuplet.enter}]` : '';
+                    return (
+                      <div key={beat.id} className="editor-beat-col">
+                        <span className="editor-beat-dur">
+                          {beat.isRest ? `R/${beat.duration}` : `1/${beat.duration}`}
+                          {dotsLabel}
+                          {tupletLabel}
+                        </span>
+                        {Array.from({ length: stringCount }, (_, visualIdx) => {
+                          const sIdx = activeTrack.isPercussion || isUntabbed ? 0 : stringCount - 1 - visualIdx;
+                          const note = beat.notes.find((n) => n.stringIndex === sIdx);
+                          const isCaret =
+                            bi === cursor.barIndex &&
+                            bei === cursor.beatIndex &&
+                            sIdx === cursor.stringIndex;
+                          const cellLabel = isUntabbed
+                            ? formatBeatNotesLabel(beat, mb?.keySignature.fifths ?? 0, activeTrack)
+                            : note
                               ? note.deadNote
                                 ? 'X'
                                 : activeTrack.isPercussion
@@ -116,12 +111,28 @@ export function EditorCaretGrid({
                                   : note.fret
                               : activeTrack.tuning[sIdx] && isCaret
                                 ? '·'
-                                : '—'}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  ))}
+                                : '—';
+                          return (
+                            <button
+                              key={sIdx}
+                              type="button"
+                              className={`editor-cell-btn ${isCaret ? 'is-caret' : ''}`}
+                              onClick={() =>
+                                onSetCursor({
+                                  ...cursor,
+                                  barIndex: bi,
+                                  beatIndex: bei,
+                                  stringIndex: sIdx,
+                                })
+                              }
+                            >
+                              {cellLabel}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             );

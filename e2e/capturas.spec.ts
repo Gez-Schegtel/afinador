@@ -16,6 +16,8 @@ test('capturas de cada sección', async ({ page }) => {
     ['#/afinador', 'afinador'],
     ['#/acordes/diccionario', 'acordes-diccionario'],
     ['#/acordes/identificar', 'acordes-identificar'],
+    ['#/acordes/tonalidad', 'acordes-tonalidad'],
+    ['#/acordes/progresiones', 'acordes-progresiones'],
     ['#/metronomo', 'metronomo'],
     ['#/tablaturas', 'tablaturas-biblioteca'],
     ['#/tablaturas/escalas', 'tablaturas-escalas'],
@@ -41,4 +43,28 @@ test('capturas de práctica con diapasón en vivo y del metrónomo fuera de su s
   await page.evaluate(() => window.scrollTo(0, 0));
   await capture(page, 'metronomo-fuera-de-su-seccion');
   await page.getByRole('region', { name: 'Metrónomo en marcha' }).getByRole('button', { name: 'Detener' }).click();
+});
+
+test('captura del Estudio en Modo Partitura (Clave de Fa, Spec 046)', async ({ page }) => {
+  await openRoute(page, '#/tablaturas/escalas');
+  await page.getByRole('button', { name: 'Abrir en Editor' }).click();
+  await page.getByRole('button', { name: '+ Nueva partitura' }).click();
+  const wizard = page.locator('.editor-wizard');
+  await wizard.getByLabel('Modalidad de pista').selectOption('staff');
+  await wizard.getByLabel('Clave inicial').selectOption('bass');
+  await wizard.getByLabel('Armadura inicial', { exact: true }).selectOption('-2');
+  await wizard.getByRole('button', { name: 'Crear y abrir' }).click();
+
+  const touchBar = page.getByRole('region', { name: 'Controles táctiles de partitura' });
+  await touchBar.getByRole('button', { name: 'Negra', exact: true }).click();
+  await touchBar.getByRole('button', { name: 'Escribir C3', exact: true }).click();
+  await touchBar.getByRole('button', { name: 'Corchea', exact: true }).click();
+  await touchBar.getByRole('button', { name: '+ Tresillo', exact: true }).click();
+  await touchBar.getByRole('button', { name: 'Escribir E♭3', exact: true }).click();
+  await touchBar.getByRole('button', { name: 'Escribir F3', exact: true }).click();
+  await page.getByLabel('Acorde pulso').fill('Amaj7(♯11)');
+  await page.getByRole('button', { name: 'Doble barra ||' }).click();
+  await page.getByRole('button', { name: 'Calderón 𝄐' }).click();
+  await waitForScoreDrawn(page);
+  await capture(page, 'editor-modo-partitura');
 });

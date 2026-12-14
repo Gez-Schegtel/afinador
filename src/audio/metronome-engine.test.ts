@@ -408,4 +408,55 @@ describe('MetronomeEngine (Spec 017, etapa 1)', () => {
     await engine.stop();
     engine.dispose();
   });
+
+  it('setClickMuted silencia solo el clic audible sin cambiar el volumen guardado y se restablece al parar (Spec 036 §7)', async () => {
+    const base = settings({ numerator: 4, denominator: 4, bpm: 300, volume: 60 });
+    const engine = new MetronomeEngine(base);
+    const seen: number[] = [];
+    engine.setClickListener({
+      onClickScheduled: (click) => seen.push(click.time),
+    });
+    engine.setClickMuted(true);
+
+    await engine.start();
+    const ctx = contexts[0]!;
+    const worker = workers[0]!;
+    const masterGain = ctx.gains[0]!;
+    expect(masterGain.gain.value).toBe(0);
+    expect(ctx.oscillators).toHaveLength(0);
+
+    ctx.currentTime = 0.25;
+    worker.onmessage?.();
+    expect(ctx.oscillators).toHaveLength(0);
+    expect(seen.length).toBeGreaterThanOrEqual(2);
+    expect(engine.getVisualClick()).not.toBeNull();
+
+    // Cambiar el volumen del metrónomo mientras está silenciado no reabre el clic.
+    engine.updateSettings(settings({ numerator: 4, denominator: 4, bpm: 300, volume: 80 }));
+    expect(masterGain.gain.value).toBe(0);
+
+    // Reactivar el clic en marcha restaura el volumen real y vuelve a crear osciladores.
+    engine.setClickMuted(false);
+    expect(masterGain.gain.value).toBeCloseTo(0.8, 5);
+    ctx.currentTime = 0.45;
+    worker.onmessage?.();
+    expect(ctx.oscillators.length).toBeGreaterThanOrEqual(1);
+
+    // Quitar el oyente en marcha también restablece clickMuted = false.
+    engine.setClickMuted(true);
+    expect(masterGain.gain.value).toBe(0);
+    engine.setClickListener(null);
+    expect(masterGain.gain.value).toBeCloseTo(0.8, 5);
+
+    // Detener con el clic silenciado no deja el siguiente arranque mudo ni altera settings.volume.
+    engine.setClickMuted(true);
+    await engine.stop();
+    await engine.start();
+    const ctx2 = contexts.at(-1)!;
+    expect(ctx2.gains[0]!.gain.value).toBeCloseTo(0.8, 5);
+    expect(ctx2.oscillators.length).toBeGreaterThanOrEqual(1);
+
+    await engine.stop();
+    engine.dispose();
+  });
 });

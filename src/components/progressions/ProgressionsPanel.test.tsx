@@ -17,6 +17,7 @@ const metronome = {
   setClickListener: vi.fn((listener: { onStop?: () => void } | null) => {
     if (!listener) progressionPlayer.onStop();
   }),
+  setClickMuted: vi.fn(),
 };
 
 vi.mock('../../shell/MetronomeContext', () => ({
@@ -85,9 +86,12 @@ function fieldSelect(label: string): HTMLSelectElement {
 beforeEach(() => {
   localStorage.clear();
   spaceAction = null;
+  metronome.running = false;
+  metronome.settings = DEFAULT_METRONOME_SETTINGS;
   metronome.start.mockClear();
   metronome.stop.mockClear();
   metronome.setClickListener.mockClear();
+  metronome.setClickMuted.mockClear();
   progressionPlayer.onStop();
   container = document.createElement('div');
   document.body.appendChild(container);
@@ -205,5 +209,65 @@ describe('ProgressionsPanel (Spec 036)', () => {
     const sounding = [...container.querySelectorAll('.prog-key-note')].find((n) => n.textContent?.startsWith('Suena en'))!;
     expect(sounding.textContent).toContain('Suena en G♭ mayor.');
     expect(sounding.querySelector('button.info-tip-btn')).not.toBeNull();
+  });
+
+  it('desmarcar «Clic del metrónomo» silencia el clic solo al reproducir y permite cambiarlo en vivo (Spec 036 §7)', () => {
+    mount();
+    const clickToggle = container.querySelector<HTMLInputElement>('.prog-fieldset input[type="checkbox"]')!;
+    expect(clickToggle.checked).toBe(true);
+
+    // Detenido no silencia un metrónomo que pudiera estar andando aparte.
+    act(() => clickToggle.click());
+    expect(clickToggle.checked).toBe(false);
+    expect(metronome.setClickMuted).not.toHaveBeenCalled();
+
+    const initialVolume = metronome.settings.volume;
+    act(() => buttonByText('Reproducir').click());
+    expect(metronome.setClickMuted).toHaveBeenLastCalledWith(true);
+    expect(metronome.settings.volume).toBe(initialVolume);
+
+    // En marcha actualiza al instante.
+    act(() => clickToggle.click());
+    expect(metronome.setClickMuted).toHaveBeenLastCalledWith(false);
+    act(() => clickToggle.click());
+    expect(metronome.setClickMuted).toHaveBeenLastCalledWith(true);
+
+    act(() => buttonByText('Detener').click());
+  });
+
+  it('avisa cuando el volumen del metrónomo está en 0 % y la casilla sigue marcada', () => {
+    metronome.settings = { ...DEFAULT_METRONOME_SETTINGS, volume: 0 };
+    mount();
+    const note = container.querySelector('.prog-fieldset .prog-note')!;
+    expect(note.textContent).toContain('El volumen del metrónomo está en 0 %.');
+
+    const clickToggle = container.querySelector<HTMLInputElement>('.prog-fieldset input[type="checkbox"]')!;
+    act(() => clickToggle.click());
+    expect(note.textContent).not.toContain('El volumen del metrónomo está en 0 %.');
+  });
+
+  it('acepta cifrados jazz y alteraciones compuestas sin enlaces rotos al diccionario (Spec 045)', () => {
+    mount();
+    const input = container.querySelector<HTMLInputElement>('input[type="text"]')!;
+    act(() => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+      setter.call(input, 'Amaj7(#11) G#- C7(b9,b13)');
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    act(() => buttonByText('Agregar').click());
+    expect(container.querySelector('.prog-error')).toBeNull();
+    expect(chips().slice(-3)).toEqual([
+      'Amaj7(#11) · VImaj7♯11',
+      'G♯- · ♯v',
+      'C7(b9,b13) · I7(♭9,♭13)',
+    ]);
+
+    // C7(b9,b13) no está en los 45 del diccionario → no muestra enlace roto.
+    act(() => byLabel('C7(b9,b13) (I7(♭9,♭13)), 1 compás').click());
+    expect([...container.querySelectorAll('a')].some((a) => a.textContent === 'Ver en el diccionario')).toBe(false);
+
+    // Amaj7(#11) resuelve al tipo canónico maj7#11 → sí muestra el enlace.
+    act(() => byLabel('Amaj7(#11) (VImaj7♯11), 1 compás').click());
+    expect([...container.querySelectorAll('a')].some((a) => a.textContent === 'Ver en el diccionario')).toBe(true);
   });
 });

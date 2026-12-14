@@ -22,6 +22,7 @@ import { barCapacityTicks, ticksToFloat, type DotCount } from '../rhythm';
 import {
   clampBaseDuration,
   decodeAlternateEndingsMask,
+  inferTrackClefFromAlphaTab,
   inferTrackFamily,
   mapAccentFromAlphaTab,
   mapAccidentalModeFromAlphaTab,
@@ -307,11 +308,14 @@ export function alphaTabScoreToDocument(
       ? Math.max(-1, Math.min(1, (abTrack.playbackInfo.balance - 8) / 8))
       : 0;
 
+    const clef = inferTrackClefFromAlphaTab(abTrack, isPercussion, tuning.length > 0);
+
     return {
       id: `track-${trackIdx + 1}`,
       name: abTrack.name || `Pista ${trackIdx + 1}`,
       shortName: abTrack.shortName || abTrack.name.slice(0, 4) || `P${trackIdx + 1}`,
       family,
+      ...(clef ? { clef } : {}),
       midiProgram: abTrack.playbackInfo.program,
       isPercussion,
       tuning,

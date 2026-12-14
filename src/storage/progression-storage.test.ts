@@ -28,6 +28,7 @@ afterEach(() => localStorage.clear());
 describe('progression-storage (Spec 036 §2.6)', () => {
   it('por defecto: Pop (I–V–vi–IV) en C mayor', () => {
     expect(DEFAULT_PROGRESSION_STATE.chips.map((c) => c.symbol)).toEqual(['C', 'G', 'Am', 'F']);
+    expect(DEFAULT_PROGRESSION_STATE.metronomeClick).toBe(true);
     expect(loadProgressionStore().current).toEqual(DEFAULT_PROGRESSION_STATE);
   });
 
@@ -47,12 +48,15 @@ describe('progression-storage (Spec 036 §2.6)', () => {
       { symbol: 'Am', bars: 1 },
       { symbol: 'B♭7', bars: 0.5 },
     ]);
-    expect(state).toMatchObject({ size: 3, strum: 'pulse', volume: 100, transpose: 6, capo: 0 });
+    expect(state).toMatchObject({ size: 3, strum: 'pulse', volume: 100, metronomeClick: true, transpose: 6, capo: 0 });
     expect(resolveProgressionState({ tonic: 'E♭', mode: 'minor' })).toMatchObject({ tonic: 'E♭', mode: 'minor' });
   });
 
   it('guarda y vuelve a leer la progresión actual y las guardadas', () => {
-    const store = { current: { ...DEFAULT_PROGRESSION_STATE, transpose: 2 }, saved: [saved('a')] };
+    const store = {
+      current: { ...DEFAULT_PROGRESSION_STATE, transpose: 2, metronomeClick: false },
+      saved: [saved('a')],
+    };
     saveProgressionStore(store);
     expect(JSON.parse(localStorage.getItem(STORAGE_PROGRESSION)!).v).toBe(1);
     expect(loadProgressionStore()).toEqual(store);

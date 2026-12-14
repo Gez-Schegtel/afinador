@@ -6,7 +6,7 @@
  */
 
 import type { ParsedChordSymbol } from './capo';
-import { chordPitchClasses } from './chords';
+import { chordPitchClasses, requiredPitchClasses } from './chords';
 import { relativeScales } from './harmony';
 import { findModes, type ChordInKeyStatus, type KeyCandidate } from './key-finder';
 import { SCALES_CATALOG, findScale, spellScale } from './scales';
@@ -335,19 +335,28 @@ function harmonicRow(key: KeyCandidate, chord: ParsedChordSymbol, roman: string 
 function outsideRow(key: KeyCandidate, chord: ParsedChordSymbol): ChordImprovRow {
   const keyPcs = new Set(keyScaleNotes(key).map(pitchClassOf));
   const pcs = chordPcs(chord);
-  const ranked = CHORD_SEARCH_SCALES.map((scale, order) => {
-    const notes = spellScale(chord.root, scale);
-    const scalePcs = new Set(notes.map(pitchClassOf));
-    return {
-      scale,
-      order,
-      contains: pcs.every((pc) => scalePcs.has(pc)),
-      shared: [...scalePcs].filter((pc) => keyPcs.has(pc)).length,
-      doubles: notes.filter((p) => Math.abs(p.accidental) >= 2).length,
-    };
-  })
-    .filter((r) => r.contains)
-    .sort((a, b) => b.shared - a.shared || a.doubles - b.doubles || a.order - b.order);
+  const searchWith = (targetPcs: readonly number[]) =>
+    CHORD_SEARCH_SCALES.map((scale, order) => {
+      const notes = spellScale(chord.root, scale);
+      const scalePcs = new Set(notes.map(pitchClassOf));
+      return {
+        scale,
+        order,
+        contains: targetPcs.every((pc) => scalePcs.has(pc)),
+        shared: [...scalePcs].filter((pc) => keyPcs.has(pc)).length,
+        doubles: notes.filter((p) => Math.abs(p.accidental) >= 2).length,
+      };
+    })
+      .filter((r) => r.contains)
+      .sort((a, b) => b.shared - a.shared || a.doubles - b.doubles || a.order - b.order);
+
+  let ranked = searchWith(pcs);
+  // Si el acorde tiene 5.ª/9.ª omitible junto con alteraciones, buscar omitiéndolas antes de rendirse.
+  if (ranked.length === 0 && chord.quality!.omittable.length > 0) {
+    const req = requiredPitchClasses(chord.root, chord.quality!);
+    const reqWithBass = chord.bass ? [...req, pitchClassOf(chord.bass)] : req;
+    ranked = searchWith(reqWithBass);
+  }
   const [best, ...rest] = ranked;
   if (!best) return rowFor(chord, 'outside', null, []);
   const main = suggestion(chord.root, best.scale.id, 'chord', {

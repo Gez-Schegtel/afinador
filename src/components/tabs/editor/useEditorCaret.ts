@@ -8,6 +8,7 @@ import {
   type SetStateAction,
 } from 'react';
 import {
+  createInsertBeatCommand,
   createInsertOrAppendBarCommand,
   type BeatLocationRange,
   type CursorPosition,
@@ -20,12 +21,111 @@ import {
 } from '../../../core/tabs/fret-input-buffer';
 import type { ScoreBeat, ScoreDocument } from '../../../core/tabs/model';
 import { inspectVoiceRhythm } from '../../../core/tabs/rest-completion';
+import {
+  BASE_DURATIONS,
+  beatDurationTicks,
+  cmpTicks,
+  subTicks,
+  type BaseDuration,
+  type DotCount,
+  type RationalTicks,
+  type TupletRatio,
+} from '../../../core/tabs/rhythm';
 
 interface UseEditorCaretOptions {
   readonly docRef: RefObject<ScoreDocument>;
   readonly doc: ScoreDocument;
   readonly activeTrackIndex: number;
+  readonly stickyDuration?: BaseDuration;
+  readonly stickyDots?: DotCount;
+  readonly stickyTuplet?: TupletRatio;
   readonly dispatchCommand: (cmd: ScoreCommand, batchExtra?: ScoreCommand[]) => ScoreDocument;
+}
+
+export interface AutoAdvancePlan {
+  readonly extraCommands: readonly ScoreCommand[];
+  readonly nextCursor: CursorPosition;
+}
+
+function fitDurationForRemaining(
+  desiredDuration: BaseDuration,
+  desiredDots: DotCount,
+  desiredTuplet: TupletRatio | undefined,
+  remaining: RationalTicks
+): { duration: BaseDuration; dots: DotCount; tuplet?: TupletRatio } {
+  const desiredTicks = beatDurationTicks(desiredDuration, desiredDots, desiredTuplet);
+  if (desiredTuplet || cmpTicks(desiredTicks, remaining) <= 0) {
+    return {
+      duration: desiredDuration,
+      dots: desiredDots,
+      ...(desiredTuplet ? { tuplet: desiredTuplet } : {}),
+    };
+  }
+  const fitted = BASE_DURATIONS.find((d) => cmpTicks(beatDurationTicks(d, 0), remaining) <= 0);
+  return { duration: fitted ?? desiredDuration, dots: 0 };
+}
+
+/**
+ * Calcula qué comando(s) y nueva posición de cursor aplicar tras escribir una nota
+ * cuando «Avance automático» está activo: pasa al pulso siguiente, inserta un nuevo pulso
+ * si el compás está incompleto o salta/crea el compás siguiente cuando cierra la métrica.
+ */
+export function buildAutoAdvancePlan(
+  docAfterWrite: ScoreDocument,
+  pos: CursorPosition,
+  stickyDuration: BaseDuration,
+  stickyDots: DotCount,
+  stickyTuplet?: TupletRatio
+): AutoAdvancePlan {
+  const track = docAfterWrite.tracks[pos.trackIndex];
+  const bar = track?.bars[pos.barIndex];
+  const voice = bar?.voices[pos.voiceIndex] ?? bar?.voices[0];
+  const mb = docAfterWrite.masterBars[pos.barIndex];
+  if (!track || !bar || !voice || !mb) {
+    return { extraCommands: [], nextCursor: pos };
+  }
+
+  if (pos.beatIndex < voice.beats.length - 1) {
+    return {
+      extraCommands: [],
+      nextCursor: { ...pos, beatIndex: pos.beatIndex + 1 },
+    };
+  }
+
+  const rep = inspectVoiceRhythm(voice.beats, mb.timeSignature);
+  if (rep.status === 'incomplete') {
+    const insertPos: CursorPosition = { ...pos, beatIndex: voice.beats.length };
+    const remaining = subTicks(rep.capacityTicks, rep.actualTicks);
+    const nextRhythm = fitDurationForRemaining(
+      stickyDuration,
+      stickyDots,
+      stickyTuplet,
+      remaining
+    );
+    return {
+      extraCommands: [
+        createInsertBeatCommand(
+          insertPos,
+          nextRhythm.duration,
+          nextRhythm.dots,
+          nextRhythm.tuplet
+        ),
+      ],
+      nextCursor: insertPos,
+    };
+  }
+
+  if (pos.barIndex < docAfterWrite.masterBars.length - 1) {
+    return {
+      extraCommands: [],
+      nextCursor: { ...pos, barIndex: pos.barIndex + 1, beatIndex: 0 },
+    };
+  }
+
+  return {
+    extraCommands: [createInsertOrAppendBarCommand(pos.barIndex)],
+    nextCursor: { ...pos, barIndex: pos.barIndex + 1, beatIndex: 0 },
+  };
 }
 
 function clampCursorToDoc(
@@ -48,6 +148,9 @@ export function useEditorCaret({
   docRef,
   doc,
   activeTrackIndex,
+  stickyDuration = 8,
+  stickyDots = 0,
+  stickyTuplet,
   dispatchCommand,
 }: UseEditorCaretOptions) {
   const [rawCursor, setRawCursor] = useState<CursorPosition>({
@@ -136,23 +239,44 @@ export function useEditorCaret({
       const maxStr = tr.isPercussion ? 0 : Math.max(0, tr.tuning.length - 1);
       const nextStr = Math.max(0, Math.min(maxStr, cursor.stringIndex + dString));
 
-      // `→` al final del último compás completo crea automáticamente un compás vacío
       if (dBeat > 0) {
         const curBeats = tr.bars[cursor.barIndex]?.voices[cursor.voiceIndex]?.beats ?? [];
         if (nextBeat >= curBeats.length) {
-          if (cursor.barIndex >= tr.bars.length - 1) {
-            const mb = d.masterBars[cursor.barIndex];
-            const rep = mb ? inspectVoiceRhythm(curBeats, mb.timeSignature) : null;
-            if (rep?.status === 'complete') {
-              dispatchCommand(createInsertOrAppendBarCommand(cursor.barIndex));
-              setCursor({
-                ...cursor,
-                barIndex: cursor.barIndex + 1,
-                beatIndex: 0,
-                stringIndex: nextStr,
-              });
-              return;
-            }
+          const mb = d.masterBars[cursor.barIndex];
+          const rep = mb ? inspectVoiceRhythm(curBeats, mb.timeSignature) : null;
+          if (rep?.status === 'incomplete') {
+            const insertPos: CursorPosition = {
+              ...cursor,
+              beatIndex: curBeats.length,
+              stringIndex: nextStr,
+            };
+            const remaining = subTicks(rep.capacityTicks, rep.actualTicks);
+            const nextRhythm = fitDurationForRemaining(
+              stickyDuration,
+              stickyDots,
+              stickyTuplet,
+              remaining
+            );
+            dispatchCommand(
+              createInsertBeatCommand(
+                insertPos,
+                nextRhythm.duration,
+                nextRhythm.dots,
+                nextRhythm.tuplet
+              )
+            );
+            setCursor(insertPos);
+            return;
+          }
+          if (cursor.barIndex >= tr.bars.length - 1 && rep?.status === 'complete') {
+            dispatchCommand(createInsertOrAppendBarCommand(cursor.barIndex));
+            setCursor({
+              ...cursor,
+              barIndex: cursor.barIndex + 1,
+              beatIndex: 0,
+              stringIndex: nextStr,
+            });
+            return;
           }
           nextBar = Math.min(tr.bars.length - 1, cursor.barIndex + 1);
           nextBeat = 0;
@@ -178,7 +302,16 @@ export function useEditorCaret({
         stringIndex: nextStr,
       });
     },
-    [cursor, dispatchCommand, docRef, selectionAnchor, setCursor]
+    [
+      cursor,
+      dispatchCommand,
+      docRef,
+      selectionAnchor,
+      setCursor,
+      stickyDots,
+      stickyDuration,
+      stickyTuplet,
+    ]
   );
 
   return {

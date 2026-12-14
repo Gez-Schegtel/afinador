@@ -5,8 +5,8 @@
 
 import * as alphaTab from '@coderline/alphatab/core';
 import { spelledToMidi } from '../../music/spelling';
-import type { ScoreDocument } from '../model';
-import { barCapacityTicks, ticksToFloat } from '../rhythm';
+import { resolveTrackClef, scoreBeatTicks, type ScoreDocument } from '../model';
+import { barCapacityTicks, ticksToFloat, ticksToNumberFloor } from '../rhythm';
 import {
   ACCIDENTAL_TO_MODE,
   durationFromBase,
@@ -19,6 +19,7 @@ import {
   mapPickToAlphaTab,
   mapSlideInToAlphaTab,
   mapSlideOutToAlphaTab,
+  mapTrackClefToAlphaTab,
   mapVibratoToAlphaTab,
   TRIPLET_FEEL_TO_ALPHATAB,
 } from './mappings';
@@ -40,7 +41,7 @@ export function documentToAlphaTabScore(doc: ScoreDocument): alphaTab.model.Scor
   score.copyright = doc.copyright;
 
   // 1. MasterBars (agregar primero al Score para que `keySignature` tenga contexto)
-  doc.masterBars.forEach((mbDoc) => {
+  doc.masterBars.forEach((mbDoc, idx) => {
     const abMb = new m.MasterBar();
     abMb.timeSignatureNumerator = mbDoc.timeSignature.numerator;
     abMb.timeSignatureDenominator = mbDoc.timeSignature.denominator;
@@ -51,6 +52,18 @@ export function documentToAlphaTabScore(doc: ScoreDocument): alphaTab.model.Scor
     abMb.tripletFeel = TRIPLET_FEEL_TO_ALPHATAB[
       mbDoc.tripletFeel ?? 'none'
     ] as alphaTab.model.TripletFeel;
+
+    if (mbDoc.fermata) {
+      const refBeats = doc.tracks[0]?.bars[idx]?.voices[0]?.beats ?? [];
+      let lastBeatOffsetTicks = 0;
+      for (let bi = 0; bi < refBeats.length - 1; bi++) {
+        lastBeatOffsetTicks += ticksToNumberFloor(scoreBeatTicks(refBeats[bi]!));
+      }
+      const fermata = new m.Fermata();
+      fermata.type = m.FermataType.Medium;
+      fermata.length = 1.5;
+      abMb.addFermata(lastBeatOffsetTicks, fermata);
+    }
 
     if (mbDoc.section?.text) {
       const sec = new m.Section();
@@ -91,10 +104,10 @@ export function documentToAlphaTabScore(doc: ScoreDocument): alphaTab.model.Scor
       abTrack.playbackInfo.secondaryChannel = ch + 1;
     }
 
-    const isGuitar8vb =
-      !trackDoc.isPercussion && trackDoc.family === 'guitar' && trackDoc.tuning.length > 0;
-    const isGrandStaff =
-      !trackDoc.isPercussion && trackDoc.family === 'keyboard' && trackDoc.tuning.length === 0;
+    const hasTuning = trackDoc.tuning.length > 0;
+    const resolvedClef = resolveTrackClef(trackDoc);
+    const clefCfg = mapTrackClefToAlphaTab(resolvedClef, hasTuning);
+    const isGrandStaff = clefCfg.isGrandStaff;
 
     const createUntabbedStaff = (): alphaTab.model.Staff => {
       const s = new m.Staff();
@@ -107,7 +120,7 @@ export function documentToAlphaTabScore(doc: ScoreDocument): alphaTab.model.Scor
     };
 
     const staff =
-      trackDoc.isPercussion || trackDoc.family === 'keyboard' || trackDoc.tuning.length === 0
+      trackDoc.isPercussion || isGrandStaff || !hasTuning
         ? createUntabbedStaff()
         : (() => {
             const s = new m.Staff();
@@ -115,8 +128,7 @@ export function documentToAlphaTabScore(doc: ScoreDocument): alphaTab.model.Scor
             s.capo = trackDoc.capo;
             s.showTablature = true;
             s.showStandardNotation = true;
-            // Guitarra usa clefOttava 8vb (en lugar de displayTranspositionPitch -12) para evitar doble octava.
-            s.displayTranspositionPitch = isGuitar8vb ? 0 : -12;
+            s.displayTranspositionPitch = clefCfg.displayTranspositionPitch;
             // Nuestra afinación es grave -> aguda; alphaTab exige aguda (1ª) -> grave (Nª).
             s.stringTuning.tunings = [...trackDoc.tuning].reverse().map(spelledToMidi);
             return s;
@@ -171,7 +183,7 @@ export function documentToAlphaTabScore(doc: ScoreDocument): alphaTab.model.Scor
               if (!registeredChords.has(beatDoc.chordSymbol)) {
                 const chord = new m.Chord();
                 chord.name = beatDoc.chordSymbol;
-                chord.showDiagram = true;
+                chord.showDiagram = hasTuning;
                 chord.showName = true;
                 targetStaff.addChord(beatDoc.chordSymbol, chord);
                 registeredChords.add(beatDoc.chordSymbol);
@@ -245,13 +257,6 @@ export function documentToAlphaTabScore(doc: ScoreDocument): alphaTab.model.Scor
       targetStaff.addBar(abBar);
     };
 
-    const primaryClef = trackDoc.isPercussion
-      ? m.Clef.Neutral
-      : trackDoc.family === 'bass'
-        ? m.Clef.F4
-        : m.Clef.G2;
-    const primaryOttava = isGuitar8vb ? m.Ottavia._8vb : m.Ottavia.Regular;
-
     trackDoc.bars.forEach((barDoc) => {
       if (isGrandStaff && bassStaff) {
         populateStaffBar(staff, barDoc, m.Clef.G2, m.Ottavia.Regular, true, (midi) => midi >= 60);
@@ -264,7 +269,7 @@ export function documentToAlphaTabScore(doc: ScoreDocument): alphaTab.model.Scor
           (midi) => midi < 60
         );
       } else {
-        populateStaffBar(staff, barDoc, primaryClef, primaryOttava, true);
+        populateStaffBar(staff, barDoc, clefCfg.clef, clefCfg.ottava, true);
       }
     });
   });

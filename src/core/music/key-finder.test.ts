@@ -126,4 +126,18 @@ describe('parseChordList', () => {
       }
     }
   });
+
+  it('lee los 16 acordes de What Was y cifrados con coma dentro de paréntesis (Spec 045)', () => {
+    const whatWas =
+      'Amaj7(#11) G#- Bmaj7 Eb7 Emaj7 Bb7/F Bb7b9 Eb7b9 Abmaj7 G7#5 F#- Dmaj7 Dbmaj7 C7#9 Fmaj7 Bb7';
+    const r = parseChordList(whatWas);
+    expect(r.invalid).toEqual([]);
+    expect(r.valid).toHaveLength(16);
+    expect(r.valid[0]!.quality?.id).toBe('maj7#11');
+    expect(r.valid[1]!.quality?.id).toBe('min');
+
+    const combo = parseChordList('C7(b9,b13), Amaj7(#11) G#-');
+    expect(combo.invalid).toEqual([]);
+    expect(combo.valid.map((c) => c.raw)).toEqual(['C7(b9,b13)', 'Amaj7(#11)', 'G#-']);
+  });
 });

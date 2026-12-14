@@ -47,6 +47,7 @@ const startDoc = (): ScoreDocument =>
 /** Paleta conectada a un documento real, como en el editor (los comandos se ejecutan). */
 function mountPalette() {
   const spies = {
+    onOpenChordModal: vi.fn(),
     onOpenBendModal: vi.fn(),
     onToggleInspector: vi.fn(),
     onToggleInstrumentInput: vi.fn(),
@@ -122,10 +123,10 @@ const beat0 = (doc: ScoreDocument) => doc.tracks[0]!.bars[0]!.voices[0]!.beats[0
 describe('EditorPalette (Spec 013): la paleta edita el documento', () => {
   it('duración, puntillo, silencio y tresillo cambian el pulso y marcan el botón activo', () => {
     const { state } = mountPalette();
-    expect(button('1/8').className).toContain('is-active');
-    click('1/4');
+    expect(button('𝅘𝅥𝅮 Corchea').className).toContain('is-active');
+    click('𝅘𝅥 Negra');
     expect(beat0(state.doc).duration).toBe(4);
-    expect(button('1/4').className).toContain('is-active');
+    expect(button('𝅘𝅥 Negra').className).toContain('is-active');
 
     click('Puntillo (0)');
     expect(beat0(state.doc).dots).toBe(1);
@@ -140,6 +141,31 @@ describe('EditorPalette (Spec 013): la paleta edita el documento', () => {
     expect(beat0(state.doc).tuplet).toEqual({ enter: 3, in: 2 });
     click('Tresillo (3)');
     expect(beat0(state.doc).tuplet).toBeUndefined();
+  });
+
+  it('inserta «+ Tresillo», cambia armadura con propagación, compás, repeticiones y alteración', () => {
+    const { state } = mountPalette();
+    const startBeats = state.doc.tracks[0]!.bars[0]!.voices[0]!.beats.length;
+    click('+ Tresillo');
+    expect(state.doc.tracks[0]!.bars[0]!.voices[0]!.beats.length).toBe(startBeats + 3);
+    expect(state.doc.tracks[0]!.bars[0]!.voices[0]!.beats[1]!.tuplet).toEqual({ enter: 3, in: 2 });
+
+    type(field('Armadura'), '2');
+    type(field('Modo tonal'), 'minor');
+    expect(state.doc.masterBars.every((m) => m.keySignature.fifths === 2 && m.keySignature.mode === 'minor')).toBe(true);
+
+    click('Inicio |:');
+    expect(state.doc.masterBars[0]!.repeatStart).toBe(true);
+    type(field('Fin :|'), '2');
+    expect(state.doc.masterBars[0]!.repeatEndCount).toBe(2);
+    type(field('Casilla'), '1');
+    expect(state.doc.masterBars[0]!.alternateEndings).toEqual([1]);
+
+    const sharpBtn = container.querySelector('button[aria-label="Alteración Sostenido"]') as HTMLButtonElement;
+    act(() => sharpBtn.click());
+    expect(beat0(state.doc).notes[0]!.spelledAccidental).toBe(1);
+    click('Enarm.');
+    expect(beat0(state.doc).notes[0]!.spelledAccidental).not.toBe(1);
   });
 
   it('agrega y borra pulsos y compases; «- Compás» se desactiva con un solo compás', () => {
@@ -240,5 +266,26 @@ describe('EditorPalette (Spec 013): la paleta edita el documento', () => {
     expect(p.onToggleInstrumentInput).toHaveBeenCalledTimes(1);
     expect(p.onToggleSplitChordPro).toHaveBeenCalledTimes(1);
     expect(button('Diapasón / Teclado').className).toContain('is-active');
+  });
+
+  it('soporta cuatrillo (4:3), doble barra ||, calderón 𝄐 y abrir el selector modal de acorde (Spec 047)', () => {
+    const p = mountPalette();
+    type(field('Grupo irregular'), '4:3');
+    click('+ Grupo (4:3)');
+    expect(p.state.doc.tracks[0]!.bars[0]!.voices[0]!.beats[1]!.tuplet).toEqual({ enter: 4, in: 3 });
+
+    click('Doble barra ||');
+    expect(p.state.doc.masterBars[0]!.isDoubleBar).toBe(true);
+    expect(button('Doble barra ||').className).toContain('is-active');
+
+    click('Calderón 𝄐');
+    expect(p.state.doc.masterBars[0]!.fermata).toBe(true);
+    expect(button('Calderón 𝄐').className).toContain('is-active');
+
+    const chooseChordBtn = container.querySelector(
+      'button[aria-label="Elegir acorde para el pulso"]'
+    ) as HTMLButtonElement;
+    act(() => chooseChordBtn.click());
+    expect(p.onOpenChordModal).toHaveBeenCalledTimes(1);
   });
 });

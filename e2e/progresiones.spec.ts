@@ -39,4 +39,37 @@ test.describe('Progresiones para acompañar (Spec 036)', () => {
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow).toBeLessThanOrEqual(0);
   });
+
+  test('permite desactivar el clic del metrónomo en Progresiones y guarda la preferencia (Spec 036 §7)', async ({
+    page,
+    isMobile,
+  }) => {
+    await openRoute(page, '#/acordes/progresiones');
+    const toggle = page.getByRole('checkbox', { name: 'Clic del metrónomo' });
+    await expect(toggle).toBeChecked();
+
+    if (isMobile) {
+      const label = page.locator('label.toggle-row', { hasText: 'Clic del metrónomo' });
+      const box = await label.boundingBox();
+      expect(box).not.toBeNull();
+      expect(box!.height).toBeGreaterThanOrEqual(44);
+    }
+
+    await toggle.uncheck();
+    await expect(toggle).not.toBeChecked();
+    await page.reload();
+    await expect(page.getByRole('checkbox', { name: 'Clic del metrónomo' })).not.toBeChecked();
+
+    const led = page.locator('.section-nav .metronome-beat-led');
+    await page.getByRole('button', { name: 'Reproducir' }).click();
+    await expect(led).toBeVisible();
+    await expect(page.locator('.prog-chip.is-playing')).toHaveCount(1);
+    await expect(page.locator('.prog-transport-bar')).toContainText(/^Compás \d\/4 · Sigue: /);
+
+    await page.getByRole('group', { name: 'Reproducción de la progresión' }).getByRole('button', { name: 'Detener' }).click();
+    await expect(led).toHaveCount(0);
+
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
 });

@@ -41,4 +41,12 @@ describe('Cejilla matemática Capo 0–12 y transposición de cifrados (Spec 012
     expect(parseChordSymbol('Cmaj7♯11')?.quality?.id).toBe('maj7#11');
     expect(parseChordSymbol('G13')?.quality?.id).toBe('13');
   });
+
+  it('transpone y aplica capo también a cifrados jazz y alteraciones compuestas (Spec 045)', () => {
+    expect(parseChordSymbol('Amaj7(#11)')?.quality?.id).toBe('maj7#11');
+    expect(parseChordSymbol('G#-')?.quality?.id).toBe('min');
+    expect(transposeChordSymbol('Amaj7(#11)', 2, false)).toBe('Bmaj7(#11)');
+    expect(transposeChordSymbol('G#-', -1, false)).toBe('G-');
+    expect(computeShapeChordForCapo('B♭7(♭9,♭13)/F', 1)).toBe('A7(♭9,♭13)/E');
+  });
 });

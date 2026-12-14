@@ -257,6 +257,33 @@ describe('Puente bidireccional alphaTab <-> ScoreDocument (Spec 008)', () => {
     );
     expect(restoredMidis).toEqual(origMidis);
   });
+
+  it('respeta Clave de Fa real (sin -12), Alto C3 y Tenor C4 en alphaTab y round-trip (regresión §1)', () => {
+    const bassReal = createEmptyScoreDocument({
+      id: 'fa-real',
+      clef: 'bass',
+      family: 'other',
+      tuning: [],
+      keySignature: { fifths: -2, mode: 'minor' },
+    });
+    const abBassReal = documentToAlphaTabScore(bassReal);
+    const staff = abBassReal.tracks[0]!.staves[0]!;
+    expect(staff.displayTranspositionPitch).toBe(0);
+    expect(staff.bars[0]!.clef).toBe(alphaTab.model.Clef.F4);
+    expect(staff.bars[0]!.clefOttava).toBe(alphaTab.model.Ottavia.Regular);
+    expect(abBassReal.masterBars[0]!.keySignature).toBe(-2);
+    expect(alphaTabScoreToDocument(abBassReal).tracks[0]!.clef).toBe('bass');
+
+    const altoDoc = createEmptyScoreDocument({ clef: 'alto', family: 'other', tuning: [] });
+    const abAlto = documentToAlphaTabScore(altoDoc);
+    expect(abAlto.tracks[0]!.staves[0]!.bars[0]!.clef).toBe(alphaTab.model.Clef.C3);
+    expect(alphaTabScoreToDocument(abAlto).tracks[0]!.clef).toBe('alto');
+
+    const tenorDoc = createEmptyScoreDocument({ clef: 'tenor', family: 'other', tuning: [] });
+    const abTenor = documentToAlphaTabScore(tenorDoc);
+    expect(abTenor.tracks[0]!.staves[0]!.bars[0]!.clef).toBe(alphaTab.model.Clef.C4);
+    expect(alphaTabScoreToDocument(abTenor).tracks[0]!.clef).toBe('tenor');
+  });
 });
 
 describe('applyTrackPan: paneo del modelo → balance MIDI de alphaTab', () => {

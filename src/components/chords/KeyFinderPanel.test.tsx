@@ -127,14 +127,15 @@ describe('KeyFinderPanel (Spec 035)', () => {
     expect(improvList('Escalas para toda la progresión').textContent).toContain('D dórico');
   });
 
-  it('pide al menos 2 acordes y no pasa de 8', () => {
+  it('pide al menos 2 acordes y no pasa de 32', () => {
     mount();
     typeChords('C');
     expect(container.textContent).toContain('Agregá al menos 2 acordes');
-    typeChords('C D E F G A B C D');
-    expect(chipSymbols()).toHaveLength(8);
+    const thirtyThree = Array.from({ length: 33 }, (_, i) => (i % 2 === 0 ? 'C' : 'G')).join(' ');
+    typeChords(thirtyThree);
+    expect(chipSymbols()).toHaveLength(32);
     expect(container.querySelector('[role="alert"]')!.textContent).toContain(
-      'La lista admite hasta 8 acordes'
+      'La lista admite hasta 32 acordes'
     );
   });
 
@@ -269,5 +270,44 @@ describe('KeyFinderPanel (Spec 035)', () => {
     expect(document.getElementById(alteredTip.getAttribute('aria-controls')!)!.textContent).toContain(
       'Esta escala lleva E𝄫, que suena como D.'
     );
+  });
+
+  it('arma acordes con el constructor integrado, muestra notas, limpia alteraciones y agrega a la lista (Spec 045)', () => {
+    mount();
+    const builder = container.querySelector<HTMLFieldSetElement>('fieldset.key-builder')!;
+    const [rootSelect, qualitySelect, bassSelect] = [
+      ...builder.querySelectorAll<HTMLSelectElement>('select'),
+    ];
+    const changeSelect = (sel: HTMLSelectElement, val: string) => {
+      act(() => {
+        sel.value = val;
+        sel.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+    };
+
+    // A (índice 13) + maj7 + ♯11 → Amaj7(♯11)
+    changeSelect(rootSelect!, '13');
+    changeSelect(qualitySelect!, 'maj7');
+    act(() => button('♯11 (oncena aumentada)', builder).click());
+    expect(builder.querySelector('.key-builder-symbol')!.textContent).toBe('Amaj7(♯11)');
+    expect(builder.querySelector('.key-builder-notes')!.textContent).toContain('A C♯ E G♯ D♯');
+    act(() => button('Agregar acorde', builder).click());
+
+    // B♭ (índice 15) + 7 + ♭9 + ♭13 + bajo F (índice 7) → B♭7(♭9,♭13)/F
+    act(() => button('Limpiar alteraciones', builder).click());
+    changeSelect(rootSelect!, '15');
+    changeSelect(qualitySelect!, '7');
+    act(() => button('♭9 (novena menor)', builder).click());
+    act(() => button('♭13 (trecena menor)', builder).click());
+    changeSelect(bassSelect!, '7');
+    expect(builder.querySelector('.key-builder-symbol')!.textContent).toBe('B♭7(♭9,♭13)/F');
+    act(() => button('Agregar acorde', builder).click());
+
+    expect(chipSymbols()).toEqual(['Amaj7(♯11)', 'B♭7(♭9,♭13)/F']);
+    expect(container.querySelector('.key-chips-count')!.textContent).toBe('Acordes (2 de 32)');
+
+    // Limpiar alteraciones quita las alteraciones y el bajo opcional.
+    act(() => button('Limpiar alteraciones', builder).click());
+    expect(builder.querySelector('.key-builder-symbol')!.textContent).toBe('B♭7');
   });
 });

@@ -34,6 +34,7 @@ import { DrumPalette } from '../DrumPalette';
 import { LiveFretboard } from '../LiveFretboard';
 import { TrackInspector } from '../TrackInspector';
 import { VirtualKeyboard } from '../VirtualKeyboard';
+import { EditorChordModal } from './EditorChordModal';
 
 interface EditorInlineToolsProps {
   readonly doc: ScoreDocument;
@@ -195,10 +196,12 @@ interface EditorSidePanelProps {
   readonly activeNote: ScoreNote | undefined;
   readonly showInspector: boolean;
   readonly showBendModal: boolean;
+  readonly showChordModal?: boolean;
   readonly onChangeTrackIndex: (idx: number) => void;
   readonly onSetCursor: (action: SetStateAction<CursorPosition>) => void;
   readonly onDispatchCommand: (cmd: ScoreCommand, batchExtra?: ScoreCommand[]) => void;
   readonly onCloseBendModal: () => void;
+  readonly onCloseChordModal?: () => void;
 }
 
 export function EditorSidePanel({
@@ -208,10 +211,12 @@ export function EditorSidePanel({
   activeNote,
   showInspector,
   showBendModal,
+  showChordModal = false,
   onChangeTrackIndex,
   onSetCursor,
   onDispatchCommand,
   onCloseBendModal,
+  onCloseChordModal,
 }: EditorSidePanelProps) {
   return (
     <>
@@ -251,6 +256,21 @@ export function EditorSidePanel({
             }
             onCloseBendModal();
           }}
+        />
+      )}
+
+      {showChordModal && onCloseChordModal && (
+        <EditorChordModal
+          barNumber={cursor.barIndex + 1}
+          beatNumber={cursor.beatIndex + 1}
+          currentChord={activeBeat?.chordSymbol}
+          onApply={(symbol) =>
+            onDispatchCommand(createUpdateBeatPropsCommand(cursor, { chordSymbol: symbol }))
+          }
+          onClear={() =>
+            onDispatchCommand(createUpdateBeatPropsCommand(cursor, { chordSymbol: '' }))
+          }
+          onClose={onCloseChordModal}
         />
       )}
     </>

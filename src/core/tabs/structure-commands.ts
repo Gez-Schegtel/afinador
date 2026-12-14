@@ -14,6 +14,7 @@ import {
   type ScoreTrack,
   type StructuralDirection,
   type TimeSignature,
+  type TrackClef,
   type TrackFamily,
 } from './model';
 import type { BaseDuration } from './rhythm';
@@ -85,8 +86,38 @@ export interface MasterBarPatch {
   readonly repeatStart?: boolean;
   readonly repeatEndCount?: number;
   readonly alternateEndings?: readonly number[];
+  readonly isDoubleBar?: boolean;
+  readonly fermata?: boolean;
   readonly sectionText?: string | null;
   readonly directions?: readonly StructuralDirection[];
+}
+
+export type MasterBarRangeScope = 'single' | 'from-here' | 'all';
+
+function applyMasterBarPatch(mb: MasterBar, patch: MasterBarPatch): MasterBar {
+  return {
+    ...mb,
+    ...(patch.timeSignature ? { timeSignature: { ...patch.timeSignature } } : {}),
+    ...(patch.bpm !== undefined
+      ? { tempoChanges: [{ tickOffset: 0, bpm: Math.max(25, Math.min(350, Math.round(patch.bpm))) }] }
+      : {}),
+    ...(patch.keySignature ? { keySignature: { ...patch.keySignature } } : {}),
+    ...(patch.repeatStart !== undefined ? { repeatStart: patch.repeatStart } : {}),
+    ...(patch.repeatEndCount !== undefined
+      ? { repeatEndCount: Math.max(0, Math.min(99, Math.trunc(patch.repeatEndCount))) }
+      : {}),
+    ...(patch.alternateEndings !== undefined
+      ? { alternateEndings: [...patch.alternateEndings] }
+      : {}),
+    ...(patch.isDoubleBar !== undefined ? { isDoubleBar: patch.isDoubleBar || undefined } : {}),
+    ...(patch.fermata !== undefined ? { fermata: patch.fermata || undefined } : {}),
+    ...(patch.directions !== undefined ? { directions: [...patch.directions] } : {}),
+    ...(patch.sectionText === null
+      ? { section: undefined }
+      : patch.sectionText !== undefined
+        ? { section: { text: patch.sectionText } }
+        : {}),
+  };
 }
 
 export function createUpdateMasterBarCommand(
@@ -96,28 +127,50 @@ export function createUpdateMasterBarCommand(
   return makeFullDocCommand(`Editar compás ${barIndex + 1}`, (next) => {
     const mb = next.masterBars[barIndex];
     if (!mb) return next;
-    const updated: MasterBar = {
-      ...mb,
-      ...(patch.timeSignature ? { timeSignature: { ...patch.timeSignature } } : {}),
-      ...(patch.bpm !== undefined
-        ? { tempoChanges: [{ tickOffset: 0, bpm: Math.max(25, Math.min(350, Math.round(patch.bpm))) }] }
-        : {}),
-      ...(patch.keySignature ? { keySignature: { ...patch.keySignature } } : {}),
-      ...(patch.repeatStart !== undefined ? { repeatStart: patch.repeatStart } : {}),
-      ...(patch.repeatEndCount !== undefined
-        ? { repeatEndCount: Math.max(0, Math.min(99, Math.trunc(patch.repeatEndCount))) }
-        : {}),
-      ...(patch.alternateEndings !== undefined
-        ? { alternateEndings: [...patch.alternateEndings] }
-        : {}),
-      ...(patch.directions !== undefined ? { directions: [...patch.directions] } : {}),
-      ...(patch.sectionText === null
-        ? { section: undefined }
-        : patch.sectionText !== undefined
-          ? { section: { text: patch.sectionText } }
-          : {}),
-    };
-    (next.masterBars as MasterBar[])[barIndex] = updated;
+    (next.masterBars as MasterBar[])[barIndex] = applyMasterBarPatch(mb, patch);
+    return next;
+  });
+}
+
+export function createUpdateMasterBarRangeCommand(
+  barIndex: number,
+  patch: MasterBarPatch,
+  scope: MasterBarRangeScope = 'from-here'
+): ScoreCommand {
+  const scopeLabel =
+    scope === 'all'
+      ? 'toda la partitura'
+      : scope === 'from-here'
+        ? `desde compás ${barIndex + 1}`
+        : `compás ${barIndex + 1}`;
+  return makeFullDocCommand(`Editar estructura (${scopeLabel})`, (next) => {
+    const refMb = next.masterBars[barIndex];
+    if (!refMb) return next;
+    if (scope === 'single') {
+      (next.masterBars as MasterBar[])[barIndex] = applyMasterBarPatch(refMb, patch);
+      return next;
+    }
+    const startIdx = scope === 'all' ? 0 : barIndex;
+    for (let i = startIdx; i < next.masterBars.length; i++) {
+      const cur = next.masterBars[i]!;
+      if (scope === 'from-here' && i > barIndex) {
+        if (
+          patch.keySignature &&
+          (cur.keySignature.fifths !== refMb.keySignature.fifths ||
+            cur.keySignature.mode !== refMb.keySignature.mode)
+        ) {
+          break;
+        }
+        if (
+          patch.timeSignature &&
+          (cur.timeSignature.numerator !== refMb.timeSignature.numerator ||
+            cur.timeSignature.denominator !== refMb.timeSignature.denominator)
+        ) {
+          break;
+        }
+      }
+      (next.masterBars as MasterBar[])[i] = applyMasterBarPatch(cur, patch);
+    }
     return next;
   });
 }
@@ -134,14 +187,25 @@ export function createUpdateMetadataCommand(
 export function createAddTrackCommand(opts: {
   name: string;
   family: TrackFamily;
+  clef?: TrackClef;
   tuning?: readonly SpelledNote[];
   midiProgram?: number;
   capo?: number;
 }): ScoreCommand {
   const fixedSeed = uid('trk');
   return makeFullDocCommand(`Agregar pista ${opts.name}`, (next) => {
-    const isPerc = opts.family === 'drums';
-    const tuning = isPerc ? [] : [...(opts.tuning ?? makeDefaultGuitarTuning())];
+    const isPerc = opts.family === 'drums' || opts.clef === 'percussion';
+    const isGrand = opts.clef === 'grand' || (opts.family === 'keyboard' && opts.tuning === undefined);
+    const tuning = isPerc
+      ? []
+      : opts.tuning !== undefined
+        ? [...opts.tuning]
+        : isGrand
+          ? []
+          : [...makeDefaultGuitarTuning()];
+    const resolvedClef: TrackClef | undefined = isPerc
+      ? 'percussion'
+      : opts.clef ?? (isGrand ? 'grand' : undefined);
     const bars: ScoreBar[] = next.masterBars.map((mb, i) => ({
       id: `${fixedSeed}-b${i}`,
       voices: [
@@ -165,7 +229,16 @@ export function createAddTrackCommand(opts: {
       name: opts.name,
       shortName: opts.name.slice(0, 4) || 'Trk',
       family: opts.family,
-      midiProgram: opts.midiProgram ?? (isPerc ? 0 : opts.family === 'bass' ? 33 : 25),
+      ...(resolvedClef ? { clef: resolvedClef } : {}),
+      midiProgram:
+        opts.midiProgram ??
+        (isPerc
+          ? 0
+          : opts.family === 'bass'
+            ? 33
+            : isGrand || tuning.length === 0
+              ? 0
+              : 25),
       isPercussion: isPerc,
       tuning,
       capo: opts.capo ?? 0,
@@ -223,7 +296,12 @@ export function createReorderTrackCommand(
 
 export function createUpdateTrackConfigCommand(
   trackIndex: number,
-  patch: Partial<Pick<ScoreTrack, 'name' | 'shortName' | 'family' | 'midiProgram' | 'isPercussion' | 'tuning' | 'capo'>>
+  patch: Partial<
+    Pick<
+      ScoreTrack,
+      'name' | 'shortName' | 'family' | 'clef' | 'midiProgram' | 'isPercussion' | 'tuning' | 'capo'
+    >
+  >
 ): ScoreCommand {
   return makeTrackSliceCommand('Configurar pista', trackIndex, (next, track) => {
     const updated: ScoreTrack = {

@@ -5,10 +5,8 @@
  * generar posiciones interactivas en `ChordDiagram.tsx`.
  */
 
-import {
-  CHORD_QUALITIES,
-  type ChordQuality,
-} from './chords';
+import { parseComplexChordQuality } from './chord-parser';
+import { type ChordQuality } from './chords';
 import {
   defaultSharpPitchName,
   formatPitchName,
@@ -35,29 +33,6 @@ function spellTransposedRoot(pc: number, preferFlats: boolean): PitchName {
   return defaultSharpPitchName(mod12(pc));
 }
 
-function normalizeSymbolAlias(q: string): string {
-  return q
-    .trim()
-    .replace(/♭/g, 'b')
-    .replace(/♯/g, '#')
-    .replace(/Δ/g, 'maj')
-    .replace(/°/g, 'dim')
-    .replace(/ø/g, 'm7b5');
-}
-
-function matchChordQuality(rawSuffix: string): ChordQuality | null {
-  const norm = normalizeSymbolAlias(rawSuffix);
-  for (const q of CHORD_QUALITIES) {
-    if (normalizeSymbolAlias(q.symbol).toLowerCase() === norm.toLowerCase()) {
-      return q;
-    }
-    if (q.altSymbols.some((alt) => normalizeSymbolAlias(alt).toLowerCase() === norm.toLowerCase())) {
-      return q;
-    }
-  }
-  return null;
-}
-
 export function parseChordSymbol(symbol: string): ParsedChordSymbol | null {
   const trimmed = symbol.trim();
   const m = /^([A-Ga-g](?:[#♯b♭]{1,2})?)(.*?)(?:\/([A-Ga-g](?:[#♯b♭]{1,2})?))?$/.exec(trimmed);
@@ -75,7 +50,7 @@ export function parseChordSymbol(symbol: string): ParsedChordSymbol | null {
   }
 
   const qualityRaw = m[2] ?? '';
-  const quality = matchChordQuality(qualityRaw);
+  const quality = parseComplexChordQuality(qualityRaw);
   return {
     raw: trimmed,
     root,

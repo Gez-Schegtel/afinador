@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { useState } from 'react';
 import { parseChordSymbol } from '../../core/music/capo';
+import { findQuality } from '../../core/music/chords';
 import { CHIP_BARS, capoShape, chordRoman, type ChipBars } from '../../core/music/progressions';
 import { formatPitchName } from '../../core/music/spelling';
 import { routeToHash, type ChordDictionaryParams } from '../../navigation/routes';
@@ -19,7 +20,7 @@ export function barsLabel(bars: ChipBars): string {
 /** Parámetros del diccionario para un cifrado (mismo enlace que el panel de armonía del Gimnasio). */
 export function dictionaryParamsFor(symbol: string): ChordDictionaryParams | null {
   const parsed = parseChordSymbol(symbol);
-  if (!parsed?.quality) return null;
+  if (!parsed?.quality || !findQuality(parsed.quality.id)) return null;
   return {
     root: formatPitchName(parsed.root),
     qualityId: parsed.quality.id,

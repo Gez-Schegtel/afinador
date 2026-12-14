@@ -85,4 +85,29 @@ test.describe('Auditoría automática de accesibilidad WCAG 2.2 AA (axe)', () =>
     await expect(page.locator('.score-viewport svg').first()).toBeVisible();
     await expectNoA11yViolations(page, 'Tablaturas → Práctica');
   });
+
+  test('sin violaciones en Tablaturas → Estudio en Modo Partitura (Clave de Fa, Spec 046)', async ({
+    page,
+  }) => {
+    await openRoute(page, '#/tablaturas/escalas');
+    await page.getByRole('button', { name: 'Abrir en Editor' }).click();
+    await page.getByRole('button', { name: '+ Nueva partitura' }).click();
+    const wizard = page.locator('.editor-wizard');
+    await wizard.getByLabel('Modalidad de pista').selectOption('staff');
+    await wizard.getByLabel('Clave inicial').selectOption('bass');
+    await wizard.getByLabel('Armadura inicial', { exact: true }).selectOption('-2');
+    await wizard.getByRole('button', { name: 'Crear y abrir' }).click();
+    await expect(page.getByRole('region', { name: 'Editor interactivo en pentagrama' })).toBeVisible();
+    await expectNoA11yViolations(page, 'Tablaturas → Estudio Modo Partitura');
+
+    // Auditoría del selector modal de cifrados y cifrado visible en pentagrama (Spec 047)
+    const chordBtn = page.getByRole('button', { name: 'Elegir acorde para el pulso' });
+    await chordBtn.click();
+    const dialog = page.getByRole('dialog', { name: 'Elegir cifrado de acorde' });
+    await expect(dialog).toBeVisible();
+    await expectNoA11yViolations(page, 'Tablaturas → Estudio → Selector modal de acorde');
+    await dialog.getByRole('button', { name: 'Aplicar al pulso' }).click();
+    await expect(dialog).toBeHidden();
+    await expectNoA11yViolations(page, 'Tablaturas → Estudio con cifrado en pentagrama');
+  });
 });

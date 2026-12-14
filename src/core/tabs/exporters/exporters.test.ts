@@ -13,6 +13,12 @@ import {
   exportMusicXmlString,
   exportMxlBytes,
 } from './index';
+import {
+  createCompleteBarRestsCommand,
+  createInsertTupletGroupCommand,
+  createSetNoteAccidentalCommand,
+  createSetStaffNoteCommand,
+} from '../commands';
 import { createEmptyScoreDocument, computeNoteMidi, type ScoreDocument } from '../model';
 import { playbackOrder } from '../practice-state';
 
@@ -950,5 +956,52 @@ describe('Exportador MusicXML 4.0 fiel y round-trip con alphaTab (Spec 021 §2.2
     expect(b1Beats[2]!.tuplet).toEqual({ enter: 3, in: 2 });
     expect(reimported.tracks[0]!.bars[1]!.voices[0]!.beats[0]!.notes[0]!.tieDestination).toBe(true);
     expect(reimported.tracks[0]!.bars[4]!.voices[0]!.beats[0]!.notes[0]!.midi).toBe(c4);
+  });
+
+  it('exporta y reimporta partitura en Clave de Fa real (2♭, negras, corcheas, tresillo, acorde y alteración) en GP y MusicXML (Spec 046)', () => {
+    let doc = createEmptyScoreDocument({
+      id: 'fa-roundtrip',
+      title: 'Estudio en Fa',
+      clef: 'bass',
+      family: 'other',
+      tuning: [],
+      barCount: 1,
+      timeSignature: { numerator: 4, denominator: 4 },
+      keySignature: { fifths: -2, mode: 'major' }, // B♭ mayor (B♭, E♭)
+    });
+    const pos0 = { trackIndex: 0, barIndex: 0, voiceIndex: 0, beatIndex: 0, stringIndex: 0 };
+    // Pulso 0: acorde C3 (48) + E♭3 (51) + E♮3 forzado (alteración accidental <accidental>natural</accidental>)
+    doc = createSetStaffNoteCommand(pos0, { midi: 48, mode: 'replace' }).execute(doc);
+    doc = createSetStaffNoteCommand(pos0, { midi: 51, mode: 'toggle-chord' }).execute(doc);
+    doc = createSetStaffNoteCommand(pos0, { midi: 52, mode: 'toggle-chord', spelledAccidental: 0 }).execute(doc);
+
+    // Insertar tresillo de corcheas y luego completar silencios
+    doc = createInsertTupletGroupCommand(pos0, 8, { enter: 3, in: 2 }).execute(doc);
+    const tripletNote = { ...pos0, beatIndex: 1 };
+    doc = createSetStaffNoteCommand(tripletNote, { midi: 50, mode: 'replace' }).execute(doc);
+    doc = createSetNoteAccidentalCommand({ ...pos0, beatIndex: 0 }, 0, {
+      noteId: doc.tracks[0]!.bars[0]!.voices[0]!.beats[0]!.notes.find((n) => n.midi === 52)?.id,
+    }).execute(doc);
+    doc = createCompleteBarRestsCommand(0, 0, 0).execute(doc);
+
+    const xml = exportMusicXmlString(doc);
+    expect(xml).toContain('<clef><sign>F</sign><line>4</line></clef>');
+    expect(xml).not.toContain('<clef-octave-change>');
+    expect(xml).toContain('<fifths>-2</fifths>');
+    expect(xml).toContain('<accidental>natural</accidental>');
+    expect(xml).toContain('<tuplet type="start"');
+
+    const reXml = parseScoreBytes(exportMusicXmlBytes(doc), 'fa.musicxml');
+    expect(reXml.masterBars[0]!.keySignature.fifths).toBe(-2);
+    expect(reXml.tracks[0]!.clef).toBe('bass');
+    const reXmlMidis = reXml.tracks[0]!.bars[0]!.voices[0]!.beats[0]!.notes.map((n) => n.midi).sort((a, b) => a - b);
+    expect(reXmlMidis).toEqual([48, 51, 52]);
+
+    const reGp = parseScoreBytes(exportGpBytes(doc), 'fa.gp');
+    expect(reGp.tracks[0]!.clef).toBe('bass');
+    expect(reGp.masterBars[0]!.keySignature.fifths).toBe(-2);
+    const reGpMidis = reGp.tracks[0]!.bars[0]!.voices[0]!.beats[0]!.notes.map((n) => n.midi).sort((a, b) => a - b);
+    expect(reGpMidis).toEqual([48, 51, 52]);
+    expect(reGp.tracks[0]!.bars[0]!.voices[0]!.beats[1]!.tuplet).toEqual({ enter: 3, in: 2 });
   });
 });

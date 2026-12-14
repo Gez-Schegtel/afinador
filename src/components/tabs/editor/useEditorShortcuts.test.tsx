@@ -100,7 +100,10 @@ function mountEditor(overrides: { clipboard?: readonly ScoreBeat[]; copied?: Sco
   return { ...spies, commands, note, getDoc: () => doc, cursor };
 }
 
-function press(key: string, mods: Partial<Pick<KeyboardEvent, 'ctrlKey' | 'shiftKey' | 'altKey' | 'metaKey'>> = {}) {
+function press(
+  key: string,
+  mods: Partial<Pick<KeyboardEvent, 'ctrlKey' | 'shiftKey' | 'altKey' | 'metaKey' | 'code'>> = {}
+) {
   const ev = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...mods });
   act(() => {
     window.dispatchEvent(ev);
@@ -247,5 +250,73 @@ describe('useEditorShortcuts (Spec 013): atajos del editor sobre un documento re
     root = createRoot(container);
     press('z', { ctrlKey: true });
     expect(ed.handleUndo).not.toHaveBeenCalled();
+  });
+
+  it('en teclado español acepta tresillo por e.code/Alt+3 y en Modo Partitura dispara sus atajos (Spec 046)', () => {
+    const edEs = mountEditor();
+    press('·', { code: 'Digit3', shiftKey: true });
+    expect(firstBeat(edEs.getDoc()).tuplet).toEqual({ enter: 3, in: 2 });
+
+    let doc = exerciseDoc();
+    const beat = firstBeat(doc);
+    const note = beat.notes[0]!;
+    const fretBufferRef = { current: resetFretBuffer() as FretBufferState };
+    const callbacks = {
+      onStaffLetter: vi.fn(),
+      onStaffMovePitch: vi.fn(),
+      onStaffAlterSemitone: vi.fn(),
+      onStaffOctave: vi.fn(),
+      onToggleEnharmonic: vi.fn(),
+      onDeleteStaffNote: vi.fn(),
+    };
+    function StaffHarness() {
+      useEditorShortcuts({
+        editorMode: 'staff',
+        cursor: { trackIndex: 0, voiceIndex: 0, barIndex: 0, beatIndex: 0, stringIndex: note.stringIndex },
+        setCursor: vi.fn(),
+        selectionRange: null,
+        clipboard: [],
+        activeBeat: beat,
+        activeNote: note,
+        stickyDuration: 8,
+        stickyDots: 0,
+        stickyTuplet: undefined,
+        maxFret: 24,
+        fretBufferRef,
+        setStickyDuration: vi.fn(),
+        setStickyDots: vi.fn(),
+        setStickyTuplet: vi.fn(),
+        setStatusMsg: vi.fn(),
+        copySelectedRange: vi.fn(() => []),
+        moveCaret: vi.fn(),
+        writeFretAtCursor: vi.fn(),
+        dispatchCommand: vi.fn((cmd: ScoreCommand) => {
+          doc = cmd.execute(doc);
+          return doc;
+        }),
+        handleUndo: vi.fn(),
+        handleRedo: vi.fn(),
+        ...callbacks,
+      });
+      return null;
+    }
+    act(() => root.render(<StaffHarness />));
+    press('f');
+    press('A', { shiftKey: true });
+    press('3');
+    press('ArrowUp');
+    press('ArrowDown', { shiftKey: true });
+    press('ArrowUp', { altKey: true });
+    press('j');
+    press('Delete');
+
+    expect(callbacks.onStaffLetter).toHaveBeenNthCalledWith(1, 'F', false);
+    expect(callbacks.onStaffLetter).toHaveBeenNthCalledWith(2, 'A', true);
+    expect(firstBeat(doc).duration).toBe(4);
+    expect(callbacks.onStaffMovePitch).toHaveBeenCalledWith(1);
+    expect(callbacks.onStaffAlterSemitone).toHaveBeenCalledWith(-1);
+    expect(callbacks.onStaffOctave).toHaveBeenCalledWith(1);
+    expect(callbacks.onToggleEnharmonic).toHaveBeenCalledTimes(1);
+    expect(callbacks.onDeleteStaffNote).toHaveBeenCalledTimes(1);
   });
 });

@@ -6,6 +6,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { parseChordSymbol, transposeChordSymbol } from '../../core/music/capo';
+import { tokenizeChordList } from '../../core/music/chord-parser';
 import type { KeyMode } from '../../core/music/key-finder';
 import {
   MAX_TRANSPOSE,
@@ -88,6 +89,7 @@ export function useProgressionState() {
       setSize: (size: 3 | 4) => update({ size }),
       setStrum: (strum: ProgressionState['strum']) => update({ strum }),
       setVolume: (volume: number) => update({ volume }),
+      setMetronomeClick: (metronomeClick: boolean) => update({ metronomeClick }),
       setTranspose: (transpose: number) =>
         update({ transpose: Math.max(MIN_TRANSPOSE, Math.min(MAX_TRANSPOSE, transpose)) }),
       setCapo: (capo: number) => update({ capo }),
@@ -148,8 +150,8 @@ export function useProgressionState() {
 export function parseTypedChords(text: string): { valid: string[]; invalid: string[] } {
   const valid: string[] = [];
   const invalid: string[] = [];
-  for (const token of text.split(/[\s,|]+/).filter(Boolean)) {
-    const parsed = token.length <= 24 ? parseChordSymbol(token) : null;
+  for (const token of tokenizeChordList(text, true)) {
+    const parsed = token.length <= 32 ? parseChordSymbol(token) : null;
     if (parsed?.quality) {
       const bass = parsed.bass ? `/${formatPitchName(parsed.bass)}` : '';
       valid.push(`${formatPitchName(parsed.root)}${parsed.qualityRaw}${bass}`);

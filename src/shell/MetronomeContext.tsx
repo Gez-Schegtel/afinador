@@ -32,6 +32,8 @@ export interface MetronomeController {
   readonly getVisualClick: () => ScheduledClick | null;
   /** Acompañamiento sobre el mismo reloj (Spec 036); el motor lo quita solo al detenerse. */
   readonly setClickListener: (listener: MetronomeClickListener | null) => void;
+  /** Silencia solo el clic audible sin cambiar `settings.volume` (Spec 036 §7). */
+  readonly setClickMuted: (muted: boolean) => void;
 }
 
 const MetronomeContext = createContext<MetronomeController | null>(null);
@@ -149,6 +151,11 @@ export function MetronomeProvider({ children }: { children: ReactNode }) {
     [getEngine]
   );
 
+  const setClickMuted = useCallback(
+    (muted: boolean) => getEngine().setClickMuted(muted),
+    [getEngine]
+  );
+
   const value = useMemo<MetronomeController>(
     () => ({
       settings,
@@ -161,8 +168,21 @@ export function MetronomeProvider({ children }: { children: ReactNode }) {
       toggle,
       getVisualClick,
       setClickListener,
+      setClickMuted,
     }),
-    [settings, running, wakeLocked, error, updateSettings, start, stop, toggle, getVisualClick, setClickListener]
+    [
+      settings,
+      running,
+      wakeLocked,
+      error,
+      updateSettings,
+      start,
+      stop,
+      toggle,
+      getVisualClick,
+      setClickListener,
+      setClickMuted,
+    ]
   );
 
   return (

@@ -63,18 +63,24 @@ const notes = (call: unknown[]) =>
   ((call[1] as { tuning: Parameters<typeof formatSpelledNote>[0][] }).tuning).map(formatSpelledNote).join(' ');
 
 describe('TrackInspector (Spec 013): gestor de pistas', () => {
-  it('agrega pistas de cada tipo y lista las existentes con su tipo en español', () => {
+  it('agrega pistas de cada tipo (incluido Pentagrama), cambia clave y lista su tipo en español', () => {
     const s = mount([track('Guitarra 1', 'guitar', 'guitar6-standard'), track('Bajo', 'bass', 'bass4-standard')]);
-    for (const b of ['+ Guitarra', '+ Bajo', '+ Batería', '+ Teclado']) act(() => byText(b).click());
+    for (const b of ['+ Guitarra', '+ Bajo', '+ Batería', '+ Teclado', '+ Pentagrama']) {
+      act(() => byText(b).click());
+    }
     expect(s.onAddTrack.mock.calls.map((c) => c[0])).toEqual([
       { name: 'Guitarra 3', family: 'guitar' },
       { name: 'Bajo', family: 'bass' },
       { name: 'Batería', family: 'drums' },
-      { name: 'Teclado', family: 'keyboard' },
+      { name: 'Teclado', family: 'keyboard', clef: 'grand', tuning: [], midiProgram: 0 },
+      { name: 'Partitura', family: 'other', clef: 'treble', tuning: [], midiProgram: 0 },
     ]);
     expect(byText('1. Guitarra 1 (Guitarra)')).toBeTruthy();
     expect(byText('2. Bajo (Bajo)')).toBeTruthy();
     expect(container.textContent).not.toMatch(/\((guitar|bass)\)/);
+
+    change(fieldByText('Clave de la pista') as HTMLSelectElement, 'bass');
+    expect(s.onUpdateTrack).toHaveBeenLastCalledWith(0, { clef: 'bass' });
   });
 
   it('selecciona, reordena, duplica y elimina con botones con nombre accesible', () => {
@@ -154,11 +160,19 @@ describe('TrackInspector (Spec 013): gestor de pistas', () => {
     expect((container.querySelector('select[aria-label="Afinación"]') as HTMLSelectElement).value).toBe('bass6-standard');
   });
 
-  it('en batería y teclado no muestra cuerdas ni afinación', () => {
+  it('en batería, teclado y solo pentagrama no muestra cuerdas ni afinación', () => {
     const drums = { ...track('Batería', 'drums', 'guitar6-standard'), isPercussion: true };
     mount([drums]);
     expect(container.querySelector('.inspector-tuning-box')).toBeNull();
     mount([{ ...track('Teclado', 'keyboard', 'guitar6-standard'), isPercussion: false }]);
+    expect(container.querySelector('.inspector-tuning-box')).toBeNull();
+    const bassStaff = createEmptyScoreDocument({
+      trackName: 'Violonchelo',
+      family: 'other',
+      clef: 'bass',
+      tuning: [],
+    }).tracks[0]!;
+    mount([bassStaff]);
     expect(container.querySelector('.inspector-tuning-box')).toBeNull();
     expect(parseSpelledNote('B0')).toBeTruthy();
   });

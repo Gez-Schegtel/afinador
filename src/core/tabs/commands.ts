@@ -35,6 +35,7 @@ export {
   createInsertOrAppendBarCommand,
   createDeleteBarCommand,
   createUpdateMasterBarCommand,
+  createUpdateMasterBarRangeCommand,
   createUpdateMetadataCommand,
   createAddTrackCommand,
   createDuplicateTrackCommand,
@@ -43,7 +44,16 @@ export {
   createUpdateTrackConfigCommand,
   createReplaceDocumentCommand,
 } from './structure-commands';
-export type { MasterBarPatch } from './structure-commands';
+export type { MasterBarPatch, MasterBarRangeScope } from './structure-commands';
+export {
+  checkMidiTrackRange,
+  createDeleteStaffNoteCommand,
+  createInsertTupletGroupCommand,
+  createSetNoteAccidentalCommand,
+  createSetStaffNoteCommand,
+  createToggleEnharmonicCommand,
+  createTransposeStaffNoteCommand,
+} from './staff-commands';
 
 export function createSetNoteFretCommand(
   pos: CursorPosition,
@@ -64,11 +74,6 @@ export function createSetNoteFretCommand(
       if (!beat) return;
 
       beat.isRest = false;
-      const existingIdx = beat.notes.findIndex(
-        (n) => n.stringIndex === pos.stringIndex
-      );
-      const existing = existingIdx >= 0 ? beat.notes[existingIdx] : undefined;
-
       const midi = track.isPercussion
         ? Math.max(27, Math.min(87, Math.trunc(fretOrPercId)))
         : track.tuning.length > 0
@@ -79,6 +84,12 @@ export function createSetNoteFretCommand(
               Math.max(0, Math.trunc(fretOrPercId))
             )
           : Math.max(0, Math.min(127, Math.trunc(fretOrPercId)));
+
+      const existingIdx =
+        !track.isPercussion && track.tuning.length === 0
+          ? beat.notes.findIndex((n) => n.midi === midi)
+          : beat.notes.findIndex((n) => n.stringIndex === pos.stringIndex);
+      const existing = existingIdx >= 0 ? beat.notes[existingIdx] : undefined;
 
       const newNote: ScoreNote = {
         id: existing?.id ?? fixedNoteId,

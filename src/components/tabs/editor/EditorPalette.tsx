@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { useState, type SetStateAction } from 'react';
 import {
+  createCompleteBarRestsCommand,
   createDeleteBarCommand,
   createDeleteNoteOrBeatCommand,
   createInsertBeatCommand,
   createInsertOrAppendBarCommand,
+  createInsertTupletGroupCommand,
   createSetBeatDurationCommand,
   createSetNoteTechniqueCommand,
   createShiftStringCommand,
@@ -13,17 +15,21 @@ import {
   type CursorPosition,
   type ScoreCommand,
 } from '../../../core/tabs/commands';
-import { DURATION_OPTIONS, DYNAMICS } from '../../../core/tabs/editor-shortcuts';
+import { DURATION_OPTIONS, DYNAMICS, TUPLET_OPTIONS } from '../../../core/tabs/editor-shortcuts';
 import type {
   DynamicLevel,
   MasterBar,
   ScoreBeat,
   ScoreNote,
+  ScoreTrack,
 } from '../../../core/tabs/model';
 import type { BaseDuration, DotCount, TupletRatio } from '../../../core/tabs/rhythm';
+import { EditorStructureControls } from './EditorStructureControls';
 
 interface EditorPaletteProps {
   readonly cursor: CursorPosition;
+  readonly activeTrack?: ScoreTrack;
+  readonly selectedNoteId?: string;
   readonly stickyDuration: BaseDuration;
   readonly stickyDots: DotCount;
   readonly stickyTuplet: TupletRatio | undefined;
@@ -41,6 +47,7 @@ interface EditorPaletteProps {
   readonly onSetStickyTuplet: (t: TupletRatio | undefined) => void;
   readonly onDispatchCommand: (cmd: ScoreCommand, batchExtra?: ScoreCommand[]) => void;
   readonly onSetCursor: (action: SetStateAction<CursorPosition>) => void;
+  readonly onOpenChordModal?: () => void;
   readonly onOpenBendModal: () => void;
   readonly onToggleInspector: () => void;
   readonly onToggleInstrumentInput: () => void;
@@ -49,6 +56,8 @@ interface EditorPaletteProps {
 
 export function EditorPalette({
   cursor,
+  activeTrack,
+  selectedNoteId,
   stickyDuration,
   stickyDots,
   stickyTuplet,
@@ -66,6 +75,7 @@ export function EditorPalette({
   onSetStickyTuplet,
   onDispatchCommand,
   onSetCursor,
+  onOpenChordModal,
   onOpenBendModal,
   onToggleInspector,
   onToggleInstrumentInput,
@@ -77,21 +87,28 @@ export function EditorPalette({
   const applyBpm = (bpm: number) =>
     onDispatchCommand(createUpdateMasterBarCommand(cursor.barIndex, { bpm }));
 
+  const activeTupletId = stickyTuplet
+    ? `${stickyTuplet.enter}:${stickyTuplet.in}`
+    : 'normal';
+  const groupRatio: TupletRatio = stickyTuplet ?? { enter: 3, in: 2 };
+  const isTripletGroup = !stickyTuplet || (stickyTuplet.enter === 3 && stickyTuplet.in === 2);
+
   return (
     <aside className="panel-card editor-palette" aria-label="Paleta contextual de edición">
       <strong>Duración activa</strong>
       <div className="preset-chips">
-        {DURATION_OPTIONS.map((opt) => (
+        {DURATION_OPTIONS.map((opt, optIdx) => (
           <button
             key={opt.dur}
             type="button"
             className={`chip-btn ${stickyDuration === opt.dur ? 'is-active' : ''}`}
+            title={`${opt.label} (tecla ${optIdx + 1} en partitura)`}
             onClick={() => {
               onSetStickyDuration(opt.dur);
               onDispatchCommand(createSetBeatDurationCommand(cursor, { duration: opt.dur }));
             }}
           >
-            1/{opt.dur}
+            {opt.symbol} {opt.shortName}
           </button>
         ))}
         <button
@@ -118,7 +135,7 @@ export function EditorPalette({
         </button>
         <button
           type="button"
-          className={`chip-btn ${stickyTuplet ? 'is-active' : ''}`}
+          className={`chip-btn ${stickyTuplet?.enter === 3 && stickyTuplet?.in === 2 ? 'is-active' : ''}`}
           onClick={() => {
             const next = stickyTuplet ? undefined : { enter: 3, in: 2 };
             onSetStickyTuplet(next);
@@ -127,6 +144,43 @@ export function EditorPalette({
         >
           Tresillo (3)
         </button>
+      </div>
+
+      <div className="gym-row-2">
+        <label className="gym-field">
+          <span>Grupo irregular</span>
+          <select
+            className="target-select"
+            value={activeTupletId}
+            onChange={(e) => {
+              const found = TUPLET_OPTIONS.find((t) => t.id === e.target.value);
+              const nextRatio = found?.ratio ?? undefined;
+              onSetStickyTuplet(nextRatio);
+              onDispatchCommand(
+                createSetBeatDurationCommand(cursor, { tuplet: nextRatio ?? null })
+              );
+            }}
+          >
+            {TUPLET_OPTIONS.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <div className="gym-field">
+          <span>Grupo completo</span>
+          <button
+            type="button"
+            className="chip-btn"
+            onClick={() => {
+              onSetStickyTuplet(groupRatio);
+              onDispatchCommand(createInsertTupletGroupCommand(cursor, stickyDuration, groupRatio));
+            }}
+          >
+            {isTripletGroup ? '+ Tresillo' : `+ Grupo (${groupRatio.enter}:${groupRatio.in})`}
+          </button>
+        </div>
       </div>
 
       <strong>Pulsos y Compases</strong>
@@ -148,6 +202,17 @@ export function EditorPalette({
           onClick={() => onDispatchCommand(createDeleteNoteOrBeatCommand(cursor, true))}
         >
           Borrar pulso
+        </button>
+        <button
+          type="button"
+          className="chip-btn"
+          onClick={() =>
+            onDispatchCommand(
+              createCompleteBarRestsCommand(cursor.trackIndex, cursor.barIndex, cursor.voiceIndex)
+            )
+          }
+        >
+          Completar silencios
         </button>
         <button
           type="button"
@@ -316,6 +381,16 @@ export function EditorPalette({
         </button>
       </div>
 
+      <EditorStructureControls
+        cursor={cursor}
+        activeTrack={activeTrack}
+        activeNote={activeNote}
+        selectedNoteId={selectedNoteId}
+        currentMasterBar={currentMasterBar}
+        maxFret={maxFret}
+        onDispatchCommand={onDispatchCommand}
+      />
+
       <strong>Estructura, Acordes y Dinámica</strong>
       <div className="gym-row-2">
         <label className="gym-field">
@@ -360,13 +435,13 @@ export function EditorPalette({
         </label>
       </div>
 
-      <div className="gym-row-2">
+      <div className="editor-chord-field-row">
         <label className="gym-field">
           <span>Acorde pulso</span>
           <input
             type="text"
             className="target-select"
-            placeholder="Ej. Am7"
+            placeholder="Ej. Amaj7(♯11)"
             value={activeBeat?.chordSymbol ?? ''}
             onChange={(e) =>
               onDispatchCommand(
@@ -375,6 +450,19 @@ export function EditorPalette({
             }
           />
         </label>
+        {onOpenChordModal && (
+          <button
+            type="button"
+            className="chip-btn"
+            aria-label="Elegir acorde para el pulso"
+            onClick={onOpenChordModal}
+          >
+            Elegir…
+          </button>
+        )}
+      </div>
+
+      <div className="gym-row-2">
         <label className="gym-field">
           <span>Sección</span>
           <input
@@ -391,20 +479,19 @@ export function EditorPalette({
             }
           />
         </label>
+        <label className="gym-field">
+          <span>Letra bajo pulso</span>
+          <input
+            type="text"
+            className="target-select"
+            placeholder="Sílaba…"
+            value={activeBeat?.lyrics ?? ''}
+            onChange={(e) =>
+              onDispatchCommand(createUpdateBeatPropsCommand(cursor, { lyrics: e.target.value }))
+            }
+          />
+        </label>
       </div>
-
-      <label className="gym-field">
-        <span>Letra bajo pulso</span>
-        <input
-          type="text"
-          className="target-select"
-          placeholder="Sílaba…"
-          value={activeBeat?.lyrics ?? ''}
-          onChange={(e) =>
-            onDispatchCommand(createUpdateBeatPropsCommand(cursor, { lyrics: e.target.value }))
-          }
-        />
-      </label>
 
       <div className="tabs-toolbar-actions">
         <button

@@ -60,7 +60,12 @@ export function ProgressionsPanel({ onOpenInDictionary }: ProgressionsPanelProps
 
   useEffect(() => progressionPlayer.setVolume(state.volume), [state.volume]);
 
-  const { setClickListener, stop, start, running } = metronome;
+  const { setClickListener, setClickMuted, stop, start, running } = metronome;
+  useEffect(() => {
+    if (!playing) return;
+    setClickMuted(!state.metronomeClick);
+  }, [playing, state.metronomeClick, setClickMuted]);
+
   const empty = state.chips.length === 0;
   const toggle = useCallback(() => {
     setTouched(true);
@@ -73,8 +78,9 @@ export function ProgressionsPanel({ onOpenInDictionary }: ProgressionsPanelProps
     progressionPlayer.setA4(loadConfiguredA4Hz());
     progressionPlayer.activate();
     setClickListener(progressionPlayer);
+    setClickMuted(!state.metronomeClick);
     if (!running) start();
-  }, [empty, running, setClickListener, start, stop]);
+  }, [empty, running, setClickListener, setClickMuted, start, state.metronomeClick, stop]);
   useSpaceShortcut(toggle);
 
   const playingIndex = position && position.chipIndex < state.chips.length ? position.chipIndex : null;
@@ -145,9 +151,20 @@ export function ProgressionsPanel({ onOpenInDictionary }: ProgressionsPanelProps
               />
             </label>
           </div>
+          <label className="toggle-row">
+            <input
+              type="checkbox"
+              checked={state.metronomeClick}
+              onChange={(e) => actions.setMetronomeClick(e.target.checked)}
+            />
+            <span>Clic del metrónomo</span>
+          </label>
           <p className="prog-note">
-            Tempo, compás y volumen del clic son los del metrónomo; con su volumen en 0 se escuchan solo los
-            acordes.
+            Tempo y compás son los del metrónomo. Desmarcá «Clic del metrónomo» para escuchar solo los acordes
+            sin cambiar el volumen del Metrónomo.
+            {state.metronomeClick && metronome.settings.volume === 0
+              ? ' El volumen del metrónomo está en 0 %.'
+              : ''}
           </p>
         </fieldset>
 

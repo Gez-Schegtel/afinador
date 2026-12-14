@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { useEffect, type RefObject, type SetStateAction } from 'react';
+import type { Letter } from '../../../core/music/spelling';
 import {
   createDeleteNoteOrBeatCommand,
   createInsertBeatCommand,
@@ -16,12 +17,14 @@ import {
   DUR_ORDER,
   isEditableTagName,
   resolveEditorShortcut,
+  type EditorInputMode,
 } from '../../../core/tabs/editor-shortcuts';
 import { pushFretDigit, type FretBufferState } from '../../../core/tabs/fret-input-buffer';
 import type { ScoreBeat, ScoreDocument, ScoreNote } from '../../../core/tabs/model';
 import type { BaseDuration, DotCount, TupletRatio } from '../../../core/tabs/rhythm';
 
 interface UseEditorShortcutsOptions {
+  readonly editorMode?: EditorInputMode;
   readonly cursor: CursorPosition;
   readonly setCursor: (action: SetStateAction<CursorPosition>) => void;
   readonly selectionRange: BeatLocationRange | null;
@@ -40,12 +43,19 @@ interface UseEditorShortcutsOptions {
   readonly copySelectedRange: () => ScoreBeat[];
   readonly moveCaret: (dBar: number, dBeat: number, dString: number, keepSelection?: boolean) => void;
   readonly writeFretAtCursor: (fret: number, customCursor?: CursorPosition) => void;
+  readonly onStaffLetter?: (letter: Letter, addToChord: boolean) => void;
+  readonly onStaffMovePitch?: (steps: -1 | 1) => void;
+  readonly onStaffAlterSemitone?: (delta: -1 | 1) => void;
+  readonly onStaffOctave?: (delta: -1 | 1) => void;
+  readonly onToggleEnharmonic?: () => void;
+  readonly onDeleteStaffNote?: () => void;
   readonly dispatchCommand: (cmd: ScoreCommand, batchExtra?: ScoreCommand[]) => ScoreDocument;
   readonly handleUndo: () => void;
   readonly handleRedo: () => void;
 }
 
 export function useEditorShortcuts({
+  editorMode = 'tab',
   cursor,
   setCursor,
   selectionRange,
@@ -64,6 +74,12 @@ export function useEditorShortcuts({
   copySelectedRange,
   moveCaret,
   writeFretAtCursor,
+  onStaffLetter,
+  onStaffMovePitch,
+  onStaffAlterSemitone,
+  onStaffOctave,
+  onToggleEnharmonic,
+  onDeleteStaffNote,
   dispatchCommand,
   handleUndo,
   handleRedo,
@@ -76,13 +92,17 @@ export function useEditorShortcuts({
         return;
       }
 
-      const action = resolveEditorShortcut({
-        key: e.key,
-        ctrlKey: e.ctrlKey,
-        metaKey: e.metaKey,
-        altKey: e.altKey,
-        shiftKey: e.shiftKey,
-      });
+      const action = resolveEditorShortcut(
+        {
+          key: e.key,
+          code: e.code,
+          ctrlKey: e.ctrlKey,
+          metaKey: e.metaKey,
+          altKey: e.altKey,
+          shiftKey: e.shiftKey,
+        },
+        editorMode
+      );
       if (!action) return;
       if (action.preventDefault) e.preventDefault();
 
@@ -140,11 +160,34 @@ export function useEditorShortcuts({
           }
           return;
         }
+        case 'set-duration':
+          setStickyDuration(action.duration);
+          dispatchCommand(createSetBeatDurationCommand(cursor, { duration: action.duration }));
+          return;
+        case 'staff-letter':
+          onStaffLetter?.(action.letter, action.addToChord);
+          return;
+        case 'staff-move-pitch':
+          onStaffMovePitch?.(action.steps);
+          return;
+        case 'staff-alter-semitone':
+          onStaffAlterSemitone?.(action.delta);
+          return;
+        case 'staff-octave':
+          onStaffOctave?.(action.delta);
+          return;
+        case 'toggle-enharmonic':
+          onToggleEnharmonic?.();
+          return;
         case 'insert-beat':
           dispatchCommand(createInsertBeatCommand(cursor, stickyDuration, stickyDots, stickyTuplet));
           return;
         case 'delete':
-          dispatchCommand(createDeleteNoteOrBeatCommand(cursor));
+          if (editorMode === 'staff' && onDeleteStaffNote) {
+            onDeleteStaffNote();
+          } else {
+            dispatchCommand(createDeleteNoteOrBeatCommand(cursor));
+          }
           return;
         case 'duration-step': {
           const idx = DUR_ORDER.indexOf(stickyDuration);
@@ -237,11 +280,18 @@ export function useEditorShortcuts({
     copySelectedRange,
     cursor,
     dispatchCommand,
+    editorMode,
     fretBufferRef,
     handleRedo,
     handleUndo,
     maxFret,
     moveCaret,
+    onDeleteStaffNote,
+    onStaffAlterSemitone,
+    onStaffLetter,
+    onStaffMovePitch,
+    onStaffOctave,
+    onToggleEnharmonic,
     selectionRange,
     setCursor,
     setStatusMsg,

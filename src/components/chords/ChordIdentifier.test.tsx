@@ -314,7 +314,7 @@ describe('ChordIdentifier', () => {
     act(() => findToggleButton('Agregar a la lista').click());
     expect(JSON.parse(localStorage.getItem('endurend_key_finder')!).chords).toEqual(['C']);
     expect(container.querySelector('.identify-key-status')?.textContent).toContain(
-      'C agregado a la lista de Tonalidad (1 de 8)'
+      'C agregado a la lista de Tonalidad (1 de 32)'
     );
   });
 });

@@ -20,7 +20,13 @@ import {
   type InstrumentId,
   type TuningDefinition,
 } from '../../core/music/tunings';
-import type { ScoreTrack, TrackFamily } from '../../core/tabs/model';
+import {
+  TRACK_CLEF_LABELS,
+  resolveTrackClef,
+  type ScoreTrack,
+  type TrackClef,
+  type TrackFamily,
+} from '../../core/tabs/model';
 import { getCurrentCustomTunings, useCustomTunings } from '../../shell/useCustomTunings';
 import { TuningPicker } from '../TuningPicker';
 
@@ -53,14 +59,20 @@ interface TrackInspectorProps {
   tracks: readonly ScoreTrack[];
   activeTrackIndex: number;
   onSelectTrack: (idx: number) => void;
-  onAddTrack: (opts: { name: string; family: TrackFamily }) => void;
+  onAddTrack: (opts: {
+    name: string;
+    family: TrackFamily;
+    clef?: TrackClef;
+    tuning?: readonly SpelledNote[];
+    midiProgram?: number;
+  }) => void;
   onDuplicateTrack: (idx: number) => void;
   onRemoveTrack: (idx: number) => void;
   onReorderTrack: (fromIdx: number, toIdx: number) => void;
   onUpdateTrack: (
     idx: number,
     patch: Partial<
-      Pick<ScoreTrack, 'name' | 'family' | 'midiProgram' | 'isPercussion' | 'tuning' | 'capo'>
+      Pick<ScoreTrack, 'name' | 'family' | 'clef' | 'midiProgram' | 'isPercussion' | 'tuning' | 'capo'>
     >
   ) => void;
 }
@@ -165,9 +177,32 @@ export function TrackInspector({
           <button
             type="button"
             className="chip-btn"
-            onClick={() => onAddTrack({ name: 'Teclado', family: 'keyboard' })}
+            onClick={() =>
+              onAddTrack({
+                name: 'Teclado',
+                family: 'keyboard',
+                clef: 'grand',
+                tuning: [],
+                midiProgram: 0,
+              })
+            }
           >
             + Teclado
+          </button>
+          <button
+            type="button"
+            className="chip-btn"
+            onClick={() =>
+              onAddTrack({
+                name: 'Partitura',
+                family: 'other',
+                clef: 'treble',
+                tuning: [],
+                midiProgram: 0,
+              })
+            }
+          >
+            + Pentagrama
           </button>
         </div>
       </div>
@@ -276,9 +311,30 @@ export function TrackInspector({
             ))}
           </select>
         </label>
+
+        <label className="gym-field">
+          <span>Clave de la pista</span>
+          <select
+            className="target-select"
+            disabled={active.isPercussion}
+            value={resolveTrackClef(active)}
+            onChange={(e) =>
+              onUpdateTrack(activeTrackIndex, { clef: e.target.value as TrackClef })
+            }
+          >
+            {(active.isPercussion
+              ? (['percussion'] as const)
+              : (['treble', 'treble-8vb', 'bass', 'bass-8vb', 'alto', 'tenor', 'grand'] as const)
+            ).map((c) => (
+              <option key={c} value={c}>
+                {TRACK_CLEF_LABELS[c]}
+              </option>
+            ))}
+          </select>
+        </label>
       </div>
 
-      {!active.isPercussion && active.family !== 'keyboard' && (
+      {!active.isPercussion && active.family !== 'keyboard' && active.tuning.length > 0 && (
         <div className="inspector-tuning-box">
           <div className="library-filter-row">
             <label className="tabs-theme-label">

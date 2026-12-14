@@ -23,7 +23,7 @@ export const STORAGE_PROGRESSION = 'endurend_progression';
 export const MAX_SAVED_PROGRESSIONS = 50;
 export const MAX_PROGRESSION_CHIPS = 64;
 const MAX_NAME_LENGTH = 60;
-const MAX_SYMBOL_LENGTH = 24;
+const MAX_SYMBOL_LENGTH = 32;
 
 export interface ProgressionState {
   readonly tonic: string;
@@ -32,6 +32,7 @@ export interface ProgressionState {
   readonly size: ChordSize;
   readonly strum: StrumPattern;
   readonly volume: number;
+  readonly metronomeClick: boolean;
   readonly transpose: number;
   readonly capo: number;
 }
@@ -61,6 +62,7 @@ export const DEFAULT_PROGRESSION_STATE: ProgressionState = {
   size: 3,
   strum: 'pulse',
   volume: 70,
+  metronomeClick: true,
   transpose: 0,
   capo: 0,
 };
@@ -112,6 +114,7 @@ export function resolveProgressionState(raw: unknown): ProgressionState {
     size: r.size === 4 ? 4 : 3,
     strum: STRUMS.includes(r.strum as StrumPattern) ? (r.strum as StrumPattern) : DEFAULT_PROGRESSION_STATE.strum,
     volume: clampInt(r.volume, 0, 100, DEFAULT_PROGRESSION_STATE.volume),
+    metronomeClick: r.metronomeClick !== false,
     transpose: clampInt(r.transpose, MIN_TRANSPOSE, MAX_TRANSPOSE, 0),
     capo: clampInt(r.capo, 0, MAX_CAPO, 0),
   };

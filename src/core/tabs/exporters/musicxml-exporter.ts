@@ -6,17 +6,15 @@
  */
 
 import { strToU8, zipSync } from 'fflate';
-import {
-  defaultFlatPitchName,
-  defaultSharpPitchName,
-  pitchNameFromAccidental,
-  spellMidi,
-} from '../../music/spelling';
-import { scoreBeatTicks, type ScoreDocument, type TripletFeel } from '../model';
+import { keySignatureAccidental } from '../../music/key-signature';
+import type { Accidental } from '../../music/spelling';
+import { resolveTrackClef, scoreBeatTicks, type ScoreDocument, type TripletFeel } from '../model';
 import { barCapacityTicks, ticksToNumberFloor } from '../rhythm';
+import { spellNoteForKeySignature } from '../staff-notation';
 import {
   xmlEscape,
   durationTypeName,
+  musicXmlAccidentalName,
   notePosKey,
   collectTrackLinks,
   buildSwingXml,
@@ -54,10 +52,7 @@ export function exportMusicXmlString(doc: ScoreDocument): string {
   doc.tracks.forEach((track, ti) => {
     const pid = `P${ti + 1}`;
     const links = collectTrackLinks(track);
-    const isGrandStaff =
-      !track.isPercussion && track.family === 'keyboard' && track.tuning.length === 0;
-    const isGuitar8vb =
-      !track.isPercussion && track.family === 'guitar' && track.tuning.length > 0;
+    const isGrandStaff = resolveTrackClef(track) === 'grand';
 
     out.push(`  <part id="${pid}">`);
 
@@ -91,7 +86,7 @@ export function exportMusicXmlString(doc: ScoreDocument): string {
 
       // Atributos iniciales o cambios mid-score de armadura / compás
       if (bi === 0) {
-        out.push(...buildStaffAttributesXml(track, mb, isGrandStaff, isGuitar8vb));
+        out.push(...buildStaffAttributesXml(track, mb));
       } else if (mb && prevMb) {
         const keyChanged =
           mb.keySignature.fifths !== prevMb.keySignature.fifths ||
@@ -142,6 +137,8 @@ export function exportMusicXmlString(doc: ScoreDocument): string {
           : [];
       let nextMidTempoIdx = 0;
 
+      const barAccMap = new Map<string, Accidental>();
+
       const emitVoiceNotes = (
         voice: (typeof bar.voices)[number],
         vi: number,
@@ -185,6 +182,9 @@ export function exportMusicXmlString(doc: ScoreDocument): string {
             }
           }
 
+          const isFermataBeat =
+            Boolean(mb?.fermata) && vi === 0 && isPrimaryEmit && bti === voice.beats.length - 1;
+
           const notesToEmit =
             beat.isRest || beat.notes.length === 0
               ? []
@@ -196,6 +196,7 @@ export function exportMusicXmlString(doc: ScoreDocument): string {
             const restNotations: string[] = [];
             if (tMark.start) restNotations.push('<tuplet type="start" bracket="yes"/>');
             if (tMark.stop) restNotations.push('<tuplet type="stop"/>');
+            if (isFermataBeat) restNotations.push('<fermata type="upright"/>');
             const restNotationsXml =
               restNotations.length > 0 ? `<notations>${restNotations.join('')}</notations>` : '';
             out.push(
@@ -209,6 +210,8 @@ export function exportMusicXmlString(doc: ScoreDocument): string {
             const key = notePosKey(bi, vi, bti, ni);
             const tieStart = links.tieOriginKeys.has(key);
             const tieStop = note.tieDestination;
+            const fifths = mb?.keySignature.fifths ?? 0;
+            let accidentalXml = '';
 
             out.push('      <note>');
             if (ni > 0) out.push('        <chord/>');
@@ -217,17 +220,14 @@ export function exportMusicXmlString(doc: ScoreDocument): string {
                 '        <unpitched><display-step>C</display-step><display-octave>5</display-octave></unpitched>'
               );
             } else {
-              const written =
-                note.spelledAccidental !== undefined
-                  ? pitchNameFromAccidental(note.midi, note.spelledAccidental)
-                  : undefined;
-              const sp = spellMidi(
-                note.midi,
-                written ??
-                  ((mb?.keySignature.fifths ?? 0) < 0
-                    ? defaultFlatPitchName(note.midi)
-                    : defaultSharpPitchName(note.midi))
-              );
+              const sp = spellNoteForKeySignature(note.midi, fifths, note.spelledAccidental);
+              const accKey = `${staffNumber ?? 1}:${sp.letter}:${sp.octave}`;
+              const keyAcc = keySignatureAccidental(fifths, sp.letter);
+              const activeAcc = barAccMap.has(accKey) ? barAccMap.get(accKey)! : keyAcc;
+              if (sp.accidental !== activeAcc) {
+                accidentalXml = `        <accidental>${musicXmlAccidentalName(sp.accidental)}</accidental>`;
+                barAccMap.set(accKey, sp.accidental);
+              }
               out.push('        <pitch>');
               out.push(`          <step>${sp.letter}</step>`);
               if (sp.accidental !== 0) out.push(`          <alter>${sp.accidental}</alter>`);
@@ -240,6 +240,7 @@ export function exportMusicXmlString(doc: ScoreDocument): string {
             out.push(`        <voice>${xmlVoice}</voice>`);
             out.push(`        <type>${typeName}</type>`);
             if (dotsXml) out.push(`        ${dotsXml}`);
+            if (accidentalXml) out.push(accidentalXml);
             if (tupletXml) out.push(`        ${tupletXml}`);
             if (note.deadNote) {
               out.push('        <notehead>x</notehead>');
@@ -288,6 +289,7 @@ export function exportMusicXmlString(doc: ScoreDocument): string {
             if (links.slideStartKeys.has(key)) notations.push('<slide type="start" number="1"/>');
             if (ni === 0 && tMark.start) notations.push('<tuplet type="start" bracket="yes"/>');
             if (ni === 0 && tMark.stop) notations.push('<tuplet type="stop"/>');
+            if (ni === 0 && isFermataBeat) notations.push('<fermata type="upright"/>');
 
             if (notations.length > 0 || technical.length > 0 || articulations.length > 0) {
               out.push('        <notations>');

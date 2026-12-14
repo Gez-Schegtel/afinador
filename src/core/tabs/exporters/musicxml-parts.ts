@@ -5,7 +5,15 @@
  * (Specs 014 y 021).
  */
 
-import type { MasterBar, ScoreBeat, ScoreNote, ScoreTrack, TripletFeel } from '../model';
+import {
+  resolveTrackClef,
+  type MasterBar,
+  type ScoreBeat,
+  type ScoreNote,
+  type ScoreTrack,
+  type TripletFeel,
+} from '../model';
+import type { Accidental } from '../../music/spelling';
 import { beatDurationTicks, PPQ, ticksToNumberFloor, type BaseDuration } from '../rhythm';
 
 export function xmlEscape(raw: string): string {
@@ -128,78 +136,7 @@ export function buildSwingXml(feel: TripletFeel | undefined): string | null {
   }
 }
 
-function accidentalTextToAlter(raw: string | undefined): number {
-  switch (raw) {
-    case 'bb':
-    case '♭♭':
-    case '𝄫':
-      return -2;
-    case 'b':
-    case '♭':
-      return -1;
-    case '#':
-    case '♯':
-      return 1;
-    case '##':
-    case '♯♯':
-    case 'x':
-    case '𝄪':
-      return 2;
-    default:
-      return 0;
-  }
-}
-
-function mapChordSuffixToMusicXmlKind(suffix: string): string {
-  const s = suffix.replace(/♯/g, '#').replace(/♭/g, 'b');
-  if (s === '') return 'major';
-  if (s === 'm' || s === '-' || s === 'min') return 'minor';
-  if (s === '+') return 'augmented';
-  if (s === '°' || s === 'dim') return 'diminished';
-  if (s === '7') return 'dominant';
-  if (s === 'maj7' || s === '7M' || s === 'Δ7') return 'major-seventh';
-  if (s === 'm7' || s === '-7') return 'minor-seventh';
-  if (s === '°7' || s === 'dim7') return 'diminished-seventh';
-  if (s === 'm7b5' || s === 'ø7') return 'half-diminished';
-  if (s === 'm(maj7)' || s === 'mΔ7') return 'major-minor';
-  if (s === '6') return 'major-sixth';
-  if (s === 'm6') return 'minor-sixth';
-  if (s === '9') return 'dominant-ninth';
-  if (s === 'maj9') return 'major-ninth';
-  if (s === 'm9') return 'minor-ninth';
-  if (s === 'sus2') return 'suspended-second';
-  if (s === 'sus4') return 'suspended-fourth';
-  if (s === '5') return 'power';
-  return 'other';
-}
-
-export function buildHarmonyXml(symbol: string): string | null {
-  const match =
-    /^([A-Ga-g])(𝄫|𝄪|♭♭|♯♯|bb|##|b|#|♭|♯|x)?(.*?)(?:\/([A-Ga-g])(𝄫|𝄪|♭♭|♯♯|bb|##|b|#|♭|♯|x)?)?$/.exec(
-      symbol.trim()
-    );
-  if (!match) return null;
-
-  const rootStep = match[1]!.toUpperCase();
-  const rootAlter = accidentalTextToAlter(match[2]);
-  const suffix = match[3] ?? '';
-  const bassStep = match[4]?.toUpperCase();
-  const bassAlter = accidentalTextToAlter(match[5]);
-
-  const kindName = mapChordSuffixToMusicXmlKind(suffix);
-  const parts: string[] = ['      <harmony>', '        <root>', `          <root-step>${rootStep}</root-step>`];
-  if (rootAlter !== 0) parts.push(`          <root-alter>${rootAlter}</root-alter>`);
-  parts.push('        </root>');
-  parts.push(`        <kind text="${xmlEscape(suffix)}">${kindName}</kind>`);
-  if (bassStep) {
-    parts.push('        <bass>');
-    parts.push(`          <bass-step>${bassStep}</bass-step>`);
-    if (bassAlter !== 0) parts.push(`          <bass-alter>${bassAlter}</bass-alter>`);
-    parts.push('        </bass>');
-  }
-  parts.push('      </harmony>');
-  return parts.join('\n');
-}
+export { buildHarmonyXml } from './musicxml-harmony';
 
 export function buildBendsXml(note: ScoreNote): string[] {
   if (note.bendPoints.length === 0) return [];
@@ -285,33 +222,57 @@ export function computeTupletMarkers(beats: readonly ScoreBeat[]): Array<{ start
   return markers;
 }
 
+export function musicXmlAccidentalName(accidental: Accidental): string {
+  switch (accidental) {
+    case -2:
+      return 'flat-flat';
+    case -1:
+      return 'flat';
+    case 1:
+      return 'sharp';
+    case 2:
+      return 'double-sharp';
+    default:
+      return 'natural';
+  }
+}
+
 export function buildStaffAttributesXml(
   track: ScoreTrack,
-  mb: MasterBar | undefined,
-  isGrandStaff: boolean,
-  isGuitar8vb: boolean
+  mb: MasterBar | undefined
 ): string[] {
   const out: string[] = [];
   const num = mb?.timeSignature.numerator ?? 4;
   const den = mb?.timeSignature.denominator ?? 4;
   const fifths = mb?.keySignature.fifths ?? 0;
   const mode = mb?.keySignature.mode ?? 'major';
+  const clef = resolveTrackClef(track);
 
   out.push('      <attributes>');
   out.push(`        <divisions>${PPQ}</divisions>`);
   out.push(`        <key><fifths>${fifths}</fifths><mode>${mode}</mode></key>`);
   out.push(`        <time><beats>${num}</beats><beat-type>${den}</beat-type></time>`);
-  if (isGrandStaff) {
+  if (clef === 'grand') {
     out.push('        <staves>2</staves>');
     out.push('        <clef number="1"><sign>G</sign><line>2</line></clef>');
     out.push('        <clef number="2"><sign>F</sign><line>4</line></clef>');
-  } else if (track.isPercussion) {
+  } else if (clef === 'percussion' || track.isPercussion) {
     out.push('        <clef><sign>percussion</sign><line>2</line></clef>');
   } else {
-    if (track.family === 'bass') {
+    if (clef === 'bass') {
       out.push('        <clef><sign>F</sign><line>4</line></clef>');
-    } else if (isGuitar8vb) {
+    } else if (clef === 'bass-8vb') {
+      if (track.tuning.length === 0) {
+        out.push('        <clef><sign>F</sign><line>4</line><clef-octave-change>-1</clef-octave-change></clef>');
+      } else {
+        out.push('        <clef><sign>F</sign><line>4</line></clef>');
+      }
+    } else if (clef === 'treble-8vb') {
       out.push('        <clef><sign>G</sign><line>2</line><clef-octave-change>-1</clef-octave-change></clef>');
+    } else if (clef === 'alto') {
+      out.push('        <clef><sign>C</sign><line>3</line></clef>');
+    } else if (clef === 'tenor') {
+      out.push('        <clef><sign>C</sign><line>4</line></clef>');
     } else {
       out.push('        <clef><sign>G</sign><line>2</line></clef>');
     }

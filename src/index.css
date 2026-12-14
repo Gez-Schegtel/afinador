@@ -1174,11 +1174,13 @@ select {
   font-weight: 800;
 }
 
-.voicing-play-btn {
+/* Más específico que `.chip-btn` (definido más abajo con `flex: 1 1 auto`). */
+.voicing-card .voicing-play-btn {
+  flex: none;
   margin-top: auto;
   padding: 4px 10px;
   font-size: 0.7rem;
-  min-height: 28px;
+  white-space: nowrap;
 }
 
 .voicing-more-wrap {
@@ -2784,6 +2786,144 @@ select {
   padding-left: 8px;
 }
 
+/* Constructor integrado de acordes (Spec 045 §2.1). */
+.key-builder {
+  margin: 4px 0 0;
+  padding: 10px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  background: var(--bg-screen);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.key-builder legend {
+  float: left;
+  width: 100%;
+  padding: 0;
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.key-builder-row {
+  display: grid;
+  grid-template-columns: minmax(76px, 1fr) minmax(0, 2fr);
+  gap: 8px;
+}
+
+.key-builder-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.key-builder-field select {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-panel);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.9rem;
+  padding: 0 8px;
+}
+
+.key-builder-alts-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.key-builder-label,
+.key-chips-count {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.key-builder-alts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.key-alt-btn {
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 10px;
+}
+
+.key-alt-btn[aria-pressed='true'] {
+  border-color: var(--select);
+  background: rgba(201, 160, 234, 0.14);
+  color: var(--text-primary);
+  box-shadow: inset 0 0 0 1px var(--select);
+}
+
+.key-alt-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.key-builder-preview {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 4px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.key-builder-preview-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.key-builder-symbol {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.key-builder-notes {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.key-builder-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.key-builder-add,
+.key-builder-reset {
+  flex: none;
+  min-height: 44px;
+  padding: 0 14px;
+}
+
+.key-builder-add:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 .key-chips {
   list-style: none;
   margin: 0;
@@ -3093,11 +3233,19 @@ select {
   .key-finder-text,
   .key-finder-clear,
   .key-finder-more,
+  .key-builder-field select,
+  .key-alt-btn,
+  .key-builder-add,
+  .key-builder-reset,
   .key-card-actions .chip-btn,
   .identify-card-actions .chip-btn,
   .improv-view-toggle .chip-btn,
   .improv-actions .chip-btn {
     min-height: 36px;
+  }
+
+  .key-alt-btn {
+    min-width: 40px;
   }
 
   .improv-section {
@@ -4970,6 +5118,219 @@ select {
   gap: 4px;
 }
 
+/* Spec 046: Modo Partitura interactivo y barra táctil */
+.editor-mode-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.editor-staff-panel,
+.editor-staff-touch-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.editor-staff-strip {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 12px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+}
+
+.editor-staff-bar-card {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--bg-screen);
+  border: 1px solid var(--border-chassis);
+}
+
+.editor-staff-bar-card.is-current-bar {
+  border-color: var(--select);
+}
+
+.editor-staff-bar-card.status-incomplete {
+  border-bottom: 3px solid var(--led-amber);
+}
+
+.editor-staff-bar-card.status-exceeded {
+  border-bottom: 3px solid var(--led-red);
+}
+
+.editor-staff-bar-card.status-complete {
+  border-bottom: 3px solid var(--led-green);
+}
+
+.editor-staff-svg {
+  display: block;
+  max-width: none;
+  cursor: crosshair;
+  user-select: none;
+  touch-action: pan-x;
+}
+
+.editor-staff-svg .staff-line {
+  stroke: var(--border-subtle);
+  stroke-width: 1.2;
+}
+
+.editor-staff-svg .staff-barline,
+.editor-staff-svg .staff-ledger-line,
+.editor-staff-svg .staff-stem,
+.editor-staff-svg .staff-tie-arc {
+  stroke: var(--text-primary);
+  stroke-width: 1.4;
+}
+
+.editor-staff-svg .staff-clef-glyph {
+  fill: var(--text-primary);
+  font-size: 26px;
+  font-weight: 700;
+}
+
+.editor-staff-svg .staff-accidental-glyph,
+.editor-staff-svg .staff-rest-glyph,
+.editor-staff-svg .staff-dot-glyph,
+.editor-staff-svg .staff-timesig-text text {
+  fill: var(--text-primary);
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.editor-staff-svg .staff-tuplet-bracket path {
+  stroke: var(--text-secondary);
+  stroke-width: 1.2;
+}
+
+.editor-staff-svg .staff-tuplet-bracket text {
+  fill: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+/* Spec 047: Cifrados de acordes en pentagrama, calderón, doble barra y modal */
+.editor-staff-svg .staff-chord-symbol {
+  fill: var(--led-amber);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.editor-staff-svg .staff-fermata-glyph {
+  fill: var(--text-primary);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.editor-staff-svg .staff-double-barline {
+  stroke-width: 1.4;
+}
+
+.editor-chord-field-row {
+  display: flex;
+  gap: 6px;
+  align-items: flex-end;
+}
+
+.editor-chord-field-row .gym-field {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.editor-artist-input {
+  width: 100%;
+}
+
+@media (min-width: 900px) {
+  .editor-artist-input {
+    max-width: 185px;
+  }
+}
+
+.editor-chord-modal {
+  width: min(560px, 100%);
+  max-height: 90dvh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.editor-staff-svg .staff-beat-highlight {
+  fill: rgba(245, 158, 11, 0.14);
+  stroke: var(--led-amber);
+  stroke-width: 1;
+}
+
+.editor-staff-svg .staff-notehead.is-filled {
+  fill: var(--text-primary);
+  stroke: var(--text-primary);
+  stroke-width: 1.4;
+}
+
+.editor-staff-svg .staff-notehead.is-hollow {
+  fill: var(--bg-screen);
+  stroke: var(--text-primary);
+  stroke-width: 1.8;
+}
+
+.editor-staff-svg .staff-notehead.is-active {
+  stroke: var(--select);
+  stroke-width: 2.2;
+}
+
+.editor-staff-svg .staff-notehead.is-filled.is-active {
+  fill: var(--select);
+}
+
+.editor-staff-svg .staff-ghost-note {
+  opacity: 0.68;
+  pointer-events: none;
+}
+
+.editor-staff-svg .staff-ghost-note ellipse,
+.editor-staff-svg .staff-ghost-note text {
+  fill: var(--led-amber);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.editor-staff-beats-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.editor-touch-controls-pair {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+@media (min-width: 900px) {
+  .editor-touch-controls-pair {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .editor-touch-controls-pair > .preset-chips {
+    flex: 1 1 auto;
+  }
+}
+
+.editor-staff-beats-bar .chip-btn {
+  padding: 4px 8px;
+  font-size: 0.72rem;
+}
+
 /* Spec 014: Bends vectoriales, Paleta GM, Beat-Mapper, Revisiones A/B y ChordPro dividido */
 .modal-backdrop {
   position: fixed;
@@ -5578,6 +5939,11 @@ select {
   .meter-step-btn,
   .calibration-step-btn,
   .editor-cell-btn,
+  .editor-staff-touch-bar .chip-btn,
+  .editor-staff-beats-bar .chip-btn,
+  .editor-chord-modal .chip-btn,
+  .editor-chord-field-row .chip-btn,
+  .editor-mode-bar .chip-btn,
   .shortcuts-close-btn,
   .tuning-editor-close,
   .pdf-export-close {

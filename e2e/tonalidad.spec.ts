@@ -66,5 +66,47 @@ test.describe('Tonalidad a partir de acordes (Spec 035)', () => {
     await expect(page.getByRole('combobox', { name: 'Escala / Arpegio' })).toHaveValue('phrygian-dominant');
     await expect(page.getByRole('combobox', { name: 'Tonalidad' })).toHaveValue('4');
   });
+
+  test('permite armar acordes alterados desde el constructor y cargar cifrados de jazz (Spec 045)', async ({
+    page,
+    isMobile,
+  }) => {
+    await openRoute(page, '#/acordes/tonalidad');
+    const builder = page.getByRole('group', { name: 'Armar un acorde' });
+    await builder.getByLabel('Raíz').selectOption({ label: 'A' });
+    await builder.getByLabel('Tipo').selectOption('maj7');
+    const sharp11 = builder.getByRole('button', { name: /♯11/ });
+    await sharp11.click();
+    await expect(sharp11).toHaveAttribute('aria-pressed', 'true');
+    await expect(builder.locator('.key-builder-symbol')).toHaveText('Amaj7(♯11)');
+
+    const addBuilt = builder.getByRole('button', { name: 'Agregar acorde' });
+    if (isMobile) {
+      for (const el of [sharp11, addBuilt]) {
+        const box = await el.boundingBox();
+        expect(box).not.toBeNull();
+        expect(box!.width).toBeGreaterThanOrEqual(44);
+        expect(box!.height).toBeGreaterThanOrEqual(44);
+      }
+    }
+    await addBuilt.click();
+
+    await page.getByLabel('Escribí los acordes').fill('G#- Bb7/F C7(b9,b13)');
+    await page.getByRole('button', { name: 'Agregar acordes' }).click();
+
+    const list = page.getByRole('list', { name: 'Acordes de la lista' }).locator('.key-chip-symbol');
+    await expect(list).toHaveText(['Amaj7(♯11)', 'G#-', 'Bb7/F', 'C7(b9,b13)']);
+
+    await page.reload();
+    await expect(page.getByRole('list', { name: 'Acordes de la lista' }).locator('.key-chip-symbol')).toHaveText([
+      'Amaj7(♯11)',
+      'G#-',
+      'Bb7/F',
+      'C7(b9,b13)',
+    ]);
+
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
 });
 
