@@ -117,7 +117,7 @@ test.describe('Diccionario de acordes (Spec 003)', () => {
       );
 
     const cSizes = await measureButtons(cButtons);
-    const ref = cSizes[0];
+    const ref = cSizes[0]!;
     expect(ref.width).toBeGreaterThan(0);
     expect(ref.height).toBeGreaterThan(0);
     for (const [i, size] of cSizes.entries()) {
