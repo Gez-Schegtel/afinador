@@ -16,7 +16,7 @@
 
 ## 1. Problema / Motivación
 
-El APK se compila en la CI (versión `0.1.0`, `versionCode 100`, minSdk 24, targetSdk 36), pero:
+El APK se compila en la CI (versión `0.1.0`, `versionCode 100`, Capacitor `9.0.0`, Gradle `9.8.2`, AGP `9.4.1`, `minSdk 26`, `targetSdk 37`), pero:
 
 1. **Nunca se verificó en un teléfono real:**
    - el costo del análisis del afinador (en escritorio, `npm run bench` da ~1,3 ms por cuadro);

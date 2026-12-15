@@ -117,7 +117,7 @@ Por seguridad estándar de los navegadores modernos (Chrome en Android, Firefox,
 ## 5. Instalación, Desarrollo y Pruebas
 
 ### Requisitos
-* `Node.js >= 22.12` (lo exigen Vite 8, Vitest 5 y `@capacitor/cli` 8; el CI y el `.nvmrc` usan Node 24) y `npm`. Con una versión menor, npm omite el binario nativo de Rolldown y Vite no arranca.
+* `Node.js >= 24` (lo exige `@capacitor/cli` 9 y ya lo fijan el CI y el `.nvmrc`; Vite 8 y Vitest 5 piden como mínimo `22.12`) y `npm`. Con una versión menor, `cap:sync` se detiene y npm omite el binario nativo de Rolldown.
 * Opcional para depuración por cable en Android: `adb` (*Android Debug Bridge*).
 
 ### Comandos principales
