@@ -144,4 +144,15 @@ describe('PitchSmoother: cuerda reconocida en el modo Cuerdas (Spec 044, enmiend
     expect(narrow.update(110, clarity, 0.01, 0, true).frequency).toBeCloseTo(110, 6);
     expect(narrow.update(110, NARROW_RANGE_MIN_CLARITY - 0.01, 0.01, 21, true).isHolding).toBe(true);
   });
+
+  it('sigue la eléctrica desenchufada grabada con el celular mientras la nota se apaga (claridad 0,5–0,65; enmienda del 20/12/2026)', () => {
+    const narrow = new PitchSmoother();
+    let t = 0;
+    for (const clarity of [0.74, 0.7, 0.62, 0.58, 0.55, 0.57, 0.53]) {
+      const reading = narrow.update(110, clarity, 0.01, t, true);
+      expect(reading.frequency).toBeCloseTo(110, 6);
+      expect(reading.isHolding).toBe(false);
+      t += 21.3;
+    }
+  });
 });

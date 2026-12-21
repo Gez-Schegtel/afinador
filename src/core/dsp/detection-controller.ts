@@ -15,9 +15,9 @@
  *    3 cuadros seguidos sin altura en su rango y con más energía que su última lectura (sonó otra
  *    cuerda) o con ~340 ms de silencio. Si la cuerda se apaga entre otras que siguen sonando, queda
  *    enganchada (sin lectura) en vez de leer el acorde que forman las demás.
- *    Con la cuerda enganchada, detector y estabilizador exigen `NARROW_RANGE_MIN_CLARITY` (0,65):
- *    con otras cuerdas sonando la reconocida queda en ~0,70 (salvo debajo de 35 Hz, ver
- *    `RELAXED_CLARITY_MIN_HZ`).
+ *    Con la cuerda enganchada, detector y estabilizador exigen `NARROW_RANGE_MIN_CLARITY` (0,5):
+ *    con otras cuerdas sonando la reconocida queda en ~0,70, y con el ruido de la sala de una
+ *    eléctrica desenchufada, en 0,5–0,65 mientras la nota se apaga (salvo debajo de 35 Hz, ver `RELAXED_CLARITY_MIN_HZ`).
  * 3. Sin cuerda enganchada, el control de subarmónicos del detector (`octaveCheckRatio`) evita que
  *    la nota nueva se lea una o dos octavas abajo por los armónicos de las cuerdas que suenan. Solo
  *    acepta subir si llega cerca de una cuerda de la afinación (`octaveCheckTargets`).

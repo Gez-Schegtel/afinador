@@ -10,8 +10,10 @@
  * 2. Refinamiento Espectral de Log-Magnitud QIFFT con Ventana Blackman–Harris de 4 términos:
  *    Opera únicamente sobre la magnitud |X(ω)| de las 8192 muestras completas (sin derivadas
  *    de fase sensibles a ecos de sala), con rechazo lateral > 92 dB. Peor error medido por la
- *    suite: < 0.03 cents en señales armónicas sin ruido (A0–B6). Si la fundamental es débil se
- *    refina sobre el 2º armónico, con histéresis para no saltar entre ambos modos.
+ *    suite: < 0.03 cents en señales armónicas sin ruido (A0–B6). Refina cada armónico (hasta el
+ *    8.º) que esté a <= 12 dB del más fuerte y los combina según su potencia, corrigiendo la
+ *    inarmonicidad de la cuerda, que aprende en varios cuadros (Spec 044 §8). Así no depende de
+ *    la fundamental ni del 2º armónico, que un micrófono de celular casi no capta.
  */
 
 import { RealAutocorrelator } from './fft';
@@ -108,11 +110,27 @@ function nearAnyTarget(frequency: number, targets: ArrayLike<number> | null): bo
   return false;
 }
 
-/** Por debajo de esta cantidad de bins la fundamental queda pegada a su imagen negativa (QIFFT sesgado). */
+/** Por debajo de esta cantidad de bins un armónico queda pegado a su imagen negativa (QIFFT sesgado). */
 const MIN_REFINE_BINS = 4;
-/** Histéresis del refinamiento sobre el 2º armónico (cociente de magnitudes 2º/1º). */
-const HARMONIC_ENTER_LOG = Math.log(2.5);
-const HARMONIC_EXIT_LOG = Math.log(2.0);
+/**
+ * Refinamiento sobre varios armónicos (Spec 044 §8). Con una eléctrica desenchufada frente al
+ * celular, la fundamental y el 2º armónico quedan a la altura del ruido de la sala: refinar solo
+ * sobre ellos hacía temblar la lectura 10–20 cents entre cuadros. Se refinan los armónicos hasta
+ * el 8.º que estén a <= 12 dB del más fuerte y se combinan con peso potencia × k² (el error de
+ * f_k / k baja con k).
+ */
+const REFINE_MAX_HARMONIC = 8;
+const REFINE_RANGE_LOG = (12 / 20) * Math.log(10);
+/**
+ * Inarmonicidad B de la cuerda (f_k = k·f0·√(1 + B·k²)): sin corregirla, los armónicos altos dan
+ * una f0 aguda (hasta ~5 cents en un Mi2 entorchado). Se ajusta en cada cuadro con al menos 4
+ * armónicos y se promedia entre cuadros (es una constante de la cuerda); se olvida si la altura
+ * se mueve más de 1 semitono.
+ */
+const INHARMONICITY_MAX = 4e-4;
+const INHARMONICITY_SMOOTHING = 0.15;
+const INHARMONICITY_MIN_HARMONICS = 4;
+const INHARMONICITY_RESET_CENTS = 100;
 
 export class MPMDetector {
   private readonly bufferSize: number;
@@ -123,8 +141,13 @@ export class MPMDetector {
   private readonly peakTaus: Int32Array;
   private readonly peakValues: Float64Array;
   private readonly bhWindow: Float64Array;
-  /** Estado de la histéresis fundamental ↔ 2º armónico. */
-  private harmonicMode = false;
+  /** Cuadro centrado × ventana Blackman–Harris: se arma una vez por cuadro para todo el refinamiento. */
+  private readonly windowed: Float64Array;
+  /** Log-magnitud de cada armónico en el cuadro actual (índice = número de armónico). */
+  private readonly harmonicLogMag = new Float64Array(REFINE_MAX_HARMONIC + 1);
+  /** Inarmonicidad aprendida (< 0: todavía sin estimar) y altura a la que corresponde. */
+  private inharmonicity = -1;
+  private inharmonicityHz = 0;
 
   constructor(bufferSize: number = 8192) {
     this.bufferSize = bufferSize;
@@ -137,6 +160,7 @@ export class MPMDetector {
     this.peakValues = new Float64Array(bufferSize >>> 1);
 
     this.bhWindow = new Float64Array(bufferSize);
+    this.windowed = new Float64Array(bufferSize);
     const denom = bufferSize - 1;
     for (let i = 0; i < bufferSize; i++) {
       const r = denom > 0 ? i / denom : 0;
@@ -150,7 +174,8 @@ export class MPMDetector {
 
   /** Olvida el estado entre cuadros (llamar al cambiar de nota objetivo o de modo). */
   public reset(): void {
-    this.harmonicMode = false;
+    this.inharmonicity = -1;
+    this.inharmonicityHz = 0;
   }
 
   public detect(
@@ -189,7 +214,6 @@ export class MPMDetector {
 
     const rms = Math.sqrt(sumSq / n);
     if (rms < minRms) {
-      this.harmonicMode = false;
       return { frequency: null, clarity: 0, rms };
     }
 
@@ -259,7 +283,6 @@ export class MPMDetector {
     }
 
     if (peakCount === 0 || highestPeakValue < minClarity) {
-      this.harmonicMode = false;
       return {
         frequency: null,
         clarity: highestPeakValue > 0 ? highestPeakValue : 0,
@@ -358,8 +381,7 @@ export class MPMDetector {
 
   private logMagnitudeAt(omega: number): number {
     const n = this.bufferSize;
-    const x = this.centered;
-    const win = this.bhWindow;
+    const windowed = this.windowed;
 
     const stepCos = Math.cos(omega);
     const stepSin = Math.sin(omega);
@@ -374,7 +396,7 @@ export class MPMDetector {
         c = Math.cos(ang);
         s = Math.sin(ang);
       }
-      const v = x[i]! * win[i]!;
+      const v = windowed[i]!;
       re += v * c;
       im -= v * s;
 
@@ -386,33 +408,35 @@ export class MPMDetector {
     return 0.5 * Math.log(re * re + im * im + 1e-30);
   }
 
-  private parabolicQifft(
-    fCenter: number,
-    centerLogMag: number,
-    sampleRate: number
-  ): number {
+  /**
+   * Un paso de QIFFT: parábola sobre la log-magnitud a ±0,25 bin de `fCenter` (con `centerLogMag`
+   * ya calculada). Devuelve la frecuencia del vértice, a lo sumo ±0,5 bin del centro.
+   */
+  private qifftStep(fCenter: number, centerLogMag: number, sampleRate: number): number {
     const w0 = (2 * Math.PI * fCenter) / sampleRate;
     const dw = (0.5 * Math.PI) / this.bufferSize; // 0.25 bin DFT
     const y1 = this.logMagnitudeAt(w0 - dw);
-    const y2 = centerLogMag;
     const y3 = this.logMagnitudeAt(w0 + dw);
-
-    const denom = 2 * (2 * y2 - y1 - y3);
+    const denom = 2 * (2 * centerLogMag - y1 - y3);
     if (denom <= 1e-12) {
       return fCenter;
     }
-
     const delta = Math.max(-2, Math.min(2, (y3 - y1) / denom));
     const refined = ((w0 + delta * dw) * sampleRate) / (2 * Math.PI);
+    return Number.isFinite(refined) ? refined : fCenter;
+  }
 
-    if (
-      !Number.isFinite(refined) ||
-      Math.abs(1200 * Math.log2(refined / fCenter)) > QIFFT_MAX_CORRECTION_CENTS
-    ) {
-      return fCenter;
+  /**
+   * Frecuencia de un armónico: dos pasos de QIFFT desde `fStart` (el segundo re-centrado, por si
+   * la estimación MPM multiplicada por k quedó lejos del pico). `NaN` si la corrección supera
+   * `QIFFT_MAX_CORRECTION_CENTS` (el pico no es ese armónico).
+   */
+  private refineHarmonic(fStart: number, startLogMag: number, sampleRate: number): number {
+    let f = this.qifftStep(fStart, startLogMag, sampleRate);
+    if (Math.abs(f - fStart) > 1e-6) {
+      f = this.qifftStep(f, this.logMagnitudeAt((2 * Math.PI * f) / sampleRate), sampleRate);
     }
-
-    return refined;
+    return Math.abs(1200 * Math.log2(f / fStart)) > QIFFT_MAX_CORRECTION_CENTS ? Number.NaN : f;
   }
 
   private refineBySpectralMagnitude(
@@ -420,32 +444,87 @@ export class MPMDetector {
     sampleRate: number
   ): number {
     const binHz = sampleRate / this.bufferSize;
-    const fundamentalTooCloseToDc = f0Estimate / binHz < MIN_REFINE_BINS;
-    const harmonicAvailable = 2 * f0Estimate < sampleRate * 0.45;
-    const lm1 = this.logMagnitudeAt((2 * Math.PI * f0Estimate) / sampleRate);
-
-    if (harmonicAvailable) {
-      const lm2 = this.logMagnitudeAt((4 * Math.PI * f0Estimate) / sampleRate);
-      // Fundamental atenuada (< 40% del 2º armónico al entrar, < 50% para salir): refinar sobre
-      // 2·f0 y dividir por 2. La histéresis evita saltos de 0.3–1.6 cents en cuerdas inarmónicas.
-      const ratioLog = lm2 - lm1;
-      if (this.harmonicMode) {
-        if (ratioLog < HARMONIC_EXIT_LOG) this.harmonicMode = false;
-      } else if (ratioLog > HARMONIC_ENTER_LOG) {
-        this.harmonicMode = true;
-      }
-      if (this.harmonicMode || fundamentalTooCloseToDc) {
-        return this.parabolicQifft(2 * f0Estimate, lm2, sampleRate) / 2;
-      }
-    } else {
-      this.harmonicMode = false;
+    const maxHarmonic = Math.min(
+      REFINE_MAX_HARMONIC,
+      Math.floor((sampleRate * 0.45) / f0Estimate)
+    );
+    const logMag = this.harmonicLogMag;
+    const centered = this.centered;
+    const blackmanHarris = this.bhWindow;
+    const windowed = this.windowed;
+    for (let i = 0; i < this.bufferSize; i++) {
+      windowed[i] = centered[i]! * blackmanHarris[i]!;
     }
 
-    // Con la fundamental pegada a DC, el QIFFT se sesga: quedarse con la estimación MPM.
-    if (fundamentalTooCloseToDc) {
+    // 1. Log-magnitud de cada armónico en la posición que predice la MPM.
+    let strongest = -Infinity;
+    for (let k = 1; k <= maxHarmonic; k++) {
+      if ((k * f0Estimate) / binHz < MIN_REFINE_BINS) {
+        logMag[k] = -Infinity;
+        continue;
+      }
+      const lm = this.logMagnitudeAt((2 * Math.PI * k * f0Estimate) / sampleRate);
+      logMag[k] = lm;
+      if (lm > strongest) strongest = lm;
+    }
+    if (strongest === -Infinity) {
       return f0Estimate;
     }
-    return this.parabolicQifft(f0Estimate, lm1, sampleRate);
+
+    // 2. Refinar los armónicos a <= 12 dB del más fuerte; acumular el ajuste ponderado de
+    //    y = f_k / k = a + b·k² (a = f0, b = f0·B/2).
+    const floor = strongest - REFINE_RANGE_LOG;
+    let count = 0;
+    let sw = 0;
+    let sx = 0;
+    let sy = 0;
+    let sxx = 0;
+    let sxy = 0;
+    for (let k = 1; k <= maxHarmonic; k++) {
+      const lm = logMag[k]!;
+      if (!(lm >= floor)) continue;
+      const fk = this.refineHarmonic(k * f0Estimate, lm, sampleRate);
+      if (Number.isNaN(fk)) continue;
+      const weight = Math.exp(2 * (lm - strongest)) * k * k;
+      const x = k * k;
+      const y = fk / k;
+      count++;
+      sw += weight;
+      sx += weight * x;
+      sy += weight * y;
+      sxx += weight * x * x;
+      sxy += weight * x * y;
+    }
+    if (!(sw > 0)) {
+      return f0Estimate;
+    }
+    const mean = sy / sw;
+
+    // 3. Inarmonicidad: ajuste del cuadro (con >= 4 armónicos) promediado entre cuadros.
+    if (
+      this.inharmonicityHz <= 0 ||
+      Math.abs(1200 * Math.log2(mean / this.inharmonicityHz)) >= INHARMONICITY_RESET_CENTS
+    ) {
+      this.inharmonicity = -1;
+    }
+    if (count >= INHARMONICITY_MIN_HARMONICS) {
+      const det = sw * sxx - sx * sx;
+      if (det > 0) {
+        const b = (sw * sxy - sx * sy) / det;
+        const a = (sy - b * sx) / sw;
+        if (a > 0) {
+          const frame = Math.min(INHARMONICITY_MAX, Math.max(0, (2 * b) / a));
+          this.inharmonicity =
+            this.inharmonicity < 0
+              ? frame
+              : (1 - INHARMONICITY_SMOOTHING) * this.inharmonicity + INHARMONICITY_SMOOTHING * frame;
+        }
+      }
+    }
+    this.inharmonicityHz = mean;
+    const inharmonicity = this.inharmonicity < 0 ? 0 : this.inharmonicity;
+    // Σw·y = f0·Σw·(1 + B·k²/2)
+    return sy / (sw + (inharmonicity / 2) * sx);
   }
 }
 

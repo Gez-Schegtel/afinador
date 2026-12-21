@@ -39,11 +39,13 @@ export interface PitchSmootherOptions {
 
 const HISTORY_SIZE = 12;
 /**
- * Claridad exigida con `narrowRange` (modo Cuerdas con la cuerda ya reconocida): entre la del modo
- * Manual (0,58) y la del Automático (0,72–0,75). Con otras cuerdas sonando, la cuerda reconocida
- * queda en ~0,70: con 0,72 la 2.ª y la 1.ª tardaban casi 2 s en aparecer.
+ * Claridad exigida con `narrowRange` (modo Cuerdas con la cuerda ya reconocida): el detector solo
+ * busca entre los puntos medios con las cuerdas vecinas. Con otras cuerdas sonando, la cuerda
+ * reconocida queda en ~0,70 (con 0,72 la 2.ª y la 1.ª tardaban casi 2 s en aparecer). Con una
+ * eléctrica desenchufada grabada con el celular, el ruido de la sala la baja a 0,5–0,65 mientras
+ * la nota se apaga y todavía se oye: con 0,65 la aguja se congelaba (Spec 044 §8).
  */
-export const NARROW_RANGE_MIN_CLARITY = 0.65;
+export const NARROW_RANGE_MIN_CLARITY = 0.5;
 /** Cuadros sobre los que se busca una tendencia (recta) en el modo seguimiento. */
 export const TREND_WINDOW_FRAMES = 20;
 /** Cuadros mínimos para estimar una tendencia. */

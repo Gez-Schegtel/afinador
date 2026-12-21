@@ -190,7 +190,9 @@ describe('Rango, ruido e inarmonicidad', () => {
         }
       }
     }
-  });
+    // 600 cuadros: con la cobertura y todas las pruebas en paralelo pasa de 30 s desde que el
+    // refinamiento recorre varios armónicos (Spec 044 §8). Sola y con la cobertura tarda ~12 s.
+  }, 90_000);
 
   it('en Automático detecta un A0 bajo de tono (hasta −100 cents)', () => {
     const a0 = midiToFrequency(21, 440);
@@ -323,5 +325,80 @@ describe('Guitarra desenchufada en el celular (Spec 044, enmienda del 12/12/2026
       });
       expect(Math.abs(centsBetween(checked.frequency!, hz))).toBeLessThan(2);
     }
+  });
+});
+
+/**
+ * Grabaciones reales del usuario (Spec 044 §8): eléctrica desenchufada frente al
+ * celular. El perfil de armónicos es el medido en la 5.ª cuerda (dB por armónico): la fundamental y
+ * el 2º armónico quedan muy por debajo de los demás, y el ruido de la sala ocupa 120–400 Hz.
+ */
+const RECORDED_A2_PROFILE_DB = [-65, -52, -58, -45, -50, -46, -50, -53, -55, -56, -57, -58];
+
+function recordedElectricFrame(out: Float64Array, f0: number, noiseRatio: number, seed: number): void {
+  let state = seed >>> 0;
+  const random = () => {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+    return state / 4294967296;
+  };
+  out.fill(0);
+  let signalPower = 0;
+  for (let h = 0; h < RECORDED_A2_PROFILE_DB.length; h++) {
+    const k = h + 1;
+    const amplitude = Math.pow(10, RECORDED_A2_PROFILE_DB[h]! / 20);
+    signalPower += (amplitude * amplitude) / 2;
+    const partialHz = k * f0 * Math.sqrt(1 + 0.85e-4 * k * k);
+    const phase = random() * 2 * Math.PI;
+    for (let i = 0; i < out.length; i++) {
+      out[i]! += amplitude * Math.sin((2 * Math.PI * partialHz * i) / 48000 + phase);
+    }
+  }
+  const components = 100;
+  const noiseAmplitude = Math.sqrt((2 * signalPower * noiseRatio * noiseRatio) / components);
+  for (let c = 0; c < components; c++) {
+    const hz = 120 + 280 * random();
+    const phase = random() * 2 * Math.PI;
+    for (let i = 0; i < out.length; i++) {
+      out[i]! += noiseAmplitude * Math.sin((2 * Math.PI * hz * i) / 48000 + phase);
+    }
+  }
+}
+
+describe('Grabaciones reales con el celular (Spec 044, enmienda del 20/12/2026)', () => {
+  it('con la fundamental tapada por el ruido de la sala, la lectura no tiembla (antes: 5 cents de mediana y hasta 19)', () => {
+    const f0 = 110 * Math.pow(2, -3 / 1200);
+    // Opciones del modo Cuerdas con la 5.ª enganchada: puntos medios con las vecinas y claridad 0,5.
+    const options = { minFreq: 98, maxFreq: 123, minClarity: 0.5 };
+    const detector = new MPMDetector(8192);
+    const frame = new Float64Array(8192);
+    const errors: number[] = [];
+    for (let i = 0; i < 20; i++) {
+      recordedElectricFrame(frame, f0, 0.5, 1000 + i);
+      const result = detector.detect(frame, 48000, options);
+      expect(result.frequency).not.toBeNull();
+      errors.push(Math.abs(centsBetween(result.frequency!, f0)));
+    }
+    errors.sort((a, b) => a - b);
+    expect(errors[errors.length >> 1]!).toBeLessThan(0.5);
+    expect(errors[errors.length - 1]!).toBeLessThan(1.5);
+  });
+
+  it('aprende la inarmonicidad de la cuerda entre cuadros y la olvida al cambiar de nota', () => {
+    const detector = new MPMDetector(8192);
+    const frame = new Float64Array(8192);
+    // Mi2 entorchado (B = 1,5·10⁻⁴) con los armónicos agudos más fuertes que la fundamental.
+    const e2 = 82.407;
+    let last = 0;
+    for (let i = 0; i < 12; i++) {
+      frame.fill(0);
+      phoneGuitarTone(frame, e2, 0.01, 1.5e-4, 0.3 + 0.37 * i);
+      last = detector.detect(frame, 48000).frequency!;
+    }
+    expect(Math.abs(centsBetween(last, e2))).toBeLessThan(0.6);
+    // Una cuerda lisa (B ≈ 0): la inarmonicidad del Mi2 no se arrastra.
+    const b3 = 246.94;
+    frame.fill(0);
+    phoneGuitarTone(frame, b3, 0.01, 0, 0.9);
+    expect(Math.abs(centsBetween(detector.detect(frame, 48000).frequency!, b3))).toBeLessThan(0.3);
   });
 });

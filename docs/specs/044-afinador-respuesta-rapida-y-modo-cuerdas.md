@@ -6,7 +6,7 @@
 - **Áreas afectadas:**
   - Núcleo puro: `src/core/dsp/smoother.ts` (filtro híbrido), `src/core/music/notes.ts` (histéresis de salida y permanencia), `src/core/music/string-detection.ts` (nuevo: cuerda más cercana), `src/core/music/tuner-reading.ts` (nuevo: lectura → nota/cuerda/estado), `src/core/music/guided-tuning.ts`, `src/core/music/a11y-descriptions.ts`
   - Interfaz: `src/sections/TunerSection.tsx`, `src/components/TunerGauge.tsx`, `src/components/TargetNoteControl.tsx`, `src/components/tuner/TunerControlsColumn.tsx`, `src/components/tuner/TunerScreenColumn.tsx`, `src/components/tuner/tuner-storage.ts`, `src/index.css`
-  - El detector (`src/core/dsp/mpm.ts`, `src/core/dsp/frontend.ts`, `src/audio/pitch-worklet.ts`) **no cambia** en la versión original; la **enmienda del 12/12/2026 (§7)** suma `src/core/dsp/detection-controller.ts` (nuevo), cambia `mpm.ts`, `smoother.ts`, `pitch-worklet.ts` y `tuner-engine.ts`, y agrega `src/audio/worklet-messages.ts` y `src/components/tuner/engine-config.ts`.
+  - El detector (`src/core/dsp/mpm.ts`, `src/core/dsp/frontend.ts`, `src/audio/pitch-worklet.ts`) **no cambia** en la versión original; la **enmienda del 12/12/2026 (§7)** suma `src/core/dsp/detection-controller.ts` (nuevo), cambia `mpm.ts`, `smoother.ts`, `pitch-worklet.ts` y `tuner-engine.ts`, y agrega `src/audio/worklet-messages.ts` y `src/components/tuner/engine-config.ts`. La **enmienda del 20/12/2026 (§8)** cambia el refinamiento de `mpm.ts` y la claridad de la cuerda enganchada (`smoother.ts`).
 - **Depende de:** [Spec 001](./001-modo-manual-y-consola-desktop.md) (modos), [Spec 002](./002-afinaciones.md) (afinaciones), [Spec 012](./012-herramientas-practica-integradas.md) (afinador guiado), [Spec 019](./019-afinaciones-personalizadas.md), [Spec 024](./024-accesibilidad.md), [Spec 042](./042-afinador-sin-desplazamiento-en-celular.md) (pantalla del celular)
 - **Origen:** diagnóstico del afinador del 12/12/2026 frente a apps de referencia (GuitarTuna). Decisiones del usuario del 12/12/2026:
   1. Aguja: **honesta** (sin «imán» hacia el centro).
@@ -199,4 +199,69 @@ Quedan para una etapa posterior, después de medir en teléfonos reales (resulta
 - `TunerSection.test.tsx` (las cuerdas llegan al motor; Cromático y Manual las quitan).
 
 **Pruebas de mutación:** fallan los tests correspondientes al apagar el control de subarmónicos, al volver al límite fijo, al volver al tope de 10 cents o al soltar la cuerda cuando se apaga.
+
+## 8. Enmienda del 20/12/2026: grabaciones reales con el celular
+
+**Origen:** el usuario grabó con Telegram, en su celular, cada cuerda al aire de una acústica con cuerdas de metal y de una eléctrica desenchufada: 12 archivos Opus de 48 kHz, de 4 a 14 s. Las grabaciones se pasaron por el mismo camino que la app (filtro, MPM, `DetectionController`, `PitchSmoother` y `TunerReadingResolver`, en modo Cuerdas con guitarra de 6 estándar). Como referencia de afinación se usó un análisis lento de 0,4 s por ventana: se ajustan los parciales 1 a 16 con su inarmonicidad.
+
+**Lo que mostraron:**
+
+1. **La enmienda del 12/12 funciona con audio real.** En las 12 grabaciones, la versión del 12/12 no mostró ninguna vez otra cuerda pasados 0,3 s del golpe (antes, en las acústicas, suena todavía la cuerda grabada en el archivo anterior). La de antes leía notas fantasma: un Mi3 en la 6.ª de la acústica y un Sol1 al final de la 4.ª de la eléctrica. Al bajar el volumen a niveles realistas (las grabaciones traen la ganancia automática de Telegram), la versión anterior al 12/12 no leía 5 de las 6 cuerdas de la eléctrica; la del 12/12 las leía igual.
+2. **Con la eléctrica, la aguja temblaba y se congelaba.**
+   - En su pico, cada golpe queda solo 12–24 dB por encima del ruido de la sala, que ocupa 120–400 Hz. Por el micrófono, los armónicos 4 a 8 son los más fuertes. En la 5.ª cuerda, la fundamental llega 20 dB por debajo del 4.º armónico y el 2º, 7 dB. En la 6.ª, la fundamental queda apenas 4 dB sobre el ruido.
+   - El refinamiento QIFFT trabajaba justo sobre la fundamental o el 2º armónico. En 5 de las 6 cuerdas, la lectura saltaba de 4 a 21 cents entre cuadros consecutivos (mediana). En la 2.ª cuerda, la aguja pasó por +3, +9 y −2 cents en un mismo golpe y por −7 en el siguiente; la referencia daba −6.
+   - Mientras la nota se apaga y todavía se oye, la claridad baja a 0,5–0,65. Con el mínimo de 0,65 de la cuerda enganchada, la aguja quedaba retenida y se apagaba: había lectura en vivo solo el 51 % del tiempo que sonaba la nota.
+3. **Con la acústica funcionaba bien.** Hay lectura todo el tiempo que suena la nota y quedaba a 1,6 cents de la referencia (mediana).
+
+**Cambios.** Las invariantes de GEMINI.md §2 se mantienen: sin asignaciones por cuadro, con buffers preasignados.
+
+- **`mpm.ts`: refinamiento sobre varios armónicos.**
+  - Reemplaza el QIFFT sobre la fundamental o el 2º armónico (con histéresis).
+  - Mide los armónicos 1 a 8 en la posición que predice la MPM.
+  - Refina con QIFFT cada armónico que esté a 12 dB o menos del más fuerte. Son dos pasos: el segundo vuelve a centrar la parábola en el pico. Se descarta el armónico si la corrección pasa de 30 cents.
+  - Combina f_k/k con peso potencia × k².
+  - **Inarmonicidad aprendida:** en cada cuadro con al menos 4 armónicos ajusta f_k/k = f0·(1 + B·k²/2). B va entre 0 y 4·10⁻⁴ y se promedia entre cuadros con factor 0,15, porque es una constante de la cuerda. Se olvida si la altura se mueve más de 1 semitono o con `reset()`. Así los armónicos altos no dan una f0 aguda.
+- **`smoother.ts`:** `NARROW_RANGE_MIN_CLARITY` baja de 0,65 a 0,5. Solo vale con la cuerda enganchada, cuando el detector busca entre los puntos medios con las cuerdas vecinas. Debajo de 35 Hz sigue la claridad normal.
+
+**Medido con las 12 grabaciones.** La referencia del Mi2 de la eléctrica no es confiable: salta entre −2 y +14 cents y su inarmonicidad da negativa. Por eso queda fuera de las columnas de error.
+
+| Caso | 12/12 | Ahora |
+| :--- | :---: | :---: |
+| Eléctrica: salto entre cuadros consecutivos (mediana; La2 · Si3 · Re3 · Mi2 · Mi4 · Sol3) | 11,0 · 7,1 · 3,7 · 20,9 · 0,5 · 4,6 ct | 0,6 · 0,5 · 0,4 · 1,5 · 0,4 · 0,4 ct |
+| Eléctrica: aguja frente a la referencia (mediana / p90, sin el Mi2) | 2,8 / 9,9 ct | 1,0 / 3,3 ct |
+| Eléctrica: tiempo con lectura en vivo mientras suena la nota | 51 % | 69 % |
+| Acústica: aguja frente a la referencia (mediana / p90) | 1,6 / 6,5 ct | 1,2 / 2,9 ct |
+| Cuadros en vivo en otra cuerda pasados 0,3 s del golpe (antes del 12/12: 67) | 0 | 0 |
+| 4 s de ruido de la sala después de cada nota: lecturas falsas | 0 | 0 |
+
+Lo que ve el usuario en la eléctrica: antes la 2.ª cuerda aparecía a +2,7, +9,2, −2 y −7,4 cents, con saltos de −20 a +12. Ahora queda en −7,2 y −6,7, con una variación de −8 a −6. La 4.ª pasa de +8,6 (−9…+19) y +3,7 a −0,7 y −1,5.
+
+**Con señales sintéticas:**
+
+- **Perfil de armónicos de la 5.ª eléctrica con ruido de 120–400 Hz:** el error por cuadro baja de 5,1 cents de mediana (máximo 19,5) a 0,25 (máximo 0,74).
+- **Inarmonicidad con la fundamental débil:** el error pasa de 0,34 a 0,00 cents en guitarra (B = 1·10⁻⁴) y de 1,38 a 0,01 en el Mi1 y el Si0 de un bajo (B = 4·10⁻⁴). Ya desde el primer cuadro.
+
+**Costo:** `npm run bench` da 1,25–1,36 ms por cuadro (cuatro corridas), frente a 0,95–1,13 ms del refinamiento anterior (dos corridas), en la misma PC el 20/12/2026. El cuadro dura 21,3 ms.
+
+**Límites:**
+
+- Las grabaciones pasaron por Opus a 43 kbit/s y por la ganancia automática de Telegram; la app recibe el audio sin procesar.
+- En la eléctrica, el 31 % del tiempo con nota sigue sin lectura en vivo (aguja retenida o apagada): son los finales de cada nota, con la guitarra casi al nivel del ruido.
+- Se descartó restar el espectro del ruido antes de la autocorrelación: con estas grabaciones la claridad subía apenas 0,05.
+- Resta la prueba en el teléfono con la app (`docs/pendientes-manuales.md` §1).
+
+**Tests:**
+
+- `mpm.test.ts`:
+  - perfil medido con ruido de sala: mediana < 0,5 cents y máximo < 1,5;
+  - inarmonicidad aprendida en 12 cuadros (< 0,6 cents) y olvidada al pasar a otra cuerda (< 0,3).
+- `smoother.test.ts`: con la cuerda enganchada, la aguja sigue en vivo con la claridad que miden las grabaciones mientras la nota se apaga.
+
+**Pruebas de mutación:**
+
+- Al volver al refinamiento anterior falla el test del perfil medido.
+- Con la claridad en 0,65 falla el del estabilizador.
+- Sin la corrección de inarmonicidad fallan 4 tests.
+
+Las grabaciones no se suben al repositorio: quedan en la computadora del usuario.
 
