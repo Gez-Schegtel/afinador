@@ -136,6 +136,8 @@ El diagrama del gimnasio pasa a mostrar **el mástil entero**, desde el traste 0
 
 ### 2.5 Recorrer el mástil como ejercicio
 
+> **Reemplazado por la [Spec 049](./049-escalas-por-varias-posiciones.md) (22/12/2026):** dejó de ser un patrón melódico. Ahora se elige **«Todo el mástil»** (o varias posiciones) y **«Encadenadas»** o **«Diagonal (3NPS)»**. Lo guardado con el patrón anterior se convierte solo.
+
 Se agrega el patrón melódico **«Recorrido por el mástil»**: toca la escala ascendente en la posición 1, sigue en la 2, y así hasta la última; después baja por todas.
 
 - En cada cambio, la secuencia continúa desde la nota en común más cercana, sin repetir el tramo compartido.

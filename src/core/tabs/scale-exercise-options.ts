@@ -8,6 +8,7 @@ import type { ScaleDefinition } from '../music/scales';
 import type { PitchName, SpelledNote } from '../music/spelling';
 import type { ScoreOrigin, TrackFamily } from './model';
 import type { FingeringSystem, FrettedScaleNote } from './scale-fingering';
+import type { PositionJoin } from './scale-multi-position';
 
 export type MelodicPatternId =
   | 'asc-desc'
@@ -84,6 +85,10 @@ export interface ScaleExerciseOptions {
   readonly scale: ScaleDefinition;
   readonly system: FingeringSystem;
   readonly position?: number;
+  /** Ejercicio de varias posiciones: cómo se unen (Spec 049). Reemplaza a `position`. */
+  readonly join?: PositionJoin;
+  /** Posiciones que entran con `join`; si falta, todas las del mástil. */
+  readonly positions?: readonly number[];
   readonly maxFret?: number;
   readonly stringIndex?: number;
   readonly sweepStrings?: 3 | 4 | 5;

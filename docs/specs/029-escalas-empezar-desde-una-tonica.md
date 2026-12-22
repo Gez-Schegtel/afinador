@@ -125,4 +125,4 @@ Precisiones que §2–§3 no resolvían, sin cambiar sus decisiones:
 5. **Tónicas tocables:** botones transparentes de `48–51` unidades en horizontal (según los trastes, para que el mínimo de `780 px` de ancho del SVG dé `>= 44 px`) y `52` en vertical; anillo visible al enfocar con el teclado (y al pasar el puntero en equipos con mouse). Solo aparecen en CAGED, 3NPS y «2 Octavas».
 6. **Selector en celular (§2.4):** medido a `412 px`, ni el nombre sin forma CAGED entraba con la letra de los demás selectores (`337–352 px` para `332 px` útiles); el selector de posición usa `0.78rem` y peso `600` (`308–322 px`).
 7. **Selector en escritorio (resuelto el 07/12/2026, auditoría U3):** la columna de controles mide `380 px` fijos en `>= 900px` y el nombre completo de §2.4 (`~403–433 px`) se cortaba. El usuario eligió mostrar en escritorio el mismo nombre sin forma que en celular.
-
+8. **Varias posiciones a la vez ([Spec 049](./049-escalas-por-varias-posiciones.md), 22/12/2026):** las tónicas tocables aparecen solo con «Una» posición; con «Varias», tocar el mástil marca y desmarca posiciones.

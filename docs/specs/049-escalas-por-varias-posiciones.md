@@ -1,7 +1,7 @@
 # Spec 049 — Gimnasio de Escalas: Varias Posiciones a la Vez y Relativas Enlazadas por Todo el Mástil
 
 - **ID:** `049`
-- **Estado:** `Aprobado` <!-- Borrador | Aprobado | En progreso | Implementado -->
+- **Estado:** `Implementado` <!-- Borrador | Aprobado | En progreso | Implementado -->
 - **Fecha:** `2026-12-22`
 - **Áreas afectadas:**
   - Tablaturas (`src/core/tabs/scale-generator.ts`, `scale-exercise-options.ts` y un módulo nuevo)
@@ -72,7 +72,7 @@ Ejemplo en A menor pentatónica, posiciones `3` a `6`:
 
 - **Celular (`< 900px`):** los botones de posición van en varias filas, de `44 × 44 px` como mínimo.
 - **Escritorio (`>= 900px`):** los mismos controles en la columna izquierda. Las flechas `←` y `→` cambian de posición solo en «Una».
-- Botones con `aria-pressed` y nombre completo («Posición 4, trastes 7 a 10, elegida»), usables con teclado ([Spec 024](./024-accesibilidad.md)).
+- Botones con `aria-pressed` y nombre completo («Posición 4, trastes 7 a 10»), usables con teclado ([Spec 024](./024-accesibilidad.md)).
 - Debajo del diagrama se informa la **duración** además de las notas: «80 notas · 0:29 a 100 BPM».
 
 ### 2.5 Persistencia / Estado
@@ -99,11 +99,23 @@ Ejemplo en A menor pentatónica, posiciones `3` a `6`:
 
 ## 5. Criterios de Aceptación y Tests
 
-- [ ] Tests de los tramos: una, varias y todas; vecinas y salteadas; las cuatro uniones; guitarra y bajo.
-- [ ] Relativas: la tabla de §2.3 exacta, alternancia en 12 tónicas, rótulos, acordes por compás y no disponible en A menor armónica.
-- [ ] Regresión: con las posiciones `3`, `4` y `5` elegidas, el ejercicio no usa ninguna casilla fuera de ellas; los ejercicios de fábrica conservan sus notas.
-- [ ] Migración del estado guardado con «Recorrido por el mástil» y con la diagonal.
-- [ ] E2E en `412×915` y `1440×900`: elegir varias desde los botones y desde el diagrama, «Practicar ahora» y volver con la selección intacta; `axe` sin violaciones.
-- [ ] Verificación visual en `412×915` y `1440×900`.
-- [ ] Prueba manual con guitarra, anotada en [`docs/pendientes-manuales.md`](../pendientes-manuales.md).
-- [ ] `README.md`, `ROADMAP.md`, notas en las Specs 015 y 029 e índice de specs.
+- [x] Tests de los tramos: una, varias y todas; vecinas y salteadas; las cuatro uniones; guitarra y bajo.
+- [x] Relativas: la tabla de §2.3 exacta, alternancia en 12 tónicas, rótulos, acordes por compás y no disponible en A menor armónica.
+- [x] Regresión: con las posiciones `3`, `4` y `5` elegidas, el ejercicio no usa ninguna casilla fuera de ellas; los ejercicios de fábrica conservan sus notas.
+- [x] Migración del estado guardado con «Recorrido por el mástil» y con la diagonal.
+- [x] E2E en `412×915` y `1440×900`: elegir varias desde los botones y desde el diagrama, «Practicar ahora» y volver con la selección intacta; `axe` sin violaciones.
+- [x] Verificación visual en `412×915` y `1440×900`.
+- [x] Prueba manual con guitarra, anotada (la hace el usuario) en [`docs/pendientes-manuales.md`](../pendientes-manuales.md).
+- [x] `README.md`, `ROADMAP.md`, notas en las Specs 015 y 029 e índice de specs.
+
+## 6. Notas de Implementación (22/12/2026)
+
+- **Archivos:** `src/core/tabs/scale-multi-position.ts` (tramos de cada unión), `scale-phrase.ts` (compases de un tramo, extraído de `generateScaleExercise`), `gym/scale-gym-selection.ts` (qué posiciones quedan elegidas) y `gym/ScalePositionsField.tsx` (los controles).
+- **Regresión:** se comparó el resultado completo del generador antes y después del cambio: los `26` ejercicios de fábrica y `4500` combinaciones de escala, digitación, patrón, figura, articulación y acompañamiento son idénticos.
+- **Acorde de cada posición:** es el acorde pedal que ya usaba cada escala, por eso en A menor pentatónica se lee `Am7 / C`. Con «Progresión del modo» también se alternan esos dos acordes.
+- **Tocar el mástil en «Varias»:** las franjas vecinas se superponen, así que cada traste marca la posición cuyo centro está más cerca (`positionHitRanges`). La pestaña con el número marca siempre la suya.
+- **Foco:** Chrome dibujaba el recuadro de foco también al tocar con el dedo y la última franja parecía elegida aun después de desmarcarla. Quedó solo para el teclado; también en «Una».
+- **«Relativas enlazadas» en una escala sin par:** se toca «Encadenadas» y, al volver a una escala con relativa, se recupera la elección.
+- **Con una sola posición marcada en «Varias»** el ejercicio es el mismo que en «Una».
+- **«Empezar y terminar en la tónica»** aparece activada y fija con las relativas, porque de eso se trata el ejercicio.
+- **Cada tramo lleva su rótulo,** así que en Práctica aparece un botón por posición para repetirla sola.

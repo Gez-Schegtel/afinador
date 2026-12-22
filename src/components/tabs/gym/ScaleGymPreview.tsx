@@ -8,16 +8,17 @@ import {
   type ScaleCategory,
   type ScaleDefinition,
 } from '../../../core/music/scales';
-import { formatPitchName, spelledToMidi, spokenPitchName, type PitchName } from '../../../core/music/spelling';
+import { formatPitchName, pitchClassOf, spelledToMidi, spokenPitchName, type PitchName } from '../../../core/music/spelling';
 import type { TuningDefinition } from '../../../core/music/tunings';
 import {
   buildFretboardScaleMap,
   type FrettedScaleNote,
   type ScalePosition,
 } from '../../../core/tabs/scale-fingering';
+import { formatExerciseSeconds, type TonalCenter } from '../../../core/tabs/scale-multi-position';
 import type { ChordDictionaryParams } from '../../../navigation/routes';
 import { InfoTip } from '../../InfoTip';
-import { ScaleNeckMap, type NeckLabelMode } from '../ScaleNeckMap';
+import { ScaleNeckMap, type NeckLabelMode, type NeckSelection } from '../ScaleNeckMap';
 import { ScaleHarmonyPanel } from './ScaleHarmonyPanel';
 
 interface ScaleGymPreviewProps {
@@ -34,8 +35,12 @@ interface ScaleGymPreviewProps {
   readonly leftHanded: boolean;
   readonly verticalNeck: boolean;
   readonly highlightNotes?: readonly FrettedScaleNote[];
-  readonly highlightSummary?: string;
-  readonly tourNoteCount: number;
+  /** Con «Varias» o «Todo el mástil»: qué posiciones entran y si se marcan tocando el mástil. */
+  readonly selection?: NeckSelection;
+  /** Par de tónicas de las relativas enlazadas, la elegida primero (Spec 049 §2.3). */
+  readonly relatives: readonly [TonalCenter, TonalCenter] | null;
+  readonly length: { readonly notes: number; readonly seconds: number };
+  readonly bpm: number;
   /** Aviso breve al tocar una tónica que no empieza ninguna posición (Spec 029 §2.2). */
   readonly neckNotice?: string | null;
   readonly onChangeHarmonyMode: (mode: 'triads' | 'sevenths') => void;
@@ -66,8 +71,10 @@ export function ScaleGymPreview({
   leftHanded,
   verticalNeck,
   highlightNotes,
-  highlightSummary,
-  tourNoteCount,
+  selection,
+  relatives,
+  length,
+  bpm,
   neckNotice,
   onChangeHarmonyMode,
   onSelectRelativeScale,
@@ -146,10 +153,17 @@ export function ScaleGymPreview({
       />
 
       <div className="gym-legend">
-        <span className="legend-pill is-root">1 Tónica</span>
+        {relatives ? (
+          <>
+            <span className="legend-pill is-root">Tónica de {relatives[0].label}</span>
+            <span className="legend-pill is-relative-root">Tónica de {relatives[1].label}</span>
+          </>
+        ) : (
+          <span className="legend-pill is-root">1 Tónica</span>
+        )}
         <span className="legend-pill is-chord">Acorde base</span>
         <span className="legend-pill is-char">Característica modal</span>
-        <span className="legend-pill is-scale">Posición elegida (opaco = mástil)</span>
+        <span className="legend-pill is-scale">{selection ? 'Posiciones elegidas (opaco = mástil)' : 'Posición elegida (opaco = mástil)'}</span>
       </div>
 
       <ScaleNeckMap
@@ -165,7 +179,8 @@ export function ScaleGymPreview({
         leftHanded={leftHanded}
         verticalNeck={verticalNeck}
         highlightNotes={highlightNotes}
-        highlightSummary={highlightSummary}
+        selection={selection}
+        relativeRootPc={relatives ? pitchClassOf(relatives[1].root) : undefined}
         onSelectPosition={onSelectPosition}
         onChangeLabelMode={onChangeLabelMode}
         onToggleLeftHanded={onToggleLeftHanded}
@@ -176,7 +191,7 @@ export function ScaleGymPreview({
       </p>
 
       <p className="tuning-changes">
-        Notas digitadas en la secuencia: {tourNoteCount} · Afinación:{' '}
+        {length.notes} notas · {formatExerciseSeconds(length.seconds)} a {bpm} BPM · Afinación:{' '}
         {tuningDef.notes
           .map(
             (n) =>

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /** Dibujo horizontal del mapa del diapasón (Spec 015 §2.4): aguda arriba, cejuela según lateralidad. */
 
+import type { KeyboardEvent } from 'react';
 import { formatPitchName } from '../../core/music/spelling';
 import { mod12, type SpelledNote } from '../../core/music/spelling';
 import type { FrettedScaleNote, ScalePosition } from '../../core/tabs/scale-fingering';
@@ -17,7 +18,9 @@ import {
 import {
   formatNoteDotLabel,
   handlePositionBandKey,
+  positionHitRanges,
   type HorizontalNeckGeometry,
+  type NeckBandMode,
 } from './scale-neck-geometry';
 import { ScaleNeckRootTargets } from './ScaleNeckRootTargets';
 import type { NeckLabelMode } from './ScaleNeckToolbar';
@@ -29,10 +32,12 @@ interface Props {
   readonly leftHanded: boolean;
   readonly fullMap: readonly FrettedScaleNote[];
   readonly positions: readonly ScalePosition[];
-  /** Franjas en orden de dibujo: la elegida al final, para que su contorno quede arriba. */
+  /** Franjas en orden de dibujo: las elegidas al final, para que su contorno quede arriba. */
   readonly orderedPositions: readonly ScalePosition[];
-  readonly activePosition: number;
-  readonly hasHighlight: boolean;
+  /** Posiciones resaltadas (una, varias o ninguna). */
+  readonly markedPositions: ReadonlySet<number>;
+  readonly bandMode: NeckBandMode;
+  readonly relativeRootPc?: number;
   readonly laneLayout: ReturnType<typeof assignPositionLanes>;
   readonly activeKeySet: ReadonlySet<string>;
   readonly chordPcs: ReadonlySet<number>;
@@ -49,8 +54,9 @@ export function ScaleNeckHorizontal({
   fullMap,
   positions,
   orderedPositions,
-  activePosition,
-  hasHighlight,
+  markedPositions,
+  bandMode,
+  relativeRootPc,
   laneLayout,
   activeKeySet,
   chordPcs,
@@ -59,6 +65,7 @@ export function ScaleNeckHorizontal({
   onSelectPosition,
 }: Props) {
   const strCount = tuning.length;
+  const hitRanges = bandMode === 'toggle' ? positionHitRanges(positions) : null;
   return (
         <svg
           viewBox={`0 0 ${geom.width} ${geom.height}`}
@@ -189,7 +196,8 @@ export function ScaleNeckHorizontal({
 
           {/* Franjas de posición tocables */}
           {orderedPositions.map((pos) => {
-            const isSelected = !hasHighlight && pos.index === activePosition;
+            const isSelected = markedPositions.has(pos.index);
+            const hit = hitRanges?.get(pos.index);
             const lane = laneLayout.laneByIndex.get(pos.index) ?? 0;
             const xA = horizontalFretCenterX(
               pos.minFret,
@@ -215,13 +223,18 @@ export function ScaleNeckHorizontal({
               <g
                 key={`hb-${pos.index}`}
                 data-position-band={pos.index}
-                role="button"
-                tabIndex={0}
-                aria-label={pos.label}
-                aria-pressed={isSelected}
                 className={isSelected ? 'neck-position-band is-active' : 'neck-position-band'}
-                onClick={() => onSelectPosition(pos.index)}
-                onKeyDown={(e) => handlePositionBandKey(e, pos.index, onSelectPosition)}
+                {...(bandMode === 'static'
+                  ? { 'data-static': true }
+                  : {
+                      role: 'button',
+                      tabIndex: 0,
+                      'aria-label': pos.label,
+                      'aria-pressed': isSelected,
+                      onClick: () => onSelectPosition(pos.index),
+                      onKeyDown: (e: KeyboardEvent<SVGGElement>) =>
+                        handlePositionBandKey(e, pos.index, onSelectPosition),
+                    })}
               >
                 <rect
                   x={bandX}
@@ -233,7 +246,7 @@ export function ScaleNeckHorizontal({
                   stroke={isSelected ? 'var(--select)' : 'rgba(201, 160, 234, 0.34)'}
                   strokeWidth={isSelected ? 2 : 1.1}
                   strokeDasharray={isSelected ? undefined : '4 3'}
-                  pointerEvents={isSelected ? 'none' : 'all'}
+                  pointerEvents={isSelected || bandMode !== 'select' ? 'none' : 'all'}
                 />
                 <rect
                   x={bandX}
@@ -256,6 +269,20 @@ export function ScaleNeckHorizontal({
                 >
                   {pillText}
                 </text>
+                {hit && (
+                  <rect
+                    data-position-hit={pos.index}
+                    x={Math.min(
+                      horizontalFretCenterX(hit[0], maxFret, geom.fretW, geom.padL, leftHanded),
+                      horizontalFretCenterX(hit[1], maxFret, geom.fretW, geom.padL, leftHanded)
+                    )}
+                    y={geom.neckTop - 11}
+                    width={(hit[1] - hit[0]) * geom.fretW}
+                    height={geom.neckBottom - geom.neckTop + 22}
+                    fill="transparent"
+                    pointerEvents="all"
+                  />
+                )}
               </g>
             );
           })}
@@ -268,7 +295,8 @@ export function ScaleNeckHorizontal({
             const cx = horizontalFretCenterX(n.fret, maxFret, geom.fretW, geom.padL, leftHanded);
             const { shapeRole, fill, textFill } = resolveScaleDotColors(
               n.role,
-              chordPcs.has(mod12(n.midi))
+              chordPcs.has(mod12(n.midi)),
+              mod12(n.midi) === relativeRootPc
             );
             const text = formatNoteDotLabel(n, labelMode);
             return (
@@ -288,17 +316,19 @@ export function ScaleNeckHorizontal({
               />
             );
           })}
-          <ScaleNeckRootTargets
-            fullMap={fullMap}
-            positions={positions}
-            stringCount={strCount}
-            hitSize={Math.max(48, Math.ceil((44 * geom.width) / 780))}
-            centerOf={(n) => ({
-              cx: horizontalFretCenterX(n.fret, maxFret, geom.fretW, geom.padL, leftHanded),
-              cy: geom.neckTop + stringVisualRow(n.stringIndex, strCount, 'high-top') * geom.strH,
-            })}
-            onSelectPosition={onSelectPosition}
-          />
+          {bandMode === 'select' && (
+            <ScaleNeckRootTargets
+              fullMap={fullMap}
+              positions={positions}
+              stringCount={strCount}
+              hitSize={Math.max(48, Math.ceil((44 * geom.width) / 780))}
+              centerOf={(n) => ({
+                cx: horizontalFretCenterX(n.fret, maxFret, geom.fretW, geom.padL, leftHanded),
+                cy: geom.neckTop + stringVisualRow(n.stringIndex, strCount, 'high-top') * geom.strH,
+              })}
+              onSelectPosition={onSelectPosition}
+            />
+          )}
         </svg>
   );
 }

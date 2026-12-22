@@ -66,6 +66,7 @@ describe('Contraste WCAG 2.2 AA en tokens CSS de src/index.css (Spec 024 §2.5)'
       ['--bg-outer', '--select'],
       ['--bg-outer', '--led-amber'],
       ['--bg-outer', '--led-green'],
+      ['--bg-outer', '--led-red'],
       ['--bg-screen', '--select'],
       ['--bg-panel', '--select'],
       ['--select', '--bg-screen'],

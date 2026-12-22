@@ -4,7 +4,7 @@ import {
   loadPracticePreferences,
   savePracticePreferences,
 } from '../../../audio/tab-audio-engine';
-import { DICTIONARY_ROOTS, chordPitchClasses, findQuality } from '../../../core/music/chords';
+import { DICTIONARY_ROOTS, chordPitchClasses, chordSymbol, findQuality } from '../../../core/music/chords';
 import { modalProgression } from '../../../core/music/harmony';
 import {
   SCALES_CATALOG,
@@ -41,8 +41,6 @@ import {
 } from '../../../core/tabs/scale-fingering';
 import {
   MELODIC_PATTERN_LABELS,
-  buildDiagonal3npsSequence,
-  buildNeckTourSequence,
   generateScaleExercise,
   type DrumBackingStyle,
   type MelodicPatternId,
@@ -50,8 +48,17 @@ import {
   type ScaleBackingMode,
   type ScaleRhythmFigure,
 } from '../../../core/tabs/scale-generator';
+import {
+  POSITION_JOIN_LABELS,
+  availableJoins,
+  buildJoinedSegments,
+  exerciseLength,
+  relativePair,
+  type PositionJoin,
+} from '../../../core/tabs/scale-multi-position';
 import type { ScaleGymParams } from '../../../navigation/routes';
 import { getCurrentCustomTunings, useCustomTunings } from '../../../shell/useCustomTunings';
+import { describeSelection, validSelection, type PositionScope } from './scale-gym-selection';
 
 export const STORAGE_SCALE_GYM_KEY = 'endurend_scale_gym';
 
@@ -63,11 +70,14 @@ export interface ScaleGymState {
   tuningId: string;
   neckFrets: NeckFretCount;
   system: FingeringSystem;
+  /** Posición de «Una»; en «Varias», la última que se tocó. */
   position: number;
+  scope: PositionScope;
+  selectedPositions: readonly number[];
+  join: PositionJoin;
   stringIndex: number;
   sweepStrings: 3 | 4 | 5;
   pattern: MelodicPatternId;
-  diagonal3nps: boolean;
   rhythm: ScaleRhythmFigure;
   articulation: ScaleArticulation;
   drumStyle: DrumBackingStyle;
@@ -90,10 +100,12 @@ export const DEFAULT_GYM_STATE: ScaleGymState = {
   neckFrets: 22,
   system: 'caged',
   position: 1,
+  scope: 'one',
+  selectedPositions: [],
+  join: 'relatives',
   stringIndex: 0,
   sweepStrings: 5,
   pattern: 'asc-desc',
-  diagonal3nps: false,
   rhythm: 'eighth',
   articulation: 'alternate',
   drumStyle: 'rock',
@@ -138,7 +150,9 @@ export function loadInitialGymState(customTunings: readonly TuningDefinition[]):
   try {
     const raw = localStorage.getItem(STORAGE_SCALE_GYM_KEY);
     if (!raw) return DEFAULT_GYM_STATE;
-    const parsed = JSON.parse(raw) as Partial<ScaleGymState>;
+    const { diagonal3nps, ...parsed } = JSON.parse(raw) as Partial<ScaleGymState> & {
+      diagonal3nps?: boolean;
+    };
     const resolved = resolveTuningSelection(parsed.instrument, parsed.tuningId, customTunings);
     const scale = findScale(parsed.scaleId) ?? findScale(DEFAULT_GYM_STATE.scaleId)!;
     const rootPc = typeof parsed.rootPc === 'number' ? mod12(parsed.rootPc) : DEFAULT_GYM_STATE.rootPc;
@@ -172,8 +186,22 @@ export function loadInitialGymState(customTunings: readonly TuningDefinition[]):
         ? Math.max(1, Math.trunc(parsed.position))
         : DEFAULT_GYM_STATE.position;
 
+    // «Recorrido por el mástil» dejó de ser un patrón melódico (Spec 049 §2.5).
+    const wasNeckTour = parsed.pattern === 'neck-tour';
+    const scope: PositionScope = wasNeckTour
+      ? 'neck'
+      : parsed.scope === 'several' || parsed.scope === 'neck'
+        ? parsed.scope
+        : 'one';
+    const join: PositionJoin = wasNeckTour
+      ? diagonal3nps === true
+        ? 'diagonal'
+        : 'chained'
+      : typeof parsed.join === 'string' && parsed.join in POSITION_JOIN_LABELS
+        ? parsed.join
+        : DEFAULT_GYM_STATE.join;
     const validPattern =
-      typeof parsed.pattern === 'string' && parsed.pattern in MELODIC_PATTERN_LABELS
+      !wasNeckTour && typeof parsed.pattern === 'string' && parsed.pattern in MELODIC_PATTERN_LABELS
         ? (parsed.pattern as MelodicPatternId)
         : DEFAULT_GYM_STATE.pattern;
     const backing: ScaleBackingMode =
@@ -195,8 +223,12 @@ export function loadInitialGymState(customTunings: readonly TuningDefinition[]):
       system,
       sweepStrings,
       position,
+      scope,
+      selectedPositions: Array.isArray(parsed.selectedPositions)
+        ? parsed.selectedPositions.filter((p) => Number.isInteger(p) && p > 0)
+        : [],
+      join,
       pattern: validPattern,
-      diagonal3nps: parsed.diagonal3nps === true,
       repeatTurn: parsed.repeatTurn !== false,
       backing,
       harmonyMode: parsed.harmonyMode === 'triads' ? 'triads' : 'sevenths',
@@ -307,47 +339,62 @@ export function useScaleGymState(params?: ScaleGymParams) {
     .map((i) => scaleDef.displayDegreeLabels[i])
     .join('-');
 
-  const activeSequence = useMemo(
-    () => positions[position - 1]?.notes ?? [],
-    [positions, position]
+  // Qué posiciones entran en el ejercicio y cómo se unen (Spec 049).
+  const canJoin = system !== 'single-string' && positions.length > 1;
+  const scope: PositionScope = canJoin ? state.scope : 'one';
+  const selected = useMemo(() => {
+    if (scope === 'neck') return positions.map((p) => p.index);
+    if (scope === 'several') return validSelection(state.selectedPositions, positions.length, position);
+    return [position];
+  }, [scope, positions, state.selectedPositions, position]);
+  const isMulti = selected.length > 1;
+  const joins = useMemo(
+    () => availableJoins(rootPitch, scaleDef, system, scope === 'neck'),
+    [rootPitch, scaleDef, system, scope]
   );
+  const join: PositionJoin = joins.includes(state.join) ? state.join : 'chained';
+  const relatives = useMemo(() => relativePair(rootPitch, scaleDef), [rootPitch, scaleDef]);
+  const usesRelatives = isMulti && join === 'relatives' && relatives !== null;
+  const useDiagonal = isMulti && join === 'diagonal';
+  /** «Una tras otra» repite el patrón melódico; las demás uniones tienen su propio recorrido. */
+  const usesPattern = !isMulti || join === 'one-by-one';
 
-  const canDiagonal = isFingeringSystemAvailable('3nps', scaleDef);
-  const isNeckTour = state.pattern === 'neck-tour';
-  const useDiagonal = isNeckTour && canDiagonal && state.diagonal3nps;
-
-  const diagonalSequence = useMemo(
+  const diagonalNotes = useMemo(
     () =>
       useDiagonal
-        ? buildDiagonal3npsSequence(
-            {
-              tuning: tuningDef.notes,
-              root: rootPitch,
-              scale: scaleDef,
-              maxFret: state.neckFrets,
-            },
-            state.fromRoot
-          )
-        : [],
-    [useDiagonal, tuningDef, rootPitch, scaleDef, state.neckFrets, state.fromRoot]
+        ? buildJoinedSegments({
+            join: 'diagonal',
+            positions,
+            tuning: tuningDef.notes,
+            root: rootPitch,
+            scale: scaleDef,
+            maxFret: state.neckFrets,
+            pattern: state.pattern,
+            fromRoot: state.fromRoot,
+            repeatTurn: state.repeatTurn,
+          }).flatMap((segment) => segment.notes)
+        : undefined,
+    [useDiagonal, positions, tuningDef, rootPitch, scaleDef, state.neckFrets, state.pattern, state.fromRoot, state.repeatTurn]
   );
 
-  const tourNoteCount = useMemo(() => {
-    if (useDiagonal) return diagonalSequence.length;
-    if (isNeckTour) {
-      return buildNeckTourSequence(positions, system === 'sweep' ? false : state.fromRoot).length;
-    }
-    return activeSequence.length;
-  }, [useDiagonal, diagonalSequence, isNeckTour, positions, system, state.fromRoot, activeSequence]);
+  /** Resumen de lo elegido debajo del diagrama; con «Una» alcanza el nombre de la posición. */
+  const selectionSummary = useMemo(() => {
+    if (scope === 'one') return undefined;
+    const frets = diagonalNotes
+      ? diagonalNotes.map((n) => n.fret)
+      : positions.filter((p) => selected.includes(p.index)).flatMap((p) => [p.minFret, p.maxFret]);
+    const what = diagonalNotes
+      ? 'Escala diagonal (3NPS)'
+      : scope === 'neck'
+        ? `Todo el mástil · ${positions.length} posiciones`
+        : describeSelection(selected);
+    return `${what} · trastes ${Math.min(...frets)}–${Math.max(...frets)}`;
+  }, [scope, diagonalNotes, positions, selected]);
 
-  const highlightSummary = useMemo(() => {
-    if (!useDiagonal || diagonalSequence.length === 0) return undefined;
-    const minFret = Math.min(...diagonalSequence.map((n) => n.fret));
-    const maxFretUsed = Math.max(...diagonalSequence.map((n) => n.fret));
-    return `Escala diagonal (3NPS) · trastes ${minFret}–${maxFretUsed}`;
-  }, [useDiagonal, diagonalSequence]);
-
-  const maxFret = Math.max(state.neckFrets, ...activeSequence.map((n) => n.fret));
+  const maxFret = Math.max(
+    state.neckFrets,
+    ...positions.filter((p) => selected.includes(p.index)).flatMap((p) => p.notes.map((n) => n.fret))
+  );
 
   const chordPcs = useMemo(() => {
     const q = findQuality(scaleDef.droneQualityId);
@@ -365,40 +412,62 @@ export function useScaleGymState(params?: ScaleGymParams) {
     savePracticePreferences({ ...currentPrefs, leftHanded: next });
   };
 
-  // Tónica de partida en el título (Spec 029 §2.3), solo si el ejercicio de verdad empieza ahí.
-  const startRoot = state.fromRoot ? positions[position - 1]?.startRoot : undefined;
-  const startText = startRoot ? ` (desde ${formatStartRoot(startRoot, tuningDef.notes.length)})` : '';
+  /** Acordes que se alternan en el acompañamiento de las relativas enlazadas (`Am7 / C`). */
+  const relativeChords = useMemo(() => {
+    if (!usesRelatives) return null;
+    return relatives
+      .map((c) => {
+        const quality = findQuality(c.scale.droneQualityId);
+        return quality ? chordSymbol(c.root, quality) : c.label;
+      })
+      .join(' / ');
+  }, [usesRelatives, relatives]);
 
-  const buildCurrentDoc = () =>
-    generateScaleExercise({
-      id: `gym-${scaleDef.id}-${formatPitchName(rootPitch)}-${state.system}-${Date.now().toString(36)}`,
-      title: `${scaleDef.name} en ${formatPitchName(rootPitch)}`,
-      subtitle: useDiagonal
-        ? `Escala diagonal (3NPS) · ${tuningDef.name}`
-        : isNeckTour
-          ? `${FINGERING_SYSTEM_LABELS[system]} · Recorrido (${positions.length} pos.) · ${tuningDef.name}`
-          : `${FINGERING_SYSTEM_LABELS[system]} · Pos. ${position}${startText} · ${tuningDef.name}`,
-      bpm: state.bpm,
-      tuning: tuningDef.notes,
-      instrumentFamily: tuningDef.instrument.startsWith('bass') ? 'bass' : 'guitar',
-      root: rootPitch,
-      scale: scaleDef,
-      system,
-      position,
-      maxFret: state.neckFrets,
-      stringIndex: state.stringIndex,
-      sweepStrings,
-      pattern: state.pattern,
-      diagonal3nps: useDiagonal,
-      rhythm: state.rhythm,
-      articulation: state.articulation,
-      drumStyle: state.drumStyle,
-      backing: state.backing,
-      modalDrone: state.backing !== 'none',
-      fromRoot: state.fromRoot,
-      repeatTurn: state.repeatTurn,
-      origin: { kind: 'studio', sourceName: 'Gimnasio de Escalas' },
-    });
+  // Tónica de partida en el título (Spec 029 §2.3), solo si el ejercicio de verdad empieza ahí.
+  const startRoot = state.fromRoot ? positions[selected[0]! - 1]?.startRoot : undefined;
+  const startText = startRoot ? ` (desde ${formatStartRoot(startRoot, tuningDef.notes.length)})` : '';
+  const selectionText = isMulti
+    ? `${POSITION_JOIN_LABELS[join]} · ${scope === 'neck' ? `Todo el mástil (${positions.length} pos.)` : describeSelection(selected)}`
+    : `Pos. ${selected[0]}${startText}`;
+  const subtitle = useDiagonal
+    ? `Escala diagonal (3NPS) · ${tuningDef.name}`
+    : `${FINGERING_SYSTEM_LABELS[system]} · ${selectionText} · ${tuningDef.name}`;
+
+  // El ejercicio tal como se va a practicar: de acá salen también las notas y la duración que se muestran.
+  const exercise = useMemo(
+    () =>
+      generateScaleExercise({
+        title: `${scaleDef.name} en ${formatPitchName(rootPitch)}`,
+        subtitle,
+        bpm: state.bpm,
+        tuning: tuningDef.notes,
+        instrumentFamily: tuningDef.instrument.startsWith('bass') ? 'bass' : 'guitar',
+        root: rootPitch,
+        scale: scaleDef,
+        system,
+        position: selected[0]!,
+        ...(isMulti ? { join, positions: selected } : {}),
+        maxFret: state.neckFrets,
+        stringIndex: state.stringIndex,
+        sweepStrings,
+        pattern: state.pattern,
+        rhythm: state.rhythm,
+        articulation: state.articulation,
+        drumStyle: state.drumStyle,
+        backing: state.backing,
+        modalDrone: state.backing !== 'none',
+        fromRoot: state.fromRoot,
+        repeatTurn: state.repeatTurn,
+        origin: { kind: 'studio', sourceName: 'Gimnasio de Escalas' },
+      }),
+    [subtitle, tuningDef, rootPitch, scaleDef, system, selected, isMulti, join, sweepStrings, state]
+  );
+  const length = useMemo(() => exerciseLength(exercise), [exercise]);
+
+  const buildCurrentDoc = () => ({
+    ...exercise,
+    id: `gym-${scaleDef.id}-${formatPitchName(rootPitch)}-${state.system}-${Date.now().toString(36)}`,
+  });
 
   return {
     state,
@@ -417,12 +486,18 @@ export function useScaleGymState(params?: ScaleGymParams) {
     positions,
     position,
     sweepChordLabels,
-    canDiagonal,
-    isNeckTour,
-    useDiagonal,
-    diagonalSequence,
-    tourNoteCount,
-    highlightSummary,
+    canJoin,
+    scope,
+    selected,
+    joins,
+    join,
+    relatives,
+    usesRelatives,
+    relativeChords,
+    usesPattern,
+    diagonalNotes,
+    selectionSummary,
+    length,
     maxFret,
     chordPcs,
     progressionChords,

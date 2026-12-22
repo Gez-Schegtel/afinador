@@ -3,6 +3,7 @@
  * Marcador accesible de nota sobre diapasón SVG (Spec 024 §2.4).
  * Distingue el rol armónico por forma además de por color:
  * - `'root'`: círculo con doble anillo concéntrico
+ * - `'relative-root'`: cuadrado con doble borde (tónica de la relativa, Spec 049 §2.3)
  * - `'chord'`: cuadrado redondeado
  * - `'characteristic'`: rombo
  * - `'scale'`: círculo simple
@@ -10,7 +11,7 @@
  * contorno opaco (`var(--border-chassis)`, contraste >= 3:1).
  */
 
-export type FretboardDotShapeRole = 'root' | 'chord' | 'characteristic' | 'scale';
+export type FretboardDotShapeRole = 'root' | 'relative-root' | 'chord' | 'characteristic' | 'scale';
 
 export interface FretboardNoteDotProps {
   readonly cx: number;
@@ -46,8 +47,12 @@ export function noteLabelFontSize(text: string, inPos: boolean): number {
 
 export function resolveScaleDotColors(
   noteRole: 'root' | 'chord' | 'characteristic' | 'scale',
-  isChordTone: boolean
+  isChordTone: boolean,
+  isRelativeRoot: boolean = false
 ): { readonly shapeRole: FretboardDotShapeRole; readonly fill: string; readonly textFill: string } {
+  if (isRelativeRoot) {
+    return { shapeRole: 'relative-root', fill: 'var(--led-red)', textFill: 'var(--bg-outer)' };
+  }
   const shapeRole = resolveDotShapeRole(noteRole, isChordTone);
   const fill =
     noteRole === 'root'
@@ -107,6 +112,34 @@ export function FretboardNoteDot({
             stroke={resolvedStroke}
             strokeWidth={resolvedStrokeWidth}
             strokeOpacity={1}
+          />
+        </>
+      )}
+
+      {role === 'relative-root' && (
+        <>
+          <rect
+            x={cx - r - 2.3}
+            y={cy - r - 2.3}
+            width={(r + 2.3) * 2}
+            height={(r + 2.3) * 2}
+            rx={2}
+            fill="none"
+            stroke={dimmed ? 'var(--border-chassis)' : 'var(--led-red)'}
+            strokeWidth={1.3}
+          />
+          <rect
+            data-note-dot={dataNoteDot}
+            data-note-shape="relative-root-square"
+            x={cx - r}
+            y={cy - r}
+            width={r * 2}
+            height={r * 2}
+            rx={1}
+            fill={fill}
+            fillOpacity={fillOpacity}
+            stroke={resolvedStroke}
+            strokeWidth={resolvedStrokeWidth}
           />
         </>
       )}

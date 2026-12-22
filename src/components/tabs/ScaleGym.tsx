@@ -5,6 +5,7 @@ import type { ChordDictionaryParams, ScaleGymParams } from '../../navigation/rou
 import type { NeckLabelMode } from './ScaleNeckMap';
 import { ScaleGymControls } from './gym/ScaleGymControls';
 import { ScaleGymPreview } from './gym/ScaleGymPreview';
+import { togglePosition } from './gym/scale-gym-selection';
 import { useScaleGymState } from './gym/useScaleGymState';
 
 export interface ScaleGymProps {
@@ -42,6 +43,9 @@ export function ScaleGym({
     );
   };
 
+  const handleTogglePosition = (target: number) =>
+    gym.setState((prev) => ({ ...prev, ...togglePosition(prev, target, gym.positions.length) }));
+
   const handleSave = async () => {
     const doc = gym.buildCurrentDoc();
     await onSaveDocument(doc);
@@ -61,9 +65,15 @@ export function ScaleGym({
         sweepChordLabels={gym.sweepChordLabels}
         positions={gym.positions}
         position={gym.position}
-        isNeckTour={gym.isNeckTour}
-        canDiagonal={gym.canDiagonal}
-        useDiagonal={gym.useDiagonal}
+        scope={gym.scope}
+        canJoin={gym.canJoin}
+        selected={gym.selected}
+        joins={gym.joins}
+        join={gym.join}
+        relatives={gym.relatives}
+        usesRelatives={gym.usesRelatives}
+        relativeChords={gym.relativeChords}
+        usesPattern={gym.usesPattern}
         progressionChords={gym.progressionChords}
         statusMsg={gym.statusMsg}
         onPractice={() => onPracticeDocument(gym.buildCurrentDoc())}
@@ -84,9 +94,19 @@ export function ScaleGym({
         labelMode={gym.state.labelMode}
         leftHanded={gym.leftHanded}
         verticalNeck={gym.state.verticalNeck}
-        highlightNotes={gym.useDiagonal ? gym.diagonalSequence : undefined}
-        highlightSummary={gym.highlightSummary}
-        tourNoteCount={gym.tourNoteCount}
+        highlightNotes={gym.diagonalNotes}
+        selection={
+          gym.selectionSummary === undefined
+            ? undefined
+            : {
+                positions: gym.selected,
+                summary: gym.selectionSummary,
+                onToggle: gym.scope === 'several' ? handleTogglePosition : undefined,
+              }
+        }
+        relatives={gym.usesRelatives ? gym.relatives : null}
+        length={gym.length}
+        bpm={gym.state.bpm}
         neckNotice={rootNotice?.key === noticeKeyFor(gym.position) ? rootNotice.text : null}
         onChangeHarmonyMode={(harmonyMode) =>
           gym.setState((prev) => ({ ...prev, harmonyMode }))

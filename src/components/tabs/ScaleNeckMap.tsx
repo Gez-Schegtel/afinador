@@ -7,7 +7,8 @@
  * - Marcas simples (3, 5, 7, 9, 15, 17, 19, 21) y dobles (12, 24) + números siempre visibles,
  * - Modo para zurdos compartido con Spec 012 y opción de mástil vertical (Spec 015 §2.4),
  * - Auto-centrado horizontal/vertical, botones ◀ / ▶ y navegación por teclado ← / →,
- * - Tónicas tocables para empezar la escala desde ahí (Spec 029 §2.2).
+ * - Tónicas tocables para empezar la escala desde ahí (Spec 029 §2.2),
+ * - Varias posiciones elegidas a la vez, que se marcan y desmarcan tocando su franja (Spec 049 §2.1).
  */
 
 import { useEffect, useMemo, useRef, type KeyboardEvent } from 'react';
@@ -21,6 +22,15 @@ import { computeNeckGeometry } from './scale-neck-geometry';
 import { ScaleNeckToolbar, type NeckLabelMode } from './ScaleNeckToolbar';
 
 export type { NeckLabelMode };
+
+/** Varias posiciones elegidas a la vez (Spec 049). */
+export interface NeckSelection {
+  readonly positions: readonly number[];
+  /** Texto debajo del mástil: posiciones y trastes que abarcan. */
+  readonly summary: string;
+  /** Marca o desmarca una posición. Sin él, las franjas solo informan («Todo el mástil»). */
+  readonly onToggle?: (position: number) => void;
+}
 
 export interface ScaleNeckMapProps {
   readonly tuning: readonly SpelledNote[];
@@ -36,7 +46,10 @@ export interface ScaleNeckMapProps {
   readonly verticalNeck: boolean;
   /** Trayectoria explícita a resaltar sobre el mástil completo (p. ej. Escala diagonal 3NPS). */
   readonly highlightNotes?: readonly FrettedScaleNote[];
-  readonly highlightSummary?: string;
+  /** Reemplaza a `activePosition`, que queda solo para centrar el diagrama. */
+  readonly selection?: NeckSelection;
+  /** Tónica de la escala relativa, con su propio color y forma (Spec 049 §2.3). */
+  readonly relativeRootPc?: number;
   /** `origin` llega solo al tocar una tónica: `exact` indica si alguna posición empieza en ella. */
   readonly onSelectPosition: (position: number, origin?: { exact: boolean }) => void;
   readonly onChangeLabelMode: (mode: NeckLabelMode) => void;
@@ -57,7 +70,8 @@ export function ScaleNeckMap({
   leftHanded,
   verticalNeck,
   highlightNotes,
-  highlightSummary,
+  selection,
+  relativeRootPc,
   onSelectPosition,
   onChangeLabelMode,
   onToggleLeftHanded,
@@ -73,22 +87,31 @@ export function ScaleNeckMap({
 
   const activeKeySet = useMemo(() => {
     const s = new Set<string>();
-    const source = highlightNotes && highlightNotes.length > 0 ? highlightNotes : activePos?.notes;
+    const source =
+      highlightNotes && highlightNotes.length > 0
+        ? highlightNotes
+        : selection
+          ? positions.filter((p) => selection.positions.includes(p.index)).flatMap((p) => p.notes)
+          : activePos?.notes;
     source?.forEach((n) => s.add(`${n.stringIndex}:${n.fret}`));
     return s;
-  }, [highlightNotes, activePos]);
+  }, [highlightNotes, selection, positions, activePos]);
+
+  // Con una trayectoria explícita (diagonal) no se marca ninguna franja.
+  const markedPositions = useMemo(
+    () => new Set(hasHighlight ? [] : (selection?.positions ?? [activePosition])),
+    [hasHighlight, selection, activePosition]
+  );
 
   const laneLayout = useMemo(() => assignPositionLanes(positions), [positions]);
 
-  // Se dibujan primero las franjas inactivas y al final la elegida, así el contorno activo queda arriba.
+  // Se dibujan primero las franjas inactivas y al final las elegidas, así el contorno activo queda arriba.
   const orderedPositions = useMemo(
-    () =>
-      [...positions].sort((a, b) => {
-        if (!hasHighlight && a.index === activePosition) return 1;
-        if (!hasHighlight && b.index === activePosition) return -1;
-        return a.index - b.index;
-      }),
-    [positions, activePosition, hasHighlight]
+    () => [
+      ...positions.filter((p) => !markedPositions.has(p.index)),
+      ...positions.filter((p) => markedPositions.has(p.index)),
+    ],
+    [positions, markedPositions]
   );
 
   const highlightBounds = useMemo(() => {
@@ -138,6 +161,7 @@ export function ScaleNeckMap({
   }, [geom, minActive, maxActive, maxFret, leftHanded]);
 
   const handleViewportKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (selection) return; // Las flechas cambian de posición solo con «Una».
     if (e.key === 'ArrowLeft' && activePosition > 1) {
       e.preventDefault();
       onSelectPosition(activePosition - 1);
@@ -148,10 +172,11 @@ export function ScaleNeckMap({
   };
 
   const neckDescription = useMemo(() => {
+    if (selection) return selection.summary;
     const source =
       highlightNotes && highlightNotes.length > 0 ? highlightNotes : (activePos?.notes ?? []);
     return describeScalePosition(source, tuning);
-  }, [highlightNotes, activePos, tuning]);
+  }, [selection, highlightNotes, activePos, tuning]);
 
   if (strCount === 0) return null;
 
@@ -161,6 +186,12 @@ export function ScaleNeckMap({
   const verticalAriaLabel = `Mapa vertical de ${scaleName} en ${rootLabel} (trastes 0 a ${maxFret})${
     neckDescription ? `: ${neckDescription}` : ''
   }`;
+
+  const regionLabel = `Diapasón completo de ${scaleName} en ${rootLabel}${
+    selection ? '' : ' (usá las flechas izquierda y derecha para cambiar de posición)'
+  }`;
+  const bandMode = !selection ? 'select' : selection.onToggle ? 'toggle' : 'static';
+  const handleBand = selection?.onToggle ?? onSelectPosition;
 
   return (
     <div className="scale-neck-box">
@@ -178,7 +209,7 @@ export function ScaleNeckMap({
         ref={viewportRef}
         tabIndex={0}
         role="region"
-        aria-label={`Diapasón completo de ${scaleName} en ${rootLabel} (usá las flechas izquierda y derecha para cambiar de posición)`}
+        aria-label={regionLabel}
         onKeyDown={handleViewportKeyDown}
       >
         {geom.mode === 'horizontal' ? (
@@ -191,13 +222,14 @@ export function ScaleNeckMap({
             fullMap={fullMap}
             positions={positions}
             orderedPositions={orderedPositions}
-            activePosition={activePosition}
-            hasHighlight={hasHighlight}
+            markedPositions={markedPositions}
+            bandMode={bandMode}
+            relativeRootPc={relativeRootPc}
             laneLayout={laneLayout}
             activeKeySet={activeKeySet}
             chordPcs={chordPcs}
             labelMode={labelMode}
-            onSelectPosition={onSelectPosition}
+            onSelectPosition={handleBand}
           />
         ) : (
           <ScaleNeckVertical
@@ -209,41 +241,48 @@ export function ScaleNeckMap({
             fullMap={fullMap}
             positions={positions}
             orderedPositions={orderedPositions}
-            activePosition={activePosition}
-            hasHighlight={hasHighlight}
+            markedPositions={markedPositions}
+            bandMode={bandMode}
+            relativeRootPc={relativeRootPc}
             laneLayout={laneLayout}
             activeKeySet={activeKeySet}
             chordPcs={chordPcs}
             labelMode={labelMode}
-            onSelectPosition={onSelectPosition}
+            onSelectPosition={handleBand}
           />
         )}
       </div>
 
       <div className="neck-nav-bar">
         <span className="tuning-changes neck-nav-summary">
-          {highlightSummary ?? activePos?.label ?? 'Sin posiciones disponibles'}
+          {selection?.summary ?? activePos?.label ?? 'Sin posiciones disponibles'}
         </span>
-        <button
-          type="button"
-          className="chip-btn neck-nav-prev"
-          disabled={activePosition <= 1}
-          onClick={() => onSelectPosition(activePosition - 1)}
-        >
-          ◀ Posición anterior
-        </button>
-        <button
-          type="button"
-          className="chip-btn neck-nav-next"
-          disabled={activePosition >= positions.length}
-          onClick={() => onSelectPosition(activePosition + 1)}
-        >
-          Posición siguiente ▶
-        </button>
+        {!selection && (
+          <>
+            <button
+              type="button"
+              className="chip-btn neck-nav-prev"
+              disabled={activePosition <= 1}
+              onClick={() => onSelectPosition(activePosition - 1)}
+            >
+              ◀ Posición anterior
+            </button>
+            <button
+              type="button"
+              className="chip-btn neck-nav-next"
+              disabled={activePosition >= positions.length}
+              onClick={() => onSelectPosition(activePosition + 1)}
+            >
+              Posición siguiente ▶
+            </button>
+          </>
+        )}
       </div>
-      <span className="tuning-changes desktop-shortcut-hint">
-        En escritorio, enfocá el mástil y usá ← / → para recorrer las posiciones.
-      </span>
+      {!selection && (
+        <span className="tuning-changes desktop-shortcut-hint">
+          En escritorio, enfocá el mástil y usá ← / → para recorrer las posiciones.
+        </span>
+      )}
     </div>
   );
 }

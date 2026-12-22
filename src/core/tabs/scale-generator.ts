@@ -6,21 +6,20 @@
 
 import { keySignatureForScale } from '../music/key-signature';
 import { mod12, pitchClassOf, spelledToMidi } from '../music/spelling';
-import { barCapacityTicks, rational, ticksToNumberFloor } from './rhythm';
-import type { PickStroke, ScoreBar, ScoreBeat, ScoreDocument, ScoreTrack, TrackFamily } from './model';
+import { rational } from './rhythm';
+import type { ScoreBar, ScoreDocument, ScoreTrack, TrackFamily } from './model';
 import {
   computeScaleFingering,
   isFingeringSystemAvailable,
   listScalePositions,
-  type FrettedScaleNote,
 } from './scale-fingering';
+import { buildJoinedSegments, type ExerciseSegment } from './scale-multi-position';
+import { buildPhraseBars } from './scale-phrase';
 import type { ScaleBackingMode, ScaleExerciseOptions } from './scale-exercise-options';
 import {
-  makeNote,
-  rhythmSpec,
-  fillTrailingRestBeats,
   swingFeelFor,
   buildDroneTrack,
+  buildDroneTrackForBars,
   buildProgressionTrack,
   applyChromaticSpelling,
   buildDrumTrack,
@@ -29,7 +28,6 @@ import {
   applyMelodicPattern,
   buildNeckTourSequence,
   buildDiagonal3npsSequence,
-  economyPickStrokes,
   closingRootFor,
 } from './scale-sequences';
 
@@ -67,18 +65,40 @@ export function generateScaleExercise(options: ScaleExerciseOptions): ScoreDocum
     options.instrumentFamily ??
     (options.tuning.length > 0 && spelledToMidi(options.tuning[0]!) <= 31 ? 'bass' : 'guitar');
 
-  const isTour = !options.sequence && options.pattern === 'neck-tour';
+  const isJoined = !options.sequence && options.join !== undefined;
+  const isTour = !options.sequence && !isJoined && options.pattern === 'neck-tour';
   const useDiagonal = isTour && Boolean(options.diagonal3nps) && isFingeringSystemAvailable('3nps', options.scale);
   // En sweep la forma (y su inversión) es la unidad: no se recorta de tónica a tónica.
   const fromRoot = options.system === 'sweep' ? false : (options.fromRoot ?? true);
+  const fingering = {
+    tuning: options.tuning,
+    root: options.root,
+    scale: options.scale,
+    system: options.system,
+    maxFret: options.maxFret,
+    stringIndex: options.stringIndex,
+    sweepStrings: options.sweepStrings,
+  };
 
-  let fretted: FrettedScaleNote[];
-  let sequence: FrettedScaleNote[];
+  let segments: ExerciseSegment[];
   if (options.sequence) {
-    fretted = [...options.sequence];
-    sequence = [...options.sequence];
+    segments = [{ notes: options.sequence, fretted: options.sequence }];
+  } else if (isJoined) {
+    const all = listScalePositions(fingering);
+    const chosen = options.positions ? all.filter((p) => options.positions!.includes(p.index)) : all;
+    segments = buildJoinedSegments({
+      join: options.join!,
+      positions: chosen.length > 0 ? chosen : all.slice(0, 1),
+      tuning: options.tuning,
+      root: options.root,
+      scale: options.scale,
+      maxFret: options.maxFret,
+      pattern: options.pattern,
+      fromRoot,
+      repeatTurn: options.repeatTurn ?? true,
+    });
   } else if (useDiagonal) {
-    sequence = buildDiagonal3npsSequence(
+    const notes = buildDiagonal3npsSequence(
       {
         tuning: options.tuning,
         root: options.root,
@@ -87,153 +107,49 @@ export function generateScaleExercise(options: ScaleExerciseOptions): ScoreDocum
       },
       fromRoot
     );
-    fretted = sequence;
+    segments = [{ notes, fretted: notes }];
   } else if (isTour) {
-    const positions = listScalePositions({
-      tuning: options.tuning,
-      root: options.root,
-      scale: options.scale,
-      system: options.system,
-      maxFret: options.maxFret,
-      stringIndex: options.stringIndex,
-      sweepStrings: options.sweepStrings,
-    });
-    sequence = buildNeckTourSequence(positions, fromRoot);
-    fretted = sequence;
+    const notes = buildNeckTourSequence(listScalePositions(fingering), fromRoot);
+    segments = [{ notes, fretted: notes }];
   } else {
-    fretted = computeScaleFingering({
-      tuning: options.tuning,
-      root: options.root,
-      scale: options.scale,
-      system: options.system,
-      position: options.position,
-      maxFret: options.maxFret,
-      stringIndex: options.stringIndex,
-      sweepStrings: options.sweepStrings,
-    });
-    sequence = applyMelodicPattern(fretted, options.pattern, fromRoot, options.repeatTurn ?? true);
+    const fretted = computeScaleFingering({ ...fingering, position: options.position });
+    const notes = applyMelodicPattern(fretted, options.pattern, fromRoot, options.repeatTurn ?? true);
+    segments = [{ notes, fretted }];
   }
+  if (segments.length === 0) segments = [{ notes: [], fretted: [] }];
   if (options.scale.id === 'chromatic') {
-    sequence = applyChromaticSpelling(sequence, options.root);
+    segments = segments.map((s) => ({ ...s, notes: applyChromaticSpelling(s.notes, options.root) }));
   }
-  const rootAnchor = sequence.find((n) => n.role === 'root') ?? sequence[0];
-  const isTriplet = options.rhythm === 'triplet-eighth';
+  const allNotes = segments.flatMap((s) => s.notes);
+  const rootAnchor = allNotes.find((n) => n.role === 'root') ?? allNotes[0];
 
-  // Cierre: nota larga en la tónica. Si la secuencia ya termina en la tónica, esa misma nota se
-  // alarga (no se repite). En tresillos solo se puede alargar si deja grupos completos de 3.
-  let closingNote =
-    options.closeOnRoot === false ? undefined : closingRootFor(sequence, fretted);
-  const endsOnRoot = closingNote !== undefined && closingNote === sequence[sequence.length - 1];
-  if (endsOnRoot && sequence.length > 1) {
-    if (!isTriplet || (sequence.length - 1) % 3 === 0) {
-      sequence.pop();
-    } else {
-      closingNote = undefined;
-    }
-  }
-
-  // Sweep: púa económica (en el sentido del cambio de cuerda); si no, púa alterna estricta.
-  const isSweep = options.system === 'sweep' || options.pattern === 'sweep';
-  const strokes: PickStroke[] = isSweep
-    ? economyPickStrokes(sequence)
-    : sequence.map((_, i) => (i % 2 === 0 ? 'down' : 'up'));
   const feel = swingFeelFor(options.drumStyle, options.rhythm);
   const keySignature = keySignatureForScale(options.root, options.scale);
+  const usesPattern = !isJoined || options.join === 'one-by-one';
+  const style = {
+    rhythm: options.rhythm,
+    articulation: options.articulation,
+    // Sweep: púa económica (en el sentido del cambio de cuerda); si no, púa alterna estricta.
+    economyPicking: options.system === 'sweep' || (usesPattern && options.pattern === 'sweep'),
+  };
 
-  const rSpec = rhythmSpec(options.rhythm);
-  const barTicks = ticksToNumberFloor(barCapacityTicks(4, 4)); // 3840 exacto
   const bars: ScoreBar[] = [];
-  let seqIdx = 0;
-
-  let closingPending = closingNote !== undefined;
-  while (seqIdx < sequence.length || bars.length === 0 || closingPending) {
-    const barNumber = bars.length + 1;
-    const barPrefix = `t1-b-${barNumber}`;
-    const beats: ScoreBeat[] = [];
-    let used = 0;
-
-    while (seqIdx < sequence.length && used + rSpec.ticks <= barTicks) {
-      const noteData = sequence[seqIdx]!;
-      const beatId = `${barPrefix}-bt${beats.length + 1}`;
-      const isPalm = options.articulation === 'palm-mute';
-      const beat: ScoreBeat = {
-        id: beatId,
-        duration: rSpec.duration,
-        dots: rSpec.dots,
-        ...(rSpec.tuplet ? { tuplet: rSpec.tuplet } : {}),
-        isRest: false,
-        ...(options.articulation === 'alternate' ? { pickStroke: strokes[seqIdx]! } : {}),
-        ...(isPalm ? { palmMute: true } : {}),
-        notes: [makeNote(`${beatId}-n1`, noteData, isPalm)],
-      };
-
-      // Ligado automático en notas contiguas sobre la misma cuerda (también entre compases)
-      if (options.articulation === 'legato') {
-        const prevBar = bars[bars.length - 1];
-        const prevBeats = beats.length > 0 ? beats : (prevBar?.voices[0]?.beats ?? []);
-        const prevBeat = prevBeats[prevBeats.length - 1];
-        const prevNote = prevBeat?.notes[0];
-        if (
-          prevBeat &&
-          prevNote &&
-          prevNote.stringIndex === noteData.stringIndex &&
-          prevNote.fret !== noteData.fret
-        ) {
-          const linked: ScoreBeat = {
-            ...prevBeat,
-            notes: [{ ...prevNote, hammerOrPull: true }, ...prevBeat.notes.slice(1)],
-          };
-          if (beats.length > 0) {
-            beats[beats.length - 1] = linked;
-          } else if (prevBar) {
-            bars[bars.length - 1] = {
-              ...prevBar,
-              voices: [
-                { ...prevBar.voices[0]!, beats: [...prevBeats.slice(0, -1), linked] },
-                ...prevBar.voices.slice(1),
-              ],
-            };
-          }
-        }
-      }
-
-      beats.push(beat);
-      used += rSpec.ticks;
-      seqIdx++;
+  /** Rótulo y tónica de cada tramo, por compás. */
+  const sections = new Map<number, string>([[0, options.scale.name]]);
+  const barCenters: ExerciseSegment['center'][] = [];
+  for (const segment of segments) {
+    if (segment.label) sections.set(bars.length, segment.label);
+    // Cierre: nota larga en la tónica (en las relativas, la del tramo, que es su última nota).
+    const closing =
+      options.closeOnRoot === false
+        ? undefined
+        : segment.center
+          ? segment.notes[segment.notes.length - 1]
+          : closingRootFor(segment.notes, segment.fretted);
+    for (const bar of buildPhraseBars(segment.notes, closing, style, bars.length + 1)) {
+      bars.push(bar);
+      barCenters.push(segment.center);
     }
-
-    // Completa el último grupo de tresillo con silencios del mismo valor.
-    if (isTriplet && seqIdx >= sequence.length) {
-      while (used % (rSpec.ticks * 3) !== 0) {
-        beats.push({
-          id: `${barPrefix}-bt${beats.length + 1}`,
-          duration: rSpec.duration,
-          dots: rSpec.dots,
-          ...(rSpec.tuplet ? { tuplet: rSpec.tuplet } : {}),
-          isRest: true,
-          notes: [],
-        });
-        used += rSpec.ticks;
-      }
-    }
-
-    if (seqIdx >= sequence.length && used < barTicks) {
-      beats.push(
-        ...fillTrailingRestBeats(
-          barTicks - used,
-          barPrefix,
-          beats.length + 1,
-          closingPending ? closingNote : undefined,
-          options.articulation === 'palm-mute'
-        )
-      );
-      closingPending = false;
-    }
-
-    bars.push({
-      id: barPrefix,
-      voices: [{ id: `${barPrefix}-v1`, beats }],
-    });
   }
 
   const masterBars = bars.map((_, i) => ({
@@ -245,7 +161,7 @@ export function generateScaleExercise(options: ScaleExerciseOptions): ScoreDocum
     repeatStart: false,
     repeatEndCount: 0,
     alternateEndings: [] as readonly number[],
-    ...(i === 0 ? { section: { text: options.scale.name } } : {}),
+    ...(sections.has(i) ? { section: { text: sections.get(i)! } } : {}),
   }));
 
   const leadTrack: ScoreTrack = {
@@ -269,7 +185,11 @@ export function generateScaleExercise(options: ScaleExerciseOptions): ScoreDocum
   }
 
   const backing: ScaleBackingMode = options.backing ?? (options.modalDrone ? 'pedal' : 'none');
-  if (backing === 'progression') {
+  const [firstCenter] = barCenters;
+  if (backing !== 'none' && firstCenter) {
+    // Relativas enlazadas: el acorde cambia con la tónica de cada tramo.
+    tracks.push(buildDroneTrackForBars(barCenters.map((c) => c ?? firstCenter)));
+  } else if (backing === 'progression') {
     tracks.push(buildProgressionTrack(bars.length, options.root, options.scale));
   } else if (backing === 'pedal') {
     tracks.push(buildDroneTrack(bars.length, options.root, options.scale));

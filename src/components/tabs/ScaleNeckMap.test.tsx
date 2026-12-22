@@ -11,7 +11,8 @@ import {
   buildFretboardScaleMap,
   listScalePositions,
 } from '../../core/tabs/scale-fingering';
-import { ScaleNeckMap, type NeckLabelMode } from './ScaleNeckMap';
+import { ScaleNeckMap, type NeckLabelMode, type NeckSelection } from './ScaleNeckMap';
+import { positionHitRanges } from './scale-neck-geometry';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -38,6 +39,8 @@ function buildFixture(opts?: {
   labelMode?: NeckLabelMode;
   leftHanded?: boolean;
   verticalNeck?: boolean;
+  selection?: NeckSelection;
+  relativeRootPc?: number;
 }) {
   const tuningDef = findTuning(opts?.tuningId ?? 'guitar6-standard')!;
   const scaleDef = findScale(opts?.scaleId ?? 'pentatonic-minor')!;
@@ -73,6 +76,8 @@ function buildFixture(opts?: {
         labelMode={opts?.labelMode ?? 'degree'}
         leftHanded={opts?.leftHanded ?? false}
         verticalNeck={opts?.verticalNeck ?? false}
+        selection={opts?.selection}
+        relativeRootPc={opts?.relativeRootPc}
         onSelectPosition={onSelectPosition}
         onChangeLabelMode={onChangeLabelMode}
         onToggleLeftHanded={onToggleLeftHanded}
@@ -314,5 +319,77 @@ describe('ScaleNeckMap: tocar una tónica para empezar desde ahí (Spec 029 §2.
         .dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
     expect(onSelectPosition).toHaveBeenCalledWith(3);
+  });
+});
+
+describe('ScaleNeckMap con varias posiciones (Spec 049 §2.1)', () => {
+  const pressed = () =>
+    [...container.querySelectorAll('[data-position-band][aria-pressed="true"]')].map((el) =>
+      Number(el.getAttribute('data-position-band'))
+    );
+
+  it.each([false, true])('resalta todas las elegidas y tocar el mástil marca o desmarca (vertical: %s)', (verticalNeck) => {
+    const onToggle = vi.fn<(position: number) => void>();
+    const { positions, onSelectPosition } = buildFixture({
+      verticalNeck,
+      selection: { positions: [3, 4], summary: 'Posiciones 3 y 4 · trastes 5–10', onToggle },
+    });
+    expect(pressed()).toEqual([3, 4]);
+    // Opacas, todas las notas de las dos posiciones y ninguna otra.
+    const chosen = new Set(positions.slice(2, 4).flatMap((p) => p.notes.map((n) => `${n.stringIndex}:${n.fret}`)));
+    const opaque = [...container.querySelectorAll('[data-note-dot]')]
+      .filter((el) => el.getAttribute('fill-opacity') === '1')
+      .map((el) => el.getAttribute('data-note-dot')!);
+    expect(new Set(opaque)).toEqual(chosen);
+
+    for (const target of [4, 6]) {
+      act(() => {
+        container.querySelector(`[data-position-hit="${target}"]`)!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      });
+    }
+    act(() => {
+      container.querySelector('[data-position-band="1"]')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    });
+    expect(onToggle.mock.calls).toEqual([[4], [6], [1]]);
+    expect(onSelectPosition).not.toHaveBeenCalled();
+  });
+
+  it('con varias posiciones no hay flechas, ni botones de anterior y siguiente, ni tónicas tocables', () => {
+    const { onSelectPosition } = buildFixture({
+      selection: { positions: [3, 4], summary: 'Posiciones 3 y 4 · trastes 5–10', onToggle: vi.fn<(p: number) => void>() },
+    });
+    act(() => {
+      container.querySelector('.neck-viewport')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    });
+    expect(onSelectPosition).not.toHaveBeenCalled();
+    expect(container.querySelectorAll('.neck-nav-bar button')).toHaveLength(0);
+    expect(container.querySelectorAll('[data-root-target]')).toHaveLength(0);
+    expect(container.querySelector('.neck-nav-summary')?.textContent).toBe('Posiciones 3 y 4 · trastes 5–10');
+    expect(container.querySelector('.neck-viewport')?.getAttribute('aria-label')).not.toContain('flechas');
+  });
+
+  it('con «Todo el mástil» las franjas solo informan: no son botones', () => {
+    buildFixture({ selection: { positions: [1, 2, 3, 4, 5, 6, 7, 8, 9], summary: 'Todo el mástil' } });
+    expect(container.querySelectorAll('[data-position-band]').length).toBeGreaterThan(5);
+    expect(container.querySelectorAll('[data-position-band][role]')).toHaveLength(0);
+    expect(container.querySelectorAll('[data-position-hit]')).toHaveLength(0);
+  });
+
+  it('cada traste del mástil marca una sola posición: la que tiene el centro más cerca', () => {
+    const { positions } = buildFixture();
+    const ranges = [...positionHitRanges(positions).values()];
+    ranges.forEach(([from, to], i) => {
+      expect(to - from).toBeGreaterThanOrEqual(1);
+      if (i > 0) expect(from).toBeGreaterThanOrEqual(ranges[i - 1]![1]);
+    });
+  });
+
+  it('distingue la tónica de la relativa por forma además de por color', () => {
+    buildFixture({ relativeRootPc: 0 });
+    const shapes = (selector: string) => container.querySelectorAll(selector).length;
+    const relative = [...container.querySelectorAll('[data-note-shape="relative-root-square"]')];
+    expect(relative.length).toBeGreaterThan(4);
+    expect(shapes('[data-note-shape="root-ring"]')).toBeGreaterThan(4);
+    expect(relative.every((el) => el.getAttribute('fill') === 'var(--led-red)')).toBe(true);
   });
 });

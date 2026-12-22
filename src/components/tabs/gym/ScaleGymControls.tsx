@@ -17,8 +17,6 @@ import {
 } from '../../../core/music/tunings';
 import {
   FINGERING_SYSTEM_LABELS,
-  formatPositionLabel,
-  formatStartRoot,
   isFingeringSystemAvailable,
   type FingeringSystem,
   type ScalePosition,
@@ -35,7 +33,10 @@ import {
   type ScaleBackingMode,
   type ScaleRhythmFigure,
 } from '../../../core/tabs/scale-generator';
+import type { PositionJoin, TonalCenter } from '../../../core/tabs/scale-multi-position';
 import { TuningPicker } from '../../TuningPicker';
+import { ScalePositionsField } from './ScalePositionsField';
+import { changeScope, togglePosition, type PositionScope } from './scale-gym-selection';
 import { ROOTS_BY_PC, type ScaleGymState } from './useScaleGymState';
 
 interface ScaleGymControlsProps {
@@ -49,9 +50,17 @@ interface ScaleGymControlsProps {
   readonly sweepChordLabels: string;
   readonly positions: readonly ScalePosition[];
   readonly position: number;
-  readonly isNeckTour: boolean;
-  readonly canDiagonal: boolean;
-  readonly useDiagonal: boolean;
+  readonly scope: PositionScope;
+  readonly selected: readonly number[];
+  readonly joins: readonly PositionJoin[];
+  readonly join: PositionJoin;
+  readonly canJoin: boolean;
+  readonly relatives: readonly [TonalCenter, TonalCenter] | null;
+  readonly usesRelatives: boolean;
+  /** Acordes que alterna el acompañamiento de las relativas enlazadas, o `null`. */
+  readonly relativeChords: string | null;
+  /** El ejercicio usa el patrón melódico elegido (con «Una» y «Una tras otra»). */
+  readonly usesPattern: boolean;
   readonly progressionChords: readonly ProgressionChord[];
   readonly statusMsg: string | null;
   readonly onPractice: () => void;
@@ -71,28 +80,21 @@ export function ScaleGymControls({
   sweepChordLabels,
   positions,
   position,
-  isNeckTour,
-  canDiagonal,
-  useDiagonal,
+  scope,
+  selected,
+  joins,
+  join,
+  canJoin,
+  relatives,
+  usesRelatives,
+  relativeChords,
+  usesPattern,
   progressionChords,
   statusMsg,
   onPractice,
   onSave,
   onEdit,
 }: ScaleGymControlsProps) {
-  // El nombre completo no entra en el selector ni en celular ni en la columna de 380 px de
-  // escritorio: la forma CAGED queda en la leyenda del diapasón (Spec 029 §2.4, auditoría U3).
-  const positionOptionText = (pos: ScalePosition) =>
-    pos.shapeName
-      ? formatPositionLabel(
-          pos.index,
-          pos.minFret,
-          pos.maxFret,
-          undefined,
-          pos.startRoot ? formatStartRoot(pos.startRoot, tuningDef.notes.length) : undefined
-        )
-      : pos.label;
-
   return (
     <div className="panel-card gym-controls">
       <div className="target-header">
@@ -228,29 +230,25 @@ export function ScaleGymControls({
           </select>
         </label>
       ) : (
-        <>
-          <label className="gym-field">
-            <span>Posición</span>
-            <select
-              className="target-select gym-position-select"
-              value={position}
-              onChange={(e) =>
-                setState((prev) => ({ ...prev, position: Number(e.target.value) }))
-              }
-            >
-              {positions.map((pos) => (
-                <option key={pos.index} value={pos.index}>
-                  {positionOptionText(pos)}
-                </option>
-              ))}
-            </select>
-          </label>
-          {positions.some((p) => p.startRoot) && (
-            <p className="tuning-changes gym-hint">
-              También podés tocar una tónica del mástil para empezar desde ahí.
-            </p>
-          )}
-        </>
+        <ScalePositionsField
+          positions={positions}
+          stringCount={tuningDef.notes.length}
+          scope={scope}
+          canJoin={canJoin}
+          position={position}
+          selected={selected}
+          join={join}
+          joins={joins}
+          relatives={relatives}
+          onChangeScope={(next) =>
+            setState((prev) => ({ ...prev, ...changeScope({ ...prev, position }, next, positions.length) }))
+          }
+          onChangePosition={(next) => setState((prev) => ({ ...prev, position: next }))}
+          onTogglePosition={(target) =>
+            setState((prev) => ({ ...prev, ...togglePosition(prev, target, positions.length) }))
+          }
+          onChangeJoin={(next) => setState((prev) => ({ ...prev, join: next }))}
+        />
       )}
 
       {system === 'sweep' && (
@@ -283,22 +281,27 @@ export function ScaleGymControls({
       )}
 
       <div className="gym-row-2">
-        <label className="gym-field">
-          <span>Patrón melódico</span>
-          <select
-            className="target-select"
-            value={state.pattern}
-            onChange={(e) =>
-              setState((prev) => ({ ...prev, pattern: e.target.value as MelodicPatternId }))
-            }
-          >
-            {(Object.keys(MELODIC_PATTERN_LABELS) as MelodicPatternId[]).map((pat) => (
-              <option key={pat} value={pat}>
-                {MELODIC_PATTERN_LABELS[pat]}
-              </option>
-            ))}
-          </select>
-        </label>
+        {usesPattern && (
+          <label className="gym-field">
+            <span>Patrón melódico</span>
+            <select
+              className="target-select"
+              value={state.pattern}
+              onChange={(e) =>
+                setState((prev) => ({ ...prev, pattern: e.target.value as MelodicPatternId }))
+              }
+            >
+              {(Object.keys(MELODIC_PATTERN_LABELS) as MelodicPatternId[])
+                // Recorrer el mástil es «Todo el mástil» + «Encadenadas» (Spec 049 §2.2).
+                .filter((pat) => pat !== 'neck-tour')
+                .map((pat) => (
+                  <option key={pat} value={pat}>
+                    {MELODIC_PATTERN_LABELS[pat]}
+                  </option>
+                ))}
+            </select>
+          </label>
+        )}
 
         <label className="gym-field">
           <span>Figura rítmica</span>
@@ -317,19 +320,6 @@ export function ScaleGymControls({
           </select>
         </label>
       </div>
-
-      {isNeckTour && canDiagonal && (
-        <label className="toggle-row">
-          <input
-            type="checkbox"
-            checked={state.diagonal3nps}
-            onChange={(e) =>
-              setState((prev) => ({ ...prev, diagonal3nps: e.target.checked }))
-            }
-          />
-          <span>Escala diagonal (3NPS) · una sola pasada cambiando en cada cuerda</span>
-        </label>
-      )}
 
       <div className="gym-row-2">
         <label className="gym-field">
@@ -401,7 +391,10 @@ export function ScaleGymControls({
         </label>
       </div>
 
-      {state.backing === 'progression' && (
+      {relativeChords && state.backing !== 'none' && (
+        <p className="tuning-changes">Acorde de cada posición, alternado: {relativeChords}</p>
+      )}
+      {!relativeChords && state.backing === 'progression' && (
         <p className="tuning-changes">
           {progressionChords.length > 1
             ? `Progresión: ${progressionChords.map((c) => c.symbol).join(' – ')}`
@@ -412,17 +405,18 @@ export function ScaleGymControls({
       <label className="toggle-row">
         <input
           type="checkbox"
-          checked={system === 'sweep' ? false : state.fromRoot}
-          disabled={system === 'sweep'}
+          checked={system === 'sweep' ? false : usesRelatives || state.fromRoot}
+          disabled={system === 'sweep' || usesRelatives}
           onChange={(e) => setState((prev) => ({ ...prev, fromRoot: e.target.checked }))}
         />
         <span>
           Empezar y terminar en la tónica
           {system === 'sweep' ? ' (en sweep manda la inversión elegida)' : ''}
+          {usesRelatives ? ' (las relativas siempre lo hacen)' : ''}
         </span>
       </label>
 
-      {!useDiagonal &&
+      {usesPattern &&
         (state.pattern === 'thirds' ||
           state.pattern === 'groups-3' ||
           state.pattern === 'groups-4') && (

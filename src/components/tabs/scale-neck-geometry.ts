@@ -7,7 +7,7 @@
 import type { KeyboardEvent } from 'react';
 import { degreeLabelToIntervalShort } from '../../core/music/intervals';
 import { formatPitchName } from '../../core/music/spelling';
-import type { FrettedScaleNote } from '../../core/tabs/scale-fingering';
+import type { FrettedScaleNote, ScalePosition } from '../../core/tabs/scale-fingering';
 import type { NeckLabelMode } from './ScaleNeckToolbar';
 
 export function computeNeckGeometry(
@@ -82,6 +82,28 @@ export function formatNoteDotLabel(n: FrettedScaleNote, labelMode: NeckLabelMode
   if (labelMode === 'note') return formatPitchName(n.pitch);
   if (labelMode === 'interval') return degreeLabelToIntervalShort(n.degreeLabel);
   return n.degreeLabel;
+}
+
+/** Qué hace tocar una franja: elegirla, marcarla y desmarcarla, o nada (Spec 049 §2.1). */
+export type NeckBandMode = 'select' | 'toggle' | 'static';
+
+/**
+ * Trastes donde tocar el mástil marca cada posición. Las franjas vecinas se superponen, así que cada
+ * una se queda con los trastes más cercanos a su centro.
+ */
+export function positionHitRanges(
+  positions: readonly ScalePosition[]
+): ReadonlyMap<number, readonly [from: number, to: number]> {
+  const center = (p: ScalePosition) => (p.minFret + p.maxFret) / 2;
+  return new Map(
+    positions.map((p, i) => {
+      const prev = positions[i - 1];
+      const next = positions[i + 1];
+      const from = Math.max(p.minFret - 0.5, prev ? (center(prev) + center(p)) / 2 : -Infinity);
+      const to = Math.min(p.maxFret + 0.5, next ? (center(p) + center(next)) / 2 : Infinity);
+      return [p.index, [from, to] as const] as const;
+    })
+  );
 }
 
 /** Enter o Espacio sobre una franja de posición la elige (sin llegar al teclado del mástil). */
