@@ -2,12 +2,17 @@
 /**
  * Motor DSP de Alta Precisión e Inmunidad Acústica (Float64) para Guitarra y Bajo:
  *
- * 1. FFT-MPM (McLeod Pitch Method acelerado por FFT en 64 bits sobre 8192 muestras):
+ * 1. Reconocimiento por armónicos (`HarmonicAnalyzer`, Spec 044 §9): cada armónico se compara con
+ *    el ruido de su zona del espectro. Es el camino principal para cuerdas; sigue leyendo cuando el
+ *    ruido grave de la sala tapa los primeros armónicos. Si no hay evidencia suficiente (tonos con
+ *    menos de 3 armónicos, notas muy graves o muy agudas), siguen los pasos 2 y 3.
+ *
+ * 2. FFT-MPM (McLeod Pitch Method acelerado por FFT en 64 bits sobre 8192 muestras):
  *    Calcula la NSDF exacta mediante Wiener–Khinchin O(N log N) (FFT real empaquetada, la mitad
  *    del costo de una FFT compleja) + recurrencia exacta de energía. Detecta desde 25 Hz (un A0
  *    de 27.5 Hz hasta ~165 cents bajo) hasta 2000 Hz sin saltos de octava.
  *
- * 2. Refinamiento Espectral de Log-Magnitud QIFFT con Ventana Blackman–Harris de 4 términos:
+ * 3. Refinamiento Espectral de Log-Magnitud QIFFT con Ventana Blackman–Harris de 4 términos:
  *    Opera únicamente sobre la magnitud |X(ω)| de las 8192 muestras completas (sin derivadas
  *    de fase sensibles a ecos de sala), con rechazo lateral > 92 dB. Peor error medido por la
  *    suite: < 0.03 cents en señales armónicas sin ruido (A0–B6). Refina cada armónico (hasta el
@@ -16,7 +21,9 @@
  *    la fundamental ni del 2º armónico, que un micrófono de celular casi no capta.
  */
 
+import { WindowedDtft } from './dtft';
 import { RealAutocorrelator } from './fft';
+import { HarmonicAnalyzer } from './harmonic';
 
 export interface MPMOptions {
   /** Umbral mínimo de energía RMS para puerta de ruido (default: 0.0035) */
@@ -44,6 +51,20 @@ export interface MPMOptions {
    * en un bajo con la fundamental débil, un La1 real no sube a La2 (que no es una cuerda).
    */
   octaveCheckTargets?: ArrayLike<number> | null;
+  /**
+   * Rango (Hz) del reconocimiento por armónicos (default: `minFreq`–`maxFreq`). El modo Cuerdas
+   * pasa siempre toda la afinación: distingue solo la cuerda nueva de las que siguen sonando, así
+   * que no necesita el rango angosto de la cuerda enganchada.
+   */
+  harmonicMinFreq?: number;
+  harmonicMaxFreq?: number;
+  /**
+   * Energía mínima del reconocimiento por armónicos (default: `minRms`). Puede ser mucho menor:
+   * compara cada armónico con el ruido de su zona, mientras que con un ruido grave parejo la nota
+   * casi no cambia la energía total. Entre este límite y `minRms` se ignora el zumbido de la red
+   * eléctrica (50/60 Hz y su doble).
+   */
+  harmonicMinRms?: number;
 }
 
 export interface PitchResult {
@@ -60,6 +81,9 @@ const DEFAULT_OPTIONS: Required<MPMOptions> = {
   maxFreq: 2000,
   octaveCheckRatio: 0,
   octaveCheckTargets: null,
+  harmonicMinFreq: 25,
+  harmonicMaxFreq: 2000,
+  harmonicMinRms: 0.0035,
 };
 
 /** Opciones del modo Automático (las por defecto). */
@@ -76,14 +100,19 @@ export const MANUAL_MIN_CLARITY = 0.58;
  * saltar al 2º armónico, sensibilidad aumentada y elección estricta del primer máximo.
  */
 export function manualDetectionOptions(targetHz: number): Required<MPMOptions> {
+  const minFreq = Math.max(25, targetHz * Math.pow(2, -MANUAL_RANGE_SEMITONES_BELOW / 12));
+  const maxFreq = Math.min(2200, targetHz * Math.pow(2, MANUAL_RANGE_SEMITONES_ABOVE / 12));
   return {
-    minFreq: Math.max(25, targetHz * Math.pow(2, -MANUAL_RANGE_SEMITONES_BELOW / 12)),
-    maxFreq: Math.min(2200, targetHz * Math.pow(2, MANUAL_RANGE_SEMITONES_ABOVE / 12)),
+    minFreq,
+    maxFreq,
     minRms: 0.0025,
     minClarity: MANUAL_MIN_CLARITY,
     clarityThreshold: 0.92,
     octaveCheckRatio: 0,
     octaveCheckTargets: null,
+    harmonicMinFreq: minFreq,
+    harmonicMaxFreq: maxFreq,
+    harmonicMinRms: 0.0025,
   };
 }
 
@@ -132,6 +161,20 @@ const INHARMONICITY_SMOOTHING = 0.15;
 const INHARMONICITY_MIN_HARMONICS = 4;
 const INHARMONICITY_RESET_CENTS = 100;
 
+/** Claridad mínima de una lectura por armónicos (ya pasó su propio control de evidencia). */
+const HARMONIC_BASE_CLARITY = 0.8;
+
+/** Zumbido de la red eléctrica (50 o 60 Hz) y de los transformadores (el doble), ± 10 cents. */
+const MAINS_HUM_HZ = [50, 60, 100, 120] as const;
+const MAINS_HUM_RADIUS_CENTS = 10;
+
+function isMainsHum(hz: number): boolean {
+  for (const hum of MAINS_HUM_HZ) {
+    if (Math.abs(1200 * Math.log2(hz / hum)) < MAINS_HUM_RADIUS_CENTS) return true;
+  }
+  return false;
+}
+
 export class MPMDetector {
   private readonly bufferSize: number;
   private readonly autocorrelator: RealAutocorrelator;
@@ -140,9 +183,8 @@ export class MPMDetector {
   private readonly nsdf: Float64Array;
   private readonly peakTaus: Int32Array;
   private readonly peakValues: Float64Array;
-  private readonly bhWindow: Float64Array;
-  /** Cuadro centrado × ventana Blackman–Harris: se arma una vez por cuadro para todo el refinamiento. */
-  private readonly windowed: Float64Array;
+  private readonly dtft: WindowedDtft;
+  private readonly harmonics: HarmonicAnalyzer;
   /** Log-magnitud de cada armónico en el cuadro actual (índice = número de armónico). */
   private readonly harmonicLogMag = new Float64Array(REFINE_MAX_HARMONIC + 1);
   /** Inarmonicidad aprendida (< 0: todavía sin estimar) y altura a la que corresponde. */
@@ -159,21 +201,13 @@ export class MPMDetector {
     this.peakTaus = new Int32Array(bufferSize >>> 1);
     this.peakValues = new Float64Array(bufferSize >>> 1);
 
-    this.bhWindow = new Float64Array(bufferSize);
-    this.windowed = new Float64Array(bufferSize);
-    const denom = bufferSize - 1;
-    for (let i = 0; i < bufferSize; i++) {
-      const r = denom > 0 ? i / denom : 0;
-      this.bhWindow[i] =
-        0.35875 -
-        0.48829 * Math.cos(2 * Math.PI * r) +
-        0.14128 * Math.cos(4 * Math.PI * r) -
-        0.01168 * Math.cos(6 * Math.PI * r);
-    }
+    this.dtft = new WindowedDtft(bufferSize);
+    this.harmonics = new HarmonicAnalyzer(bufferSize);
   }
 
   /** Olvida el estado entre cuadros (llamar al cambiar de nota objetivo o de modo). */
   public reset(): void {
+    this.harmonics.reset();
     this.inharmonicity = -1;
     this.inharmonicityHz = 0;
   }
@@ -194,6 +228,9 @@ export class MPMDetector {
     const minClarity = options?.minClarity ?? DEFAULT_OPTIONS.minClarity;
     const minFreq = options?.minFreq ?? DEFAULT_OPTIONS.minFreq;
     const maxFreq = options?.maxFreq ?? DEFAULT_OPTIONS.maxFreq;
+    const harmonicMinFreq = options?.harmonicMinFreq ?? minFreq;
+    const harmonicMaxFreq = options?.harmonicMaxFreq ?? maxFreq;
+    const harmonicMinRms = Math.min(minRms, options?.harmonicMinRms ?? minRms);
     const octaveCheckRatio = options?.octaveCheckRatio ?? DEFAULT_OPTIONS.octaveCheckRatio;
     const octaveCheckTargets = options?.octaveCheckTargets ?? DEFAULT_OPTIONS.octaveCheckTargets;
 
@@ -213,6 +250,26 @@ export class MPMDetector {
     }
 
     const rms = Math.sqrt(sumSq / n);
+    if (rms < harmonicMinRms) {
+      this.harmonics.skipFrame();
+      return { frequency: null, clarity: 0, rms };
+    }
+
+    // 2. Reconocimiento por armónicos contra el ruido de su entorno (Spec 044 §9)
+    if (n === this.bufferSize) {
+      this.dtft.load(centered);
+      if (
+        this.harmonics.analyze(this.dtft, sampleRate, harmonicMinFreq, harmonicMaxFreq) &&
+        (rms >= minRms || !isMainsHum(this.harmonics.frequency))
+      ) {
+        return {
+          frequency: this.harmonics.frequency,
+          clarity: HARMONIC_BASE_CLARITY + (1 - HARMONIC_BASE_CLARITY) * this.harmonics.confidence,
+          rms,
+        };
+      }
+    }
+
     if (rms < minRms) {
       return { frequency: null, clarity: 0, rms };
     }
@@ -223,12 +280,12 @@ export class MPMDetector {
       return { frequency: null, clarity: 0, rms };
     }
 
-    // 2. Autocorrelación lineal exacta vía FFT real (Wiener–Khinchin)
+    // 3. Autocorrelación lineal exacta vía FFT real (Wiener–Khinchin)
     const limitTau = Math.min(n - 1, maxTau + 2);
     const acf = this.acf;
     this.autocorrelator.compute(centered, n, acf, limitTau);
 
-    // 3. Normalización NSDF exacta con recurrencia O(N) de McLeod & Wyvill
+    // 4. Normalización NSDF exacta con recurrencia O(N) de McLeod & Wyvill
     const nsdf = this.nsdf;
     nsdf[0] = 1;
     let mTau = 2 * sumSq;
@@ -245,7 +302,7 @@ export class MPMDetector {
       }
     }
 
-    // 4. Extraer key maxima (máximo de cada lóbulo positivo tras el primer cruce <= 0)
+    // 5. Extraer key maxima (máximo de cada lóbulo positivo tras el primer cruce <= 0)
     let tau = 1;
     while (tau <= maxTau && nsdf[tau]! > 0) {
       tau++;
@@ -290,7 +347,7 @@ export class MPMDetector {
       };
     }
 
-    // 5. Seleccionar el primer key maximum que alcance clarityThreshold * highestPeakValue
+    // 6. Seleccionar el primer key maximum que alcance clarityThreshold * highestPeakValue
     const threshold = clarityThreshold * highestPeakValue;
     let chosenTau = -1;
     let chosenVal = 0;
@@ -308,7 +365,7 @@ export class MPMDetector {
       return { frequency: null, clarity: 0, rms };
     }
 
-    // 5b. Control de subarmónicos (opcional): subir mientras τ/2 o τ/3 tengan un key maximum fuerte.
+    // 6b. Control de subarmónicos (opcional): subir mientras τ/2 o τ/3 tengan un key maximum fuerte.
     if (octaveCheckRatio > 0) {
       let stepTau = chosenTau;
       let stepVal = chosenVal;
@@ -337,7 +394,7 @@ export class MPMDetector {
       }
     }
 
-    // 6. Interpolación parabólica de 3 puntos para estimación inicial de f0 y claridad
+    // 7. Interpolación parabólica de 3 puntos para estimación inicial de f0 y claridad
     const y1 = nsdf[chosenTau - 1]!;
     const y2 = chosenVal;
     const y3 = nsdf[chosenTau + 1]!;
@@ -366,7 +423,7 @@ export class MPMDetector {
       return { frequency: null, clarity: refinedClarity, rms };
     }
 
-    // 7. Refinamiento espectral QIFFT de log-magnitud sobre ventana Blackman–Harris completa
+    // 8. Refinamiento espectral QIFFT de log-magnitud sobre ventana Blackman–Harris completa
     const frequency =
       n === this.bufferSize
         ? this.refineBySpectralMagnitude(mpmFrequency, sampleRate)
@@ -379,63 +436,9 @@ export class MPMDetector {
     };
   }
 
-  private logMagnitudeAt(omega: number): number {
-    const n = this.bufferSize;
-    const windowed = this.windowed;
-
-    const stepCos = Math.cos(omega);
-    const stepSin = Math.sin(omega);
-    let c = 1;
-    let s = 0;
-    let re = 0;
-    let im = 0;
-
-    for (let i = 0; i < n; i++) {
-      if ((i & 255) === 0 && i > 0) {
-        const ang = omega * i;
-        c = Math.cos(ang);
-        s = Math.sin(ang);
-      }
-      const v = windowed[i]!;
-      re += v * c;
-      im -= v * s;
-
-      const nextCos = c * stepCos - s * stepSin;
-      s = s * stepCos + c * stepSin;
-      c = nextCos;
-    }
-
-    return 0.5 * Math.log(re * re + im * im + 1e-30);
-  }
-
-  /**
-   * Un paso de QIFFT: parábola sobre la log-magnitud a ±0,25 bin de `fCenter` (con `centerLogMag`
-   * ya calculada). Devuelve la frecuencia del vértice, a lo sumo ±0,5 bin del centro.
-   */
-  private qifftStep(fCenter: number, centerLogMag: number, sampleRate: number): number {
-    const w0 = (2 * Math.PI * fCenter) / sampleRate;
-    const dw = (0.5 * Math.PI) / this.bufferSize; // 0.25 bin DFT
-    const y1 = this.logMagnitudeAt(w0 - dw);
-    const y3 = this.logMagnitudeAt(w0 + dw);
-    const denom = 2 * (2 * centerLogMag - y1 - y3);
-    if (denom <= 1e-12) {
-      return fCenter;
-    }
-    const delta = Math.max(-2, Math.min(2, (y3 - y1) / denom));
-    const refined = ((w0 + delta * dw) * sampleRate) / (2 * Math.PI);
-    return Number.isFinite(refined) ? refined : fCenter;
-  }
-
-  /**
-   * Frecuencia de un armónico: dos pasos de QIFFT desde `fStart` (el segundo re-centrado, por si
-   * la estimación MPM multiplicada por k quedó lejos del pico). `NaN` si la corrección supera
-   * `QIFFT_MAX_CORRECTION_CENTS` (el pico no es ese armónico).
-   */
+  /** Frecuencia de un armónico, o `NaN` si la corrección supera `QIFFT_MAX_CORRECTION_CENTS`. */
   private refineHarmonic(fStart: number, startLogMag: number, sampleRate: number): number {
-    let f = this.qifftStep(fStart, startLogMag, sampleRate);
-    if (Math.abs(f - fStart) > 1e-6) {
-      f = this.qifftStep(f, this.logMagnitudeAt((2 * Math.PI * f) / sampleRate), sampleRate);
-    }
+    const f = this.dtft.refinePeak(fStart, startLogMag, sampleRate);
     return Math.abs(1200 * Math.log2(f / fStart)) > QIFFT_MAX_CORRECTION_CENTS ? Number.NaN : f;
   }
 
@@ -449,12 +452,6 @@ export class MPMDetector {
       Math.floor((sampleRate * 0.45) / f0Estimate)
     );
     const logMag = this.harmonicLogMag;
-    const centered = this.centered;
-    const blackmanHarris = this.bhWindow;
-    const windowed = this.windowed;
-    for (let i = 0; i < this.bufferSize; i++) {
-      windowed[i] = centered[i]! * blackmanHarris[i]!;
-    }
 
     // 1. Log-magnitud de cada armónico en la posición que predice la MPM.
     let strongest = -Infinity;
@@ -463,7 +460,7 @@ export class MPMDetector {
         logMag[k] = -Infinity;
         continue;
       }
-      const lm = this.logMagnitudeAt((2 * Math.PI * k * f0Estimate) / sampleRate);
+      const lm = this.dtft.logMagnitudeAt((2 * Math.PI * k * f0Estimate) / sampleRate);
       logMag[k] = lm;
       if (lm > strongest) strongest = lm;
     }

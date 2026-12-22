@@ -63,5 +63,5 @@ describe('Etapa de entrada (filtros, decimación y ventana)', () => {
         ).toBeLessThan(0.05);
       }
     }
-  });
+  }, 90_000); // con cobertura y la PC ocupada pasó los 30 s
 });

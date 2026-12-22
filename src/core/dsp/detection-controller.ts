@@ -3,6 +3,10 @@
  * Elige, cuadro a cuadro, las opciones del detector MPM (Spec 044, enmienda del 12/12/2026). Puro:
  * sin APIs del navegador, sin asignaciones por cuadro (las opciones son un objeto preasignado).
  *
+ * Los puntos 1 a 3 rigen el método de respaldo (MPM). El reconocimiento por armónicos (Spec 044 §9)
+ * no los necesita: compara cada armónico con el ruido que lo rodea y distingue solo la cuerda nueva
+ * de las que siguen sonando, así que busca en toda la afinación desde `HARMONIC_MIN_RMS`.
+ *
  * 1. Límite de volumen adaptativo: sigue el piso de ruido (mínimo de la energía, que sube 1 dB/s)
  *    y exige estar ~8 dB por encima, entre `MIN_GATE_RMS` (−74 dBFS) y el límite fijo de antes
  *    (`0.0035` / `0.0025`). Una guitarra eléctrica desenchufada frente al micrófono de un celular
@@ -28,6 +32,11 @@ import { NARROW_RANGE_MIN_CLARITY } from './smoother';
 
 /** Límite de volumen mínimo (≈ −74 dBFS): por debajo, ni con la sala en silencio. */
 export const MIN_GATE_RMS = 0.0002;
+/**
+ * Energía mínima (≈ −90 dBFS) para el reconocimiento por armónicos (Spec 044 §9): no usa el piso de
+ * ruido porque, con un ruido grave parejo, una nota casi no cambia la energía total.
+ */
+export const HARMONIC_MIN_RMS = 3e-5;
 /** Distancia exigida sobre el piso de ruido (×2,5 ≈ +8 dB). */
 export const GATE_OVER_FLOOR = 2.5;
 /** Subida del piso de ruido por cuadro (≈ 1 dB/s a 46,9 cuadros/s). */
@@ -165,6 +174,9 @@ export class DetectionController {
     c.octaveCheckTargets = identifying ? this.stringTargets : base.octaveCheckTargets;
     const floorGate = this.noiseFloor < 0 ? base.minRms : this.noiseFloor * GATE_OVER_FLOOR;
     c.minRms = Math.min(base.minRms, Math.max(MIN_GATE_RMS, floorGate));
+    c.harmonicMinRms = HARMONIC_MIN_RMS;
+    c.harmonicMinFreq = this.mode === 'strings' ? this.rangeMin : base.harmonicMinFreq;
+    c.harmonicMaxFreq = this.mode === 'strings' ? this.rangeMax : base.harmonicMaxFreq;
     if (this.mode !== 'strings') {
       c.minFreq = base.minFreq;
       c.maxFreq = base.maxFreq;

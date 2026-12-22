@@ -268,9 +268,9 @@ describe('DetectionController: modo Cuerdas', () => {
     expect(result.shownRatio).toBeGreaterThan(0.95);
     expect(result.maxCentsError).toBeLessThan(6);
 
-    // Las mismas cuerdas con las opciones de antes y un nivel que pase su límite fijo: el período
-    // común con la cuerda anterior ponía la nota en otra cuerda.
-    const loud = signal.map((v) => v * 10);
-    expect(score(run(loud, null, AUTO_DETECTION_OPTIONS), plucks).wrongString).toBeGreaterThan(50);
+    // En Cromático, sin saber la afinación (antes: cientos de cuadros una o dos octavas abajo).
+    const chromatic = score(run(signal, null), plucks);
+    expect(chromatic.wrongString).toBe(0);
+    expect(chromatic.shownRatio).toBeGreaterThan(0.95);
   }, 120_000);
 });

@@ -181,6 +181,8 @@ describe('Rango, ruido e inarmonicidad', () => {
       for (let midi = 21; midi <= 95; midi++) {
         const expectedHz = midiToFrequency(midi, 440);
         for (const phase of [0.1, 0.73, 1.9, 2.8]) {
+          // Cada tono es una medición aparte: sin el espectro suavizado ni la cuerda del anterior.
+          detector.reset();
           const result = detector.detect(
             generateInstrumentTone(expectedHz, sampleRate, 8192, undefined, phase),
             sampleRate
@@ -288,28 +290,22 @@ describe('Guitarra desenchufada en el celular (Spec 044, enmienda del 12/12/2026
     }
   });
 
-  it('con un Si3 que sigue sonando, el control de subarmónicos lee el Mi4 nuevo y no una octava abajo', () => {
+  it('con un Si3 que sigue sonando se lee el Mi4 nuevo y no una octava abajo (antes 163,7 Hz sin el control de subarmónicos)', () => {
     const stringsRange = { minFreq: 58, maxFreq: 466 };
     for (const ringing of [0.37, 0.45]) {
       const frame = new Float64Array(8192);
       phoneGuitarTone(frame, 327.4, 0.01, 6e-5, 0.3);
       phoneGuitarTone(frame, 250.5, 0.01 * ringing, 6e-5, 1.1);
 
-      // Sin el control: el período común con el Si3 gana y se lee 163,7 Hz (caería en la 4.ª cuerda).
-      expect(detectPitchMPM(frame, 48000, stringsRange).frequency).toBeCloseTo(163.7, 0);
+      // El período común con el Si3 (163,7 Hz) explica menos armónicos que el Mi4 (Spec 044 §9).
+      expect(detectPitchMPM(frame, 48000, stringsRange).frequency).toBeCloseTo(327.4, 0);
+      expect(detectPitchMPM(frame, 48000).frequency).toBeCloseTo(327.4, 0);
       const checked = detectPitchMPM(frame, 48000, {
         ...stringsRange,
         octaveCheckRatio: 0.6,
         octaveCheckTargets: GUITAR_STRINGS_HZ,
       });
       expect(checked.frequency).toBeCloseTo(327.4, 0);
-      // Solo sube si llega cerca de una cuerda de la afinación.
-      const noTarget = detectPitchMPM(frame, 48000, {
-        ...stringsRange,
-        octaveCheckRatio: 0.6,
-        octaveCheckTargets: [110],
-      });
-      expect(noTarget.frequency).toBeCloseTo(163.7, 0);
     }
   });
 

@@ -6,7 +6,7 @@
 - **Áreas afectadas:**
   - Núcleo puro: `src/core/dsp/smoother.ts` (filtro híbrido), `src/core/music/notes.ts` (histéresis de salida y permanencia), `src/core/music/string-detection.ts` (nuevo: cuerda más cercana), `src/core/music/tuner-reading.ts` (nuevo: lectura → nota/cuerda/estado), `src/core/music/guided-tuning.ts`, `src/core/music/a11y-descriptions.ts`
   - Interfaz: `src/sections/TunerSection.tsx`, `src/components/TunerGauge.tsx`, `src/components/TargetNoteControl.tsx`, `src/components/tuner/TunerControlsColumn.tsx`, `src/components/tuner/TunerScreenColumn.tsx`, `src/components/tuner/tuner-storage.ts`, `src/index.css`
-  - El detector (`src/core/dsp/mpm.ts`, `src/core/dsp/frontend.ts`, `src/audio/pitch-worklet.ts`) **no cambia** en la versión original; la **enmienda del 12/12/2026 (§7)** suma `src/core/dsp/detection-controller.ts` (nuevo), cambia `mpm.ts`, `smoother.ts`, `pitch-worklet.ts` y `tuner-engine.ts`, y agrega `src/audio/worklet-messages.ts` y `src/components/tuner/engine-config.ts`. La **enmienda del 20/12/2026 (§8)** cambia el refinamiento de `mpm.ts` y la claridad de la cuerda enganchada (`smoother.ts`).
+  - El detector (`src/core/dsp/mpm.ts`, `src/core/dsp/frontend.ts`, `src/audio/pitch-worklet.ts`) **no cambia** en la versión original; la **enmienda del 12/12/2026 (§7)** suma `src/core/dsp/detection-controller.ts` (nuevo), cambia `mpm.ts`, `smoother.ts`, `pitch-worklet.ts` y `tuner-engine.ts`, y agrega `src/audio/worklet-messages.ts` y `src/components/tuner/engine-config.ts`. La **enmienda del 20/12/2026 (§8)** cambia el refinamiento de `mpm.ts` y la claridad de la cuerda enganchada (`smoother.ts`). La **enmienda del 22/12/2026 (§9)** suma `src/core/dsp/harmonic.ts`, `spectral-peaks.ts` y `dtft.ts` (nuevos) y cambia `mpm.ts` y `detection-controller.ts`.
 - **Depende de:** [Spec 001](./001-modo-manual-y-consola-desktop.md) (modos), [Spec 002](./002-afinaciones.md) (afinaciones), [Spec 012](./012-herramientas-practica-integradas.md) (afinador guiado), [Spec 019](./019-afinaciones-personalizadas.md), [Spec 024](./024-accesibilidad.md), [Spec 042](./042-afinador-sin-desplazamiento-en-celular.md) (pantalla del celular)
 - **Origen:** diagnóstico del afinador del 12/12/2026 frente a apps de referencia (GuitarTuna). Decisiones del usuario del 12/12/2026:
   1. Aguja: **honesta** (sin «imán» hacia el centro).
@@ -89,8 +89,8 @@ Quedan para una etapa posterior, después de medir en teléfonos reales (resulta
 
 - Ventana de análisis según la cuerda (2048–8192 muestras) para bajar la latencia en las cuerdas agudas.
 - ~~Umbral de volumen que se adapte al ruido de fondo de cada micrófono (hoy fijo en `0,0035`).~~ Hecho en la enmienda del 12/12/2026 (§7).
-- Filtro del zumbido de 50/60 Hz para guitarra eléctrica por cable.
-- Cambios en el detector MPM + QIFFT.
+- Filtro del zumbido de 50/60 Hz para guitarra eléctrica por cable (la enmienda del 22/12/2026 solo evita mostrarlo como nota cuando es débil).
+- ~~Cambios en el detector MPM + QIFFT.~~ Hechos en las enmiendas (§7, §8 y §9).
 
 ## 5. Criterios de Aceptación y Tests
 
@@ -265,3 +265,74 @@ Lo que ve el usuario en la eléctrica: antes la 2.ª cuerda aparecía a +2,7, +9
 
 Las grabaciones no se suben al repositorio: quedan en la computadora del usuario.
 
+## 9. Enmienda del 22/12/2026: reconocimiento por armónicos
+
+**Origen:** el usuario probó la versión del 20/12 («sigue funcionando muy mal») y mandó un video de 95 s de la pantalla del celular, con el sonido del micrófono, mientras tocaba las seis cuerdas de la eléctrica desenchufada. Se leyó la pantalla cuadro a cuadro y se pasó el sonido del video por el código del repositorio: las fallas aparecieron en los mismos segundos.
+
+**Lo que mostró:**
+
+1. **La app estaba en Cromático.** El celular recordaba ese modo, y las mejoras de §7 y §8 valían casi solo para Cuerdas. En pantalla había lectura el 54 % del tiempo; el Sol3 aparecía como Sol5, Sol4 o Sol2 y el Si3 como Si2. En Cuerdas también fallaba.
+2. **La causa es el método, no un ajuste.** El ruido de la sala y del manejo del celular, debajo de unos 400 Hz, tapa los primeros armónicos y domina la autocorrelación, que mira toda la señal junta. Los armónicos desde unos 500 Hz sobresalen entre 20 y 35 dB del ruido de su propia zona: la nota está, pero la MPM no la ve.
+3. **El límite de volumen también tapaba notas.** Con un ruido parejo, tocar una cuerda casi no cambia la energía total. Con el mismo video 10 veces más bajo, el límite bloqueaba la mitad de los cuadros.
+
+**Cambios.** Las invariantes de GEMINI.md §2 se mantienen: módulos puros, solo magnitudes, buffers preasignados.
+
+- **`spectral-peaks.ts` (nuevo):** espectro de 8192 muestras suavizado entre cuadros, línea de base local (percentil 40 de los ±20 bins cercanos) y picos que la superan en 7 dB o más.
+- **`harmonic.ts` (nuevo):**
+  - **Candidatas:** cada uno de los 10 picos destacados, dividido por 1 a 12. El puntaje es la parte de los picos que la candidata explica, menos los armónicos que deberían verse y faltan. Así pierden la octava de arriba y la de abajo.
+  - **Evidencia mínima:** 3 armónicos, y más debajo de 70 Hz.
+  - **Dos cuerdas a la vez:** gana la más fuerte, y no la nota grave que comparten.
+  - **Seguimiento:** una nota ya reconocida necesita menos evidencia mientras se apaga.
+  - **Altura:** ajuste ponderado de hasta 10 armónicos (del 1 al 16) con la inarmonicidad de la cuerda (B hasta 6·10⁻⁴). Las entorchadas muestran parciales dobles algo más graves, por eso los armónicos altos pesan menos.
+- **`dtft.ts` (nuevo):** medición fina de cada pico, que antes estaba dentro de `mpm.ts`.
+- **`mpm.ts`:** primero prueba el reconocimiento por armónicos, en los tres modos. Si no alcanza la evidencia (tonos puros, extremos muy graves o muy agudos), sigue la MPM de antes.
+- **`detection-controller.ts`:** el reconocimiento por armónicos busca siempre en toda la afinación, aunque haya una cuerda enganchada, y trabaja desde `HARMONIC_MIN_RMS` (`3·10⁻⁵`, unos −90 dBFS). Por debajo del límite de volumen de antes se ignora lo que quede a 10 cents o menos de 50, 60, 100 o 120 Hz (zumbido eléctrico).
+
+**Medido con el sonido del video.** Porcentaje del tiempo con la cuerda sonando en que la aguja está en vivo y en la nota correcta. La referencia es un análisis lento de 0,34 s por ventana.
+
+| Cuerda | Cromático 20/12 | Cromático ahora | Cuerdas 20/12 | Cuerdas ahora |
+| :--- | :---: | :---: | :---: | :---: |
+| 1.ª Mi4 | 73 % | 100 % | 83 % | 100 % |
+| 2.ª Si3 | 8 % | 97 % | 17 % | 97 % |
+| 3.ª Sol3 | 21 % | 99 % | 38 % | 99 % |
+| 4.ª Re3 | 29 % | 99 % | 49 % | 99 % |
+| 5.ª La2 | 42 % | 99 % | 73 % | 99 % |
+| 6.ª Mi2 | 30 % | 96 % | 49 % | 96 % |
+
+Tiempo mostrando otra nota: hasta 29 % antes (3.ª en Cromático) y hasta 1 % ahora.
+
+**Otras mediciones:**
+
+| Caso | 20/12 | Ahora |
+| :--- | :---: | :---: |
+| 12 grabaciones de §8, Cromático: lectura en vivo correcta (acústica · eléctrica) | 97,7 · 46,2 % | 100 · 98,1 % |
+| 12 grabaciones de §8, Cuerdas: lectura en vivo correcta (acústica · eléctrica) | 100 · 77,6 % | 100 · 98,1 % |
+| Las 6 grabaciones de la eléctrica encimadas, sin apagar las cuerdas (subiendo · bajando), Cromático | 31 · 33 % | 92 · 90 % |
+| Lo mismo en Cuerdas | 57 · 49 % | 92 · 90 % |
+| Atraso de la aguja girando la clavija a 20 ct/s (señal sintética) | 2,2 ct | 2,6 ct |
+| Lecturas falsas en 8 min de ruido blanco, rosa y marrón (2 volúmenes, 2 modos) | 0 | 0 |
+
+El video da los mismos resultados con el volumen entre 1 y 1/100 del original, y entre 97 y 100 % en las cuerdas 1.ª a 5.ª (96 % en la 6.ª) con 1/300. La lectura por cuadro queda a 0,2–0,6 cents de la referencia en las cuerdas 1.ª a 5.ª y a 1,4 en la 6.ª (mediana).
+
+**Costo:** con los cuadros del video, 1,03–1,41 ms por cuadro, contra 1,06–1,17 de la versión del 20/12. `npm run bench` usa un tono de dos armónicos, el peor caso porque se ejecutan los dos métodos: 1,80–2,17 ms (dos corridas en la misma PC, el 22/12/2026). El cuadro dura 21,3 ms.
+
+**Límites:**
+
+- Cuando una nota casi se apagó puede verse un instante otra: en una grabación de la 6.ª, 0,3 s como si fuera la 2.ª (su 3.er armónico).
+- Una cuerda que vibra sola por simpatía se puede leer cuando no suena otra más fuerte.
+- Al cambiar de cuerda sin apagar la anterior, la nueva puede tardar hasta 0,7 s.
+- El video se grabó con la grabadora de pantalla, que puede no usar el mismo nivel ni el mismo micrófono que el navegador.
+- Falta repetir la prueba en el teléfono (`docs/pendientes-manuales.md` §1).
+
+**Tests:** `harmonic.test.ts` (nuevo) reproduce lo medido con señales sintéticas:
+
+- las seis cuerdas con un retumbe 12 dB más fuerte, en Cromático y en Cuerdas;
+- micrófono 30 dB más bajo, zumbido eléctrico débil y bajo sin fundamental;
+- cambio de cuerda con la anterior sonando, nota que se corta y ruido sin nota;
+- octavas, inarmonicidad, rango y `reset()`.
+
+En `mpm.test.ts` y `detection-controller.test.ts` se actualizaron las comparaciones con «lo que se leía antes», porque el detector nuevo ya acierta sin el control de subarmónicos.
+
+**Pruebas de mutación:** 13 cambios a propósito (sin armónicos, límite de volumen viejo, sin castigo por faltantes, línea de base global, etc.); los tests detectan los 13.
+
+El video y las grabaciones no se suben al repositorio.
