@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
  * Configuración en tiempo de ejecución de alphaTab (Spec 008).
- * Resuelve trabajadores, AudioWorklet y activos locales (Bravura y sonivox.sf2) relativos
+ * Resuelve trabajadores, AudioWorklet y activos locales (Bravura y los bancos de sonido) relativos
  * a `BASE_URL` para funcionar en `/` y `/afinador/`, sin CDNs ni SharedArrayBuffer.
  */
 
 import * as alphaTab from '@coderline/alphatab/core';
+import { sonivoxUrl } from './score-soundfonts';
 
 export type ScoreTheme = 'endurend-dark' | 'warm-paper' | 'light';
 
@@ -76,7 +77,7 @@ export async function warmTabsOfflineCache(): Promise<void> {
     scripts.core,
     scripts.worker,
     scripts.worklet,
-    `${prefix}alphatab/soundfont/sonivox.sf2`,
+    sonivoxUrl(),
     `${prefix}alphatab/font/Bravura.woff2`,
   ];
   await Promise.allSettled(urls.map((u) => fetch(u)));
@@ -130,7 +131,8 @@ export function createAlphaTabSettings(theme: ScoreTheme = 'endurend-dark'): alp
 
   settings.player.enablePlayer = true;
   settings.player.playerMode = alphaTab.PlayerMode.EnabledAutomatic;
-  settings.player.soundFont = `${prefix}alphatab/soundfont/sonivox.sf2`;
+  // Los bancos los carga `attachSoundFonts` (`score-soundfonts.ts`, Spec 048).
+  settings.player.soundFont = null;
   settings.player.enableCursor = true;
   settings.player.enableAnimatedBeatCursor = true;
 

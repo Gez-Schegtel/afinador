@@ -211,7 +211,7 @@ export const ImprovScalesList = forwardRef<HTMLHeadingElement, ImprovScalesListP
     const toneEngineRef = useRef<ReferenceToneEngine | null>(null);
 
     useEffect(() => {
-      toneEngineRef.current = new ReferenceToneEngine();
+      toneEngineRef.current = new ReferenceToneEngine(undefined, { voice: 'guitar' });
       return () => {
         toneEngineRef.current?.dispose();
         toneEngineRef.current = null;

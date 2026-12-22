@@ -7,6 +7,7 @@ import { useEffect, type Dispatch, type RefObject, type SetStateAction } from 'r
 import * as alphaTab from '@coderline/alphatab/core';
 import type { TickRange } from '../../core/tabs/practice-state';
 import { applyScoreTheme, createAlphaTabSettings } from '../../audio/alphatab-runtime';
+import { attachSoundFonts, type SoundFontSession } from '../../audio/score-soundfonts';
 import {
   ScreenWakeController,
   findActiveBeatAtTick,
@@ -70,6 +71,8 @@ export interface usePracticeAlphaTabParams {
   readonly trainerStateRef: RefObject<SpeedTrainerState>;
   readonly prefsRef: RefObject<PracticePreferences>;
   readonly userSoundFontRef: RefObject<Uint8Array<ArrayBufferLike> | null>;
+  /** Bancos de sonido de la partitura abierta (Spec 048). */
+  readonly soundFontsRef: RefObject<SoundFontSession | null>;
   readonly resumeBarRef: RefObject<number | undefined>;
   readonly onProgressSaveRef: RefObject<((trackIndex: number, barIndex: number, speedPct: number) => void) | undefined>;
   readonly barStartsRef: RefObject<number[]>;
@@ -115,6 +118,7 @@ export function usePracticeAlphaTab({
   trainerStateRef,
   prefsRef,
   userSoundFontRef,
+  soundFontsRef,
   resumeBarRef,
   onProgressSaveRef,
   barStartsRef,
@@ -152,9 +156,6 @@ export function usePracticeAlphaTab({
       api.playbackSpeed = prefsRef.current.speedPct / 100;
       api.metronomeVolume = prefsRef.current.metronomeEnabled ? metronomeVol : 0;
       api.countInVolume = prefsRef.current.countInBars > 0 ? 0.85 : 0;
-      if (userSoundFontRef.current) {
-        api.loadSoundFont(userSoundFontRef.current, false);
-      }
       if (
         typeof resumeBarRef.current === 'number' &&
         resumeBarRef.current > 0 &&
@@ -162,8 +163,14 @@ export function usePracticeAlphaTab({
       ) {
         api.tickPosition = barStartsRef.current[resumeBarRef.current] ?? 0;
       }
-      setReady(true);
     });
+
+    const soundFonts = attachSoundFonts(api, {
+      getUserSoundFont: () => userSoundFontRef.current,
+      onReady: () => setReady(true),
+      onError: setErrorMsg,
+    });
+    soundFontsRef.current = soundFonts;
 
     const unsubError = api.error.on((err) => {
       setErrorMsg(err.message || 'No se pudo procesar la partitura.');
@@ -287,6 +294,8 @@ export function usePracticeAlphaTab({
       unregisterAudio();
       audioArbitrator.release('tabs');
       void wake.release();
+      soundFonts.dispose();
+      soundFontsRef.current = null;
       unsubLoaded();
       unsubError();
       unsubState();

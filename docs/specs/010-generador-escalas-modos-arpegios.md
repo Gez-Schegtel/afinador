@@ -6,6 +6,7 @@
 - **Áreas afectadas:** Música (`src/core/music/scales.ts`, `harmony.ts`), Núcleo Tablaturas (`src/core/tabs/scale-generator.ts`, `factory-examples.ts`), Audio (`src/audio/reference-tone.ts`), UI Móvil/PC (`src/components/tabs/ScaleGym.tsx`, `src/components/tabs/ScaleNeckMap.tsx`), Biblioteca ([Spec 009](./009-reproductor-practica-y-biblioteca-byot.md))
 - **Depende de:** [Spec 002](./002-afinaciones.md) (`spelling.ts`, `tunings.ts`), [Spec 003](./003-acordes.md) (`intervals.ts`, `chords.ts`), [Spec 008](./008-motor-tablaturas-y-modelo-canonico.md) (`ScoreDocument`, `PPQ = 960`) y [Spec 016](./016-armonia-de-escalas-y-acordes-ampliados.md) (armonía de escalas y progresiones modales)
 - **Origen:** traduce íntegro el anexo técnico del generador de escalas y **§2.2 / Fase 2** del informe de producto inicial (ambos retirados el 28/11/2026; su contenido vive en este spec).
+- **Cambio posterior:** los ejercicios de guitarra suenan con la eléctrica limpia grabada (programa `27`) en vez del Overdrive (`29`) desde el 22/12/2026 ([Spec 048](./048-sonido-de-guitarra-grabada.md)).
 
 ---
 

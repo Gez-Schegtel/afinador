@@ -55,7 +55,7 @@ export function EarTrainer() {
   const nextButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    toneEngineRef.current = new ReferenceToneEngine();
+    toneEngineRef.current = new ReferenceToneEngine(undefined, { voice: 'guitar' });
     return () => {
       toneEngineRef.current?.dispose();
       toneEngineRef.current = null;

@@ -24,6 +24,7 @@ vi.mock('@coderline/alphatab/core', async (importOriginal) => {
     score = null;
     scoreLoaded = makeEvent();
     error = makeEvent();
+    midiLoad = makeEvent();
     playerStateChanged = makeEvent();
     renderScore() {}
     renderTracks() {}

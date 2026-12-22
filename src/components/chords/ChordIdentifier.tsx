@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ReferenceToneEngine, loadConfiguredA4Hz } from '../../audio/reference-tone';
+import { ReferenceToneEngine, loadConfiguredA4Hz, voiceForInstrument } from '../../audio/reference-tone';
 import {
   loadPracticePreferences,
   savePracticePreferences,
@@ -100,7 +100,7 @@ export function ChordIdentifier({ onOpenInDictionary }: ChordIdentifierProps) {
   const toneEngineRef = useRef<ReferenceToneEngine | null>(null);
 
   useEffect(() => {
-    const engine = new ReferenceToneEngine();
+    const engine = new ReferenceToneEngine(undefined, { voice: 'guitar' });
     toneEngineRef.current = engine;
     return () => {
       engine.dispose();
@@ -333,6 +333,7 @@ export function ChordIdentifier({ onOpenInDictionary }: ChordIdentifierProps) {
               void toneEngineRef.current?.playChord(sounding, loadConfiguredA4Hz(), {
                 strumMs: 30,
                 yieldToTuner: true,
+                voice: voiceForInstrument(instrument),
               });
             }}
             disabled={sounding.length === 0}

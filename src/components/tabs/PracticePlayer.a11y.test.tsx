@@ -53,6 +53,7 @@ vi.mock('@coderline/alphatab/core', async (importOriginal) => {
     finishedListeners: Array<() => void> = [];
     scoreLoaded = makeEvent(this.loadedListeners);
     error = makeEvent(this.errorListeners);
+    midiLoad = makeEvent([]);
     playerStateChanged = makeEvent(this.stateListeners);
     playerPositionChanged = makeEvent(this.posListeners);
     playbackRangeChanged = makeEvent(this.rangeListeners);

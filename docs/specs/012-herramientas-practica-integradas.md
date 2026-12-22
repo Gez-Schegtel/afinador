@@ -58,7 +58,7 @@
 ## 3. Impacto Técnico (DSP / Audio / UI)
 
 - **`src/core/music/chordpro.ts` y `capo.ts` (puros):** parseo de `.cho`, alineación de acordes sobre sílabas y transposición de símbolos/raíces preservando la calidad y el bajo (`C/E`).
-- **`src/audio/reference-tone.ts`:** osciladores aditivos con envolvente de decaimiento natural y filtro pasa-bajos suave para sonar musical en guitarra y bajo sin archivos grabados. Integrado en `AudioArbitrator`.
+- **`src/audio/reference-tone.ts`:** osciladores aditivos con envolvente de decaimiento natural y filtro pasa-bajos suave para sonar musical en guitarra y bajo sin archivos grabados. Integrado en `AudioArbitrator`. *Desde el 22/12/2026 esta síntesis queda para el tono de referencia del afinador y el bajo; el resto usa una guitarra grabada ([Spec 048](./048-sonido-de-guitarra-grabada.md)).*
 - **Extensiones en `TunerSection.tsx` / `TargetNoteControl.tsx`:** aceptar lista temporal de cuerdas personalizadas desde una tablatura (`guidedTuning`) sin sobrescribir la persistencia del catálogo estándar del usuario salvo que lo pida.
 - **DSP (`src/core/dsp/`):** **sin modificaciones**; se aprovecha íntegramente `MPMDetector` + `QIFFT` + `PitchSmoother`.
 

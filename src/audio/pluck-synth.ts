@@ -2,7 +2,8 @@
 /**
  * Síntesis de cuerda pulsada sobre Web Audio (Specs 012 y 036): parciales calculados desde
  * `midiToFrequency(midi, a4Hz)`, un pasabajos que se cierra y una envolvente de ataque corto.
- * La usan el motor de tonos de referencia y el acompañamiento de progresiones.
+ * La usan el tono de referencia del afinador y el bajo, y reemplaza a la guitarra grabada
+ * (`guitar-sampler.ts`, Spec 048) cuando no está disponible.
  */
 
 import { midiToFrequency } from '../core/music/notes';

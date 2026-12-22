@@ -5,6 +5,7 @@
 import { useCallback, useMemo, type ChangeEvent, type Dispatch, type RefObject, type SetStateAction } from 'react';
 import * as alphaTab from '@coderline/alphatab/core';
 import { formatPlaybackTime, type PracticePreferences } from '../../audio/tab-audio-engine';
+import type { SoundFontSession } from '../../audio/score-soundfonts';
 import { formatPracticeAnnouncement } from '../../core/music/a11y-descriptions';
 import { extractChordProFromDocument, parseChordProText } from '../../core/music/chordpro';
 import { createGuidedTuningSession, setActiveGuidedSession } from '../../core/music/guided-tuning';
@@ -33,6 +34,7 @@ export interface usePracticeControlsParams {
   readonly onOpenEditor: (() => void) | undefined;
   readonly onOpenTuner: (() => void) | undefined;
   readonly apiRef: RefObject<alphaTab.AlphaTabApi | null>;
+  readonly soundFontsRef: RefObject<SoundFontSession | null>;
   readonly livePosRef: RefObject<{ currentTime: number; endTime: number; currentTick: number; endTick: number; barIndex: number }>;
   readonly setPrefs: Dispatch<SetStateAction<PracticePreferences>>;
   readonly ready: boolean;
@@ -68,6 +70,7 @@ export function usePracticeControls({
   onOpenEditor,
   onOpenTuner,
   apiRef,
+  soundFontsRef,
   livePosRef,
   setPrefs,
   ready,
@@ -273,7 +276,7 @@ export function usePracticeControls({
     e.target.value = '';
     if (!file) return;
     const bytes = new Uint8Array(await file.arrayBuffer());
-    apiRef.current?.loadSoundFont(bytes, false);
+    void soundFontsRef.current?.load(bytes);
     if (onLoadUserSoundFont) {
       await onLoadUserSoundFont(file.name, bytes);
     }

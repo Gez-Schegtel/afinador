@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import * as alphaTab from '@coderline/alphatab/core';
 import { createAlphaTabSettings } from '../../../audio/alphatab-runtime';
+import { attachSoundFonts } from '../../../audio/score-soundfonts';
 import { documentToAlphaTabScore } from '../../../core/tabs/alphatab-bridge';
 import { withPreviewChordBacking } from '../../../core/tabs/chord-backing';
 import type { ScoreDocument } from '../../../core/tabs/model';
@@ -56,6 +57,7 @@ export function useEditorPreview({
     appliedProfileRef.current = staveProfileRef.current;
     const api = new alphaTab.AlphaTabApi(el, settings);
     previewApiRef.current = api;
+    const soundFonts = attachSoundFonts(api);
 
     const unsubState = api.playerStateChanged.on((args) => {
       const playing = args.state === alphaTab.synth.PlayerState.Playing;
@@ -77,6 +79,7 @@ export function useEditorPreview({
       unreg();
       audioArbitrator.release('tabs');
       unsubState();
+      soundFonts.dispose();
       api.destroy();
       previewApiRef.current = null;
       setIsPreviewPlaying(false);

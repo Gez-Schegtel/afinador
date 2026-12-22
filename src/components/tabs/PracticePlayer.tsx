@@ -9,6 +9,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as alphaTab from '@coderline/alphatab/core';
 import { staveProfileToAlphaTab } from '../../audio/alphatab-runtime';
+import type { SoundFontSession } from '../../audio/score-soundfonts';
 import {
   ScreenWakeController,
   computeBarStartTicks,
@@ -191,6 +192,7 @@ export function PracticePlayer({
   const trainerStateRef = useLatestRef(trainerState);
   const prefsRef = useLatestRef(prefs);
   const userSoundFontRef = useLatestRef(userSoundFontBytes);
+  const soundFontsRef = useRef<SoundFontSession | null>(null);
   const resumeBarRef = useLatestRef(resumeBarIndex);
   const onProgressSaveRef = useLatestRef(onProgressSave);
 
@@ -308,6 +310,7 @@ export function PracticePlayer({
     trainerStateRef,
     prefsRef,
     userSoundFontRef,
+    soundFontsRef,
     resumeBarRef,
     onProgressSaveRef,
     barStartsRef,
@@ -326,6 +329,7 @@ export function PracticePlayer({
     onOpenEditor,
     onOpenTuner,
     apiRef,
+    soundFontsRef,
     livePosRef,
     setPrefs,
     ready,
@@ -521,6 +525,7 @@ export function PracticePlayer({
             onSaveLoop={onSaveLoop}
             onDeleteLoop={onDeleteLoop}
             onClearUserSoundFont={onClearUserSoundFont}
+            soundFontsRef={soundFontsRef}
             apiRef={apiRef}
             prefs={prefs}
             setPrefs={setPrefs}

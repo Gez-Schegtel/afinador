@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
- * Sintetizador puro de Tonos de Referencia Audibles por Web Audio API (Spec 012).
- * Cero archivos grabados: calcula los parciales exactos desde `midiToFrequency(midi, a4Hz)` y
- * se coordina con `AudioArbitrator` ('tone') para detener el micrófono del afinador al sonar.
+ * Notas, acordes y secuencias audibles por Web Audio API (Specs 012 y 048). Con la voz `'synth'`
+ * calcula los parciales exactos desde `midiToFrequency(midi, a4Hz)` (tono de referencia del afinador y
+ * bajo); con `'guitar'` usa la guitarra grabada. Se coordina con `AudioArbitrator` ('tone') para
+ * detener el micrófono del afinador al sonar.
  */
 
 import { DEFAULT_A4_HZ, clampA4 } from '../core/music/notes';
+import { GUITAR_RELEASE_SEC, preloadGuitar, scheduleGuitarNote, waitForGuitar } from './guitar-sampler';
 import { schedulePluck } from './pluck-synth';
 import { audioArbitrator, type AudioArbitrator } from '../shell/audio-arbitrator';
 
@@ -25,18 +27,40 @@ export function loadConfiguredA4Hz(): number {
 
 export { computePluckedStringHarmonics, type HarmonicPartial } from './pluck-synth';
 
+/** `'synth'`: tono calculado y exacto. `'guitar'`: guitarra eléctrica limpia grabada (Spec 048). */
+export type ToneVoice = 'synth' | 'guitar';
+
+/** El bajo sigue con la síntesis: la guitarra grabada llega hasta C2 y el bajo baja hasta B0. */
+export function voiceForInstrument(instrument: string): ToneVoice {
+  return instrument.startsWith('bass') ? 'synth' : 'guitar';
+}
+
+/** Espera máxima al banco de guitarra en el primer «Escuchar»; pasado ese tiempo suena la síntesis. */
+const GUITAR_WAIT_MS = 1500;
+/** Un acorde grabado necesita más tiempo que el sintetizado para apagarse solo. */
+const GUITAR_CHORD_SEC = 2.4;
+/** Última nota de una secuencia: queda sonando en vez de cortarse como las anteriores. */
+const GUITAR_LAST_NOTE_SEC = 1;
+
 export class ReferenceToneEngine {
   private ctx: AudioContext | null = null;
   private activeTimer: ReturnType<typeof setTimeout> | null = null;
+  private playRequest = 0;
   private activeNodes: { stop?: () => void; disconnect: () => void }[] = [];
   private cueTimer: ReturnType<typeof setTimeout> | null = null;
   private cueNodes: { stop?: () => void; disconnect: () => void }[] = [];
   private readonly arbitrator: AudioArbitrator;
   private readonly unregister: () => void;
   private disposed = false;
+  private readonly voice: ToneVoice;
 
-  constructor(arbitrator: AudioArbitrator = audioArbitrator) {
+  constructor(
+    arbitrator: AudioArbitrator = audioArbitrator,
+    options: { readonly voice?: ToneVoice } = {}
+  ) {
     this.arbitrator = arbitrator;
+    this.voice = options.voice ?? 'synth';
+    if (this.voice === 'guitar') void preloadGuitar();
     this.unregister = this.arbitrator.register('tone', {
       stop: () => this.stop(),
     });
@@ -65,20 +89,14 @@ export class ReferenceToneEngine {
     return ctx;
   }
 
-  public async play(midi: number, a4Hz: number, durationSec = 1.65): Promise<void> {
-    this.stop();
-    const ctx = await this.ensureContext();
-    if (!ctx) return;
-    await this.arbitrator.acquire('tone');
-    if (this.disposed || this.ctx !== ctx || ctx.state === 'closed') return;
-
-    const now = ctx.currentTime;
-    this.activeNodes = schedulePluck(ctx, ctx.destination, midi, a4Hz, now, durationSec, 0.28);
-    this.arbitrator.setActive('tone', true);
-
-    this.activeTimer = setTimeout(() => {
-      this.stop();
-    }, Math.round((durationSec + 0.05) * 1000));
+  /** Toca una nota. `voice` reemplaza la voz del motor (p. ej. una pista de bajo en el editor). */
+  public async play(
+    midi: number,
+    a4Hz: number,
+    durationSec = 1.65,
+    voice: ToneVoice = this.voice
+  ): Promise<void> {
+    await this.playEvents([{ midi, atSec: 0, durationSec }], a4Hz, 0.28, false, voice);
   }
 
   /**
@@ -88,10 +106,17 @@ export class ReferenceToneEngine {
   public async playChord(
     midis: readonly number[],
     a4Hz: number,
-    options: { readonly strumMs?: number; readonly durationSec?: number; readonly yieldToTuner?: boolean } = {}
+    options: {
+      readonly strumMs?: number;
+      readonly durationSec?: number;
+      readonly yieldToTuner?: boolean;
+      readonly voice?: ToneVoice;
+    } = {}
   ): Promise<void> {
-    const { strumMs = 30, durationSec = 1.65, yieldToTuner = true } = options;
-    await this.playStaggered(midis, a4Hz, strumMs, durationSec, 0.28 / Math.max(1, Math.sqrt(midis.length)), yieldToTuner);
+    const { strumMs = 30, yieldToTuner = true, voice = this.voice } = options;
+    const durationSec = options.durationSec ?? (voice === 'guitar' ? GUITAR_CHORD_SEC : 1.65);
+    const events = midis.map((midi, idx) => ({ midi, atSec: (idx * strumMs) / 1000, durationSec }));
+    await this.playEvents(events, a4Hz, 0.28 / Math.max(1, Math.sqrt(midis.length)), yieldToTuner, voice);
   }
 
   /**
@@ -103,8 +128,17 @@ export class ReferenceToneEngine {
     a4Hz: number,
     options: { readonly noteMs?: number; readonly durationSec?: number; readonly yieldToTuner?: boolean } = {}
   ): Promise<boolean> {
-    const { noteMs = 280, durationSec = 0.5, yieldToTuner = true } = options;
-    return this.playStaggered(midis, a4Hz, noteMs, durationSec, 0.24, yieldToTuner);
+    const { noteMs = 280, yieldToTuner = true } = options;
+    const lastIdx = midis.length - 1;
+    // La guitarra grabada no decae sola tan rápido: cada nota se apaga al llegar la siguiente.
+    const lengthOf = (idx: number) =>
+      this.voice === 'synth' ? 0.5 : idx === lastIdx ? GUITAR_LAST_NOTE_SEC : noteMs / 1000;
+    const events = midis.map((midi, idx) => ({
+      midi,
+      atSec: (idx * noteMs) / 1000,
+      durationSec: options.durationSec ?? lengthOf(idx),
+    }));
+    return this.playEvents(events, a4Hz, 0.24, yieldToTuner);
   }
 
   /**
@@ -125,38 +159,34 @@ export class ReferenceToneEngine {
     return this.playEvents(events, a4Hz, 0.28 / Math.sqrt(maxConcurrent), options.yieldToTuner ?? true);
   }
 
-  private async playStaggered(
-    midis: readonly number[],
-    a4Hz: number,
-    stepMs: number,
-    durationSec: number,
-    peakGain: number,
-    yieldToTuner: boolean
-  ): Promise<boolean> {
-    const events = midis.map((midi, idx) => ({ midi, atSec: (idx * stepMs) / 1000, durationSec }));
-    return this.playEvents(events, a4Hz, peakGain, yieldToTuner);
-  }
-
   private async playEvents(
     events: readonly { readonly midi: number; readonly atSec: number; readonly durationSec: number }[],
     a4Hz: number,
     peakGain: number,
-    yieldToTuner: boolean
+    yieldToTuner: boolean,
+    voice: ToneVoice = this.voice
   ): Promise<boolean> {
     if (events.length === 0) return false;
     if (yieldToTuner && this.arbitrator.isActive('tuner')) return false;
 
     this.stop();
+    const request = ++this.playRequest;
     const ctx = await this.ensureContext();
     if (!ctx) return false;
+    if (voice === 'guitar') {
+      await waitForGuitar(GUITAR_WAIT_MS);
+      // Mientras cargaba, se pidió otro sonido, se detuvo o el afinador tomó el micrófono.
+      if (request !== this.playRequest || (yieldToTuner && this.arbitrator.isActive('tuner'))) return false;
+    }
     await this.arbitrator.acquire('tone');
     if (this.disposed || this.ctx !== ctx || ctx.state === 'closed') return false;
 
     const now = ctx.currentTime;
+    const schedule = voice === 'guitar' ? scheduleGuitarNote : schedulePluck;
     const nodes: { stop?: () => void; disconnect: () => void }[] = [];
     let endSec = 0;
     for (const e of events) {
-      nodes.push(...schedulePluck(ctx, ctx.destination, e.midi, a4Hz, now + e.atSec, e.durationSec, peakGain));
+      nodes.push(...schedule(ctx, ctx.destination, e.midi, a4Hz, now + e.atSec, e.durationSec, peakGain));
       endSec = Math.max(endSec, e.atSec + e.durationSec);
     }
 
@@ -164,7 +194,7 @@ export class ReferenceToneEngine {
     this.arbitrator.setActive('tone', true);
     this.activeTimer = setTimeout(() => {
       this.stop();
-    }, Math.round((endSec + 0.05) * 1000));
+    }, Math.round((endSec + 0.05 + (voice === 'guitar' ? GUITAR_RELEASE_SEC : 0)) * 1000));
     return true;
   }
 
@@ -222,6 +252,7 @@ export class ReferenceToneEngine {
   }
 
   public stop(): void {
+    this.playRequest++;
     if (this.activeTimer !== null) {
       clearTimeout(this.activeTimer);
       this.activeTimer = null;

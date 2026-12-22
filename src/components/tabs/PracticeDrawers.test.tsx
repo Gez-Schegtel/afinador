@@ -59,7 +59,7 @@ describe('Paneles del Modo Práctica (Spec 009)', () => {
       expect(patch).toEqual({ volume: 1, pan: 0, mute: false, solo: false });
     }
     // Sin SoundFont propio no se ofrece volver al integrado.
-    expect(button('Usar sonivox.sf2')).toBeUndefined();
+    expect(button('Usar el sonido de la app')).toBeUndefined();
   });
 
   it('bucles: sin permiso de guardado no muestra el formulario y elegir un bucle lo aplica', () => {

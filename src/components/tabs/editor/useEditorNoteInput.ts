@@ -74,7 +74,7 @@ export function useEditorNoteInput({
   );
 
   useEffect(() => {
-    const tone = new ReferenceToneEngine();
+    const tone = new ReferenceToneEngine(undefined, { voice: 'guitar' });
     toneRef.current = tone;
     return () => {
       tone.dispose();
@@ -124,7 +124,7 @@ export function useEditorNoteInput({
       }
 
       if (soundFeedback && !track.isPercussion) {
-        void toneRef.current?.play(midi, DEFAULT_A4_HZ, 0.55);
+        void toneRef.current?.play(midi, DEFAULT_A4_HZ, 0.55, track.family === 'bass' ? 'synth' : 'guitar');
       }
     },
     [
@@ -156,7 +156,7 @@ export function useEditorNoteInput({
       dispatchCommand(createSetNoteFretCommand(pos, fretOrMidi));
       if (soundFeedback && !track.isPercussion && track.tuning[pos.stringIndex]) {
         const midi = computeNoteMidi(track.tuning, track.capo, pos.stringIndex, fretOrMidi);
-        void toneRef.current?.play(midi, DEFAULT_A4_HZ, 0.55);
+        void toneRef.current?.play(midi, DEFAULT_A4_HZ, 0.55, track.family === 'bass' ? 'synth' : 'guitar');
       }
     },
     [chordMode, cursor, dispatchCommand, docRef, soundFeedback, writeStaffPitch]

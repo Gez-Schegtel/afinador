@@ -171,7 +171,7 @@ export function generateCustomExercise(options: CustomExerciseOptions): ScoreDoc
     name: family === 'bass' ? 'Bajo' : 'Guitarra',
     shortName: family === 'bass' ? 'Bajo' : 'Gtr',
     family,
-    midiProgram: family === 'bass' ? 34 : 29,
+    midiProgram: family === 'bass' ? 34 : 27, // Bajo con púa / guitarra eléctrica limpia (grabada, Spec 048)
     isPercussion: false,
     tuning: options.tuning,
     capo: 0,

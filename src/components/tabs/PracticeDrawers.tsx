@@ -247,7 +247,7 @@ export function MixerDrawer({
         </button>
         {userSoundFontName && onUseBuiltInSoundFont && (
           <button type="button" className="chip-btn" onClick={onUseBuiltInSoundFont}>
-            Usar sonivox.sf2
+            Usar el sonido de la app
           </button>
         )}
       </div>

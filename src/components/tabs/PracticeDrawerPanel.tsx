@@ -4,6 +4,7 @@
 import type { ChangeEvent, Dispatch, RefObject, SetStateAction } from 'react';
 import * as alphaTab from '@coderline/alphatab/core';
 import type { PracticePreferences } from '../../audio/tab-audio-engine';
+import type { SoundFontSession } from '../../audio/score-soundfonts';
 import type { ScoreDocument } from '../../core/tabs/model';
 import type { SpeedTrainerConfig, SpeedTrainerState } from '../../core/tabs/speed-trainer';
 import type { SavedLoopPreset } from '../../storage/tabs-db';
@@ -25,6 +26,7 @@ export interface PracticeDrawerPanelProps {
   readonly onSaveLoop: ((name: string, startBar: number, endBar: number) => Promise<void>) | undefined;
   readonly onDeleteLoop: ((loopId: string) => Promise<void>) | undefined;
   readonly onClearUserSoundFont: (() => Promise<void>) | undefined;
+  readonly soundFontsRef: RefObject<SoundFontSession | null>;
   readonly apiRef: RefObject<alphaTab.AlphaTabApi | null>;
   readonly prefs: PracticePreferences;
   readonly setPrefs: Dispatch<SetStateAction<PracticePreferences>>;
@@ -62,6 +64,7 @@ export function PracticeDrawerPanel({
   onSaveLoop,
   onDeleteLoop,
   onClearUserSoundFont,
+  soundFontsRef,
   apiRef,
   prefs,
   setPrefs,
@@ -130,8 +133,9 @@ export function PracticeDrawerPanel({
           {...(onClearUserSoundFont
             ? {
                 onUseBuiltInSoundFont: () => {
+                  void soundFontsRef.current?.load(null);
                   void onClearUserSoundFont();
-                  setStatusMsg('Restaurado SoundFont sonivox.sf2 integrado.');
+                  setStatusMsg('Volviste al sonido de la app.');
                 },
               }
             : {})}

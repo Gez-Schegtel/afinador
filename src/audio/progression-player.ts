@@ -16,7 +16,7 @@ import {
 } from '../core/music/progressions';
 import type { MetronomeSettings, ScheduledClick } from '../core/rhythm/meters';
 import type { MetronomeClickListener } from './metronome-engine';
-import { schedulePluck } from './pluck-synth';
+import { preloadGuitar, scheduleGuitarNote } from './guitar-sampler';
 
 /** Separación entre cuerdas de un golpe de rasgueo. */
 export const STRUM_STEP_S = 0.03;
@@ -109,8 +109,14 @@ export class ProgressionPlayer implements MetronomeClickListener {
     this.a4Hz = a4Hz;
   }
 
+  /** Descarga la guitarra grabada (Spec 048) para que ya esté lista en el primer rasgueo. */
+  public prepare(): void {
+    void preloadGuitar();
+  }
+
   /** Empieza a acompañar en el próximo comienzo de compás del metrónomo. */
   public activate(): void {
+    this.prepare();
     this.active = true;
     this.started = false;
     this.halfPos = 0;
@@ -211,7 +217,7 @@ export class ProgressionPlayer implements MetronomeClickListener {
     const n = midis.length;
     for (let i = 0; i < n; i++) {
       const midi = up ? midis[n - 1 - i]! : midis[i]!;
-      schedulePluck(ctx, gain, midi, this.a4Hz, when + i * STRUM_STEP_S, durationSec, peak);
+      scheduleGuitarNote(ctx, gain, midi, this.a4Hz, when + i * STRUM_STEP_S, durationSec, peak);
     }
   }
 

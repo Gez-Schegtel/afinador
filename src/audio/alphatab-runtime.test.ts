@@ -32,7 +32,8 @@ describe('alphatab-runtime (Spec 008 / Spec 022 §2.2)', () => {
       settings.core.smuflFontSources?.get(alphaTab.FontFileFormat.Woff2)?.endsWith('/alphatab/font/Bravura.woff2')
     ).toBe(true);
     expect(settings.player.enablePlayer).toBe(true);
-    expect(settings.player.soundFont?.endsWith('/alphatab/soundfont/sonivox.sf2')).toBe(true);
+    // Los bancos de sonido los carga `attachSoundFonts` (Spec 048).
+    expect(settings.player.soundFont).toBeNull();
 
     const darkColor = settings.display.resources.mainGlyphColor.rgba;
     applyScoreTheme(settings, 'warm-paper');

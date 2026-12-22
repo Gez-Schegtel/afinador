@@ -60,6 +60,8 @@ export function ProgressionsPanel({ onOpenInDictionary }: ProgressionsPanelProps
 
   useEffect(() => progressionPlayer.setVolume(state.volume), [state.volume]);
 
+  useEffect(() => progressionPlayer.prepare(), []);
+
   const { setClickListener, setClickMuted, stop, start, running } = metronome;
   useEffect(() => {
     if (!playing) return;

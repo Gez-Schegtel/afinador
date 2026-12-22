@@ -45,6 +45,13 @@ describe('Generador procedimental de escalas y 26 ejemplos de fábrica (Specs 01
     }
   });
 
+  it('la guitarra sale con la eléctrica limpia (27) y el bajo sigue con el suyo (34) (Spec 048)', () => {
+    for (const ex of getFactoryExamples()) {
+      const lead = ex.tracks[0]!;
+      expect([ex.id, lead.midiProgram]).toEqual([ex.id, lead.family === 'bass' ? 34 : 27]);
+    }
+  });
+
   it('cierra exactamente todos los patrones melódicos, figuras rítmicas y articulaciones en PPQ = 960', () => {
     const tuning = findTuning('guitar6-standard')!.notes;
     const dorian = findScale('dorian')!;
