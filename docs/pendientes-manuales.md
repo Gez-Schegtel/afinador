@@ -1,6 +1,6 @@
 # Tareas y Verificaciones Manuales Pendientes
 
-Este documento centraliza **todo lo que requiere intervención humana** (pruebas con instrumento real, teléfono Android, lectores de pantalla, navegadores, claves criptográficas, Secrets, publicación y mantenimiento periódico), tanto de lo implementado y planificado hasta ahora (`Specs 001–032`) como de lo que se incorpore en el futuro.
+Este documento centraliza **todo lo que requiere intervención humana** (pruebas con instrumento real, teléfono Android, lectores de pantalla, navegadores, claves criptográficas, Secrets, publicación y mantenimiento periódico), tanto de lo implementado y planificado hasta ahora (`Specs 001–049`) como de lo que se incorpore en el futuro.
 
 > **Regla de mantenimiento continuo ([`GEMINI.md`](../GEMINI.md) §1.3):** toda nueva funcionalidad, spec o cambio futuro que agregue, modifique o cierre pruebas manuales, pasos de despliegue/publicación o decisiones del mantenedor debe actualizar este documento antes de darse por terminado.
 
@@ -143,7 +143,7 @@ Referencia: [`README.md`](../README.md) §6 y [Spec 025](./specs/025-android-y-p
   - Revisar los PR semanales de [`.github/dependabot.yml`](../.github/dependabot.yml) respetando el mínimo de **2 semanas** desde la publicación de cada paquete.
   - Vulnerabilidades de compilación (`X5` en [`AUDITORIA.md`](../AUDITORIA.md)): resueltas el `12/12/2026` (`tar`, `glob`, `cross-spawn` y `minimatch` con `overrides`); `npm audit` = `0`.
   - `#10` (`oxlint`) y `#14` (`vite` y `@vitejs/plugin-react`) quedaron instalados en `main` el `12/12/2026` sin esperar las 2 semanas, por tu pedido; Dependabot los cierra solo.
-  - Capacitor `9.1.0` ya está publicado (instalado `8.6.3`): es salto mayor, a hacer a mano cuando convenga.
+  - Capacitor: instalado `9.0.0` desde el `15/12/2026`. La `9.2.0` (PR `#19`, `#20` y `#21`, que van juntos) cumple las 2 semanas el `25/12/2026`.
   - Recordar que los saltos de versión mayor de `@capacitor/*`, `gradle-wrapper` y `com.android.tools.build:gradle` están ignorados en Dependabot: deben hacerse manualmente con `npx cap migrate` probando el build del APK.
 - [x] **Decisiones de la auditoría del 05/12/2026 (tomadas el 07/12/2026):** `U3` nombre sin la forma también en escritorio (hecho); Specs 033, 034, 035, 036, 037 y 039 aprobadas (039: acordes con solo el cifrado y el nombre completo en una leyenda; sin la píldora latina del afinador); Spec 038 descartada. Siguiente paso: pegar los prompts 31–36 de [`prompts-implementacion.md`](./prompts-implementacion.md) en ese orden (el 30, no antes del `17/12/2026`).
 - [ ] **Entrenamiento auditivo ([Spec 034](./specs/034-entrenamiento-auditivo.md)), en un teléfono Android:** en Acordes → Oído, «Escuchar» tiene que sonar sin cortes en intervalos, acordes (rasgueados y arpegiados) y modos (escala y acorde), y sin solaparse con el metrónomo: con el metrónomo andando, «Escuchar» lo pausa y lo avisa. Al terminar, pasar la Spec 034 a `Implementado`.
