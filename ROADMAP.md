@@ -254,6 +254,13 @@ En código ya están listos los *flavors* `full`/`offline` sin permiso `INTERNET
 - [x] **Punto de retorno del afinador y comparación con guitarras reales (24/12/2026, pedido del usuario):** etiqueta `checkpoint-afinador-2026-12-24` en la primera versión que el usuario confirmó que afina bien, y `npm run afinador:comparar`, que repasa sus grabaciones por el camino completo de la app (Cuerdas, Cromático y Manual, también `40 dB` más bajo: `64` pasadas, `42 527` cuadros, `~40 s`) y avisa si algo cambió. Detectó los `4` errores puestos a propósito (margen viejo, sin armónicos a bajo volumen, picos más exigentes y aguja más nerviosa). Corre solo en la computadora del usuario: las grabaciones no se versionan.
 - [x] **5.ª auditoría completa (24/12/2026, plan aprobado por el usuario):** resultado en [`AUDITORIA.md`](./AUDITORIA.md). De prioridad Alta: `Q10` (restaurar un backup borra lo más nuevo), `X8` (un `.gp` con piano pierde la mano izquierda) y `T12` (`CM7` leído como menor). También `T13`, `T14`, `X7`, `X9`, `Q11`–`Q13`, `P4`, `U5`–`U7`, `D7` y `D8`.
 
+- [x] **Arreglos de la 5.ª auditoría (24/12/2026, etapa 3 del plan aprobado por el usuario), cada uno con su prueba de regresión:**
+  - **Datos:** restaurar un backup suma en vez de reemplazar y respeta lo más nuevo (`Q10`); el backup lleva también revisiones, sincronización con audio y catálogos (`Q11`).
+  - **Importar y exportar:** un piano conserva las dos manos, aunque lleven ritmos distintos (`X8`, [`staff-lines.ts`](./src/core/tabs/bridge/staff-lines.ts)); MusicXML conserva el instrumento y la octava del bajo (`X9`) y la séptima de `7sus4` (`X7`); la armadura se dibuja en todos los pentagramas (`X10`, apareció al arreglar `X8`).
+  - **Acordes:** `CM7` es mayor (`T12`), transponer conserva el grado (`T13`: el IV de G♭ es `C♭`) y se leen los `14 517` acordes que arma el constructor (`T14`).
+  - **Pantallas:** controles de `44×44 px` en celular (`U5`) y textos sin palabras técnicas (`U6`).
+  - **Pruebas:** `843` unitarias, `276` recorridos y umbrales de cobertura `93` / `83` / `87` / `70` (`Q12`, `Q13`). Para consultar: `U7`, `P4`, `C2`/`C4`/`C7+`/`Cm(b6)`/`Cmaj11` y las preferencias en el backup.
+
 ### Dependencias de Compilación (`X5`, [`GEMINI.md`](./GEMINI.md) §4.4)
 
 Sin vulnerabilidades aceptadas: `npm audit` = `0` desde el `12/12/2026` (también `--omit=dev`).

@@ -2,6 +2,17 @@
 import { expect, openRoute, test } from './fixtures/test';
 
 const SECTIONS = ['#/afinador', '#/acordes/diccionario', '#/metronomo', '#/tablaturas'] as const;
+const EVERY_VIEW = [
+  ...SECTIONS,
+  '#/acordes/identificar',
+  '#/acordes/tonalidad',
+  '#/acordes/progresiones',
+  '#/acordes/oido',
+  '#/tablaturas/escalas',
+  '#/tablaturas/estudio',
+  '#/tablaturas/practica',
+  '#/tablaturas/catalogos',
+] as const;
 
 test.describe('Accesibilidad básica (Spec 024)', () => {
   test('el diálogo «Atajos de teclado» atrapa el foco y lo devuelve con Esc', async ({ page }) => {
@@ -45,16 +56,26 @@ test.describe('Accesibilidad básica (Spec 024)', () => {
 
   test('las áreas táctiles móviles miden al menos 44 × 44 px', async ({ page, isMobile }) => {
     test.skip(!isMobile, 'solo celular (< 900 px)');
-    for (const hash of SECTIONS) {
+    test.slow();
+    for (const hash of EVERY_VIEW) {
       await openRoute(page, hash);
-      const small = await page.evaluate(() =>
-        [...document.querySelectorAll<HTMLElement>('nav a, .section-nav-btn, .chip-btn, .sub-tab, .metronome-mini-stop')]
-          .filter((el) => el.offsetParent !== null)
-          .map((el) => ({ text: el.textContent?.trim(), rect: el.getBoundingClientRect() }))
-          .filter(({ rect }) => rect.height < 43.5)
-          .map(({ text, rect }) => `${text} (${Math.round(rect.width)}×${Math.round(rect.height)})`)
-      );
-      expect(small, `controles menores a 44 px de alto en ${hash}`).toEqual([]);
+      const small = await page.evaluate(() => {
+        const size = (el: Element) => el.getBoundingClientRect();
+        const fits = (el: Element | null) => Boolean(el && size(el).width >= 43.5 && size(el).height >= 43.5);
+        return (
+          [...document.querySelectorAll<HTMLElement>('button, a[href], select, summary, input, [role="tab"]')]
+            .filter((el) => el.checkVisibility() && !el.closest('[aria-hidden="true"]') && size(el).width > 1)
+            // El ancho de cada traste lo fija el dibujo del mástil; el alto sí se controla.
+            .filter((el) => (el.closest('.fretboard-viewport') ? size(el).height < 43.5 : !fits(el)))
+            // Un campo dentro de su etiqueta se toca en toda la etiqueta.
+            .filter((el) => !fits(el.closest('label')))
+            .map((el) => {
+              const name = el.getAttribute('aria-label') || el.textContent?.trim().slice(0, 40);
+              return `${name} (${Math.round(size(el).width)}×${Math.round(size(el).height)})`;
+            })
+        );
+      });
+      expect(small, `controles de menos de 44 × 44 px en ${hash}`).toEqual([]);
     }
   });
 });

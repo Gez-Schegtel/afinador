@@ -77,7 +77,7 @@ describe('TabsSection (Spec 008 / Spec 022 §2.3–§2.4)', () => {
     renderSection('library');
     await flushUi();
 
-    expect(headerSubtitleEl.textContent).toContain('Biblioteca BYOT');
+    expect(headerSubtitleEl.textContent).toBe('Tu biblioteca y 26 ejemplos');
     expect(container.textContent).toContain('Todos (26)');
     expect(container.querySelectorAll('.library-item')).toHaveLength(26);
     expect(container.querySelector('.sub-tab.is-active')?.textContent).toContain('Biblioteca');
@@ -91,7 +91,7 @@ describe('TabsSection (Spec 008 / Spec 022 §2.3–§2.4)', () => {
 
     renderSection('catalogs');
     await flushUi();
-    expect(headerSubtitleEl.textContent).toContain('Catálogos Externos JSON');
+    expect(headerSubtitleEl.textContent).toBe('Catálogos de partituras');
     expect(container.querySelector('.catalogs-connect-card')).not.toBeNull();
   });
 });

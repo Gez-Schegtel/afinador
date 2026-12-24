@@ -59,11 +59,11 @@ function loadInstrumentFilter(): TrackFamily | 'all' {
 }
 
 const SUBROUTE_DESCRIPTIONS: Readonly<Record<TabsSubRoute, string>> = {
-  library: `Biblioteca BYOT (IndexedDB) + ${getFactoryExamples().length} Ejemplos de Fábrica`,
+  library: `Tu biblioteca y ${getFactoryExamples().length} ejemplos`,
   practice: 'Modo Práctica · Speed Trainer · Mezclador Multipista',
-  editor: 'Modo Edición estilo Guitar Pro (Spec 013)',
+  editor: 'Escribí y editá tus partituras',
   scales: 'Gimnasio de Escalas, Modos y Arpegios',
-  catalogs: 'Catálogos Externos JSON y Enlaces Seguros (Spec 011)',
+  catalogs: 'Catálogos de partituras',
 };
 
 async function fetchLibrarySnapshot() {

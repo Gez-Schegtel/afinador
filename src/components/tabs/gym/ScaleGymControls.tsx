@@ -99,7 +99,7 @@ export function ScaleGymControls({
     <div className="panel-card gym-controls">
       <div className="target-header">
         <span className="calibration-label">GIMNASIO DE ESCALAS Y ARPEGIOS</span>
-        <span className="tuning-changes">Generador determinístico (PPQ = 960)</span>
+        <span className="tuning-changes">Armá tu ejercicio</span>
       </div>
 
       <label className="gym-field">

@@ -352,7 +352,7 @@ export function TabsLibrary({
                 >
                   <option value="all">Todos los orígenes</option>
                   <option value="factory">Fábrica ({factoryCount})</option>
-                  <option value="byot">Mi Biblioteca BYOT</option>
+                  <option value="byot">Mi biblioteca</option>
                   <option value="studio">Creaciones Estudio</option>
                   {catalogSources.map((src) => (
                     <option key={src.id} value={`source:${src.id}`}>

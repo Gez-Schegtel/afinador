@@ -328,7 +328,7 @@ export function ScoreEditor({
   return (
     <>
       <HeaderSubtitle>
-        Estudio · {doc.title} · {docValidation.valid ? 'Métrica exacta' : `${docValidation.issues.length} avisos`}
+        Estudio · {doc.title} · {docValidation.valid ? 'Compases completos' : `${docValidation.issues.length} avisos`}
       </HeaderSubtitle>
       <HeaderActions>
         <span className="desktop-shortcut-hint">

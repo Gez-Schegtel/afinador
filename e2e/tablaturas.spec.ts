@@ -61,7 +61,7 @@ test.describe('Biblioteca (Spec 009)', () => {
     const factoryTab = page.getByRole('tab', { name: /^Fábrica \([1-9]\d*\)$/ });
     await expect(factoryTab).toBeVisible();
     const count = (await factoryTab.textContent())!.match(/\d+/)![0];
-    await expect(page.locator('.brand-subtitle')).toContainText(`${count} Ejemplos de Fábrica`);
+    await expect(page.locator('.brand-subtitle')).toContainText(`${count} ejemplos`);
   });
 
   test('buscar y filtrar por instrumento', async ({ page }) => {

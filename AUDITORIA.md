@@ -3,6 +3,7 @@
 Revisión anterior: 05/12/2026, ver `git show 841ed02:AUDITORIA.md`.
 
 - **Commit analizado:** `a8d9274` (`main`), el mismo de la etiqueta `checkpoint-afinador-2026-12-24`.
+- **Después de la auditoría:** los ítems con **✓** se arreglaron el mismo día, cada uno con su prueba de regresión. Las mediciones de abajo son las de antes de esos arreglos.
 - **Alcance:** diagnóstico de teoría musical, calidad técnica, datos, UI/UX, pruebas y documentación, sin cambios en la app ([`docs/guia-auditoria.md`](./docs/guia-auditoria.md)). Por pedido del usuario, el foco está en errores de teoría o de funcionamiento y en qué pruebas faltan o sobran.
 - **Cambios desde la revisión anterior:** `38` commits (Specs 033–049): escala alterada, oído, tonalidad, progresiones, registro de práctica, nombres en inglés, improvisación, afinador rápido con reconocimiento por armónicos, cifrados jazz, Modo Partitura, Lead Sheet, guitarra grabada y posiciones enlazadas.
 
@@ -58,6 +59,7 @@ Revisión anterior: 05/12/2026, ver `git show 841ed02:AUDITORIA.md`.
 ### T12 · `CM7` se lee como Do **menor** séptima
 
 - **Prioridad:** Alta · **Confirmado**
+- **✓ Resuelto el 24/12/2026.** Prueba: `chord-parser.test.ts`.
 - **Archivos:** `src/core/music/chord-parser.ts:261` (`matchExactCatalogQuality`) y `:270` (`BASE_PREFIX_RULES`)
 - **Evidencia:** `CM7` → `C E♭ G B♭`; también `CM` → menor, `CM9` → `m9`, `CM13` → `m13` y `CM7(♯11)` → menor con ♯11. La comparación pasa todo a minúsculas y la regla de `m7` (con `/i`) está antes que la de `M7`. Afecta Tonalidad, Progresiones, acordes del Editor, acompañamiento y el MusicXML (`minor-seventh`). `Cmaj7`, `CMaj7` y `CΔ7` se leen bien.
 - **Propuesta:** la `M` sola es mayor y la `m` sola, menor; `MAJ`, `MIN` y `Maj` siguen sin distinguir mayúsculas.
@@ -66,6 +68,7 @@ Revisión anterior: 05/12/2026, ver `git show 841ed02:AUDITORIA.md`.
 ### T13 · Al transponer a tonalidades con `C♭`, la app escribe `B`
 
 - **Prioridad:** Media · **Confirmado**
+- **✓ Resuelto el 24/12/2026.** Cada acorde se transpone por su grado, también las formas con capo. Prueba: todas las plantillas × 12 tonalidades × 13 transposiciones conservan sus grados (`progressions.test.ts`).
 - **Archivos:** `src/core/music/capo.ts:27` (`FLAT_ROOTS`), `src/core/music/progressions.ts`
 - **Evidencia:** en G♭ mayor el IV sale `B` con el grado `♯III`, y en E♭ menor el ♭VI sale `B` con `♯V`: `72` casos entre todas las plantillas. La misma plantilla elegida directamente en esa tonalidad escribe bien `C♭`.
 - **Propuesta:** al transponer una progresión con tonalidad conocida, escribir cada raíz por su grado en la tonalidad nueva.
@@ -74,6 +77,7 @@ Revisión anterior: 05/12/2026, ver `git show 841ed02:AUDITORIA.md`.
 ### T14 · Cifrados que la app escribe o que son comunes, y no entiende
 
 - **Prioridad:** Media · **Confirmado**
+- **✓ Resuelto en lo inequívoco el 24/12/2026:** los `14 517` acordes del constructor se vuelven a leer con las mismas notas, y se reconocen `CmM7`, `Cma7` y `Cmi7`. **Siguen abiertos, para consultar:** `Cm(b6)`, `Cmaj11`, `C2`, `C4`, `C7+` (en Brasil significa séptima **mayor**) y las inversiones del vii°7.
 - **Archivos:** `src/core/music/chord-parser.ts:270`
 - **Evidencia:**
   - `612` de los `14 517` acordes que arma el constructor no se pueden volver a leer. Son dos causas: `sus2(…)` y `7sus2(…)` (la regla de `sus4?` corre antes) y `m7(♭5,…)` (la regla de `m7♭5` corta el paréntesis).
@@ -90,6 +94,7 @@ Revisión anterior: 05/12/2026, ver `git show 841ed02:AUDITORIA.md`.
 ### Q10 · Restaurar un backup borra lo más nuevo, sin avisar
 
 - **Prioridad:** Alta · **Confirmado**
+- **✓ Resuelto el 24/12/2026.** Restaurar suma: no borra nada del dispositivo y, si una partitura cambió en los dos lados, queda la más nueva y el aviso lo dice. Pruebas: `backup.test.ts` y, con el guardado real del navegador, `persistencia.spec.ts`.
 - **Archivos:** `src/storage/backup.ts:106–120`
 - **Evidencia:** sobre una biblioteca con un setlist, un bucle guardado, historial y un tema corregido, restaurar un backup anterior dejó `0` setlists, `0` bucles, `0` historial y el tema con su versión vieja. Las progresiones, las afinaciones propias y el registro de práctica sí se suman sin pisar.
 - **Propuesta:** sumar en vez de reemplazar: conservar lo que solo está en el dispositivo, unir favoritos, setlists, bucles e historial, y si una partitura cambió en los dos lados, quedarse con la más nueva. Validar el manifiesto y mostrar los errores en castellano.
@@ -98,6 +103,7 @@ Revisión anterior: 05/12/2026, ver `git show 841ed02:AUDITORIA.md`.
 ### X8 · Al importar un `.gp` con piano se pierde la mano izquierda
 
 - **Prioridad:** Alta · **Confirmado**
+- **✓ Resuelto el 24/12/2026.** Al arreglarlo apareció una segunda causa: las dos manos se unían por orden y no por tiempo, así que con ritmos distintos se perdían o se corrían notas también en MusicXML. Ahora cada mano queda en su voz (`staff-lines.ts`). Prueba: `instruments-roundtrip.test.ts`. **Una partitura con piano importada antes hay que volver a importarla.**
 - **Archivos:** `src/core/tabs/bridge/from-alphatab.ts:112–135`, `src/core/tabs/bridge/mappings.ts:405`
 - **Evidencia:** en `17` de las `18` pistas de acompañamiento de los ejemplos de fábrica, el `.gp` guarda todas las notas pero al reimportarlo solo quedan las de la clave de Sol (por ejemplo, `35` notas → `7`) y la pista pasa a figurar como «guitarra de 6 cuerdas». alphaTab inventa una afinación para los pentagramas sin tablatura y la app la toma como real, así que descarta el segundo pentagrama. Le pasa a cualquier archivo de Guitar Pro con piano que traiga el usuario. No hay aviso.
 - **Propuesta:** ignorar la afinación cuando el pentagrama no muestra tablatura y leer siempre todos los pentagramas de la pista.
@@ -106,6 +112,7 @@ Revisión anterior: 05/12/2026, ver `git show 841ed02:AUDITORIA.md`.
 ### X9 · MusicXML: el instrumento se pierde y el bajo queda una octava mal ubicado
 
 - **Prioridad:** Media · **Confirmado**
+- **✓ Resuelto el 24/12/2026.** Prueba: los `26` ejemplos vuelven con el mismo instrumento, clave y cuerdas por `.gp`, MusicXML y `.mid`.
 - **Archivos:** `src/core/tabs/exporters/musicxml-exporter.ts:44`, `src/core/tabs/exporters/musicxml-parts.ts:264–269`, `src/core/tabs/bridge/mappings.ts:416`
 - **Evidencia:** las `22` pistas de guitarra y las `4` de bajo de fábrica vuelven como «teclado», así que el filtro por instrumento no las encuentra: el archivo tiene `<midi-instrument>` sin el `<score-instrument>` que exige el formato. El bajo con cuerdas se escribe en clave de Fa sin la octava baja (la guitarra sí la lleva), y en otros programas aparece muy por debajo del pentagrama.
 - **Propuesta:** escribir `<score-instrument>`, marcar la octava en el bajo como en la guitarra y, al importar, dar prioridad a las cuerdas de la pista para reconocer el instrumento.
@@ -114,13 +121,22 @@ Revisión anterior: 05/12/2026, ver `git show 841ed02:AUDITORIA.md`.
 ### X7 · MusicXML: la séptima de `7sus4` y similares se exporta como disminuida
 
 - **Prioridad:** Media · **Confirmado** contra la especificación de MusicXML 4.0 (W3C)
+- **✓ Resuelto el 24/12/2026.** Prueba: `lead-sheet-regression.test.ts`.
 - **Archivos:** `src/core/tabs/exporters/musicxml-harmony.ts:54`, `:207`
 - **Evidencia:** `C7sus4` escribe la 7.ª agregada con `<degree-alter>-1</degree-alter>`. Para un grado agregado, el formato toma como base la séptima **menor**: el valor correcto es `0`. Pasa en `7sus4`, `9sus4`, `13sus4`, `7sus2` y `11`.
 - **Propuesta:** usar la séptima menor como base solo en los grados agregados.
 
+### X10 · La armadura solo aparecía en el primer pentagrama
+
+- **Prioridad:** Media · **Confirmado** (encontrado al arreglar `X8`)
+- **✓ Resuelto el 24/12/2026.** Prueba: todos los pentagramas con alturas de los `26` ejemplos llevan su armadura (`instruments-roundtrip.test.ts`).
+- **Archivos:** `src/core/tabs/bridge/to-alphatab.ts`
+- **Evidencia:** en Práctica, el acompañamiento de «Menor Melódica en C» se veía sin los `3` bemoles; lo mismo en el bajo, la segunda pista y la mano izquierda del piano. `masterBar.keySignature` de alphaTab solo escribe en el primer pentagrama de la primera pista. Las alturas eran correctas y las alteraciones se dibujaban nota por nota.
+
 ### Q11 · El backup no incluye todo lo que promete
 
 - **Prioridad:** Media · **Confirmado**
+- **✓ Resuelto el 24/12/2026, salvo las preferencias (consultar).** El backup lleva revisiones, sincronización con audio y catálogos, y los backups viejos se siguen abriendo. Borrar una partitura limpia lo que dependía de ella.
 - **Archivos:** `src/storage/backup.ts:60–95`, `src/storage/library.ts:265`
 - **Evidencia:** la Spec 009 promete «fuentes configuradas y preferencias». No se guardan los catálogos conectados, las preferencias, las revisiones del Editor ni la sincronización con audio (Beat-Mapper). Además, borrar una partitura deja guardados sus bucles, revisiones y sincronización.
 - **Propuesta:** sumar revisiones, sincronización y catálogos, compatible con los backups viejos, y limpiar al borrar. Si además se llevan las preferencias (tempo, A4, modo del afinador), restaurar cambiaría los ajustes del equipo: consultar.
@@ -128,6 +144,7 @@ Revisión anterior: 05/12/2026, ver `git show 841ed02:AUDITORIA.md`.
 ### Q12 · Pruebas que faltan
 
 - **Prioridad:** Media
+- **✓ Resuelto en lo principal el 24/12/2026:** pruebas nuevas de backup, setlists, pistas del Editor, atajos de Práctica y Afinación guiada; umbrales subidos a `93` / `83` / `87` / `70`. **Siguen flojos** `CatalogsManager.tsx`, `TabsSection.tsx` y los controles del Editor, cubiertos sobre todo por Playwright.
 - **Evidencia (líneas cubiertas):** guardado en el navegador `kv-backend.ts` `45%`, `TabsSection.tsx` `42%`, `usePracticeControls.ts` `41%`, `CatalogsManager.tsx` `41%`, `PracticeDrawers.tsx` `41%`, `EditorToolbar.tsx` `36%`, `useEditorNoteInput.ts` `35%`, `EditorSidePanel.tsx` `14%`, `SetlistsPanel.tsx` `47%`, `structure-commands.ts` `65%`; el cartel de Afinación guiada, `0%`. El guardado real se prueba solo con favoritos en Playwright, y ninguna prueba restaura un backup desde la pantalla. El umbral de las pantallas (`40%`) está muy por debajo de lo medido (`71%`): podría caer sin que nadie lo note.
 - **No cuentan como falta:** `pitch-worklet.ts` (`0%`) y el dibujo de la aguja no se pueden medir ahí; los cubren Playwright y la comparación con grabaciones.
 - **Propuesta:** pruebas de guardado sobre una base real, de los controles de Práctica y del Editor y de la Afinación guiada; subir los umbrales cerca de lo medido.
@@ -135,6 +152,7 @@ Revisión anterior: 05/12/2026, ver `git show 841ed02:AUDITORIA.md`.
 ### Q13 · Pruebas que sobran o tardan de más
 
 - **Prioridad:** Baja
+- **✓ Resuelto el 24/12/2026.** La prueba mide alto y ancho de todos los controles, en todas las vistas.
 - **Evidencia:** la suite de Playwright suma `1655 s` de trabajo. Lo más caro es la «prueba del mono» (`245 s`), que hace los mismos recorridos en celular y escritorio. No se encontraron pruebas repetidas que convenga borrar: los recorridos parecidos corren en navegadores distintos a propósito. En cambio, la prueba «las áreas táctiles miden al menos 44 × 44 px» solo mira el alto, y solo de algunos botones (ver **`U5`**).
 - **Propuesta:** no borrar ninguna y corregir la de las áreas táctiles.
 
@@ -155,6 +173,7 @@ Revisión anterior: 05/12/2026, ver `git show 841ed02:AUDITORIA.md`.
 ### U5 · Botones más chicos que el mínimo táctil del proyecto en celular
 
 - **Prioridad:** Media · **Confirmado**
+- **✓ Resuelto el 24/12/2026.** Ningún control mide menos de `44×44` en `412×915` ni en `360×640`, salvo el ancho de los trastes.
 - **Archivos:** `src/index.css:1935` (`.step-btn`), `:1974`; `src/components/chords/ChordIdentifier.tsx:384`; `e2e/accesibilidad.spec.ts:46`
 - **Evidencia (`412×915`, mínimo `44×44`):** en el Metrónomo, `±1`, `±5`, Tap y los de «Pulsos» miden `36×38`; «Cerrar ayuda» en Identificar, `25×28`; «Cambiar tempo», `30` de alto; en el Editor, los trastes de un dígito miden `23` de ancho y las alteraciones, `36`; en Práctica, «◀» mide `23` y «▶|», `29`; la estrella de favorito, `25`.
 - **Propuesta:** llevar el alto y el ancho a `44`, y que la prueba mida las dos cosas en todos los botones. En el mástil de Identificar el ancho lo fija el traste (`40`): se deja.
@@ -162,6 +181,7 @@ Revisión anterior: 05/12/2026, ver `git show 841ed02:AUDITORIA.md`.
 ### U6 · Palabras técnicas a la vista
 
 - **Prioridad:** Media · **Confirmado**
+- **✓ Resuelto el 24/12/2026.**
 - **Archivos:** `src/sections/TabsSection.tsx:61–67`, `src/components/tabs/library/ImportPanel.tsx:105`, `src/components/tabs/TabsLibrary.tsx:355`, `src/components/tabs/gym/ScaleGymControls.tsx:102`, `src/components/tabs/ScoreEditor.tsx:331`
 - **Evidencia:** «Biblioteca BYOT (IndexedDB)», «Generador determinístico (PPQ = 960)», «Métrica exacta», «Catálogos Externos JSON y Enlaces Seguros (Spec 011)» y «Modo Edición estilo Guitar Pro (Spec 013)» no le dicen nada a quien toca.
 - **Propuesta:** textos simples: «Tu biblioteca y 26 ejemplos», «Compases completos», «Catálogos de partituras».
@@ -195,14 +215,11 @@ Revisión anterior: 05/12/2026, ver `git show 841ed02:AUDITORIA.md`.
 
 ---
 
-## Orden sugerido
+## Qué queda abierto
 
-1. **`Q10`**, **`X8`** y **`T12`**: hoy el usuario pierde datos o recibe algo incorrecto sin enterarse.
-2. **`T13`**, **`T14`**, **`X7`** y **`X9`**: teoría y exportación.
-3. **`Q11`** y **`Q12`**: backup completo y pruebas que faltan.
-4. **`U5`**, **`U6`** y **`Q13`**.
-5. Consultar `U7`, `P4`, los cifrados dudosos de `T14` y las preferencias de `Q11`.
-6. **`Q5`**: cuando el usuario quiera publicar.
+1. **Consultar al usuario:** `U7` (confirmar antes de borrar), `P4` (dos octavas en bajo de 4 cuerdas), los cifrados dudosos de `T14` y las preferencias en el backup (`Q11`).
+2. **`Q12`:** más pruebas unitarias del Editor y de los catálogos.
+3. **`Q5`:** cuando el usuario quiera publicar.
 
 ---
 
@@ -210,12 +227,12 @@ Revisión anterior: 05/12/2026, ver `git show 841ed02:AUDITORIA.md`.
 
 | Prefijo | Área | Último ID usado | Abiertos actualmente |
 | :--- | :--- | :--- | :--- |
-| `T` | Teoría musical | `T14` | `T12`, `T13`, `T14` |
+| `T` | Teoría musical | `T14` | `T14` (consultar) |
 | `P` | Posiciones y diapasón | `P4` | `P4` |
 | `M` | Metrónomo y ritmo | `M2` | *(ninguno)* |
-| `X` | Exportación, importación, seguridad y bundle | `X9` | `X7`, `X8`, `X9` |
-| `Q` | Calidad de código, pruebas, datos y publicación | `Q13` | `Q5`, `Q10`, `Q11`, `Q12`, `Q13` |
+| `X` | Exportación, importación, seguridad y bundle | `X10` | *(ninguno)* |
+| `Q` | Calidad de código, pruebas, datos y publicación | `Q13` | `Q5`, `Q11` (consultar), `Q12` |
 | `F` | Funcionalidades, catálogo y biblioteca | `F14` | `F12`, `F13`, `F14` |
 | `I` | Identificador (revisión 1) | `I1` | *(ninguno)* |
-| `U` | Interfaz, UX y accesibilidad | `U7` | `U5`, `U6`, `U7` |
+| `U` | Interfaz, UX y accesibilidad | `U7` | `U7` (consultar) |
 | `D` | Documentación, Fastlane e higiene | `D8` | *(ninguno)* |

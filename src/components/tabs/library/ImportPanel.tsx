@@ -102,7 +102,7 @@ export function ImportPanel({
     <div className={`panel-card dropzone-card ${dragging ? 'is-dragging' : ''}`}>
       <div className="dropzone-row">
         <div>
-          <strong>Biblioteca Local (BYOT)</strong>
+          <strong>Tu biblioteca</strong>
           <p className="tuning-changes">
             Arrastrá acá archivos <code>.gp3/.gp4/.gp5/.gpx/.gp</code>, <code>.musicxml/.mxl</code>,{' '}
             <code>.mid</code>, <code>.alphatex</code>, <code>.cho</code> o colecciones <code>.zip</code>.

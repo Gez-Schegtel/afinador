@@ -58,7 +58,7 @@ export function DiffViewer({
           <input
             type="text"
             className="target-select"
-            placeholder="Nota del snapshot (ej. Corregido solo 45–52)"
+            placeholder="Nota de la versión (ej. Corregido solo 45–52)"
             value={label}
             onChange={(e) => setLabel(e.target.value)}
           />
@@ -81,7 +81,7 @@ export function DiffViewer({
 
       {revisions.length === 0 ? (
         <p className="tuning-changes">
-          Todavía no guardaste snapshots para esta partitura. Guardá una revisión antes de probar cambios grandes.
+          Todavía no guardaste versiones de esta partitura. Guardá una antes de probar cambios grandes.
         </p>
       ) : (
         <>
