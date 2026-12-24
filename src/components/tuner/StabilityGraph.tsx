@@ -14,6 +14,7 @@ import {
   type AttackSustainSummary,
   type StabilityRingBuffer,
 } from '../../core/music/intonation';
+import { IN_TUNE_TOLERANCE_CENTS } from '../../core/music/notes';
 
 interface StabilityGraphProps {
   readonly bufferRef: React.RefObject<StabilityRingBuffer>;
@@ -232,7 +233,7 @@ export function StabilityGraph({ bufferRef, summary, isListening }: StabilityGra
     >
       <div className="tabs-toolbar">
         <span className="calibration-label">CURVA DE AFINACIÓN (4 S)</span>
-        <span className="calibration-range">Banda verde ±2.5 ct · Línea ámbar = ataque</span>
+        <span className="calibration-range">Banda verde ±{IN_TUNE_TOLERANCE_CENTS} ct · Línea ámbar = ataque</span>
       </div>
 
       <canvas

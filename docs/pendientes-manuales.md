@@ -41,6 +41,8 @@ Referencia: [Spec 026 — Afinador: Modo Octavación, Monitor de Estabilidad y D
   5. En **Afinación guiada** (desde una pista en Tablaturas), la cuerda se tiene que marcar mientras suena afinada, sin tener que apagarla.
   6. Contame si la aguja se siente bien o si preferís que sea más rápida o más calma: el ajuste es un número.
   7. **Con la guitarra eléctrica desenchufada (enmiendas del 12/12, 20/12 y 22/12/2026):** probalo en **Cuerdas** y también en **Cromático**: los dos tienen que andar bien. afiná de la 6.ª a la 1.ª sin apagar las cuerdas. El cartel tiene que nombrar siempre la cuerda que tocaste y la aguja no tiene que irse de golpe a un extremo. Con la cuerda quieta, la aguja tiene que quedarse firme: antes temblaba de 10 a 20 cents. También tiene que seguir marcando mientras la nota se apaga. Si algo falla, mandame otro video de la pantalla con el sonido del micrófono, como el del 22/12: sirvió para encontrar la causa.
+     **24/12/2026:** el usuario lo probó en el teléfono y confirmó que funciona bien.
+  8. **Margen nuevo ([Spec 044 §10](./specs/044-afinador-respuesta-rapida-y-modo-cuerdas.md), 24/12/2026), junto al pedal:** con los dos en `440 Hz`, afiná cada cuerda con el pedal y fijate en la app: tiene que decir **«✓ AFINADO»** y quedarse en verde mientras la nota se apaga. Después aflojá un poco la cuerda hasta que el pedal la marque baja: la app también la tiene que marcar.
 
 *Al completar:* tildá la prueba manual en [`Spec 026`](./specs/026-afinador-octavacion-y-diagnostico-de-audio.md) §5 y quitá la nota «resta prueba manual con guitarra real» de [`docs/specs/README.md`](./specs/README.md) y [`ROADMAP.md`](../ROADMAP.md).
 

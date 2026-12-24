@@ -28,6 +28,7 @@ export const TEST_TONES = {
   a2: { id: 'a2-110hz', midi: 45, cents: 0 },
   e2: { id: 'e2-82hz', midi: 40, cents: 0 },
   a2Sharp15: { id: 'a2-mas-15-cents', midi: 45, cents: 15 },
+  e2Sharp3: { id: 'e2-mas-3-5-cents', midi: 40, cents: 3.5 },
   silence: { id: 'silencio', midi: null, cents: 0 },
 } as const satisfies Record<string, TestTone>;
 

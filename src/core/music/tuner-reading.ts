@@ -37,7 +37,7 @@ export interface TunerReadingConfig {
 
 export interface TunerReading {
   readonly match: ChromaticMatch;
-  /** Tiempo que lleva la lectura dentro de ±2.5 cents de la misma nota (0 si no lo está). */
+  /** Tiempo que lleva la lectura dentro de la tolerancia de la misma nota (0 si no lo está). */
   readonly inToleranceForMs: number;
 }
 

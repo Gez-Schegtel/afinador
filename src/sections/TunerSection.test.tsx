@@ -377,6 +377,7 @@ describe('TunerSection (Spec 022 §2.2)', () => {
     });
     expect(localStorage.getItem('afinador_stability_graph')).toBe('1');
     const graphCanvas = container.querySelector('[data-testid="stability-graph"]');
+    expect(container.querySelector('.stability-card')?.textContent).toContain('Banda verde ±4 ct');
     expect(graphCanvas).not.toBeNull();
     expect(graphCanvas?.getAttribute('aria-hidden')).toBe('true');
 

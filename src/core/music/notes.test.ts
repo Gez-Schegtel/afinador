@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { describe, expect, it } from 'vitest';
 import {
+  IN_TUNE_DWELL_MS,
+  IN_TUNE_EXIT_HYSTERESIS_CENTS,
+  IN_TUNE_TOLERANCE_CENTS,
   TARGET_NOTE_MAX_MIDI,
   TARGET_NOTE_MIN_MIDI,
   clampA4,
@@ -24,16 +27,19 @@ describe('Mapeo cromático estilo pedal con histéresis Schmitt trigger', () => 
     expect(match.direction).toBe('in-tune');
   });
 
-  it('entra en AFINADO a ±2.5 cents y se mantiene clavado con histéresis hasta ±3.5 cents (Spec 044)', () => {
+  it('entra en AFINADO a ±4 cents y se mantiene clavado con histéresis hasta ±6 cents (Spec 044 §10)', () => {
+    expect([IN_TUNE_TOLERANCE_CENTS, IN_TUNE_EXIT_HYSTERESIS_CENTS, IN_TUNE_DWELL_MS]).toEqual([4, 6, 300]);
     const e2 = midiToFrequency(40, 440); // 82.41 Hz
 
-    // A +2.2 cents entra en AFINADO
-    const locked = resolveChromaticNote(e2 * Math.pow(2, 2.2 / 1200), 440);
+    // A +3.9 cents entra en AFINADO; a +4.1 todavía no
+    const locked = resolveChromaticNote(e2 * Math.pow(2, 3.9 / 1200), 440);
     expect(locked.direction).toBe('in-tune');
+    expect(resolveChromaticNote(e2 * Math.pow(2, 4.1 / 1200), 440).direction).toBe('sharp');
+    expect(resolveChromaticNote(e2 * Math.pow(2, -4.1 / 1200), 440).direction).toBe('flat');
 
-    // Si la cuerda oscila a +3.4 cents estando ya en AFINADO, NO pierde el estado AFINADO
+    // Si la cuerda oscila a +5.9 cents estando ya en AFINADO, NO pierde el estado AFINADO
     const stillLocked = resolveChromaticNote(
-      e2 * Math.pow(2, 3.4 / 1200),
+      e2 * Math.pow(2, 5.9 / 1200),
       440,
       {
         previousMidi: locked.note.midi,
@@ -42,8 +48,8 @@ describe('Mapeo cromático estilo pedal con histéresis Schmitt trigger', () => 
     );
     expect(stillLocked.direction).toBe('in-tune');
 
-    // Recién al superar ±3.5 cents (ej. +3.6 cents) pasa a ALTO
-    const unlocked = resolveChromaticNote(e2 * Math.pow(2, 3.6 / 1200), 440, {
+    // Recién al superar ±6 cents (ej. +6.1 cents) pasa a ALTO
+    const unlocked = resolveChromaticNote(e2 * Math.pow(2, 6.1 / 1200), 440, {
       previousMidi: stillLocked.note.midi,
       previousDirection: stillLocked.direction,
     });

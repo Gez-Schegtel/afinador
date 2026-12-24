@@ -19,17 +19,19 @@ export const TARGET_NOTE_MIN_MIDI = 21; // A0
 export const TARGET_NOTE_MAX_MIDI = 83; // B5
 
 /**
- * Ventana de entrada al estado AFINADO (±2.5 cents, estándar en pedales Boss TU-3 / Korg).
+ * Ventana de entrada al estado AFINADO (±4 cents, Spec 044 §10). La altura de una cuerda real baja
+ * sola mientras se apaga (6,5 cents en la 6.ª de una acústica grabada): con ±2,5, cuerdas que un
+ * pedal daba por afinadas aparecían como bajas o altas. A 8 cents se sigue marcando desafinada.
  */
-export const IN_TUNE_TOLERANCE_CENTS = 2.5;
+export const IN_TUNE_TOLERANCE_CENTS = 4;
 
 /**
- * Histéresis de salida (Schmitt trigger): una vez que engancha AFINADO en ±2.5 cents,
- * se mantiene clavado en verde mientras no se desvíe más allá de ±3.5 cents (Spec 044 §2.2).
+ * Histéresis de salida (Schmitt trigger): una vez que engancha AFINADO, se mantiene clavado en
+ * verde mientras no se desvíe más allá de ±6 cents (Spec 044 §10).
  */
-export const IN_TUNE_EXIT_HYSTERESIS_CENTS = 3.5;
+export const IN_TUNE_EXIT_HYSTERESIS_CENTS = 6;
 
-/** Tiempo seguido dentro de ±2.5 cents antes de confirmar AFINADO (Spec 044 §2.2). */
+/** Tiempo seguido dentro de la tolerancia de entrada antes de confirmar AFINADO (Spec 044 §2.2). */
 export const IN_TUNE_DWELL_MS = 300;
 
 /**
@@ -108,7 +110,7 @@ export interface ChromaticMatch {
   direction: TuningDirection;
   isNearCenter: boolean;
   note: NoteDescriptor;
-  /** Dentro de ±2.5 cents pero todavía sin los 0,3 s que confirman AFINADO (Spec 044 §2.2). */
+  /** Dentro de la tolerancia pero todavía sin los 0,3 s que confirman AFINADO (Spec 044 §2.2). */
   pendingInTune?: boolean;
   /** Número de cuerda reconocida en el modo Cuerdas (1 = la más aguda), si la hay (Spec 044 §2.4). */
   stringNumber?: number;

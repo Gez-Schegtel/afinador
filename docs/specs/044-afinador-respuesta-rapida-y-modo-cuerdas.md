@@ -6,12 +6,12 @@
 - **Áreas afectadas:**
   - Núcleo puro: `src/core/dsp/smoother.ts` (filtro híbrido), `src/core/music/notes.ts` (histéresis de salida y permanencia), `src/core/music/string-detection.ts` (nuevo: cuerda más cercana), `src/core/music/tuner-reading.ts` (nuevo: lectura → nota/cuerda/estado), `src/core/music/guided-tuning.ts`, `src/core/music/a11y-descriptions.ts`
   - Interfaz: `src/sections/TunerSection.tsx`, `src/components/TunerGauge.tsx`, `src/components/TargetNoteControl.tsx`, `src/components/tuner/TunerControlsColumn.tsx`, `src/components/tuner/TunerScreenColumn.tsx`, `src/components/tuner/tuner-storage.ts`, `src/index.css`
-  - El detector (`src/core/dsp/mpm.ts`, `src/core/dsp/frontend.ts`, `src/audio/pitch-worklet.ts`) **no cambia** en la versión original; la **enmienda del 12/12/2026 (§7)** suma `src/core/dsp/detection-controller.ts` (nuevo), cambia `mpm.ts`, `smoother.ts`, `pitch-worklet.ts` y `tuner-engine.ts`, y agrega `src/audio/worklet-messages.ts` y `src/components/tuner/engine-config.ts`. La **enmienda del 20/12/2026 (§8)** cambia el refinamiento de `mpm.ts` y la claridad de la cuerda enganchada (`smoother.ts`). La **enmienda del 22/12/2026 (§9)** suma `src/core/dsp/harmonic.ts`, `spectral-peaks.ts` y `dtft.ts` (nuevos) y cambia `mpm.ts` y `detection-controller.ts`.
+  - El detector (`src/core/dsp/mpm.ts`, `src/core/dsp/frontend.ts`, `src/audio/pitch-worklet.ts`) **no cambia** en la versión original; la **enmienda del 12/12/2026 (§7)** suma `src/core/dsp/detection-controller.ts` (nuevo), cambia `mpm.ts`, `smoother.ts`, `pitch-worklet.ts` y `tuner-engine.ts`, y agrega `src/audio/worklet-messages.ts` y `src/components/tuner/engine-config.ts`. La **enmienda del 20/12/2026 (§8)** cambia el refinamiento de `mpm.ts` y la claridad de la cuerda enganchada (`smoother.ts`). La **enmienda del 22/12/2026 (§9)** suma `src/core/dsp/harmonic.ts`, `spectral-peaks.ts` y `dtft.ts` (nuevos) y cambia `mpm.ts` y `detection-controller.ts`. La **enmienda del 24/12/2026 (§10)** amplía el margen de «afinado» en `notes.ts`, sin tocar el detector.
 - **Depende de:** [Spec 001](./001-modo-manual-y-consola-desktop.md) (modos), [Spec 002](./002-afinaciones.md) (afinaciones), [Spec 012](./012-herramientas-practica-integradas.md) (afinador guiado), [Spec 019](./019-afinaciones-personalizadas.md), [Spec 024](./024-accesibilidad.md), [Spec 042](./042-afinador-sin-desplazamiento-en-celular.md) (pantalla del celular)
 - **Origen:** diagnóstico del afinador del 12/12/2026 frente a apps de referencia (GuitarTuna). Decisiones del usuario del 12/12/2026:
   1. Aguja: **honesta** (sin «imán» hacia el centro).
   2. Modo que reconoce la cuerda: **sí, y que sea el de inicio**.
-  3. Verde: **entra a ±2,5 cents, sale a ±3,5 y solo tras 0,3 s afinada**.
+  3. Verde: **entra a ±2,5 cents, sale a ±3,5 y solo tras 0,3 s afinada** (ampliado a ±4 / ±6 el 24/12/2026, §10).
   4. Afinación guiada: la cuerda se marca **mientras suena** (≈ 0,4 s afinada).
 
 ---
@@ -46,6 +46,8 @@ El `PitchSmoother` conserva todo lo que ya funciona (histéresis de claridad, de
 Valores medidos en el prototipo (secuencias de cents, cuadros de 21,3 ms): ver §5.
 
 ### 2.2 «Afinado» confirmado
+
+> **Valores vigentes desde el 24/12/2026 (§10):** entra a **±4 cents** y sale a **±6**. El resto de esta sección sigue igual.
 
 - **Entrada:** ±2,5 cents (sin cambios). **Salida:** ±3,5 cents (antes ±4,0).
 - **Permanencia:** el verde («✓ AFINADO», LED central, anuncio y aviso sonoro) se enciende recién cuando la lectura estuvo **0,3 s seguidos** dentro de ±2,5 cents. Mientras tanto, la pantalla dice **«CASI · MANTENÉ»** con el color del lado en que está (ámbar si está baja, rosa si está alta) y la aguja sigue la desviación real.
@@ -336,3 +338,40 @@ En `mpm.test.ts` y `detection-controller.test.ts` se actualizaron las comparacio
 **Pruebas de mutación:** 13 cambios a propósito (sin armónicos, límite de volumen viejo, sin castigo por faltantes, línea de base global, etc.); los tests detectan los 13.
 
 El video y las grabaciones no se suben al repositorio.
+
+## 10. Enmienda del 24/12/2026: margen de «afinado» más amplio
+
+**Origen:** el usuario probó la versión del 22/12 en el celular junto a su pedal VOX StompLab: «ahora puedo decir que funciona bien», pero «cuando mi pedal me decía que la nota estaba bien, en la aplicación a veces me decía que faltaba o que se pasó un poco». Pidió márgenes más amplios sin empeorar nada de lo que funciona.
+
+**Lo que mostró la medición** (las 12 grabaciones de §8, 15 golpes, por el mismo camino que la app):
+
+- **La altura de una cuerda se mueve sola mientras suena.** La 6.ª de la acústica arranca 3,3 cents arriba de su centro y termina 3,2 abajo en 11,5 s, sin que nadie toque la clavija. Con la salida en ±3,5, una cuerda bien afinada no podía quedarse en verde.
+- **Tiempo en verde de una cuerda que otro afinador da por buena**, según cuánto difiera del centro (desde 0,6 s después del golpe), y porcentaje de golpes en que el verde se pierde:
+
+| Margen (entra / sale) | a ±1 ct | a ±2 ct | a ±3 ct | a ±5 ct | a ±8 ct |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| ±2,5 / ±3,5 (antes) | 88 % · 30 % | 75 % · 47 % | 25 % · 60 % | 1 % · 10 % | 0 % · 3 % |
+| **±4 / ±6 (ahora)** | 94 % · 7 % | 94 % · 7 % | 92 % · 17 % | 14 % · 33 % | 1 % · 7 % |
+| ±5 / ±7 (descartado) | 97 % · 3 % | 97 % · 3 % | 94 % · 7 % | 77 % · 33 % | 1 % · 7 % |
+
+**Cambio:** `IN_TUNE_TOLERANCE_CENTS` pasa de 2,5 a **4** e `IN_TUNE_EXIT_HYSTERESIS_CENTS` de 3,5 a **6**. Se eligió el punto en que las cuerdas buenas se quedan en verde y las desafinadas no: ±5 / ±7 suma 3 puntos en las buenas y acepta la mayor parte del tiempo una cuerda corrida 5 cents.
+
+**Lo que no cambia:**
+
+- El detector, el estabilizador y el motor de audio (`src/core/dsp/`, `src/audio/`).
+- La permanencia de 0,3 s, la aguja, el número de cents y el estroboscopio, que siguen mostrando la desviación real y sirven de referencia a quien quiera afinar más fino.
+- La Octavación, con su margen propio de ±2 cents.
+
+La Afinación guiada, los avisos sonoros, el lector de pantalla y la banda verde de la curva usan el mismo margen que el cartel.
+
+**Comparación antes y después** con las 12 grabaciones (en Cuerdas, Cromático y Manual) y el video de §9 (en Cuerdas y Cromático), `23 745` cuadros en total: nota, cuerda y cents idénticos en todos, y ningún cuadro que antes estaba en verde deja de estarlo. En el video, los cuadros en verde pasan de `2224` a `4262` de `8706`.
+
+**Tests:**
+
+- `tuner-reading.test.ts`: la deriva medida en la 6.ª cuerda a 0, ±1 y ±2 cents llega al verde y no lo pierde; a ±8, ±10 y +15 cents ninguna cuerda se da por afinada; al girar la clavija el verde se apaga a los 6 cents; la Octavación conserva ±2.
+- `notes.test.ts`: valores exactos y bordes (3,9 / 4,1 y 5,9 / 6,1).
+- `e2e/afinador-margen.spec.ts`: un Mi2 a +3,5 cents queda en verde firme y muestra «+3.5 ct».
+
+**Pruebas de mutación:** con los márgenes viejos fallan 7 tests y con ±8 / ±10 fallan 5.
+
+**Límite:** no se encontró publicado el margen del afinador del StompLab, así que no se copió: el valor sale de las mediciones.
