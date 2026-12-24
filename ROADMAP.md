@@ -182,6 +182,8 @@ Registro cronológico de lo construido hasta el momento y próximos hitos planif
 
 - [x] **Specs 015–024, 026–028 y 030 completadas en Fases 18–30** (solo restan `Spec 025` / `Q5` y las pruebas manuales de [`docs/pendientes-manuales.md`](./docs/pendientes-manuales.md)).
 
+- [ ] **La app te escucha practicar escalas ([Spec 050](./docs/specs/050-la-app-te-escucha-practicar-escalas.md), `Borrador`):** avanza cuando acertás cada nota. Viabilidad medida con las grabaciones del usuario; espera su aprobación.
+
 ### Android y Release `v0.1.0` (`Q5`, [Spec 025](./docs/specs/025-android-y-publicacion.md) `En progreso`)
 
 En código ya están listos los *flavors* `full`/`offline` sin permiso `INTERNET`, `KeepScreenOnPlugin` + `wake-lock.ts` (sin `FLAG_KEEP_SCREEN_ON` global), `PrintPlugin.java`, el CI dual-APK con verificación `aapt` y los metadatos Fastlane en `es-AR` y `en-US` (detalle en [`docs/pendientes-manuales.md`](./docs/pendientes-manuales.md) §§4–5):
@@ -259,7 +261,14 @@ En código ya están listos los *flavors* `full`/`offline` sin permiso `INTERNET
   - **Importar y exportar:** un piano conserva las dos manos, aunque lleven ritmos distintos (`X8`, [`staff-lines.ts`](./src/core/tabs/bridge/staff-lines.ts)); MusicXML conserva el instrumento y la octava del bajo (`X9`) y la séptima de `7sus4` (`X7`); la armadura se dibuja en todos los pentagramas (`X10`, apareció al arreglar `X8`).
   - **Acordes:** `CM7` es mayor (`T12`), transponer conserva el grado (`T13`: el IV de G♭ es `C♭`) y se leen los `14 517` acordes que arma el constructor (`T14`).
   - **Pantallas:** controles de `44×44 px` en celular (`U5`) y textos sin palabras técnicas (`U6`).
-  - **Pruebas:** `843` unitarias, `276` recorridos y umbrales de cobertura `93` / `83` / `87` / `70` (`Q12`, `Q13`). Para consultar: `U7`, `P4`, `C2`/`C4`/`C7+`/`Cm(b6)`/`Cmaj11` y las preferencias en el backup.
+  - **Pruebas:** `843` unitarias, `276` recorridos y umbrales de cobertura `93` / `83` / `87` / `70` (`Q12`, `Q13`).
+- [x] **Decisiones del usuario sobre la 5.ª auditoría (24/12/2026):**
+  - **Borrar pregunta antes** en partituras, setlists, catálogos, progresiones y versiones (`U7`).
+  - **Los ajustes viajan en el backup** (`19` claves) y al restaurar se elige si usarlos (`Q11`). Una prueba obliga a decidir qué hacer con cada ajuste nuevo.
+  - **Acordes:** se leen `Cm(b6)` y `Cmaj11`, y el °7 cuenta como vii°7 desde cualquiera de sus cuatro notas (`T14`). `C2`, `C4` y `C7+` siguen sin leerse, por ambiguos.
+  - **Dos octavas en bajo de 4 cuerdas:** queda como está (`P4`).
+  - **Versión `0.1.0`:** se posterga, sin fecha.
+  - **Pruebas:** `853` unitarias y `279` recorridos.
 
 ### Dependencias de Compilación (`X5`, [`GEMINI.md`](./GEMINI.md) §4.4)
 

@@ -77,13 +77,13 @@ Revisión anterior: 05/12/2026, ver `git show 841ed02:AUDITORIA.md`.
 ### T14 · Cifrados que la app escribe o que son comunes, y no entiende
 
 - **Prioridad:** Media · **Confirmado**
-- **✓ Resuelto en lo inequívoco el 24/12/2026:** los `14 517` acordes del constructor se vuelven a leer con las mismas notas, y se reconocen `CmM7`, `Cma7` y `Cmi7`. **Siguen abiertos, para consultar:** `Cm(b6)`, `Cmaj11`, `C2`, `C4`, `C7+` (en Brasil significa séptima **mayor**) y las inversiones del vii°7.
+- **✓ Resuelto en lo inequívoco el 24/12/2026:** los `14 517` acordes del constructor se vuelven a leer con las mismas notas, y se reconocen `CmM7`, `Cma7` y `Cmi7`. **Lo dudoso, resuelto con el usuario el mismo día:** se leen `Cm(b6)` (C E♭ G A♭) y `Cmaj11` (C E G B D F), y `D°7`, `F°7` y `A♭°7` cuentan en C menor como el vii°7 desde otra de sus notas. `C2`, `C4` y `C7+` siguen sin leerse a propósito: significan cosas distintas según quién los escriba (en Brasil, `C7+` es séptima **mayor**).
 - **Archivos:** `src/core/music/chord-parser.ts:270`
 - **Evidencia:**
   - `612` de los `14 517` acordes que arma el constructor no se pueden volver a leer. Son dos causas: `sus2(…)` y `7sus2(…)` (la regla de `sus4?` corre antes) y `m7(♭5,…)` (la regla de `m7♭5` corta el paréntesis).
   - No se reconocen `CmM7`, `Cma7`, `Cmi7`, `C2`, `C4`, `C7+`, `Cm(b6)` ni `Cmaj11`.
   - `C7(b5,#5)` pierde el `♭5` sin avisar.
-  - `B°7`, `D°7` y `F°7` en Do menor se marcan fuera de la tonalidad, aunque son inversiones del vii°7.
+  - `D°7`, `F°7` y `A♭°7` en Do menor se marcan fuera de la tonalidad, aunque son inversiones del vii°7 (`B°7`, que sí se reconocía: esta línea lo incluía por error).
 - **Propuesta:** corregir el orden de las reglas, con una prueba que arme y relea todos los acordes del constructor, y sumar los alias inequívocos. `Cm(b6)`, `Cmaj11` y las inversiones del vii°7 son decisiones de teoría: consultar.
 - **Spec sugerida:** no hace falta para lo primero; nota en la Spec 045.
 
@@ -136,7 +136,7 @@ Revisión anterior: 05/12/2026, ver `git show 841ed02:AUDITORIA.md`.
 ### Q11 · El backup no incluye todo lo que promete
 
 - **Prioridad:** Media · **Confirmado**
-- **✓ Resuelto el 24/12/2026, salvo las preferencias (consultar).** El backup lleva revisiones, sincronización con audio y catálogos, y los backups viejos se siguen abriendo. Borrar una partitura limpia lo que dependía de ella.
+- **✓ Resuelto el 24/12/2026.** También viajan los ajustes (decisión del usuario): al restaurar, la app pregunta si usarlos y nunca los cambia sola (`preferences-backup.test.ts` y `persistencia.spec.ts`). El backup lleva revisiones, sincronización con audio y catálogos, y los backups viejos se siguen abriendo. Borrar una partitura limpia lo que dependía de ella.
 - **Archivos:** `src/storage/backup.ts:60–95`, `src/storage/library.ts:265`
 - **Evidencia:** la Spec 009 promete «fuentes configuradas y preferencias». No se guardan los catálogos conectados, las preferencias, las revisiones del Editor ni la sincronización con audio (Beat-Mapper). Además, borrar una partitura deja guardados sus bucles, revisiones y sincronización.
 - **Propuesta:** sumar revisiones, sincronización y catálogos, compatible con los backups viejos, y limpiar al borrar. Si además se llevan las preferencias (tempo, A4, modo del afinador), restaurar cambiaría los ajustes del equipo: consultar.
@@ -158,7 +158,8 @@ Revisión anterior: 05/12/2026, ver `git show 841ed02:AUDITORIA.md`.
 
 ### P4 · «Dos octavas» en bajo de 4 cuerdas hace toda la segunda octava en una sola cuerda
 
-- **Prioridad:** Baja · **Duda de digitación (consultar)**
+- **Prioridad:** Baja · **Duda de digitación**
+- **✓ Cerrado sin cambios el 24/12/2026** (el usuario la encontró cómoda y delegó la decisión): la primera octava usa la digitación cerrada habitual, y repartir la segunda ahorraría un corrimiento de mano (de `3` a `2`) a cambio de estirar más los dedos en los trastes graves. Repartida ya está en «3 notas por cuerda».
 - **Archivos:** `src/core/tabs/fingering/two-octaves.ts:67`
 - **Evidencia:** empezando en la cuerda A, C mayor va del traste `0` al `17` en la cuerda G. Las notas son correctas y la escala no entra de otra forma sin correr la mano, pero se podría repartir el corrimiento entre cuerdas. En guitarra el corrimiento máximo es de `7`–`8` trastes.
 
@@ -188,9 +189,10 @@ Revisión anterior: 05/12/2026, ver `git show 841ed02:AUDITORIA.md`.
 
 ### U7 · «Borrar» elimina una partitura propia al primer toque
 
-- **Prioridad:** Media · **Confirmado** · **Consultar** (agrega un paso)
+- **Prioridad:** Media · **Confirmado**
+- **✓ Resuelto el 24/12/2026** con el OK del usuario: partituras, setlists, catálogos, progresiones y versiones guardadas piden confirmar ([`ConfirmDialog.tsx`](./src/components/ConfirmDialog.tsx); el foco arranca en «Cancelar»).
 - **Archivos:** `src/components/tabs/library/LibraryList.tsx:241`, `src/components/tabs/library/SetlistsPanel.tsx:137`, `src/components/tabs/CatalogsManager.tsx:410`
-- **Evidencia:** el botón está al lado de «Practicar» y borra sin preguntar ni poder deshacer; lo mismo con los setlists y los catálogos. Las afinaciones y las progresiones propias sí piden confirmar.
+- **Evidencia:** el botón está al lado de «Practicar» y borra sin preguntar ni poder deshacer; lo mismo con los setlists y los catálogos. Las afinaciones propias sí piden confirmar (las progresiones y las versiones tampoco lo hacían).
 - **Propuesta:** la misma confirmación que ya usan las afinaciones propias.
 
 ---
@@ -209,7 +211,7 @@ Revisión anterior: 05/12/2026, ver `git show 841ed02:AUDITORIA.md`.
 
 ## Ideas de funcionalidades (cada una necesita spec aprobada)
 
-- **F12 · Que la app escuche mientras practicás escalas:** usar el detector del afinador para marcar en el mástil la nota que suena y si va bien. Es la que más aprovecha lo que ya funciona.
+- **F12 · Que la app escuche mientras practicás escalas:** usar el detector del afinador para marcar en el mástil la nota que suena y si va bien. Es la que más aprovecha lo que ya funciona. Elegida por el usuario: [Spec 050](./docs/specs/050-la-app-te-escucha-practicar-escalas.md).
 - **F13 · Notas en el mástil:** ejercicio para aprender dónde está cada nota.
 - **F14 · Responder el oído con la guitarra:** en vez de tocar un botón, tocar la nota.
 
@@ -217,9 +219,8 @@ Revisión anterior: 05/12/2026, ver `git show 841ed02:AUDITORIA.md`.
 
 ## Qué queda abierto
 
-1. **Consultar al usuario:** `U7` (confirmar antes de borrar), `P4` (dos octavas en bajo de 4 cuerdas), los cifrados dudosos de `T14` y las preferencias en el backup (`Q11`).
-2. **`Q12`:** más pruebas unitarias del Editor y de los catálogos.
-3. **`Q5`:** cuando el usuario quiera publicar.
+1. **`Q12`:** más pruebas unitarias del Editor y de los catálogos.
+2. **`Q5`:** la publicación queda para más adelante (decisión del usuario del 24/12/2026).
 
 ---
 
@@ -227,12 +228,12 @@ Revisión anterior: 05/12/2026, ver `git show 841ed02:AUDITORIA.md`.
 
 | Prefijo | Área | Último ID usado | Abiertos actualmente |
 | :--- | :--- | :--- | :--- |
-| `T` | Teoría musical | `T14` | `T14` (consultar) |
-| `P` | Posiciones y diapasón | `P4` | `P4` |
+| `T` | Teoría musical | `T14` | *(ninguno)* |
+| `P` | Posiciones y diapasón | `P4` | *(ninguno)* |
 | `M` | Metrónomo y ritmo | `M2` | *(ninguno)* |
 | `X` | Exportación, importación, seguridad y bundle | `X10` | *(ninguno)* |
-| `Q` | Calidad de código, pruebas, datos y publicación | `Q13` | `Q5`, `Q11` (consultar), `Q12` |
+| `Q` | Calidad de código, pruebas, datos y publicación | `Q13` | `Q5`, `Q12` |
 | `F` | Funcionalidades, catálogo y biblioteca | `F14` | `F12`, `F13`, `F14` |
 | `I` | Identificador (revisión 1) | `I1` | *(ninguno)* |
-| `U` | Interfaz, UX y accesibilidad | `U7` | `U7` (consultar) |
+| `U` | Interfaz, UX y accesibilidad | `U7` | *(ninguno)* |
 | `D` | Documentación, Fastlane e higiene | `D8` | *(ninguno)* |
