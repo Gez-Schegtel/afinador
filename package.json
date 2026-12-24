@@ -29,7 +29,7 @@
     "afinador:comparar": "node scripts/comparar-afinador.mjs"
   },
   "dependencies": {
-    "@capacitor/android": "9.0.0",
+    "@capacitor/android": "9.2.0",
     "@capacitor/core": "9.0.0",
     "@coderline/alphatab": "^1.9.0",
     "fflate": "^0.8.3",
