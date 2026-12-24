@@ -375,3 +375,5 @@ La Afinación guiada, los avisos sonoros, el lector de pantalla y la banda verde
 **Pruebas de mutación:** con los márgenes viejos fallan 7 tests y con ±8 / ±10 fallan 5.
 
 **Límite:** no se encontró publicado el margen del afinador del StompLab, así que no se copió: el valor sale de las mediciones.
+
+**Punto de retorno (24/12/2026):** el usuario confirmó en el teléfono que esta versión funciona bien. Quedó marcada con la etiqueta `checkpoint-afinador-2026-12-24`, y `npm run afinador:comparar` compara cualquier cambio posterior con ella usando las grabaciones reales ([`GEMINI.md`](../../GEMINI.md) §2.6).

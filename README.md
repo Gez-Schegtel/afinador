@@ -157,6 +157,11 @@ npm run e2e:ui
 # Medir el costo de un análisis del detector (referencia, no bloqueante)
 npm run bench
 
+# Comparar el afinador con la última versión confirmada con guitarras reales (etiqueta
+# checkpoint-afinador-*), cuadro a cuadro. Necesita ffmpeg y las grabaciones, que están solo en la
+# computadora de quien mantiene el proyecto: por eso no corre en la CI.
+npm run afinador:comparar
+
 # Iniciar servidor de desarrollo
 npm run dev
 

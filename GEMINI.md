@@ -30,6 +30,7 @@ Estas reglas rigen todo trabajo de desarrollo, refactoring, documentación y aut
 5. **Estabilidad acústica real:**
    - Conservá la inmunidad a ecos de sala (preferir métricas basadas en magnitud/energía periódica como QIFFT + FFT-MPM sobre derivadas crudas de fase).
    - Mantené la histéresis tipo *Schmitt trigger* (`IN_TUNE_TOLERANCE_CENTS` / `IN_TUNE_EXIT_HYSTERESIS_CENTS` y `NOTE_SWITCH_HYSTERESIS_SEMITONES`) en `src/core/music/notes.ts` y el estabilizador `PitchSmoother` para evitar agujas nerviosas.
+6. **Afinador comparado con su punto de retorno:** si tocás algo del camino del afinador (`src/core/dsp/`, `src/audio/pitch-worklet.ts`, `src/audio/tuner-engine.ts`, `src/core/music/notes.ts` o `tuner-reading.ts`), corré `npm run afinador:comparar`. Compara con la etiqueta `checkpoint-afinador-*` más nueva usando grabaciones reales y tiene que dar **idéntico**; si el cambio es a propósito, mostrale las diferencias al usuario antes de subirlo. No muevas ni borres esas etiquetas, y nunca subas las grabaciones ni sus mediciones.
 
 ---
 

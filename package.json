@@ -25,7 +25,8 @@
     "e2e:build": "vite build --outDir dist-e2e/root --emptyOutDir && VITE_BASE_PATH=/afinador/ vite build --outDir dist-e2e/pages --emptyOutDir",
     "e2e": "npm run e2e:build && playwright test",
     "e2e:ui": "npm run e2e:build && playwright test --ui",
-    "bench": "VITE_BENCH=1 vitest run src/core/dsp/mpm.perf.test.ts --reporter=verbose --silent=false"
+    "bench": "VITE_BENCH=1 vitest run src/core/dsp/mpm.perf.test.ts --reporter=verbose --silent=false",
+    "afinador:comparar": "node scripts/comparar-afinador.mjs"
   },
   "dependencies": {
     "@capacitor/android": "9.0.0",

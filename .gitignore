@@ -18,3 +18,7 @@ e2e/.generated
 test-results
 playwright-report
 blob-report
+
+# Grabaciones reales para `npm run afinador:comparar`: quedan solo en la computadora
+sonidos guitarras/
+screen-*.mp4
