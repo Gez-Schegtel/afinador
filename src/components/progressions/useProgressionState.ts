@@ -5,7 +5,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { parseChordSymbol, transposeChordSymbol } from '../../core/music/capo';
+import { parseChordSymbol, transposeChordSymbolToKey } from '../../core/music/capo';
 import { tokenizeChordList } from '../../core/music/chord-parser';
 import type { KeyMode } from '../../core/music/key-finder';
 import {
@@ -78,9 +78,10 @@ export function useProgressionState() {
   const toWritten = useCallback(
     (symbol: string) => {
       if (state.transpose === 0) return symbol;
-      return transposeChordSymbol(symbol, -state.transpose, keyFifths(keyOf(state)) < 0);
+      const written = keyOf(state);
+      return transposeChordSymbolToKey(symbol, sounding.key.tonic, written.tonic, keyFifths(written) < 0);
     },
-    [state]
+    [state, sounding.key]
   );
 
   const actions = useMemo(

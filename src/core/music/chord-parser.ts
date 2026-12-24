@@ -188,10 +188,16 @@ export function applyChordModifiers(
     else list.push(target);
   };
 
+  // Solo se reemplaza la quinta justa: `7(b5,#5)` y `7b5(#5)` llevan las dos quintas alteradas.
+  let fifthAltered = base.intervals.some((iv) => iv.degree === 5 && iv.semitones !== 7);
   for (const mod of mods) {
     switch (mod) {
       case 'b5':
       case '#5':
+        if (fifthAltered) list.push(interval(mod));
+        else replaceOrPush(interval(mod));
+        fifthAltered = true;
+        break;
       case '11':
       case '#11':
       case 'b13':
@@ -247,8 +253,24 @@ export function applyChordModifiers(
   };
 }
 
+/**
+ * Deja una sola forma de escribir mayor y menor: la `M` sola es **mayor** (`CM7` = `Cmaj7`) y la `m`
+ * sola, menor. `Maj`/`MAJ`/`ma` y `Min`/`MIN`/`mi` valen igual con cualquier mayúscula, y el resto
+ * (`SUS4`, `Dim7`, `ADD9`) se pasa a minúscula. Después de esto, `m` siempre es menor.
+ */
+function canonicalizeCase(suffix: string): string {
+  return suffix
+    .replace(/maj|min|dim|omit|ma(?![a-z])|mi(?![a-z])|m/gi, (t) => {
+      if (t === 'M') return 'maj';
+      const lower = t.toLowerCase();
+      if (lower === 'ma') return 'maj';
+      return lower === 'mi' ? 'min' : lower;
+    })
+    .replace(/[A-Z]/g, (c) => c.toLowerCase());
+}
+
 function normalizeSymbolAlias(q: string): string {
-  return q
+  return canonicalizeCase(q)
     .trim()
     .replace(/♭/g, 'b')
     .replace(/♯/g, '#')
@@ -259,54 +281,53 @@ function normalizeSymbolAlias(q: string): string {
 }
 
 function matchExactCatalogQuality(rawSuffix: string): ChordQuality | null {
-  const norm = normalizeSymbolAlias(rawSuffix).toLowerCase();
+  const norm = normalizeSymbolAlias(rawSuffix);
   for (const q of CHORD_QUALITIES) {
-    if (normalizeSymbolAlias(q.symbol).toLowerCase() === norm) return q;
-    if (q.altSymbols.some((alt) => normalizeSymbolAlias(alt).toLowerCase() === norm)) return q;
+    if (normalizeSymbolAlias(q.symbol) === norm) return q;
+    if (q.altSymbols.some((alt) => normalizeSymbolAlias(alt) === norm)) return q;
   }
   return null;
 }
 
+/** Prefijos sobre el sufijo ya normalizado por `canonicalizeCase` (`m` = menor, `maj` = mayor). */
 const BASE_PREFIX_RULES: ReadonlyArray<{
   readonly pattern: RegExp;
   readonly qualityId: string;
 }> = [
-  { pattern: /^(?:m|min|-)\(maj9\)|^(?:m|min|-)Δ9|^(?:m|min|-)maj9/i, qualityId: 'mMaj9' },
-  { pattern: /^(?:m|min|-)\(maj7\)|^(?:m|min|-)Δ7?|^(?:m|min|-)maj7/i, qualityId: 'mMaj7' },
-  { pattern: /^(?:m|min|-)7\(?b5\)?|^ø7?/i, qualityId: 'm7b5' },
-  { pattern: /^(?:dim|°)7|^o7/i, qualityId: 'dim7' },
-  { pattern: /^(?:dim|°)|^o(?!mit)/i, qualityId: 'dim' },
-  { pattern: /^(?:\+|aug)maj7|^(?:maj7|Δ7?|M7)#5/, qualityId: 'maj7#5' },
-  { pattern: /^(?:\+|aug)7|^7#5/i, qualityId: '7#5' },
-  { pattern: /^(?:aug|\+)/i, qualityId: 'aug' },
+  { pattern: /^(?:m|min|-)(?:\(maj9\)|Δ9|maj9)/, qualityId: 'mMaj9' },
+  { pattern: /^(?:m|min|-)(?:\(maj7\)|Δ7?|maj7)/, qualityId: 'mMaj7' },
+  // El paréntesis se come solo si cierra ahí: en `m7(b5,b9)` las dos alteraciones van juntas.
+  { pattern: /^(?:m|min|-)7(?:b5|\(b5\))|^ø7?/, qualityId: 'm7b5' },
+  { pattern: /^(?:dim|°)7|^o7/, qualityId: 'dim7' },
+  { pattern: /^(?:dim|°)|^o(?!mit)/, qualityId: 'dim' },
+  { pattern: /^(?:\+|aug)maj7|^(?:maj7|Δ7?)#5/, qualityId: 'maj7#5' },
+  { pattern: /^(?:\+|aug)7|^7#5/, qualityId: '7#5' },
+  { pattern: /^(?:aug|\+)/, qualityId: 'aug' },
   { pattern: /^13sus4?/, qualityId: '13sus4' },
   { pattern: /^9sus4?/, qualityId: '9sus4' },
-  { pattern: /^7sus4?/, qualityId: '7sus4' },
   { pattern: /^7sus2/, qualityId: '7sus2' },
-  { pattern: /^sus4?/, qualityId: 'sus4' },
+  { pattern: /^7sus4?/, qualityId: '7sus4' },
   { pattern: /^sus2/, qualityId: 'sus2' },
-  { pattern: /^(?:m|min|-)6\/?9/i, qualityId: 'm6/9' },
-  { pattern: /^6\/?9/, qualityId: '6/9' },
-  { pattern: /^(?:m|min|-)13/i, qualityId: 'm13' },
-  { pattern: /^(?:m|min|-)11/i, qualityId: 'm11' },
-  { pattern: /^(?:m|min|-)9/i, qualityId: 'm9' },
-  { pattern: /^(?:m|min|-)7/i, qualityId: 'm7' },
-  { pattern: /^(?:m|min|-)6/i, qualityId: 'm6' },
-  { pattern: /^(?:maj|Δ)13/i, qualityId: 'maj13' },
-  { pattern: /^M13/, qualityId: 'maj13' },
-  { pattern: /^(?:maj|Δ)9/i, qualityId: 'maj9' },
-  { pattern: /^M9/, qualityId: 'maj9' },
-  { pattern: /^(?:maj7|Δ7?|7M)/i, qualityId: 'maj7' },
-  { pattern: /^M7/, qualityId: 'maj7' },
+  { pattern: /^sus4?/, qualityId: 'sus4' },
+  { pattern: /^(?:m|min|-)6\/?9/, qualityId: 'm6/9' },
+  { pattern: /^(?:maj)?6\/?9/, qualityId: '6/9' },
+  { pattern: /^(?:m|min|-)13/, qualityId: 'm13' },
+  { pattern: /^(?:m|min|-)11/, qualityId: 'm11' },
+  { pattern: /^(?:m|min|-)9/, qualityId: 'm9' },
+  { pattern: /^(?:m|min|-)7/, qualityId: 'm7' },
+  { pattern: /^(?:m|min|-)6/, qualityId: 'm6' },
+  { pattern: /^(?:maj|Δ)13/, qualityId: 'maj13' },
+  { pattern: /^(?:maj|Δ)9/, qualityId: 'maj9' },
+  { pattern: /^(?:maj7|Δ7?|7maj)/, qualityId: 'maj7' },
   { pattern: /^13/, qualityId: '13' },
   { pattern: /^11/, qualityId: '9sus4' },
   { pattern: /^9/, qualityId: '9' },
-  { pattern: /^7alt/i, qualityId: '7#5#9' },
+  { pattern: /^7alt/, qualityId: '7#5#9' },
   { pattern: /^7/, qualityId: '7' },
-  { pattern: /^6/, qualityId: '6' },
+  { pattern: /^(?:maj)?6/, qualityId: '6' },
   { pattern: /^min|^m(?!aj)|^-/, qualityId: 'min' },
   { pattern: /^5/, qualityId: '5' },
-  { pattern: /^maj/i, qualityId: 'maj' },
+  { pattern: /^maj/, qualityId: 'maj' },
 ];
 
 const PAREN_MOD_PATTERN =
@@ -402,7 +423,10 @@ export function parseComplexChordQuality(rawSuffix: string): ChordQuality | null
   if (!hasBalancedParens(trimmed)) return null;
   if (!/^[A-Za-z0-9#b+\-/,()\s°øΔ♯♭−]*$/.test(trimmed)) return null;
 
-  const normalized = trimmed.replace(/♭/g, 'b').replace(/♯/g, '#').replace(/−/g, '-');
+  const normalized = canonicalizeCase(trimmed)
+    .replace(/♭/g, 'b')
+    .replace(/♯/g, '#')
+    .replace(/−/g, '-');
 
   let baseQualityId = 'maj';
   let remainder = normalized;

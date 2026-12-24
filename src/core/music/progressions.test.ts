@@ -2,6 +2,9 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_METRONOME_SETTINGS, type MetronomeSettings } from '../rhythm/meters';
 import {
+  MAX_TRANSPOSE,
+  MIN_TRANSPOSE,
+  TEMPLATE_IDS,
   barStrokes,
   capoShape,
   chipLabel,
@@ -112,6 +115,26 @@ describe('transposición y capo (Spec 036 §2.4)', () => {
     expect(down.key.tonic).toEqual(parsePitchName('B'));
     expect(down.symbols).toEqual(['B', 'F♯', 'G♯m', 'E']);
     expect(transposeProgression(key('C'), ['C'], 0).symbols).toEqual(['C']);
+  });
+
+  it('cada acorde transpuesto conserva su grado, también en G♭ mayor y E♭ menor (auditoría T13)', () => {
+    const gFlat = transposeProgression(key('C'), ['C', 'G', 'Am', 'F', 'C/E'], 6);
+    expect(gFlat.symbols).toEqual(['G♭', 'D♭', 'E♭m', 'C♭', 'G♭/B♭']);
+    for (const id of TEMPLATE_IDS) {
+      for (let pc = 0; pc < 12; pc++) {
+        const { key: from, chips } = templateProgression(id, pc);
+        const symbols = chips.map((c) => c.symbol);
+        const romans = symbols.map((s) => chordRoman(s, from));
+        for (let t = MIN_TRANSPOSE; t <= MAX_TRANSPOSE; t++) {
+          const moved = transposeProgression(from, symbols, t);
+          expect(moved.symbols.map((s) => chordRoman(s, moved.key)), `${id} ${pc} ${t}`).toEqual(romans);
+        }
+      }
+    }
+  });
+
+  it('un acorde que pediría doble alteración usa el nombre simple', () => {
+    expect(transposeProgression(key('C'), ['A♭'], 6).symbols).toEqual(['D']);
   });
 
   it('las formas con capo bajan los semitonos del capo', () => {

@@ -50,6 +50,7 @@ Pestaña nueva **«Progresiones»** en Acordes (`#/acordes/progresiones`).
 - **«Transponer»** `−6..+6` semitonos: mueve la tonalidad y todos los cifrados (`transposeChordSymbol`).
 - **«Capo»** `0..12`: muestra, debajo de cada ficha, la forma a tocar («con capo 3: Em») con `computeShapeChordForCapo`, como en Tablaturas; lo que suena no cambia.
 - Cada ficha tiene «Ver en el diccionario» (mismo enlace que el panel de armonía del Gimnasio).
+- *Nota (24/12/2026, auditoría `T13`):* cada cifrado se transpone por su grado en la tonalidad nueva: el IV de G♭ mayor es `C♭`, no `B`. Si por su grado necesitara una doble alteración, se usa el nombre simple.
 
 ### 2.5 Celular y escritorio
 

@@ -132,3 +132,59 @@ describe('chord-parser (Spec 045)', () => {
     }
   });
 });
+
+describe('mayúsculas y cifrados que arma la app (auditoría T12 y T14)', () => {
+  const idOf = (symbol: string) => parseChordSymbol(symbol)?.quality?.id;
+
+  it('la M sola es mayor y la m sola, menor', () => {
+    expect(notesOf('CM7')).toEqual(['C', 'E', 'G', 'B']);
+    expect(notesOf('Cm7')).toEqual(['C', 'E♭', 'G', 'B♭']);
+    expect(['CM', 'CM6', 'CM7', 'CM9', 'CM13', 'CM7(#11)', 'CM7#5', 'C7M'].map(idOf)).toEqual([
+      'maj', '6', 'maj7', 'maj9', 'maj13', 'maj7#11', 'maj7#5', 'maj7',
+    ]);
+    expect(['Cm', 'Cm6', 'Cm7', 'Cm9', 'Cm13', 'Cm7b5'].map(idOf)).toEqual([
+      'min', 'm6', 'm7', 'm9', 'm13', 'm7b5',
+    ]);
+    expect(['CmM7', 'Cm(M7)', 'CminMaj7', 'C-Δ7', 'CmM9'].map(idOf)).toEqual([
+      'mMaj7', 'mMaj7', 'mMaj7', 'mMaj7', 'mMaj9',
+    ]);
+  });
+
+  it('escribir maj, min, dim o sus con otras mayúsculas no cambia el acorde', () => {
+    expect(['CMAJ7', 'CMaj7', 'Cma7', 'CMA7'].map(idOf)).toEqual(Array(4).fill('maj7'));
+    expect(['CMIN7', 'CMin7', 'Cmi7', 'CMI7'].map(idOf)).toEqual(Array(4).fill('m7'));
+    expect(['CDim7', 'CSUS4', 'CSus2', 'CAdd9', 'CMadd9', 'Cmadd9'].map(idOf)).toEqual([
+      'dim7', 'sus4', 'sus2', 'add9', 'add9', 'madd9',
+    ]);
+  });
+
+  it('las dos quintas alteradas quedan juntas en C7(b5,#5)', () => {
+    for (const symbol of ['C7(b5,#5)', 'C7b5(#5)', 'C7#5(b5)']) {
+      expect(notesOf(symbol), symbol).toEqual(['C', 'E', 'G♭', 'G♯', 'B♭']);
+    }
+  });
+
+  it('todo acorde que se puede armar se vuelve a leer con las mismas notas', () => {
+    const root = { letter: 'C', accidental: 0 } as const;
+    const ids = BUILDER_ALTERATIONS.map((a) => a.id);
+    const failures: string[] = [];
+    let checked = 0;
+    for (const base of CHORD_QUALITIES) {
+      for (let mask = 0; mask < 2 ** ids.length; mask++) {
+        const wanted = ids.filter((_, i) => mask & (1 << i));
+        const chosen = wanted.reduce<ReturnType<typeof toggleBuilderAlteration>>(
+          (list, alt) => toggleBuilderAlteration(list, alt),
+          []
+        );
+        if (chosen.length !== wanted.length) continue; // combinación que el constructor no permite
+        const built = buildChordFromPicker(root, base, chosen, null);
+        const read = parseChordSymbol(built.symbol)?.quality;
+        const semitones = (q: typeof read) => q?.intervals.map((iv) => iv.semitones).join(',');
+        checked++;
+        if (semitones(read) !== semitones(built.quality)) failures.push(built.symbol);
+      }
+    }
+    expect(checked).toBeGreaterThan(6000);
+    expect(failures).toEqual([]);
+  });
+});

@@ -8,11 +8,15 @@
 import { parseComplexChordQuality } from './chord-parser';
 import { type ChordQuality } from './chords';
 import {
+  LETTERS,
   defaultSharpPitchName,
   formatPitchName,
+  letterIndex,
+  letterPitchClass,
   mod12,
   parsePitchName,
   pitchClassOf,
+  type Accidental,
   type PitchName,
 } from './spelling';
 
@@ -82,6 +86,34 @@ export function transposeChordSymbol(
   }
 
   return `${rootStr}${parsed.qualityRaw}${bassStr}`;
+}
+
+/** Escribe `pitch` por su grado: la misma letra y distancia respecto de `to` que tenía de `from`. */
+function moveByDegree(pitch: PitchName, from: PitchName, to: PitchName): PitchName | null {
+  const letter = LETTERS[(letterIndex(pitch.letter) - letterIndex(from.letter) + letterIndex(to.letter) + 7) % 7]!;
+  const pc = mod12(pitchClassOf(pitch) - pitchClassOf(from) + pitchClassOf(to));
+  let accidental = mod12(pc - letterPitchClass(letter));
+  if (accidental > 6) accidental -= 12;
+  return Math.abs(accidental) <= 1 ? { letter, accidental: accidental as Accidental } : null;
+}
+
+/**
+ * Lleva un cifrado de una tonalidad a otra conservando su grado: el IV de C mayor en G♭ mayor es
+ * `C♭`, no `B`. Si por su grado necesitara una doble alteración, usa el nombre simple.
+ */
+export function transposeChordSymbolToKey(
+  symbol: string,
+  from: PitchName,
+  to: PitchName,
+  preferFlats: boolean
+): string {
+  const parsed = parseChordSymbol(symbol);
+  if (!parsed) return symbol;
+  const move = (p: PitchName) =>
+    moveByDegree(p, from, to) ??
+    spellTransposedRoot(pitchClassOf(p) - pitchClassOf(from) + pitchClassOf(to), preferFlats);
+  const bass = parsed.bass ? `/${formatPitchName(move(parsed.bass))}` : '';
+  return `${formatPitchName(move(parsed.root))}${parsed.qualityRaw}${bass}`;
 }
 
 /**

@@ -10,7 +10,7 @@ import {
   meterSpecFromSettings,
   type MetronomeSettings,
 } from '../rhythm/meters';
-import { computeShapeChordForCapo, parseChordSymbol, transposeChordSymbol } from './capo';
+import { parseChordSymbol, transposeChordSymbolToKey } from './capo';
 import { DICTIONARY_ROOTS, chordSymbol, findQuality } from './chords';
 import { chordStrumMidis, harmonizeScale, modalProgression } from './harmony';
 import { interval, transpose } from './intervals';
@@ -229,7 +229,7 @@ export function keyFifths(key: ProgressionKey): number {
 
 /**
  * Tonalidad y cifrados que suenan con «Transponer» (`−6..+6`): la tónica nueva con la armadura más
- * simple y los cifrados con bemoles si esa armadura los lleva.
+ * simple y cada cifrado escrito por su grado en ella (el IV de G♭ mayor es `C♭`).
  */
 export function transposeProgression(
   key: ProgressionKey,
@@ -241,15 +241,18 @@ export function transposeProgression(
   const tonic = simplestKeyTonic(mod12(pitchClassOf(key.tonic) + t), key.mode);
   const next = { tonic, mode: key.mode };
   const preferFlats = keyFifths(next) < 0;
-  return { key: next, symbols: symbols.map((s) => transposeChordSymbol(s, t, preferFlats)) };
+  return {
+    key: next,
+    symbols: symbols.map((s) => transposeChordSymbolToKey(s, key.tonic, tonic, preferFlats)),
+  };
 }
 
-/** Forma a tocar con capo (`computeShapeChordForCapo`), con la armadura de la tonalidad de las formas. */
+/** Forma a tocar con capo, escrita por su grado en la tonalidad de las formas. */
 export function capoShape(symbol: string, capo: number, key: ProgressionKey): string {
   const c = Math.max(0, Math.min(MAX_CAPO, Math.trunc(capo)));
   if (c === 0) return symbol;
   const shapeKey = { tonic: simplestKeyTonic(mod12(pitchClassOf(key.tonic) - c), key.mode), mode: key.mode };
-  return computeShapeChordForCapo(symbol, c, keyFifths(shapeKey) < 0);
+  return transposeChordSymbolToKey(symbol, key.tonic, shapeKey.tonic, keyFifths(shapeKey) < 0);
 }
 
 /**
