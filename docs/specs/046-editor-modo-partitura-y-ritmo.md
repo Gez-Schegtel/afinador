@@ -66,7 +66,7 @@ Al revisar el **Modo Edición** (Estudio, Spec 013) y el modelo canónico de par
      | `treble` | `Clef.G2` (`4`) | `Ottavia.Regular` / `0` | `<sign>G</sign><line>2</line>` |
      | `treble-8vb` | `Clef.G2` (`4`) | `Ottavia._8vb` / `0` (o `-12` si `displayTransposition`) | `<sign>G</sign><line>2</line><clef-octave-change>-1</clef-octave-change>` |
      | `bass` | `Clef.F4` (`3`) | `Ottavia.Regular` / `0` (altura real `C3` bajo la 1.ª adicional superior, sin transportar) | `<sign>F</sign><line>4</line>` |
-     | `bass-8vb` | `Clef.F4` (`3`) | `Ottavia.Regular` / `-12` cuando tiene cuerdas | `<sign>F</sign><line>4</line>` |
+     | `bass-8vb` | `Clef.F4` (`3`) | `Ottavia.Regular` / `-12` cuando tiene cuerdas | `<sign>F</sign><line>4</line><clef-octave-change>-1</clef-octave-change>` (también con cuerdas, desde el 24/12/2026: auditoría `X9`) |
      | `alto` | `Clef.C3` (`1`) | `Ottavia.Regular` / `0` | `<sign>C</sign><line>3</line>` |
      | `tenor` | `Clef.C4` (`2`) | `Ottavia.Regular` / `0` | `<sign>C</sign><line>4</line>` |
      | `grand` | Dos pentagramas: `G2` + `F4` | `Ottavia.Regular` / `0` | `<staves>2</staves>` (`G2` + `F4`) |

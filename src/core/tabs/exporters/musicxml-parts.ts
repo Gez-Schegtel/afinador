@@ -262,11 +262,7 @@ export function buildStaffAttributesXml(
     if (clef === 'bass') {
       out.push('        <clef><sign>F</sign><line>4</line></clef>');
     } else if (clef === 'bass-8vb') {
-      if (track.tuning.length === 0) {
-        out.push('        <clef><sign>F</sign><line>4</line><clef-octave-change>-1</clef-octave-change></clef>');
-      } else {
-        out.push('        <clef><sign>F</sign><line>4</line></clef>');
-      }
+      out.push('        <clef><sign>F</sign><line>4</line><clef-octave-change>-1</clef-octave-change></clef>');
     } else if (clef === 'treble-8vb') {
       out.push('        <clef><sign>G</sign><line>2</line><clef-octave-change>-1</clef-octave-change></clef>');
     } else if (clef === 'alto') {

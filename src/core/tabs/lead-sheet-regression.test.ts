@@ -240,6 +240,14 @@ describe('Lead Sheet & No-Regresión Integral (Spec 047)', () => {
     expect(altered).toContain('<degree-value>9</degree-value>');
     expect(altered).toContain('<degree-alter>-1</degree-alter>');
 
+    // MusicXML 4.0 mide la 7.ª agregada contra la menor: la de C7sus4 no lleva alteración (auditoría X7).
+    for (const [symbol, alter] of [['C7sus4', 0], ['C9sus4', 0], ['C7sus2', 0]] as const) {
+      expect(buildHarmonyXml(symbol)!.replace(/\s+/g, ''), symbol).toContain(
+        `<degree-value>7</degree-value><degree-alter>${alter}</degree-alter><degree-type>add</degree-type>`
+      );
+    }
+    expect(buildHarmonyXml('CM7')).toContain('>major-seventh</kind>');
+
     // Barrido explícito sobre los 16 cifrados completos de What Was en voicing y MusicXML round-trip
     const all16Chords = [
       'Amaj7(#11)',

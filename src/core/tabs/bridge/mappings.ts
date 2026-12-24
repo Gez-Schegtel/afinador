@@ -413,7 +413,8 @@ export function inferTrackFamily(
   if (staff?.isPercussion || primaryChannel === 9) return 'drums';
   if (program >= 32 && program <= 39) return 'bass';
   if (program >= 24 && program <= 31) return 'guitar';
-  if (program >= 0 && program <= 23) return 'keyboard';
+  // Sin programa en el archivo, alphaTab deja `0` (piano): si la pista tiene cuerdas, mandan ellas.
+  if (program >= 0 && program <= 23 && tuningMidis.length === 0) return 'keyboard';
   if (staffCount >= 2 && tuningMidis.length === 0) return 'keyboard';
   if (tuningMidis.length >= 4 && tuningMidis.length <= 8) {
     const lowest = Math.min(...tuningMidis);

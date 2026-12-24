@@ -155,8 +155,24 @@ export function documentToAlphaTabScore(doc: ScoreDocument): alphaTab.model.Scor
       abBar.clef = barClef;
       abBar.clefOttava = barOttava;
 
+      // Con varias voces, la que suena entera en la otra mano no llena esta de silencios repetidos.
+      const isHere = (v: (typeof barDoc.voices)[number]) =>
+        !noteFilter || v.beats.some((b) => b.notes.some((n) => noteFilter(n.midi)));
+      const isSilentHere = (v: (typeof barDoc.voices)[number]) =>
+        !isHere(v) &&
+        v.beats.some((b) => b.notes.length > 0) &&
+        !(isPrimaryStaff && v.beats.some((b) => b.chordSymbol || b.lyrics !== undefined)) &&
+        barDoc.voices.some(isHere);
+
       barDoc.voices.forEach((voiceDoc) => {
         const abVoice = new m.Voice();
+        if (isSilentHere(voiceDoc)) {
+          const placeholder = new m.Beat();
+          placeholder.isEmpty = true;
+          abVoice.addBeat(placeholder);
+          abBar.addVoice(abVoice);
+          return;
+        }
 
         voiceDoc.beats.forEach((beatDoc) => {
           const abBeat = new m.Beat();
@@ -274,14 +290,19 @@ export function documentToAlphaTabScore(doc: ScoreDocument): alphaTab.model.Scor
     });
   });
 
-  // keySignature escribe en staff.bars[index]: se aplica recién cuando las pistas ya existen.
-  doc.masterBars.forEach((mbDoc, idx) => {
-    const abMb = score.masterBars[idx]!;
-    abMb.keySignature = mbDoc.keySignature.fifths as alphaTab.model.KeySignature;
-    abMb.keySignatureType =
-      mbDoc.keySignature.mode === 'minor'
-        ? m.KeySignatureType.Minor
-        : m.KeySignatureType.Major;
+  // La armadura va en cada compás de cada pentagrama: `masterBar.keySignature` solo la escribe en
+  // el primero, y el bajo, el acompañamiento y la mano izquierda quedaban sin ella (auditoría X10).
+  score.tracks.forEach((abTrack, trackIndex) => {
+    for (const staff of abTrack.staves) {
+      if (staff.isPercussion && trackIndex > 0) continue;
+      staff.bars.forEach((abBar, idx) => {
+        const key = doc.masterBars[idx]?.keySignature;
+        if (!key) return;
+        abBar.keySignature = key.fifths as alphaTab.model.KeySignature;
+        abBar.keySignatureType =
+          key.mode === 'minor' ? m.KeySignatureType.Minor : m.KeySignatureType.Major;
+      });
+    }
   });
 
   score.finish(new Settings());

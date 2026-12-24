@@ -51,14 +51,18 @@ const PURE_EXTENDED_KIND: Readonly<Record<string, string>> = {
   m13: 'minor-13th',
 };
 
-const NATURAL_SEMITONES: Readonly<Record<number, number>> = {
+/**
+ * Base de `<degree-alter>` para un grado **agregado**: MusicXML 4.0 lo mide contra un acorde de
+ * dominante, así que la 7.ª de referencia es la menor (`C7sus4` agrega 7 con alteración `0`).
+ */
+const ADDED_DEGREE_SEMITONES: Readonly<Record<number, number>> = {
   1: 0,
   2: 2,
   3: 4,
   4: 5,
   5: 7,
   6: 9,
-  7: 11,
+  7: 10,
   9: 14,
   11: 17,
   13: 21,
@@ -188,9 +192,11 @@ function buildKindAndDegrees(
   const base = chooseBaseHarmony(parsed.quality.intervals, suffix);
   const baseList = base.baseDegrees.map(interval);
   const degrees: DegreeTag[] = [];
+  const inBase = new Set<Interval>();
 
   for (const bIv of baseList) {
     const actual = parsed.quality.intervals.find((iv) => iv.degree === bIv.degree);
+    if (actual) inBase.add(actual);
     if (!actual) {
       degrees.push({ value: bIv.degree, alter: 0, type: 'subtract' });
     } else if (actual.semitones !== bIv.semitones) {
@@ -203,8 +209,8 @@ function buildKindAndDegrees(
   }
 
   for (const actual of parsed.quality.intervals) {
-    if (baseList.some((bIv) => bIv.degree === actual.degree)) continue;
-    const natural = NATURAL_SEMITONES[actual.degree];
+    if (inBase.has(actual)) continue;
+    const natural = ADDED_DEGREE_SEMITONES[actual.degree];
     if (natural === undefined) continue;
     degrees.push({
       value: actual.degree,

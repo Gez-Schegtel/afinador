@@ -41,6 +41,10 @@ export function exportMusicXmlString(doc: ScoreDocument): string {
     const ch = track.isPercussion ? 10 : Math.min(16, ti === 9 ? 11 : ti + 1);
     out.push(`    <score-part id="${pid}">`);
     out.push(`      <part-name>${xmlEscape(track.name || pid)}</part-name>`);
+    // Sin `<score-instrument>`, el `id` de `<midi-instrument>` no apunta a nada y se pierde el instrumento.
+    out.push(`      <score-instrument id="${pid}-I1">`);
+    out.push(`        <instrument-name>${xmlEscape(track.name || pid)}</instrument-name>`);
+    out.push('      </score-instrument>');
     out.push(`      <midi-instrument id="${pid}-I1">`);
     out.push(`        <midi-channel>${ch}</midi-channel>`);
     out.push(`        <midi-program>${Math.max(1, Math.min(128, track.midiProgram + 1))}</midi-program>`);

@@ -39,6 +39,7 @@ import {
   mapVibratoFromAlphaTab,
   spellOpenMidiForKey,
 } from './mappings';
+import { collectRhythmLines } from './staff-lines';
 
 const { model: m } = alphaTab;
 
@@ -113,25 +114,33 @@ export function alphaTabScoreToDocument(
     const isPercussion = Boolean(
       primaryStaff?.isPercussion || abTrack.playbackInfo.primaryChannel === 9
     );
+    // Al leer un `.gp`, alphaTab le inventa una afinación de guitarra a los pentagramas sin
+    // tablatura (un piano). Tomarla como real descartaba la mano izquierda (auditoría X8): solo hay
+    // cuerdas si se muestra la tablatura, o en una guitarra o bajo escritos en un solo pentagrama.
+    const tabStaff = isPercussion
+      ? undefined
+      : abTrack.staves.find((s) => s.showTablature && s.tuning.length > 0);
+    const { program } = abTrack.playbackInfo;
+    const isFrettedProgram = program >= 24 && program <= 39;
+    const hasRealStrings =
+      Boolean(tabStaff) || (!isPercussion && abTrack.staves.length === 1 && isFrettedProgram);
+    // Partitura y tablatura de la misma guitarra repiten las notas: alcanza con la tablatura.
+    const mainStaff = tabStaff ?? primaryStaff;
+    const readableStaves =
+      mainStaff && (isPercussion || hasRealStrings) ? [mainStaff] : abTrack.staves;
     // alphaTab almacena `staff.tuning` de cuerda aguda (1ª) a grave (Nª). Nuestra convención es grave -> aguda.
-    const alphaTuningHighToLow = primaryStaff ? [...primaryStaff.tuning] : [];
-    const tuningLowToHighMidis = isPercussion ? [] : [...alphaTuningHighToLow].reverse();
+    const tuningLowToHighMidis = hasRealStrings ? [...(mainStaff?.tuning ?? [])].reverse() : [];
     const tuning: SpelledNote[] = tuningLowToHighMidis.map((midi) =>
       spellOpenMidiForKey(midi, keyFifths)
     );
     const family = inferTrackFamily(
-      primaryStaff,
+      mainStaff,
       abTrack.playbackInfo.program,
       abTrack.playbackInfo.primaryChannel,
       tuningLowToHighMidis,
       abTrack.name,
       abTrack.staves.length
     );
-
-    const extraStaves =
-      !isPercussion && tuning.length === 0 && abTrack.staves.length > 1
-        ? abTrack.staves.slice(1)
-        : [];
 
     const readStaffBeatNotes = (
       abBeat: alphaTab.model.Beat,
@@ -204,96 +213,73 @@ export function alphaTabScoreToDocument(
         };
       });
 
-    const bars: ScoreBar[] = (primaryStaff?.bars ?? []).map((abBar, barIdx) => {
-      const voices: ScoreVoice[] = abBar.voices
-        .filter((v, vIdx) => vIdx === 0 || !v.isEmpty)
-        .slice(0, 2)
-        .map((abVoice, voiceIdx) => {
-          const beats: ScoreBeat[] = abVoice.beats.map((abBeat, beatIdx) => {
-            const duration = clampBaseDuration(abBeat.duration);
-            const dots: DotCount = abBeat.dots >= 2 ? 2 : abBeat.dots === 1 ? 1 : 0;
-            const hasTuplet = abBeat.tupletNumerator > 0 && abBeat.tupletDenominator > 0;
+    const bars: ScoreBar[] = collectRhythmLines(readableStaves).map((lines, barIdx) => {
+      const voices: ScoreVoice[] = lines.map((line, voiceIdx) => {
+        const beats: ScoreBeat[] = line.map(({ rhythm, sources }, beatIdx) => {
+          const duration = clampBaseDuration(rhythm.duration);
+          const dots: DotCount = rhythm.dots >= 2 ? 2 : rhythm.dots === 1 ? 1 : 0;
+          const hasTuplet = rhythm.tupletNumerator > 0 && rhythm.tupletDenominator > 0;
+          const grace = mapGraceFromAlphaTab(rhythm.graceType);
+          const figure = {
+            id: `t${trackIdx + 1}-b${barIdx + 1}-v${voiceIdx + 1}-bt${beatIdx + 1}`,
+            duration,
+            dots,
+            ...(hasTuplet
+              ? { tuplet: { enter: rhythm.tupletNumerator, in: rhythm.tupletDenominator } }
+              : {}),
+            ...(grace ? { grace } : {}),
+          };
 
-            const chordObj =
-              abBeat.chordId && primaryStaff ? primaryStaff.getChord(abBeat.chordId) : null;
-            const lyricsText =
-              abBeat.lyrics && abBeat.lyrics.length > 0
-                ? abBeat.lyrics.filter(Boolean).join(' ')
-                : undefined;
-
-            const notes: ScoreNote[] = readStaffBeatNotes(
-              abBeat,
-              primaryStaff,
-              barIdx,
-              voiceIdx,
-              beatIdx,
-              0
+          const notes: ScoreNote[] = [];
+          for (const { beat, staff } of sources) {
+            notes.push(
+              ...readStaffBeatNotes(beat, staff, barIdx, voiceIdx, beatIdx, notes.length)
             );
-            for (const extraStaff of extraStaves) {
-              const extraVoice = extraStaff.bars[barIdx]?.voices[voiceIdx];
-              if (!extraVoice) continue;
-              const extraBeat =
-                extraVoice.beats[beatIdx] ??
-                extraVoice.beats.find((eb) => eb.playbackStart === abBeat.playbackStart);
-              if (extraBeat && !extraBeat.isRest && extraBeat.notes.length > 0) {
-                notes.push(
-                  ...readStaffBeatNotes(
-                    extraBeat,
-                    extraStaff,
-                    barIdx,
-                    voiceIdx,
-                    beatIdx,
-                    notes.length
-                  )
-                );
-              }
-            }
-            if (extraStaves.length > 0 && notes.length > 1) {
-              notes.sort((a, b) => a.midi - b.midi);
-            }
+          }
+          if (sources.length > 1) notes.sort((a, b) => a.midi - b.midi);
 
-            const brush = mapBrushFromAlphaTab(abBeat.brushType);
-            const pickStroke = mapPickFromAlphaTab(abBeat.pickStroke);
-            const dynamic = mapDynamicFromAlphaTab(abBeat.dynamics);
-            const grace = mapGraceFromAlphaTab(abBeat.graceType);
-            const beatVibrato = mapVibratoFromAlphaTab(abBeat.vibrato);
-            const whammy = mapBendPointsFromAlphaTab(abBeat.whammyBarPoints);
+          // Los efectos de pulso son los de la mano que suena; el cifrado y la letra, de cualquiera.
+          const abBeat = (sources.find((s) => s.beat.notes.length > 0) ?? sources[0])?.beat;
+          if (!abBeat) return { ...figure, isRest: true, notes };
+          const chordName = sources
+            .map(({ beat, staff }) => (beat.chordId ? staff.getChord(beat.chordId)?.name : ''))
+            .find(Boolean);
+          const lyricsText = sources
+            .map(({ beat }) => beat.lyrics)
+            .find((lyrics) => lyrics && lyrics.length > 0)
+            ?.filter(Boolean)
+            .join(' ');
 
-            return {
-              id: `t${trackIdx + 1}-b${barIdx + 1}-v${voiceIdx + 1}-bt${beatIdx + 1}`,
-              duration,
-              dots,
-              ...(hasTuplet
-                ? {
-                    tuplet: {
-                      enter: abBeat.tupletNumerator,
-                      in: abBeat.tupletDenominator,
-                    },
-                  }
-                : {}),
-              isRest: notes.length === 0,
-              ...(chordObj?.name ? { chordSymbol: chordObj.name } : {}),
-              ...(lyricsText ? { lyrics: lyricsText } : {}),
-              ...(pickStroke ? { pickStroke } : {}),
-              ...(brush ? { brush } : {}),
-              ...(dynamic ? { dynamic } : {}),
-              ...(grace ? { grace } : {}),
-              ...(beatVibrato !== 'none' ? { vibrato: beatVibrato } : {}),
-              ...(whammy.length > 0 ? { whammyBarPoints: whammy } : {}),
-              ...(abBeat.isPalmMute ? { palmMute: true } : {}),
-              ...(abBeat.isLetRing ? { letRing: true } : {}),
-              ...(abBeat.slap ? { slap: true } : {}),
-              ...(abBeat.pop ? { pop: true } : {}),
-              ...(abBeat.tap ? { tap: true } : {}),
-              notes,
-            };
-          });
+          const brush = mapBrushFromAlphaTab(abBeat.brushType);
+          const pickStroke = mapPickFromAlphaTab(abBeat.pickStroke);
+          const dynamic = mapDynamicFromAlphaTab(abBeat.dynamics);
+          const beatVibrato = mapVibratoFromAlphaTab(abBeat.vibrato);
+          const whammy = mapBendPointsFromAlphaTab(abBeat.whammyBarPoints);
 
           return {
-            id: `t${trackIdx + 1}-b${barIdx + 1}-v${voiceIdx + 1}`,
-            beats,
+            ...figure,
+            isRest: notes.length === 0,
+            ...(chordName ? { chordSymbol: chordName } : {}),
+            ...(lyricsText ? { lyrics: lyricsText } : {}),
+            ...(pickStroke ? { pickStroke } : {}),
+            ...(brush ? { brush } : {}),
+            ...(dynamic ? { dynamic } : {}),
+            ...(beatVibrato !== 'none' ? { vibrato: beatVibrato } : {}),
+            ...(whammy.length > 0 ? { whammyBarPoints: whammy } : {}),
+            ...(abBeat.isPalmMute ? { palmMute: true } : {}),
+            ...(abBeat.isLetRing ? { letRing: true } : {}),
+            ...(abBeat.slap ? { slap: true } : {}),
+            ...(abBeat.pop ? { pop: true } : {}),
+            ...(abBeat.tap ? { tap: true } : {}),
+            notes,
           };
         });
+
+        return {
+          id: `t${trackIdx + 1}-b${barIdx + 1}-v${voiceIdx + 1}`,
+          beats,
+        };
+      });
 
       return {
         id: `t${trackIdx + 1}-b${barIdx + 1}`,
@@ -319,7 +305,7 @@ export function alphaTabScoreToDocument(
       midiProgram: abTrack.playbackInfo.program,
       isPercussion,
       tuning,
-      capo: primaryStaff?.capo ?? 0,
+      capo: mainStaff?.capo ?? 0,
       mix: {
         volume,
         pan: balance,
