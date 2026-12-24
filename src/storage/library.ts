@@ -22,9 +22,11 @@ import {
   listCatalogSources,
 } from './catalogs';
 import {
+  META_BEAT_SYNC,
   META_FAVORITES,
   META_HISTORY,
   META_LOOPS,
+  META_REVISIONS,
   META_SOUNDFONT,
   StorageQuotaError,
   isQuotaExceededError,
@@ -41,6 +43,9 @@ import {
   type TabsWriteOp,
 } from './kv-backend';
 import { ensurePersistentStorage } from './storage-persistence';
+
+/** Partituras que recuerda el historial reciente. */
+export const HISTORY_LIMIT = 30;
 
 const SUPPORTED_EXT_RE = /\.(gp3|gp4|gp5|gpx|gp|tg|musicxml|xml|mxl|mid|midi|alphatex|atex|cho|chopro)$/i;
 
@@ -262,8 +267,23 @@ export async function updateEntryMetadata(
   return updated;
 }
 
+/** Borra la partitura y lo que solo sirve con ella: favorito, historial, bucles, revisiones y audio. */
 export async function deleteEntry(backend: TabsKVBackend, id: string): Promise<void> {
   await Promise.all([backend.delete('indices', id), backend.delete('payloads', id)]);
+
+  const favorites = await getFavoriteSet(backend);
+  if (favorites.delete(id)) await saveFavoriteSet(backend, favorites);
+
+  const history = await getHistory(backend);
+  if (history.some((h) => h.docId === id)) {
+    await backend.put('meta', META_HISTORY, history.filter((h) => h.docId !== id));
+  }
+  for (const key of [META_LOOPS, META_REVISIONS, META_BEAT_SYNC]) {
+    const byDoc = await backend.get<Record<string, unknown>>('meta', key);
+    if (!byDoc || !(id in byDoc)) continue;
+    const { [id]: _removed, ...rest } = byDoc;
+    await backend.put('meta', key, rest);
+  }
 }
 
 export async function importFileBytes(
@@ -481,7 +501,7 @@ export async function recordRecentPlayback(
     ...entry,
     playedAt: new Date().toISOString(),
   };
-  const next = [nextEntry, ...current.filter((h) => h.docId !== entry.docId)].slice(0, 30);
+  const next = [nextEntry, ...current.filter((h) => h.docId !== entry.docId)].slice(0, HISTORY_LIMIT);
   await backend.put('meta', META_HISTORY, next);
   return next;
 }

@@ -15,6 +15,9 @@ import {
   type TabsWriteOp,
 } from './kv-backend';
 
+/** Revisiones que se guardan por partitura. */
+export const REVISIONS_LIMIT = 30;
+
 export async function listRevisions(
   backend: TabsKVBackend,
   docId: string
@@ -40,7 +43,7 @@ export async function saveRevision(
     createdAt: new Date().toISOString(),
     document: structuredClone(document),
   };
-  const nextList = [nextRev, ...list].slice(0, 30);
+  const nextList = [nextRev, ...list].slice(0, REVISIONS_LIMIT);
   await backend.put('meta', META_REVISIONS, { ...all, [docId]: nextList });
   return nextList;
 }

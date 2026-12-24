@@ -50,3 +50,36 @@ test.describe('Los ajustes sobreviven a una recarga', () => {
     await expect(page.getByRole('button', { name: 'Practicar' })).toHaveCount(1);
   });
 });
+
+test.describe('Backup con el guardado real del navegador (IndexedDB)', () => {
+  test('restaurar uno viejo no borra lo que se hizo después (auditoría Q10)', async ({ page }) => {
+    await openRoute(page, '#/tablaturas');
+    const stars = page.getByRole('button', { name: 'Quitar favorito' });
+    const createSetlist = async (name: string) => {
+      await page.getByRole('tab', { name: /^Setlists/ }).click();
+      await page.getByPlaceholder(/Nombre del nuevo Setlist/).fill(name);
+      await page.getByRole('button', { name: 'Crear Setlist' }).click();
+      await expect(page.getByText(`${name} (0 temas)`)).toBeVisible();
+      await page.getByRole('tab', { name: /^Todos/ }).click();
+    };
+
+    await page.getByRole('button', { name: 'Marcar favorito' }).first().click();
+    await expect(stars).toHaveCount(1);
+    await createSetlist('Antes del backup');
+    const download = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Exportar Backup' }).click();
+    const zip = await (await download).path();
+
+    await page.getByRole('button', { name: 'Marcar favorito' }).first().click();
+    await expect(stars).toHaveCount(2);
+    await createSetlist('Después del backup');
+
+    await page.locator('input[type="file"][accept=".zip"]').first().setInputFiles(zip);
+    await expect(page.getByText(/^Backup restaurado/)).toBeVisible();
+    await page.reload();
+    await expect(stars).toHaveCount(2);
+    await page.getByRole('tab', { name: 'Setlists (2)' }).click();
+    await expect(page.getByText('Antes del backup (0 temas)')).toBeVisible();
+    await expect(page.getByText('Después del backup (0 temas)')).toBeVisible();
+  });
+});

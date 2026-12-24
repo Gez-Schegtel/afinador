@@ -71,8 +71,13 @@ export function BackupPanel({
     if (!file) return;
     try {
       const bytes = new Uint8Array(await file.arrayBuffer());
-      const { restoredCount, customTunings: backupTunings, ignoredCustomTunings, progressions } =
-        await libraryService.importFullBackupZip(bytes);
+      const {
+        restoredCount,
+        keptNewerCount,
+        customTunings: backupTunings,
+        ignoredCustomTunings,
+        progressions,
+      } = await libraryService.importFullBackupZip(bytes);
       const addedProgressions = importSavedProgressions(progressions);
       await practiceTracker.reload();
       const merged =
@@ -81,6 +86,9 @@ export function BackupPanel({
           : { addedCount: 0, skippedDuplicates: 0 };
       await onRefreshLibrary();
       const parts = [`${restoredCount} partituras`];
+      if (keptNewerCount > 0) {
+        parts.push(`${keptNewerCount} sin tocar porque acá están más nuevas`);
+      }
       if (merged.addedCount > 0) {
         parts.push(`${merged.addedCount} afinaciones propias nuevas`);
       }

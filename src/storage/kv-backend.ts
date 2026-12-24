@@ -6,6 +6,7 @@
 
 import type { StoredCustomTuning } from '../core/music/custom-tunings';
 import type { MidiImportReport } from '../core/tabs/bridge/midi-fretting';
+import type { BeatSyncMap } from '../core/tabs/beat-sync';
 import type { CatalogManifestV1 } from '../core/tabs/catalog-manifest';
 import type { DifficultyLevel, ScoreDocument, ScoreOriginKind, TrackFamily } from '../core/tabs/model';
 import { recordSuccessfulDbBoot, runIdbUpgradeMigrations } from './migrations';
@@ -417,6 +418,10 @@ export interface FullBackupManifest {
   readonly progressions?: readonly unknown[];
   /** Registro de práctica por día (Spec 037 §2.4); ausente en backups anteriores. */
   readonly practiceLog?: unknown;
+  /** Revisiones del Editor, sincronización con audio y catálogos (auditoría Q11); ausentes antes del 24/12/2026. */
+  readonly revisionsByDoc?: Readonly<Record<string, readonly ScoreRevisionRecord[]>>;
+  readonly beatSyncByDoc?: Readonly<Record<string, BeatSyncMap>>;
+  readonly catalogs?: readonly CatalogSourceRecord[];
 }
 
 export interface ScoreRevisionRecord {

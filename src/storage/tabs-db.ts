@@ -230,6 +230,7 @@ export class TabsLibraryService {
 
   public importFullBackupZip(zipBytes: Uint8Array): Promise<{
     restoredCount: number;
+    keptNewerCount: number;
     customTunings: readonly TuningDefinition[];
     ignoredCustomTunings: number;
     progressions: readonly SavedProgression[];
