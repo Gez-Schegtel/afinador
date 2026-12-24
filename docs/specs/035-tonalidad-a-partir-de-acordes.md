@@ -53,7 +53,7 @@ Do mayor — contiene los 4 acordes
   …
 ```
 
-- **Candidatas:** las 12 tónicas (con la ortografía de la armadura más simple) en **mayor** y **menor**. Para la menor vale el conjunto de la menor natural más los acordes de la armónica (`V`, `V7`, `vii°7`), como en la práctica tonal: `E7` en La menor cuenta como `V7`.
+- **Candidatas:** las 12 tónicas (con la ortografía de la armadura más simple) en **mayor** y **menor**. Para la menor vale el conjunto de la menor natural más los acordes de la armónica (`V`, `V7`, `vii°7`), como en la práctica tonal: `E7` en La menor cuenta como `V7`. *(24/12/2026, auditoría `T14`: el `vii°7` vale escrito desde cualquiera de sus cuatro notas; `D°7` en C menor se muestra «= vii°7 (menor armónica: mismas notas que B°7)».)*
 - **Un acorde «pertenece»** si todas sus notas están en la escala de la tonalidad. Si además coincide con un acorde diatónico de `harmonizeScale` (tríada o cuatríada), se muestra su número romano y su función (tónica, subdominante, dominante); si no (p. ej. `Cadd9`), se muestra «diatónico» con el grado de la fundamental.
 - **Orden de las candidatas:**
   1. más acordes de la lista contenidos;

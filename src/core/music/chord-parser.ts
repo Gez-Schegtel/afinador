@@ -22,7 +22,7 @@ import {
 } from './spelling';
 
 export type BuilderAlteration = 'b5' | '#5' | 'b9' | '9' | '#9' | '11' | '#11' | 'b13' | '13';
-export type ChordModifier = BuilderAlteration | 'maj7' | 'no3' | 'no5';
+export type ChordModifier = BuilderAlteration | 'b6' | 'maj7' | 'no3' | 'no5';
 
 export interface BuilderAlterationSpec {
   readonly id: BuilderAlteration;
@@ -63,6 +63,7 @@ const MODIFIER_META: Readonly<
 > = {
   b5: { pretty: '♭5', nameEs: 'quinta disminuida', altered: true },
   '#5': { pretty: '♯5', nameEs: 'quinta aumentada', altered: true },
+  b6: { pretty: '♭6', nameEs: 'sexta menor', altered: true },
   b9: { pretty: '♭9', nameEs: 'novena menor', altered: true },
   '9': { pretty: '9', nameEs: 'novena', altered: false },
   '#9': { pretty: '♯9', nameEs: 'novena aumentada', altered: true },
@@ -81,13 +82,14 @@ const MODIFIER_ORDER = new Map<ChordModifier, number>([
   ['#5', 2],
   ['no3', 3],
   ['no5', 4],
-  ['b9', 5],
-  ['9', 6],
-  ['#9', 7],
-  ['11', 8],
-  ['#11', 9],
-  ['b13', 10],
-  ['13', 11],
+  ['b6', 5],
+  ['b9', 6],
+  ['9', 7],
+  ['#9', 8],
+  ['11', 9],
+  ['#11', 10],
+  ['b13', 11],
+  ['13', 12],
 ]);
 
 /**
@@ -198,6 +200,7 @@ export function applyChordModifiers(
         else replaceOrPush(interval(mod));
         fifthAltered = true;
         break;
+      case 'b6':
       case '11':
       case '#11':
       case 'b13':
@@ -239,7 +242,9 @@ export function applyChordModifiers(
   const hasNaturalNinth = intervals.some((iv) => iv.degree === 9 && iv.semitones === 14);
   const hasUpperTension = intervals.some((iv) => iv.degree === 11 || iv.degree === 13);
   const omittable: number[] = [];
-  if (hasPerfectFifth && intervals.length >= 4) omittable.push(5);
+  // Sin su 5.ª, `Cm(♭6)` pasaría a ser un A♭ mayor.
+  const hasFlatSixth = intervals.some((iv) => iv.degree === 6 && iv.semitones === 8);
+  if (hasPerfectFifth && !hasFlatSixth && intervals.length >= 4) omittable.push(5);
   if (hasNaturalNinth && hasUpperTension) omittable.push(9);
 
   return {
@@ -293,6 +298,8 @@ function matchExactCatalogQuality(rawSuffix: string): ChordQuality | null {
 const BASE_PREFIX_RULES: ReadonlyArray<{
   readonly pattern: RegExp;
   readonly qualityId: string;
+  /** Notas que el cifrado suma a esa base cuando no hay un tipo del catálogo que las lleve. */
+  readonly implied?: readonly ChordModifier[];
 }> = [
   { pattern: /^(?:m|min|-)(?:\(maj9\)|Δ9|maj9)/, qualityId: 'mMaj9' },
   { pattern: /^(?:m|min|-)(?:\(maj7\)|Δ7?|maj7)/, qualityId: 'mMaj7' },
@@ -317,6 +324,7 @@ const BASE_PREFIX_RULES: ReadonlyArray<{
   { pattern: /^(?:m|min|-)7/, qualityId: 'm7' },
   { pattern: /^(?:m|min|-)6/, qualityId: 'm6' },
   { pattern: /^(?:maj|Δ)13/, qualityId: 'maj13' },
+  { pattern: /^(?:maj|Δ)11/, qualityId: 'maj9', implied: ['11'] },
   { pattern: /^(?:maj|Δ)9/, qualityId: 'maj9' },
   { pattern: /^(?:maj7|Δ7?|7maj)/, qualityId: 'maj7' },
   { pattern: /^13/, qualityId: '13' },
@@ -331,9 +339,9 @@ const BASE_PREFIX_RULES: ReadonlyArray<{
 ];
 
 const PAREN_MOD_PATTERN =
-  /^(?:add(?<add>b9|#9|#11|b13|9|11|13|2|4)|(?:no|omit)(?<omit>3|5)|(?<maj7>maj7|Δ7|Δ)|(?<alt>b5|#5|b9|#9|#11|b13|9|11|13))/i;
+  /^(?:add(?<add>b6|b9|#9|#11|b13|9|11|13|2|4)|(?:no|omit)(?<omit>3|5)|(?<maj7>maj7|Δ7|Δ)|(?<alt>b5|#5|b6|b9|#9|#11|b13|9|11|13))/i;
 const BARE_MOD_PATTERN =
-  /^(?:add(?<add>b9|#9|#11|b13|9|11|13|2|4)|(?:no|omit)(?<omit>3|5)|(?<alt>b5|#5|b9|#9|#11|b13))/i;
+  /^(?:add(?<add>b6|b9|#9|#11|b13|9|11|13|2|4)|(?:no|omit)(?<omit>3|5)|(?<alt>b5|#5|b6|b9|#9|#11|b13))/i;
 
 function mapTokenToModifier(m: RegExpExecArray): ChordModifier {
   const g = m.groups!;
@@ -431,6 +439,7 @@ export function parseComplexChordQuality(rawSuffix: string): ChordQuality | null
   let baseQualityId = 'maj';
   let remainder = normalized;
   let matchedPrefix = false;
+  let implied: readonly ChordModifier[] = [];
 
   for (const rule of BASE_PREFIX_RULES) {
     const m = rule.pattern.exec(normalized);
@@ -438,6 +447,7 @@ export function parseComplexChordQuality(rawSuffix: string): ChordQuality | null
       baseQualityId = rule.qualityId;
       remainder = normalized.slice(m[0].length).trim();
       matchedPrefix = true;
+      implied = rule.implied ?? [];
       break;
     }
   }
@@ -446,13 +456,13 @@ export function parseComplexChordQuality(rawSuffix: string): ChordQuality | null
   if (!base) return null;
 
   if (remainder.length === 0) {
-    return matchedPrefix ? base : null;
+    return matchedPrefix ? applyChordModifiers(base, implied) : null;
   }
 
   const mods = parseModifiersRemainder(remainder);
   if (!mods || mods.length === 0) return null;
 
-  return applyChordModifiers(base, mods);
+  return applyChordModifiers(base, [...implied, ...mods]);
 }
 
 /** Deletrea las notas de un acorde sin lanzar error ante combinaciones extremas de alteraciones. */

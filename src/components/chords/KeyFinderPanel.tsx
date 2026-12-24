@@ -54,7 +54,13 @@ function ChordRoleItem({ chord }: { chord: ChordInKey }) {
   return (
     <li className="key-role">
       <strong>{chord.symbol}</strong> = {role}
-      {chord.status === 'harmonic' && <span className="key-role-note"> (menor armónica)</span>}
+      {chord.status === 'harmonic' && (
+        <span className="key-role-note">
+          {chord.sameNotesAs
+            ? ` (menor armónica: mismas notas que ${chord.sameNotesAs})`
+            : ' (menor armónica)'}
+        </span>
+      )}
       {chord.harmonicFunction && (
         <span className="key-role-fn"> · {FUNCTION_LABELS[chord.harmonicFunction]}</span>
       )}

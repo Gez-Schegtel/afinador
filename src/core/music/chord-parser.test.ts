@@ -187,4 +187,25 @@ describe('mayúsculas y cifrados que arma la app (auditoría T12 y T14)', () => 
     expect(checked).toBeGreaterThan(6000);
     expect(failures).toEqual([]);
   });
+
+  it('Cm(b6) suma la sexta menor y Cmaj11 lleva todas sus terceras', () => {
+    const notes = (symbol: string) => {
+      const parsed = parseChordSymbol(symbol)!;
+      return safeSpellChord(parsed.root, parsed.quality!).map(formatPitchName).join(' ');
+    };
+    for (const symbol of ['Cm(b6)', 'Cmb6', 'C-(♭6)', 'Cm(addb6)']) {
+      expect(notes(symbol)).toBe('C E♭ G A♭');
+    }
+    expect(notes('F#m(b6)')).toBe('F♯ A C♯ D');
+    for (const symbol of ['Cmaj11', 'CM11', 'CΔ11']) expect(notes(symbol)).toBe('C E G B D F');
+    expect(notes('Cmaj11(#11)')).toBe('C E G B D F♯');
+    // Sin la 5.ª, Cm(♭6) sería un A♭ mayor: no se puede omitir.
+    expect(parseChordSymbol('Cm(b6)')!.quality!.omittable).not.toContain(5);
+  });
+
+  it('C2, C4 y C7+ siguen sin leerse: significan cosas distintas según quién los escriba', () => {
+    for (const symbol of ['C2', 'C4', 'C7+']) {
+      expect(parseChordSymbol(symbol)?.quality ?? null, symbol).toBeNull();
+    }
+  });
 });

@@ -97,6 +97,37 @@ describe('findKeys (Spec 035 §2.3)', () => {
     expect(g.name).toBe('G mayor');
   });
 
+  it('el vii°7 vale desde cualquiera de sus cuatro notas (auditoría T14)', () => {
+    for (const [symbol, sameNotesAs] of [
+      ['B°7', undefined],
+      ['D°7', 'B°7'],
+      ['F°7', 'B°7'],
+      ['Ab°7', 'B°7'],
+    ] as const) {
+      const [best] = findKeys(chords(`Cm ${symbol} Cm`));
+      expect(best!.name).toBe('C menor');
+      expect(best!.chords[1]).toMatchObject({ status: 'harmonic', roman: 'vii°7', degreeLabel: '7' });
+      expect(best!.chords[1]!.sameNotesAs).toBe(sameNotesAs);
+    }
+    // Los otros dos °7 que existen no tienen esas notas.
+    for (const symbol of ['C°7', 'C#°7']) {
+      const minor = findKeys(chords(`Cm ${symbol} Cm`)).find((k) => k.name === 'C menor')!;
+      expect(minor.chords[1]!.status).toBe('outside');
+    }
+  });
+
+  it('un °7 de paso no cambia la tonalidad de una progresión mayor', () => {
+    for (const [text, key] of [
+      ['C C#°7 Dm7 G7 C', 'C mayor'],
+      ['C C#°7 Dm7 D#°7 Em7 G7 C', 'C mayor'],
+      ['F F#°7 C A7 Dm7 G7 C', 'C mayor'],
+      ['G Bb°7 Am7 D7 G', 'G mayor'],
+      ['Bb B°7 F D7 Gm7 C7 F', 'F mayor'],
+    ] as const) {
+      expect(findKeys(chords(text))[0]!.name).toBe(key);
+    }
+  });
+
   it('con menos de 2 acordes no hay candidatas', () => {
     expect(findKeys(chords('Am'))).toEqual([]);
     expect(findKeys([])).toEqual([]);

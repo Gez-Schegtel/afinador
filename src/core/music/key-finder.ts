@@ -26,6 +26,8 @@ export interface ChordInKey {
   /** Grado de la fundamental en la escala (`'1'`, `'♭3'`…) si el acorde pertenece. */
   readonly degreeLabel: string | null;
   readonly harmonicFunction?: HarmonicFunction;
+  /** Si es el vii°7 escrito desde otra de sus notas (`D°7` en C menor), el nombre del vii°7: `B°7`. */
+  readonly sameNotesAs?: string;
 }
 
 export interface KeyRef {
@@ -300,7 +302,19 @@ function classify(chord: ParsedChordSymbol, ctx: KeyContext): ChordInKey {
   }
   const bassOk = !chord.bass || ctx.scalePcs.has(pitchClassOf(chord.bass)) ||
     ctx.harmonicExtra.some((h) => h.notes.some((n) => pitchClassOf(n) === pitchClassOf(chord.bass!)));
-  const extra = bassOk ? ctx.harmonicExtra.find((h) => matches(chord, h)) : undefined;
+  // El °7 divide la octava en partes iguales: desde cualquiera de sus notas es el mismo acorde, así
+  // que en C menor `D°7`, `F°7` y `A♭°7` son el vii°7 (B°7) invertido (auditoría T14).
+  const respelled =
+    chord.quality!.id === 'dim7'
+      ? ctx.harmonicExtra.find(
+          (h) =>
+            h.quality?.id === 'dim7' &&
+            samePcSet(chordPitchClasses(h.root, h.quality), chordPitchClasses(chord.root, chord.quality!))
+        )
+      : undefined;
+  const extra = bassOk
+    ? (ctx.harmonicExtra.find((h) => matches(chord, h)) ?? respelled)
+    : undefined;
   if (extra) {
     return {
       symbol,
@@ -308,6 +322,7 @@ function classify(chord: ParsedChordSymbol, ctx: KeyContext): ChordInKey {
       roman: extra.roman,
       degreeLabel: extra.degreeLabel,
       harmonicFunction: 'D',
+      ...(matches(chord, extra) ? {} : { sameNotesAs: extra.symbol }),
     };
   }
   return { symbol, status: 'outside', roman: null, degreeLabel: null };
