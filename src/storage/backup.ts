@@ -43,6 +43,7 @@ import {
 } from './library';
 import { mergeLogs, sanitizePracticeLog } from '../core/practice/practice-log';
 import { hasPracticeDays, loadPracticeLog, savePracticeLog } from './practice-log-store';
+import { sanitizePreferences, type PortablePreferences } from './preferences-backup';
 import { sanitizeSavedProgressions, type SavedProgression } from './progression-storage';
 import { REVISIONS_LIMIT } from './revisions';
 import { listSetlists } from './setlists';
@@ -56,6 +57,7 @@ export async function exportFullBackupZip(
   options: {
     customTunings?: readonly TuningDefinition[];
     progressions?: readonly SavedProgression[];
+    preferences?: PortablePreferences;
   } = {}
 ): Promise<Uint8Array> {
   const [indices, favorites, setlists, history, loopsByDoc, revisionsByDoc, beatSyncByDoc, catalogs] =
@@ -113,6 +115,9 @@ export async function exportFullBackupZip(
     ...(revisionsByDoc && Object.keys(revisionsByDoc).length > 0 ? { revisionsByDoc } : {}),
     ...(beatSyncByDoc && Object.keys(beatSyncByDoc).length > 0 ? { beatSyncByDoc } : {}),
     ...(catalogs && catalogs.length > 0 ? { catalogs } : {}),
+    ...(options.preferences && Object.keys(options.preferences).length > 0
+      ? { preferences: options.preferences }
+      : {}),
   };
   files['manifest.json'] = strToU8(JSON.stringify(manifest, null, 2));
   return zipSync(files);
@@ -261,6 +266,8 @@ export async function importFullBackupZip(
   customTunings: readonly TuningDefinition[];
   ignoredCustomTunings: number;
   progressions: readonly SavedProgression[];
+  /** Ajustes del backup: no se aplican solos, los decide el usuario (`BackupPanel.tsx`). */
+  preferences: PortablePreferences;
 }> {
   const files = unzipWithLimits(zipBytes);
   const manifest = readManifest(files);
@@ -329,5 +336,6 @@ export async function importFullBackupZip(
     customTunings: parsedCustom.tunings,
     ignoredCustomTunings: parsedCustom.ignoredCount,
     progressions: sanitizeSavedProgressions(manifest.progressions ?? []),
+    preferences: sanitizePreferences(manifest.preferences),
   };
 }

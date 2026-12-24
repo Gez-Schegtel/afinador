@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import {
   PRACTICE_ACTIVITIES,
   PRACTICE_ACTIVITY_LABELS,
@@ -12,7 +12,7 @@ import {
   type PracticeLog,
 } from '../../../core/practice/practice-log';
 import { practiceTracker } from '../../../shell/practice-tracker';
-import { useDialogFocusTrap } from '../../../shell/useDialogFocusTrap';
+import { ConfirmDialog } from '../../ConfirmDialog';
 
 const WEEKDAYS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'] as const;
 const EAR_LABELS: Readonly<Record<EarExerciseId, string>> = {
@@ -28,28 +28,6 @@ export function dayLabel(date: string): string {
 }
 
 const streakText = (n: number) => (n === 1 ? '1 día seguido' : `${n} días seguidos`);
-
-function ConfirmClearDialog({ onConfirm, onCancel }: { onConfirm: () => void; onCancel: () => void }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const titleId = useId();
-  useDialogFocusTrap(ref, onCancel);
-  return (
-    <div ref={ref} className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby={titleId}>
-      <section className="panel-card practice-confirm-card">
-        <h3 id={titleId}>¿Borrar el registro de práctica?</h3>
-        <p>Se borran todos los días guardados en este dispositivo. No se puede deshacer.</p>
-        <div className="practice-confirm-actions">
-          <button type="button" className="chip-btn" onClick={onCancel}>
-            Cancelar
-          </button>
-          <button type="button" className="chip-btn practice-danger-btn" onClick={onConfirm}>
-            Borrar registro
-          </button>
-        </div>
-      </section>
-    </div>
-  );
-}
 
 /** Vista «Mi práctica» de la Biblioteca (Spec 037 §2.2): todo queda en el dispositivo. */
 export function PracticeLogPanel() {
@@ -250,13 +228,18 @@ export function PracticeLogPanel() {
       </div>
 
       {confirming && (
-        <ConfirmClearDialog
+        <ConfirmDialog
+          title="¿Borrar el registro de práctica?"
+          confirmLabel="Borrar registro"
+          danger
           onCancel={() => setConfirming(false)}
           onConfirm={() => {
             setConfirming(false);
             void practiceTracker.clear().then(() => setStatus('Registro de práctica borrado.'));
           }}
-        />
+        >
+          Se borran todos los días guardados en este dispositivo. No se puede deshacer.
+        </ConfirmDialog>
       )}
     </section>
   );

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { useId, useState } from 'react';
 import { MAX_SAVED_PROGRESSIONS, type SavedProgression } from '../../storage/progression-storage';
+import { ConfirmDialog } from '../ConfirmDialog';
 
 interface SavedProgressionsProps {
   readonly saved: readonly SavedProgression[];
@@ -15,6 +16,7 @@ export function SavedProgressions({ saved, canSave, onSave, onLoad, onDelete }: 
   const id = useId();
   const [name, setName] = useState('');
   const [message, setMessage] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<SavedProgression | null>(null);
 
   return (
     <details className="prog-saved">
@@ -77,16 +79,28 @@ export function SavedProgressions({ saved, canSave, onSave, onLoad, onDelete }: 
                 type="button"
                 className="chip-btn"
                 aria-label={`Borrar ${p.name}`}
-                onClick={() => {
-                  onDelete(p.id);
-                  setMessage(`Borré «${p.name}».`);
-                }}
+                onClick={() => setDeleting(p)}
               >
                 Borrar
               </button>
             </li>
           ))}
         </ul>
+      )}
+      {deleting && (
+        <ConfirmDialog
+          title={`¿Borrar la progresión «${deleting.name}»?`}
+          confirmLabel="Borrar progresión"
+          danger
+          onCancel={() => setDeleting(null)}
+          onConfirm={() => {
+            onDelete(deleting.id);
+            setMessage(`Borré «${deleting.name}».`);
+            setDeleting(null);
+          }}
+        >
+          No se puede deshacer.
+        </ConfirmDialog>
       )}
     </details>
   );

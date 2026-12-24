@@ -33,7 +33,7 @@
    - **Historial reciente:** recuerda última pista activa, velocidad y último compás practicado para retomar exactamente donde se dejó.
    - **Mis Creaciones y Borradores:** filtro directo a piezas creadas o editadas en Modo Edición ([Spec 013](./013-editor-tablaturas-nucleo.md)).
    - **Respaldo total (*Backup Portable*):** exportar e importar en un solo archivo `.zip`/JSON toda la biblioteca local, favoritos, setlists, historial, fuentes configuradas y preferencias.
-     - *Nota (24/12/2026, auditoría `Q10`/`Q11`):* restaurar **suma** a lo que hay en el dispositivo; no borra nada y, si una partitura cambió en los dos lados, queda la más nueva. Incluye bucles, revisiones, sincronización con audio y catálogos. Las preferencias (tempo, A4, etc.) no se guardan: pendiente de decisión del usuario.
+     - *Nota (24/12/2026, auditoría `Q10`/`Q11`):* restaurar **suma** a lo que hay en el dispositivo; no borra nada y, si una partitura cambió en los dos lados, queda la más nueva. Incluye bucles, revisiones, sincronización con audio y catálogos. También lleva los ajustes (tempo, A4, etc.): al restaurar se pregunta si usarlos (decisión del usuario).
 
 ### 2.2 Modo Práctica estilo Songsterr (`#/tablaturas/practica`)
 

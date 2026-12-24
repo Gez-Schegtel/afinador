@@ -6,6 +6,7 @@ import type {
   TabIndexEntry,
   TabsLibraryService,
 } from '../../../storage/tabs-db';
+import { ConfirmDialog } from '../../ConfirmDialog';
 import { downloadUint8 } from './BackupPanel';
 
 interface SetlistsPanelProps {
@@ -29,6 +30,7 @@ export function SetlistsPanel({
   onStatusMsg,
 }: SetlistsPanelProps) {
   const [newSetlistName, setNewSetlistName] = useState('');
+  const [deleting, setDeleting] = useState<SetlistRecord | null>(null);
   const setlistImportRef = useRef<HTMLInputElement | null>(null);
 
   const handleCreateSetlist = async () => {
@@ -133,9 +135,7 @@ export function SetlistsPanel({
                 <button
                   type="button"
                   className="chip-btn"
-                  onClick={() => {
-                    void libraryService.deleteSetlist(setlist.id).then(onRefreshLibrary);
-                  }}
+                  onClick={() => setDeleting(setlist)}
                 >
                   Eliminar
                 </button>
@@ -196,6 +196,25 @@ export function SetlistsPanel({
             })}
           </div>
         ))
+      )}
+
+      {deleting && (
+        <ConfirmDialog
+          title={`¿Borrar el setlist «${deleting.name}»?`}
+          confirmLabel="Borrar setlist"
+          danger
+          onCancel={() => setDeleting(null)}
+          onConfirm={() => {
+            setDeleting(null);
+            void libraryService.deleteSetlist(deleting.id).then(() => {
+              onStatusMsg(`Borré el setlist «${deleting.name}».`);
+              return onRefreshLibrary();
+            });
+          }}
+        >
+          Se borran el orden y las notas de ensayo. Las partituras quedan en tu biblioteca. No se puede
+          deshacer.
+        </ConfirmDialog>
       )}
     </div>
   );

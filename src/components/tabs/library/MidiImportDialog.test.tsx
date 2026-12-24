@@ -80,10 +80,20 @@ afterEach(() => {
   container.remove();
 });
 
-async function flushUi(): Promise<void> {
+/** Espera a que la pantalla muestre `selector`; un tiempo fijo fallaba con la máquina ocupada. */
+async function waitForSelector(selector: string): Promise<void> {
+  for (let turn = 0; turn < 500 && !container.querySelector(selector); turn++) {
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 5));
+    });
+  }
+}
+
+async function flushUi(selector?: string): Promise<void> {
   await act(async () => {
     await new Promise((r) => setTimeout(r, 20));
   });
+  if (selector) await waitForSelector(selector);
 }
 
 function LibraryHarness({
@@ -291,7 +301,7 @@ describe('MidiImportDialog e integración en Biblioteca (Spec 031 §5)', () => {
     await act(async () => {
       fileInput.dispatchEvent(new Event('change', { bubbles: true }));
     });
-    await flushUi();
+    await flushUi('.instant-drop-preview');
 
     expect(container.querySelector('[aria-labelledby="midi-import-dialog-title"]')).toBeNull();
     expect(container.querySelector('.instant-drop-preview')).not.toBeNull();
@@ -301,7 +311,7 @@ describe('MidiImportDialog e integración en Biblioteca (Spec 031 §5)', () => {
     await act(async () => {
       importLibBtn.click();
     });
-    await flushUi();
+    await flushUi('.midi-import-report');
 
     expect(container.querySelector('.midi-import-report')?.textContent).toContain('Importado sin cambios');
 
@@ -320,7 +330,7 @@ describe('MidiImportDialog e integración en Biblioteca (Spec 031 §5)', () => {
     await act(async () => {
       fileInput.dispatchEvent(new Event('change', { bubbles: true }));
     });
-    await flushUi();
+    await flushUi('.midi-batch-details');
 
     expect(container.querySelector('[aria-labelledby="midi-import-dialog-title"]')).toBeNull();
     expect(container.querySelectorAll('.midi-batch-details').length).toBe(2);

@@ -140,9 +140,13 @@ describe('SetlistsPanel (Spec 009)', () => {
     expect(onStatusMsg.mock.lastCall![0]).not.toContain('importado');
   });
 
-  it('eliminar un setlist no borra sus partituras', async () => {
+  it('eliminar un setlist pregunta antes y no borra sus partituras', async () => {
     await saveEnsayo();
     await settle(() => buttons('Eliminar')[0]!.click());
+    await settle(() => buttons('Cancelar')[0]!.click());
+    expect(await service.listSetlists()).toHaveLength(1);
+    await settle(() => buttons('Eliminar')[0]!.click());
+    await settle(() => buttons('Borrar setlist')[0]!.click());
     expect(await service.listSetlists()).toEqual([]);
     expect((await service.listLibraryEntries()).some((e) => e.id === 'uno')).toBe(true);
   });

@@ -74,6 +74,17 @@ describe('CatalogsManager (Spec 011 y catálogo de ejemplo Spec 020)', () => {
         await new Promise((r) => setTimeout(r, 30));
       });
       await refreshAndRender();
+      expect(sources).toHaveLength(1);
+      const dialog = container.querySelector('[role="dialog"]')!;
+      expect(dialog.textContent).toContain('Se quitan sus 26 temas');
+
+      await act(async () => {
+        [...dialog.querySelectorAll('button')]
+          .find((b) => b.textContent === 'Eliminar catálogo')!
+          .click();
+        await new Promise((r) => setTimeout(r, 30));
+      });
+      await refreshAndRender();
       expect(sources).toHaveLength(0);
     } finally {
       fetchSpy.mockRestore();

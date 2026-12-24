@@ -183,6 +183,14 @@ describe('ProgressionsPanel (Spec 036)', () => {
     act(() => buttonByText('Guardar progresión').click());
     expect(container.querySelector('.prog-saved summary')!.textContent).toBe('Progresiones guardadas (1)');
     expect(byLabel('Cargar Blues en C')).toBeTruthy();
+
+    // Borrarla pregunta antes (auditoría U7).
+    act(() => byLabel('Borrar Blues en C').click());
+    act(() => buttonByText('Cancelar').click());
+    expect(byLabel('Cargar Blues en C')).toBeTruthy();
+    act(() => byLabel('Borrar Blues en C').click());
+    act(() => buttonByText('Borrar progresión').click());
+    expect(container.querySelector('.prog-saved summary')!.textContent).toBe('Progresiones guardadas (0)');
   });
 
   it('en el empate F♯/G♭ usa G♭ mayor y muestra el «i» con la explicación (Spec 041)', () => {

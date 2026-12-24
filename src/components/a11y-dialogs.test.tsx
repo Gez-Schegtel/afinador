@@ -148,6 +148,35 @@ describe('Diálogos accesibles: trampa de foco, Esc y retorno al disparador (Spe
     ));
   });
 
+  it('DiffViewer pregunta antes de borrar una versión (auditoría U7)', () => {
+    const deleted: string[] = [];
+    act(() =>
+      root.render(
+        <DiffViewer
+          currentDoc={sampleDoc}
+          revisions={[
+            { id: 'r1', docId: sampleDoc.id, label: 'Versión 1', createdAt: '2026-12-24T10:00:00Z', document: sampleDoc },
+          ]}
+          onSaveSnapshot={async () => {}}
+          onDeleteRevision={async (id) => {
+            deleted.push(id);
+          }}
+          onRestoreRevision={() => {}}
+        />
+      )
+    );
+    const click = (text: string) =>
+      act(() =>
+        [...container.querySelectorAll('button')].find((b) => b.textContent?.trim() === text)!.click()
+      );
+    click('Borrar');
+    click('No borrar');
+    expect(deleted).toEqual([]);
+    click('Borrar');
+    click('Borrar versión');
+    expect(deleted).toEqual(['r1']);
+  });
+
   it('KeyboardShortcutsModal atrapa foco, cierra con Esc y devuelve foco al botón disparador', () => {
     assertDialogBehavior((onClose) => (
       <KeyboardShortcutsModal route={{ section: 'tabs', subRoute: 'practice' }} onClose={onClose} />

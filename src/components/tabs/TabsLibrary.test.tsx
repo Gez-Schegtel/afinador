@@ -298,6 +298,9 @@ describe('TabsLibrary (Spec 009 / Spec 011 / Spec 022 §2.2)', () => {
     await act(async () => {
       buttonByText('Eliminar').click();
     });
+    await act(async () => {
+      buttonByText('Borrar setlist').click();
+    });
     await waitForUi(hasButton('Setlists (0)'), 'setlist eliminado');
     expect(buttonByText('Setlists (0)')).toBeTruthy();
 
@@ -305,8 +308,23 @@ describe('TabsLibrary (Spec 009 / Spec 011 / Spec 022 §2.2)', () => {
     act(() => {
       buttonByText('Mis Tabs').click();
     });
+    // «Borrar» pregunta antes: cancelar no toca nada (auditoría U7).
+    const deleteDialog = () => container.querySelector('[role="dialog"]');
     await act(async () => {
       buttonByText('Borrar').click();
+    });
+    expect(deleteDialog()!.textContent).toContain('No se puede deshacer');
+    expect(document.activeElement?.textContent).toBe('Cancelar');
+    await act(async () => {
+      buttonByText('Cancelar').click();
+    });
+    expect(deleteDialog()).toBeNull();
+    expect(buttonByText('Todos (27)')).toBeTruthy();
+    await act(async () => {
+      buttonByText('Borrar').click();
+    });
+    await act(async () => {
+      buttonByText('Borrar partitura').click();
     });
     await waitForUi(hasButton('Todos (26)'), 'tema borrado');
     expect(buttonByText('Todos (26)')).toBeTruthy();

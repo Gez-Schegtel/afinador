@@ -10,6 +10,7 @@ import {
   getCurrentCustomTunings,
   saveCustomTuning,
 } from '../../../shell/useCustomTunings';
+import { readPreferences } from '../../../storage/preferences-backup';
 import { TabsLibraryService, createMemoryTabsBackend } from '../../../storage/tabs-db';
 import { BackupPanel } from './BackupPanel';
 
@@ -47,7 +48,7 @@ function button(text: string): HTMLButtonElement {
   return btn;
 }
 
-function renderPanel(service: TabsLibraryService) {
+function renderPanel(service: TabsLibraryService, reloadApp?: () => void) {
   const onStatusMsg = vi.fn<(msg: string | null) => void>();
   const onRefreshLibrary = vi.fn(async () => {});
   const onBackupExported = vi.fn();
@@ -58,6 +59,7 @@ function renderPanel(service: TabsLibraryService) {
         onRefreshLibrary={onRefreshLibrary}
         onStatusMsg={onStatusMsg}
         onBackupExported={onBackupExported}
+        reloadApp={reloadApp}
       />
     );
   });
@@ -165,5 +167,39 @@ describe('BackupPanel (Spec 023)', () => {
 
     expect(onStatusMsg).toHaveBeenCalledWith('No se pudo exportar el backup: Sin espacio en disco');
     expect(onBackupExported).not.toHaveBeenCalled();
+  });
+
+  it('ofrece los ajustes del backup sin tocarlos hasta que se aceptan, y recién ahí recarga', async () => {
+    localStorage.setItem('afinador_a4_hz', '442');
+    localStorage.setItem('endurend_practice_tracking', '0');
+    const zip = await new TabsLibraryService(createMemoryTabsBackend()).exportFullBackupZip({
+      preferences: { ...readPreferences(), endurend_practice_tracking: '0' },
+    });
+    const reloadApp = vi.fn();
+    const restore = async () => {
+      const { onStatusMsg } = renderPanel(new TabsLibraryService(createMemoryTabsBackend()), reloadApp);
+      chooseFile(new File([zip.slice()], 'endurend-backup.zip', { type: 'application/zip' }));
+      await waitForCalls(onStatusMsg);
+    };
+
+    // Los mismos ajustes: no hay nada que preguntar.
+    await restore();
+    expect(container.querySelector('[role="dialog"]')).toBeNull();
+
+    localStorage.setItem('afinador_a4_hz', '440');
+    localStorage.setItem('endurend_practice_tracking', '1');
+    await restore();
+    expect(container.querySelector('[role="dialog"]')!.textContent).toContain('ajustes del backup');
+    act(() => button('Dejar los de acá').click());
+    expect(localStorage.getItem('afinador_a4_hz')).toBe('440');
+    expect(reloadApp).not.toHaveBeenCalled();
+
+    await restore();
+    act(() => button('Usar los del backup').click());
+    await waitForCalls(reloadApp);
+    expect(localStorage.getItem('afinador_a4_hz')).toBe('442');
+    // Registrar o no la práctica se decide en cada dispositivo.
+    expect(localStorage.getItem('endurend_practice_tracking')).toBe('1');
+    expect(reloadApp).toHaveBeenCalledTimes(1);
   });
 });

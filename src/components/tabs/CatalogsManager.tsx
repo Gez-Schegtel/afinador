@@ -23,6 +23,7 @@ import {
   estimateCatalogDownloadBytes,
   storageStatus,
 } from '../../storage/tabs-db';
+import { ConfirmDialog } from '../ConfirmDialog';
 
 interface CatalogsManagerProps {
   libraryService: TabsLibraryService;
@@ -58,6 +59,7 @@ export function CatalogsManager({
   const [urlInput, setUrlInput] = useState('');
   const [busyMsg, setBusyMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<CatalogSourceRecord | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
 
   const [exportTitle, setExportTitle] = useState('Mi Repertorio Endurend');
@@ -406,9 +408,7 @@ export function CatalogsManager({
                   <button
                     type="button"
                     className="chip-btn"
-                    onClick={() =>
-                      void libraryService.deleteCatalogSource(src.id).then(onRefresh)
-                    }
+                    onClick={() => setDeleting(src)}
                   >
                     Eliminar fuente
                   </button>
@@ -490,6 +490,22 @@ export function CatalogsManager({
           </button>
         </div>
       </section>
+
+      {deleting && (
+        <ConfirmDialog
+          title={`¿Eliminar el catálogo «${deleting.manifest.catalog.name}»?`}
+          confirmLabel="Eliminar catálogo"
+          danger
+          onCancel={() => setDeleting(null)}
+          onConfirm={() => {
+            setDeleting(null);
+            void libraryService.deleteCatalogSource(deleting.id).then(onRefresh);
+          }}
+        >
+          Se quitan sus {deleting.manifest.songs.length} temas, también los descargados para usar sin
+          conexión. Los que clonaste a Mis Tabs quedan.
+        </ConfirmDialog>
+      )}
     </div>
   );
 }

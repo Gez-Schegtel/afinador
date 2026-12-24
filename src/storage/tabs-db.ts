@@ -29,6 +29,7 @@ import {
 import * as libraryOps from './library';
 import * as revisionOps from './revisions';
 import * as setlistOps from './setlists';
+import type { PortablePreferences } from './preferences-backup';
 import type { SavedProgression } from './progression-storage';
 import * as practiceLogOps from './practice-log-store';
 import type { PracticeLog } from '../core/practice/practice-log';
@@ -223,6 +224,7 @@ export class TabsLibraryService {
     options: {
       customTunings?: readonly TuningDefinition[];
       progressions?: readonly SavedProgression[];
+      preferences?: PortablePreferences;
     } = {}
   ): Promise<Uint8Array> {
     return backupOps.exportFullBackupZip(this.backend, options);
@@ -234,6 +236,7 @@ export class TabsLibraryService {
     customTunings: readonly TuningDefinition[];
     ignoredCustomTunings: number;
     progressions: readonly SavedProgression[];
+    preferences: PortablePreferences;
   }> {
     return backupOps.importFullBackupZip(this.backend, zipBytes);
   }

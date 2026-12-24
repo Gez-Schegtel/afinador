@@ -82,4 +82,32 @@ test.describe('Backup con el guardado real del navegador (IndexedDB)', () => {
     await expect(page.getByText('Antes del backup (0 temas)')).toBeVisible();
     await expect(page.getByText('Después del backup (0 temas)')).toBeVisible();
   });
+
+  test('los ajustes del backup se aplican solo si se aceptan (auditoría Q11)', async ({ page }) => {
+    const a4 = () => page.evaluate(() => localStorage.getItem('afinador_a4_hz'));
+    const setA4 = (value: string) =>
+      page.evaluate((v) => localStorage.setItem('afinador_a4_hz', v), value);
+    await openRoute(page, '#/tablaturas');
+    await setA4('442');
+    const download = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Exportar Backup' }).click();
+    const zip = await (await download).path();
+    await setA4('440');
+
+    const restore = () =>
+      page.locator('input[type="file"][accept=".zip"]').first().setInputFiles(zip);
+    const dialog = page.getByRole('dialog', { name: '¿Usar también los ajustes del backup?' });
+    await restore();
+    await dialog.getByRole('button', { name: 'Dejar los de acá' }).click();
+    await expect(dialog).toHaveCount(0);
+    expect(await a4()).toBe('440');
+
+    await restore();
+    const reloaded = page.waitForEvent('load');
+    await dialog.getByRole('button', { name: 'Usar los del backup' }).click();
+    await reloaded;
+    expect(await a4()).toBe('442');
+    await openRoute(page, '#/afinador');
+    expect(await a4()).toBe('442');
+  });
 });

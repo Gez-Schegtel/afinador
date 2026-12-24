@@ -35,6 +35,7 @@ export function DiffViewer({
   const [label, setLabel] = useState('');
   const [leftId, setLeftId] = useState<string>('current');
   const [rightId, setRightId] = useState<string>(() => revisions[0]?.id ?? 'current');
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   useDialogFocusTrap(dialogRef, onClose ?? NOOP_CLOSE, Boolean(onClose));
 
@@ -156,22 +157,39 @@ export function DiffViewer({
                   <strong>{r.label}</strong>
                   <div className="tuning-changes">{new Date(r.createdAt).toLocaleString()}</div>
                 </div>
-                <div className="tabs-toolbar-actions">
-                  <button
-                    type="button"
-                    className="chip-btn is-active"
-                    onClick={() => onRestoreRevision(r.document, r.label)}
-                  >
-                    Restaurar (Reversible)
-                  </button>
-                  <button
-                    type="button"
-                    className="chip-btn"
-                    onClick={() => void onDeleteRevision(r.id)}
-                  >
-                    Borrar
-                  </button>
-                </div>
+                {deletingId === r.id ? (
+                  <div className="tuning-editor-delete-confirm" role="alert">
+                    <span>¿Borrar esta versión? La partitura actual no cambia.</span>
+                    <div className="tabs-toolbar-actions">
+                      <button
+                        type="button"
+                        className="chip-btn tuning-delete-btn"
+                        onClick={() => {
+                          setDeletingId(null);
+                          void onDeleteRevision(r.id);
+                        }}
+                      >
+                        Borrar versión
+                      </button>
+                      <button type="button" className="chip-btn" onClick={() => setDeletingId(null)}>
+                        No borrar
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="tabs-toolbar-actions">
+                    <button
+                      type="button"
+                      className="chip-btn is-active"
+                      onClick={() => onRestoreRevision(r.document, r.label)}
+                    >
+                      Restaurar (Reversible)
+                    </button>
+                    <button type="button" className="chip-btn" onClick={() => setDeletingId(r.id)}>
+                      Borrar
+                    </button>
+                  </div>
+                )}
               </div>
             ))}
           </div>

@@ -6,6 +6,7 @@ import type {
   TabIndexEntry,
   TabsLibraryService,
 } from '../../../storage/tabs-db';
+import { ConfirmDialog } from '../../ConfirmDialog';
 import type { LibraryTabView } from '../TabsLibrary';
 
 interface LibraryListProps {
@@ -36,6 +37,7 @@ export function LibraryList({
 }: LibraryListProps) {
   const [editingMetaId, setEditingMetaId] = useState<string | null>(null);
   const [metaDraft, setMetaDraft] = useState({ title: '', artist: '', tags: '' });
+  const [deleting, setDeleting] = useState<TabIndexEntry | null>(null);
 
   const handleSaveMetadata = async (id: string) => {
     await libraryService.updateEntryMetadata(id, {
@@ -238,7 +240,7 @@ export function LibraryList({
                     <button
                       type="button"
                       className="chip-btn"
-                      onClick={() => void libraryService.deleteEntry(entry.id).then(onRefreshLibrary)}
+                      onClick={() => setDeleting(entry)}
                     >
                       Borrar
                     </button>
@@ -256,6 +258,24 @@ export function LibraryList({
             </div>
           );
         })
+      )}
+
+      {deleting && (
+        <ConfirmDialog
+          title={`¿Borrar «${deleting.title}»?`}
+          confirmLabel="Borrar partitura"
+          danger
+          onCancel={() => setDeleting(null)}
+          onConfirm={() => {
+            setDeleting(null);
+            void libraryService.deleteEntry(deleting.id).then(() => {
+              onStatusMsg(`Borré «${deleting.title}».`);
+              return onRefreshLibrary();
+            });
+          }}
+        >
+          Se borra de este dispositivo junto con sus bucles y versiones guardadas. No se puede deshacer.
+        </ConfirmDialog>
       )}
     </div>
   );

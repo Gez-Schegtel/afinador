@@ -1,10 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import type { TuningDefinition } from '../../../core/music/tunings';
 import { useCustomTunings } from '../../../shell/useCustomTunings';
+import { flushPendingWork } from '../../../shell/activity';
 import { practiceTracker } from '../../../shell/practice-tracker';
+import {
+  applyPreferences,
+  preferencesDiffer,
+  readPreferences,
+  type PortablePreferences,
+} from '../../../storage/preferences-backup';
 import { importSavedProgressions, loadProgressionStore } from '../../../storage/progression-storage';
 import { recordBackupExported, type TabsLibraryService } from '../../../storage/tabs-db';
+import { ConfirmDialog } from '../../ConfirmDialog';
 
 export function downloadUint8(bytes: Uint8Array, fileName: string, mime = 'application/zip'): void {
   const copy = new Uint8Array(bytes.byteLength);
@@ -35,6 +43,7 @@ export async function runFullBackupExport(
   const zipBytes = await libraryService.exportFullBackupZip({
     customTunings,
     progressions: loadProgressionStore().saved,
+    preferences: readPreferences(),
   });
   downloadUint8(zipBytes, `endurend-backup-${new Date().toISOString().slice(0, 10)}.zip`);
   recordBackupExported();
@@ -45,6 +54,8 @@ interface BackupPanelProps {
   onRefreshLibrary: () => Promise<void>;
   onStatusMsg: (msg: string | null) => void;
   onBackupExported?: () => void;
+  /** Recarga la app después de cambiar los ajustes. */
+  reloadApp?: () => void;
 }
 
 export function BackupPanel({
@@ -52,9 +63,11 @@ export function BackupPanel({
   onRefreshLibrary,
   onStatusMsg,
   onBackupExported,
+  reloadApp = () => window.location.reload(),
 }: BackupPanelProps) {
   const { customTunings, importCustomTunings } = useCustomTunings();
   const backupImportRef = useRef<HTMLInputElement | null>(null);
+  const [offered, setOffered] = useState<PortablePreferences | null>(null);
 
   const handleExportBackup = async () => {
     try {
@@ -77,6 +90,7 @@ export function BackupPanel({
         customTunings: backupTunings,
         ignoredCustomTunings,
         progressions,
+        preferences,
       } = await libraryService.importFullBackupZip(bytes);
       const addedProgressions = importSavedProgressions(progressions);
       await practiceTracker.reload();
@@ -99,9 +113,22 @@ export function BackupPanel({
         parts.push(`${ignoredCustomTunings} afinaciones inválidas omitidas`);
       }
       onStatusMsg(`Backup restaurado (${parts.join(', ')}).`);
+      if (preferencesDiffer(preferences)) setOffered(preferences);
     } catch (err) {
       onStatusMsg(err instanceof Error ? err.message : 'Backup inválido.');
     }
+  };
+
+  const takePreferences = async (preferences: PortablePreferences) => {
+    setOffered(null);
+    try {
+      await flushPendingWork();
+      applyPreferences(preferences);
+    } catch {
+      onStatusMsg('No se pudieron cambiar los ajustes. Lo demás del backup quedó restaurado.');
+      return;
+    }
+    reloadApp();
   };
 
   return (
@@ -126,6 +153,19 @@ export function BackupPanel({
       >
         Restaurar Backup
       </button>
+      {offered && (
+        <ConfirmDialog
+          title="¿Usar también los ajustes del backup?"
+          cancelLabel="Dejar los de acá"
+          confirmLabel="Usar los del backup"
+          onCancel={() => setOffered(null)}
+          onConfirm={() => void takePreferences(offered)}
+        >
+          Tus partituras y listas ya se restauraron. El backup también trae ajustes: el instrumento y el
+          A4 del afinador, el tempo del metrónomo y lo elegido en Práctica, Escalas y Oído. Si los usás,
+          reemplazan a los de este dispositivo y la app se recarga.
+        </ConfirmDialog>
+      )}
     </>
   );
 }

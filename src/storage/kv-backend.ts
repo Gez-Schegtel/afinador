@@ -422,6 +422,8 @@ export interface FullBackupManifest {
   readonly revisionsByDoc?: Readonly<Record<string, readonly ScoreRevisionRecord[]>>;
   readonly beatSyncByDoc?: Readonly<Record<string, BeatSyncMap>>;
   readonly catalogs?: readonly CatalogSourceRecord[];
+  /** Ajustes de la app (`preferences-backup.ts`); ausentes en backups anteriores. */
+  readonly preferences?: Readonly<Record<string, string>>;
 }
 
 export interface ScoreRevisionRecord {
