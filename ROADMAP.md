@@ -271,6 +271,7 @@ En código ya están listos los *flavors* `full`/`offline` sin permiso `INTERNET
   - **Núcleo puro** en `note-follower.ts` y `listen-notes.ts`, con el detector del afinador sin cambios (`npm run afinador:comparar`: idéntico) y sin su suavizado, que llega tarde para seguir una escala.
   - **Medido con las grabaciones del usuario** (`81` notas): acústica `81` de `81` a 2 y a 4 notas por segundo; eléctrica desenchufada `78`–`79` y `74`–`75`. Marcó las `20` notas equivocadas a propósito.
   - **Pruebas:** `882` unitarias y `285` recorridos. Resta la prueba con guitarra y bajo reales.
+- [x] **La página del Editor saltaba sola al terminar de dibujar (24/12/2026):** el seguimiento de alphaTab la movía aunque no sonara nada, uno o dos segundos después de abrir, y un toque dado en ese momento se perdía. Lo destapó un recorrido de Firefox en la CI, que falló dos veces seguidas. Ahora la página sigue la partitura solo mientras suena (`followWhilePlaying` en `useEditorPreview.ts`) y respeta el movimiento reducido. Con prueba unitaria y un recorrido nuevo que falla sin el arreglo. `883` unitarias y `288` recorridos.
 
 ### Dependencias de Compilación (`X5`, [`GEMINI.md`](./GEMINI.md) §4.4)
 

@@ -92,6 +92,18 @@ test.describe('Editor en Modo Partitura, Ritmo, Armadura y Clave de Fa (Spec 046
     await page.keyboard.press('Escape');
   });
 
+  test('al terminar de dibujar la partitura, la página no se mueve sola', async ({ page }) => {
+    await openRoute(page, '#/tablaturas/escalas');
+    await page.getByRole('button', { name: 'Abrir en Editor' }).click();
+    await expect(page.getByRole('region', { name: 'Editor rápido de compases' })).toBeVisible();
+    const opened = await page.evaluate(() => window.scrollY);
+    await waitForScoreDrawn(page);
+    // El desplazamiento de alphaTab llegaba con el cursor, un instante después del dibujo.
+    await expect(page.locator('.score-viewport .at-cursor-beat')).toBeAttached();
+    await page.waitForTimeout(1000);
+    expect(await page.evaluate(() => window.scrollY)).toBeCloseTo(opened, 0);
+  });
+
   test('alterna Modo Tablatura ↔ Modo Partitura y selector de Vista en guitarra', async ({ page }) => {
     await openRoute(page, '#/tablaturas/escalas');
     await page.getByRole('button', { name: 'Abrir en Editor' }).click();

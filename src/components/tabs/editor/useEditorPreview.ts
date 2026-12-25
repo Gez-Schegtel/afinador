@@ -7,6 +7,7 @@ import { documentToAlphaTabScore } from '../../../core/tabs/alphatab-bridge';
 import { withPreviewChordBacking } from '../../../core/tabs/chord-backing';
 import type { ScoreDocument } from '../../../core/tabs/model';
 import { audioArbitrator } from '../../../shell/audio-arbitrator';
+import { getPrefersReducedMotion } from '../../../shell/usePrefersReducedMotion';
 
 interface UseEditorPreviewOptions {
   readonly doc: ScoreDocument;
@@ -14,6 +15,32 @@ interface UseEditorPreviewOptions {
   readonly activeTrackIndex: number;
   readonly staveProfile: alphaTab.StaveProfile;
   readonly playChordBacking?: boolean;
+}
+
+/**
+ * La página sigue la partitura solo mientras suena, al cambiar de renglón. El seguimiento propio de
+ * alphaTab también la mueve al terminar de dibujar, sin que suene nada: corría los botones del
+ * Editor justo cuando se los tocaba y el toque se perdía.
+ */
+export function followWhilePlaying(
+  container: HTMLElement,
+  isPlaying: () => boolean
+): alphaTab.IScrollHandler {
+  let lastY: number | null = null;
+  return {
+    onBeatCursorUpdating(beat) {
+      const { y } = beat.barBounds.masterBarBounds.realBounds;
+      const changedSystem = y !== lastY;
+      lastY = y;
+      if (!changedSystem || !isPlaying()) return;
+      window.scrollTo({
+        top: container.getBoundingClientRect().top + window.scrollY + y,
+        behavior: getPrefersReducedMotion() ? 'auto' : 'smooth',
+      });
+    },
+    forceScrollTo() {},
+    [Symbol.dispose]() {},
+  };
 }
 
 /**
@@ -57,6 +84,10 @@ export function useEditorPreview({
     appliedProfileRef.current = staveProfileRef.current;
     const api = new alphaTab.AlphaTabApi(el, settings);
     previewApiRef.current = api;
+    api.customScrollHandler = followWhilePlaying(
+      el,
+      () => api.playerState === alphaTab.synth.PlayerState.Playing
+    );
     const soundFonts = attachSoundFonts(api);
 
     const unsubState = api.playerStateChanged.on((args) => {

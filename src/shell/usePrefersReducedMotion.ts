@@ -15,7 +15,8 @@ function subscribe(callback: () => void): () => void {
   return () => {};
 }
 
-function getSnapshot(): boolean {
+/** Valor actual de la preferencia, para código que corre fuera del dibujo de React. */
+export function getPrefersReducedMotion(): boolean {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
     return false;
   }
@@ -28,5 +29,5 @@ function getServerSnapshot(): boolean {
 
 /** Sigue la preferencia del sistema `prefers-reduced-motion: reduce` sin `setState` en efectos (Spec 024). */
 export function usePrefersReducedMotion(): boolean {
-  return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  return useSyncExternalStore(subscribe, getPrefersReducedMotion, getServerSnapshot);
 }
