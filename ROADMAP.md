@@ -182,8 +182,6 @@ Registro cronológico de lo construido hasta el momento y próximos hitos planif
 
 - [x] **Specs 015–024, 026–028 y 030 completadas en Fases 18–30** (solo restan `Spec 025` / `Q5` y las pruebas manuales de [`docs/pendientes-manuales.md`](./docs/pendientes-manuales.md)).
 
-- [ ] **La app te escucha practicar escalas ([Spec 050](./docs/specs/050-la-app-te-escucha-practicar-escalas.md), `Borrador`):** avanza cuando acertás cada nota. Viabilidad medida con las grabaciones del usuario; espera su aprobación.
-
 ### Android y Release `v0.1.0` (`Q5`, [Spec 025](./docs/specs/025-android-y-publicacion.md) `En progreso`)
 
 En código ya están listos los *flavors* `full`/`offline` sin permiso `INTERNET`, `KeepScreenOnPlugin` + `wake-lock.ts` (sin `FLAG_KEEP_SCREEN_ON` global), `PrintPlugin.java`, el CI dual-APK con verificación `aapt` y los metadatos Fastlane en `es-AR` y `en-US` (detalle en [`docs/pendientes-manuales.md`](./docs/pendientes-manuales.md) §§4–5):
@@ -269,6 +267,10 @@ En código ya están listos los *flavors* `full`/`offline` sin permiso `INTERNET
   - **Dos octavas en bajo de 4 cuerdas:** queda como está (`P4`).
   - **Versión `0.1.0`:** se posterga, sin fecha.
   - **Pruebas:** `853` unitarias y `279` recorridos.
+- [x] **La app te escucha practicar escalas, [Spec 050](./docs/specs/050-la-app-te-escucha-practicar-escalas.md) (`Implementado` el 24/12/2026, aprobada por el usuario):** «Que me escuche» en el Gimnasio muestra la nota que va, avanza sola cuando la tocás, dice qué sonó si es otra y al final cuenta cuántas salieron a la primera y cuáles costaron más. A tu ritmo, sin tempo; el audio no se graba.
+  - **Núcleo puro** en `note-follower.ts` y `listen-notes.ts`, con el detector del afinador sin cambios (`npm run afinador:comparar`: idéntico) y sin su suavizado, que llega tarde para seguir una escala.
+  - **Medido con las grabaciones del usuario** (`81` notas): acústica `81` de `81` a 2 y a 4 notas por segundo; eléctrica desenchufada `78`–`79` y `74`–`75`. Marcó las `20` notas equivocadas a propósito.
+  - **Pruebas:** `882` unitarias y `285` recorridos. Resta la prueba con guitarra y bajo reales.
 
 ### Dependencias de Compilación (`X5`, [`GEMINI.md`](./GEMINI.md) §4.4)
 
