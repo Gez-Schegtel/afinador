@@ -428,3 +428,46 @@ describe('TunerEngine — arranque y detención robustos (Spec 006)', () => {
     await engine.stop();
   });
 });
+
+describe('TunerEngine — lectura sin suavizar (Spec 050)', () => {
+  it('onRawPitch recibe cada lectura del detector tal cual, sin cambiar lo que recibe onPitch', async () => {
+    const readings = [
+      { frequency: 110, clarity: 0.95, rms: 0.05, narrowRange: false },
+      { frequency: 220, clarity: 0.95, rms: 0.05, narrowRange: false },
+      { frequency: null, clarity: 0, rms: 0, narrowRange: false },
+    ];
+    let clock = 0;
+    vi.stubGlobal('performance', { now: () => clock });
+    const run = async (onRawPitch?: (frequency: number | null, nowMs: number) => void) => {
+      const nodes: FakeWorkletNode[] = [];
+      vi.stubGlobal(
+        'AudioWorkletNode',
+        class extends FakeWorkletNode {
+          constructor() {
+            super();
+            nodes.push(this);
+          }
+        }
+      );
+      const smoothed: (number | null)[] = [];
+      const engine = new TunerEngine({ onPitch: (r) => smoothed.push(r.frequency), onRawPitch });
+      await engine.start();
+      clock = 0;
+      for (const data of readings) {
+        clock += 21;
+        (nodes[0]!.port.onmessage as (e: { data: unknown }) => void)({ data });
+      }
+      await engine.stop();
+      return smoothed;
+    };
+
+    const raw: [number | null, number][] = [];
+    const withRaw = await run((frequency, nowMs) => raw.push([frequency, nowMs]));
+    expect(raw).toEqual([
+      [110, 21],
+      [220, 42],
+      [null, 63],
+    ]);
+    expect(await run()).toEqual(withRaw);
+  });
+});

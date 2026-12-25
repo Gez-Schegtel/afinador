@@ -83,6 +83,8 @@ export default defineConfig({
         /(?:^|[/\\])subdirectorio\.spec\.ts$/,
         /(?:^|[/\\])afinador[^/\\]*\.spec\.ts$/,
         /(?:^|[/\\])metronomo\.spec\.ts$/,
+        // El micrófono que toca una escala es un archivo que solo acepta Chromium.
+        /(?:^|[/\\])escalas-escuchar[^/\\]*\.spec\.ts$/,
         /(?:^|[/\\])(?:mono|axe|capturas|ortografia|nombres-de-notas|tonalidad)\.spec\.ts$/,
       ],
       use: { ...FIREFOX_ESCRITORIO, baseURL: ROOT_URL },

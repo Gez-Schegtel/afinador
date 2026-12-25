@@ -61,6 +61,7 @@ const SHORTCUT_GROUPS: readonly ShortcutGroup[] = [
     items: [
       { keys: '← / →', description: 'Cambiar de posición en el mapa del diapasón' },
       { keys: 'Enter / Espacio', description: 'Elegir la franja de posición o la tónica enfocada' },
+      { keys: '→ / R', description: 'Con «Que me escuche» abierto: saltar la nota / empezar de nuevo' },
     ],
   },
   {

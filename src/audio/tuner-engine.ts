@@ -69,6 +69,11 @@ export function inspectAudioDiagnostics(
 
 export interface TunerEngineCallbacks {
   onPitch: (reading: SmoothedPitch) => void;
+  /**
+   * Cada lectura del detector antes del estabilizador (Spec 050): llega antes, pero con saltos en el
+   * ataque. El afinador no la usa.
+   */
+  onRawPitch?: (frequency: number | null, nowMs: number) => void;
   onStateChange?: (running: boolean, sampleRate: number | null) => void;
   onStatusChange?: (status: TunerEngineStatus) => void;
   onWakeLockChange?: (locked: boolean) => void;
@@ -246,6 +251,7 @@ export class TunerEngine {
       worklet.port.onmessage = (event: MessageEvent<WorkletPitchMessage>) => {
         const { frequency, clarity, rms, narrowRange } = event.data;
         const now = performance.now();
+        this.callbacks.onRawPitch?.(frequency, now);
         const smoothed = this.smoother.update(frequency, clarity, rms, now, narrowRange === true);
         this.pitchRing.push(
           now,

@@ -52,6 +52,8 @@ export function useDialogFocusTrap(
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        // Con un «i» abierto, el primer Esc cierra solo esa explicación (lo atiende `InfoTip`).
+        if (dialog.querySelector('.info-tip-btn[aria-expanded="true"]')) return;
         e.preventDefault();
         e.stopPropagation();
         onCloseRef.current();

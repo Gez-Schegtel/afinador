@@ -52,6 +52,23 @@ describe('AudioArbitrator (Spec 008)', () => {
     expect(arb.isActive('tone')).toBe(false);
   });
 
+  it('el micrófono de «Que me escuche» es tan exclusivo como el del afinador (Spec 050)', () => {
+    const others: AudioChannel[] = ['tuner', 'metronome', 'tabs', 'tone'];
+    for (const other of others) {
+      const arb = new AudioArbitrator({ onBusyChange: () => {} });
+      const stopListen = vi.fn();
+      const stopOther = vi.fn();
+      arb.register('listen', { stop: stopListen });
+      arb.register(other, { stop: stopOther });
+      arb.setActive(other, true);
+      expect(arb.stopConflictsSync('listen')).toEqual([other]);
+      expect(stopOther).toHaveBeenCalledTimes(1);
+      arb.setActive('listen', true);
+      expect(arb.stopConflictsSync(other)).toEqual(['listen']);
+      expect(stopListen).toHaveBeenCalledTimes(1);
+    }
+  });
+
   it('sincroniza isAudioBusy al usar la integración por defecto', () => {
     setAudioBusy('tuner', false);
     setAudioBusy('metronome', false);

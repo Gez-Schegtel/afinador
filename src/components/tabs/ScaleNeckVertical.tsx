@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /** Dibujo vertical (90°) del mapa del diapasón (Spec 015 §2.4) con encabezado de cuerdas fijo. */
 
-import type { KeyboardEvent } from 'react';
+import type { KeyboardEvent, ReactNode } from 'react';
 import { formatPitchName } from '../../core/music/spelling';
 import { mod12, type SpelledNote } from '../../core/music/spelling';
 import type { FrettedScaleNote, ScalePosition } from '../../core/tabs/scale-fingering';
@@ -41,6 +41,8 @@ interface Props {
   readonly labelMode: NeckLabelMode;
   readonly ariaLabel: string;
   readonly onSelectPosition: (position: number, origin?: { exact: boolean }) => void;
+  /** Dibujo extra (SVG) encima de todo, en las medidas de `geom`. */
+  readonly children?: ReactNode;
 }
 
 export function ScaleNeckVertical({
@@ -60,6 +62,7 @@ export function ScaleNeckVertical({
   labelMode,
   ariaLabel,
   onSelectPosition,
+  children,
 }: Props) {
   const strCount = tuning.length;
   const hitRanges = bandMode === 'toggle' ? positionHitRanges(positions) : null;
@@ -308,6 +311,7 @@ export function ScaleNeckVertical({
               onSelectPosition={onSelectPosition}
             />
           )}
+          {children}
           </svg>
         </>
   );

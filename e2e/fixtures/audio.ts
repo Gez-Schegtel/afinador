@@ -9,6 +9,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { midiToFrequency } from '../../src/core/music/notes';
+import { findScale } from '../../src/core/music/scales';
+import { parsePitchName } from '../../src/core/music/spelling';
+import { standardTuningFor } from '../../src/core/music/tunings';
+import { listenNotesFromScore } from '../../src/core/practice/listen-notes';
+import { generateScaleExercise } from '../../src/core/tabs/scale-generator';
 
 const SAMPLE_RATE = 48_000;
 const DURATION_S = 4;
@@ -84,19 +89,72 @@ export function tonePath(tone: TestTone): string {
   return path.join(GENERATED_DIR, `${tone.id}.wav`);
 }
 
+/** Notas de A pentatónica menor, cajas (CAGED), posición 3, subida y bajada desde la tónica (Spec 050). */
+export const LISTEN_SCALE_NOTES: readonly number[] = listenNotesFromScore(
+  generateScaleExercise({
+    tuning: standardTuningFor('guitar6').notes,
+    root: parsePitchName('A'),
+    scale: findScale('pentatonic-minor')!,
+    system: 'caged',
+    position: 3,
+    maxFret: 22,
+    pattern: 'asc-desc',
+    rhythm: 'eighth',
+    articulation: 'alternate',
+    drumStyle: 'none',
+    backing: 'none',
+  })
+).map((n) => n.midi);
+/** Nota de la escala que en `escala.wav` suena primero un semitono arriba y después bien. */
+export const LISTEN_WRONG_INDEX = 4;
+const LISTEN_WAV_PATH = path.join(GENERATED_DIR, 'escala.wav');
+
+/**
+ * La escala tocada a ~3 notas por segundo y silencio al principio y al final. Después del error hay
+ * una pausa de ~2,5 s antes de corregirlo, para que la prueba llegue a ver el aviso.
+ */
+function synthesizeScale(): Float32Array {
+  const melody: (number | null)[] = [...LISTEN_SCALE_NOTES];
+  const pause = Array.from({ length: 7 }, () => null);
+  melody.splice(LISTEN_WRONG_INDEX, 0, LISTEN_SCALE_NOTES[LISTEN_WRONG_INDEX]! + 1, ...pause);
+  const noteLen = Math.round(SAMPLE_RATE * 0.35);
+  const lead = SAMPLE_RATE;
+  const samples = new Float32Array(lead + noteLen * melody.length + SAMPLE_RATE);
+  melody.forEach((midi, i) => {
+    if (midi === null) return;
+    const w = (2 * Math.PI * midiToFrequency(midi, 440)) / SAMPLE_RATE;
+    for (let n = 0; n < noteLen; n++) {
+      const env = Math.min(1, n / 240, (noteLen - n) / 960) * Math.exp(-n / (0.5 * SAMPLE_RATE));
+      samples[lead + i * noteLen + n] =
+        env * (0.4 * Math.sin(w * n) + 0.2 * Math.sin(2 * w * n) + 0.1 * Math.sin(3 * w * n));
+    }
+  });
+  return samples;
+}
+
 export function writeTestTones(): void {
   fs.mkdirSync(GENERATED_DIR, { recursive: true });
+  fs.writeFileSync(LISTEN_WAV_PATH, encodeWav(synthesizeScale()));
   for (const tone of Object.values(TEST_TONES)) {
     fs.writeFileSync(tonePath(tone), encodeWav(synthesizeTone(tone)));
   }
 }
 
-/** Argumentos de Chromium que reemplazan el micrófono por `tone` y aceptan el permiso solos. */
-export function fakeMicArgs(tone: TestTone): string[] {
+function fakeMicFileArgs(file: string): string[] {
   return [
     '--use-fake-ui-for-media-stream',
     '--use-fake-device-for-media-stream',
-    `--use-file-for-fake-audio-capture=${tonePath(tone)}`,
+    `--use-file-for-fake-audio-capture=${file}`,
     '--autoplay-policy=no-user-gesture-required',
   ];
+}
+
+/** Argumentos de Chromium que reemplazan el micrófono por `tone` y aceptan el permiso solos. */
+export function fakeMicArgs(tone: TestTone): string[] {
+  return fakeMicFileArgs(tonePath(tone));
+}
+
+/** Micrófono con alguien tocando la escala de `LISTEN_SCALE_NOTES`, que vuelve a empezar al terminar. */
+export function fakeMicScaleArgs(): string[] {
+  return fakeMicFileArgs(LISTEN_WAV_PATH);
 }

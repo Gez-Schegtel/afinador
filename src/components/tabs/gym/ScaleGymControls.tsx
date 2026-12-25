@@ -64,6 +64,8 @@ interface ScaleGymControlsProps {
   readonly progressionChords: readonly ProgressionChord[];
   readonly statusMsg: string | null;
   readonly onPractice: () => void;
+  /** «Que me escuche» (Spec 050). */
+  readonly onListen: () => void;
   readonly onSave: () => Promise<void>;
   readonly onEdit?: () => void;
 }
@@ -92,6 +94,7 @@ export function ScaleGymControls({
   progressionChords,
   statusMsg,
   onPractice,
+  onListen,
   onSave,
   onEdit,
 }: ScaleGymControlsProps) {
@@ -433,6 +436,9 @@ export function ScaleGymControls({
       <div className="gym-actions">
         <button type="button" className="chip-btn is-active" onClick={onPractice}>
           Practicar ahora
+        </button>
+        <button type="button" className="chip-btn is-active" aria-haspopup="dialog" onClick={onListen}>
+          Que me escuche
         </button>
         <button type="button" className="chip-btn" onClick={() => void onSave()}>
           Guardar en Mi Biblioteca

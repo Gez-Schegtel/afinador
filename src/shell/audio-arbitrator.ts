@@ -5,21 +5,23 @@
  * El micrófono crudo del afinador (`tuner`) es estrictamente exclusivo: detiene cualquier otra
  * fuente de reproducción para evitar retroalimentación o contaminación acústica. Al iniciar
  * metrónomo, tablaturas o tonos de referencia se detiene el micrófono si estaba activo.
+ * `listen` es el micrófono de «Que me escuche» en Escalas (Spec 050), con las mismas reglas.
  */
 
 import { setAudioBusy } from './activity';
 
-export type AudioChannel = 'tuner' | 'metronome' | 'tabs' | 'tone';
+export type AudioChannel = 'tuner' | 'listen' | 'metronome' | 'tabs' | 'tone';
 
 export interface AudioChannelHandle {
   readonly stop: () => void | Promise<void>;
 }
 
 const CONFLICTS: Readonly<Record<AudioChannel, readonly AudioChannel[]>> = {
-  tuner: ['metronome', 'tabs', 'tone'],
-  tabs: ['tuner', 'metronome', 'tone'],
-  metronome: ['tuner', 'tabs'],
-  tone: ['tuner', 'tabs'],
+  tuner: ['listen', 'metronome', 'tabs', 'tone'],
+  listen: ['tuner', 'metronome', 'tabs', 'tone'],
+  tabs: ['tuner', 'listen', 'metronome', 'tone'],
+  metronome: ['tuner', 'listen', 'tabs'],
+  tone: ['tuner', 'listen', 'tabs'],
 };
 
 export interface AudioArbitratorOptions {

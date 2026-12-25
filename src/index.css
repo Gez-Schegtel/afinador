@@ -6658,3 +6658,271 @@ select {
     padding: 8px 12px;
   }
 }
+
+/* Spec 050: «Que me escuche». El celular va apoyado, lejos de las manos: la nota pedida se lee a un
+   metro y medio y todo entra sin desplazar en 360×640. */
+.modal-backdrop.listen-backdrop {
+  padding: 0;
+  align-items: stretch;
+  outline: none;
+}
+
+.listen-modal {
+  width: 100%;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border-radius: 0;
+  padding: calc(10px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom));
+}
+
+.listen-modal p,
+.listen-heading h3 {
+  margin: 0;
+}
+
+.listen-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.listen-heading {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.listen-heading h3,
+.listen-heading span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.listen-heading h3 {
+  font-size: 1rem;
+  color: var(--text-primary);
+}
+
+.listen-heading span {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+.listen-help .info-tip-bubble {
+  left: auto;
+  right: 0;
+}
+
+.chip-btn.listen-close {
+  flex: 0 0 auto;
+  min-width: 44px;
+  min-height: 44px;
+  font-size: 1rem;
+}
+
+.listen-progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.86rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}
+
+.listen-progress progress {
+  flex: 1 1 auto;
+  height: 10px;
+  appearance: none;
+  border: 1px solid var(--border-chassis);
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--bg-screen);
+}
+
+.listen-progress progress::-webkit-progress-bar {
+  background: var(--bg-screen);
+}
+
+.listen-progress progress::-webkit-progress-value {
+  background: var(--led-green);
+}
+
+.listen-progress progress::-moz-progress-bar {
+  background: var(--led-green);
+}
+
+.listen-stage {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.listen-kicker {
+  font-size: 0.95rem;
+  color: var(--text-secondary);
+}
+
+.listen-note {
+  font-size: clamp(64px, min(30vw, 18dvh), 150px);
+  font-weight: 900;
+  line-height: 1.05;
+  color: var(--text-primary);
+}
+
+.listen-place {
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: var(--text-secondary);
+}
+
+/* Horizontal: el alto manda y el mástil se desplaza solo hasta la nota pedida. */
+.listen-neck {
+  flex: 0 0 auto;
+  background: var(--bg-screen);
+}
+
+.listen-neck .scale-fretboard-svg {
+  width: auto;
+  min-width: 100%;
+  height: clamp(170px, 27dvh, 250px);
+}
+
+.listen-neck.is-vertical {
+  flex: 1 1 0;
+  min-height: 220px;
+  max-height: none;
+}
+
+.listen-neck.is-vertical .scale-fretboard-svg {
+  width: 100%;
+  height: auto;
+  min-width: 0;
+  /* Pisa el ancho natural que el dibujo trae en línea: acá se mira de lejos. */
+  max-width: 340px !important;
+}
+
+/* Con el mástil vertical, el lugar que sobra es para el mástil. */
+.listen-modal:has(.listen-neck.is-vertical) .listen-stage {
+  flex-grow: 0;
+}
+
+.listen-neck .neck-sticky-strings {
+  background: var(--bg-screen);
+}
+
+.listen-feedback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3rem;
+  text-align: center;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.listen-feedback[data-kind='wrong'] {
+  font-size: 1.35rem;
+  color: var(--led-red);
+}
+
+.listen-feedback[data-kind='octave'],
+.listen-feedback[data-kind='silent'],
+.listen-tuning {
+  color: var(--led-amber);
+}
+
+.listen-tuning {
+  text-align: center;
+  font-weight: 700;
+}
+
+.listen-tuning a {
+  display: inline-block;
+  padding: 10px 4px;
+  color: var(--select);
+}
+
+.listen-mic-off {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.listen-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.listen-actions .chip-btn,
+.listen-mic-off .chip-btn {
+  min-height: 48px;
+  font-size: 0.95rem;
+}
+
+.listen-summary {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 14px;
+  font-size: 1.05rem;
+}
+
+.listen-result {
+  font-size: 1.3rem;
+  font-weight: 800;
+}
+
+.listen-summary h4 {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.listen-summary ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.listen-summary li strong {
+  display: inline-block;
+  min-width: 2.2em;
+  font-size: 1.4rem;
+}
+
+@media (min-width: 900px) {
+  .modal-backdrop.listen-backdrop {
+    padding: 24px;
+    align-items: center;
+  }
+
+  .listen-modal {
+    max-width: 1100px;
+    min-height: 0;
+    border-radius: 16px;
+    padding: 18px;
+  }
+
+  /* El mástil entero a la vista. */
+  .listen-neck .scale-fretboard-svg {
+    width: 100%;
+    min-width: 0;
+    height: auto;
+  }
+
+  .listen-neck.is-vertical {
+    flex: 0 0 auto;
+    max-height: 46dvh;
+  }
+}

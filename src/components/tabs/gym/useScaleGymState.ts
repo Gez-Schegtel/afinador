@@ -497,6 +497,7 @@ export function useScaleGymState(params?: ScaleGymParams) {
     usesPattern,
     diagonalNotes,
     selectionSummary,
+    exercise,
     length,
     maxFret,
     chordPcs,
