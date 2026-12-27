@@ -204,6 +204,44 @@ describe('Que me escuche (Spec 050)', () => {
     expect(text('.listen-progress span')).toBe(`2 de ${notes.length}`);
   });
 
+  it('las lecturas que llegan mientras el micrófono se apaga no cuentan como práctica', () => {
+    const start = vi.spyOn(practiceTracker, 'start').mockImplementation(() => {});
+    const stop = vi.spyOn(practiceTracker, 'stop').mockImplementation(() => {});
+    const notes = open();
+    play(notes[0]!.midi);
+    expect(start).toHaveBeenCalledTimes(1);
+    // El motor real suelta antes el bloqueo de pantalla y recién después deja de entregar lecturas.
+    const engine = live()[0]!;
+    engine.stop = () => {
+      engine.status = 'stopping';
+      engine.callbacks.onStatusChange?.('stopping');
+      return Promise.resolve();
+    };
+    press('Escape');
+    expect(dialog()).toBeNull();
+    act(() => engine.callbacks.onRawPitch?.(midiToFrequency(notes[1]!.midi), (clock += 21)));
+    expect(start).toHaveBeenCalledTimes(1);
+    expect(stop).toHaveBeenCalledTimes(1);
+  });
+
+  it('avisa que detuvo el metrónomo hasta que se toca la primera nota', () => {
+    const stopMetronome = vi.fn();
+    const unregister = audioArbitrator.register('metronome', { stop: stopMetronome });
+    audioArbitrator.setActive('metronome', true);
+    const notice = 'Se detuvo el metrónomo para que el micrófono no capte sus clics.';
+    const notes = open();
+    expect(stopMetronome).toHaveBeenCalledTimes(1);
+    expect(text('.listen-feedback')).toBe(notice);
+    expect(text('.visually-hidden[aria-live]')).toBe(`${notice} Va A, cuerda 6, traste 5`);
+    play(notes[0]!.midi);
+    expect(container.textContent).not.toContain(notice);
+    click('Cerrar «Que me escuche»');
+    // Sin metrónomo sonando no hay aviso.
+    click('Que me escuche');
+    expect(text('.listen-feedback')).toBe('Te escucho: tocá a tu ritmo');
+    unregister();
+  });
+
   it('muestra el error del micrófono y respeta zurdo, mástil vertical y nombre de nota', () => {
     open({ labelMode: 'note', verticalNeck: true });
     const x = () => Number(container.querySelector('[data-target-note] circle')!.getAttribute('cx'));

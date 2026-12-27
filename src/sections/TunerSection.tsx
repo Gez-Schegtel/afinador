@@ -57,7 +57,7 @@ import {
   useAppShell,
   useSpaceShortcut,
 } from '../shell/AppShell';
-import { audioArbitrator } from '../shell/audio-arbitrator';
+import { audioArbitrator, METRONOME_STOPPED_FOR_MIC_MESSAGE } from '../shell/audio-arbitrator';
 import { getCurrentCustomTunings, useCustomTunings } from '../shell/useCustomTunings';
 
 const UI_READOUT_INTERVAL_MS = 85; // ~12 Hz para lectura digital calma y legible
@@ -442,7 +442,7 @@ export function TunerSection() {
       setErrorMsg(null);
       const stopped = audioArbitrator.stopConflictsSync('tuner');
       if (stopped.includes('metronome')) {
-        setNotice('Se detuvo el metrónomo para que el micrófono no capte sus clics.');
+        setNotice(METRONOME_STOPPED_FOR_MIC_MESSAGE);
       } else if (stopped.includes('tabs')) {
         setNotice('Se detuvo la reproducción de tablatura para abrir el micrófono.');
       } else if (stopped.includes('tone')) {

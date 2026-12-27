@@ -163,13 +163,12 @@ test.describe('Práctica (Specs 009 y 012)', () => {
     await page.getByRole('button', { name: 'Batería', exact: true }).click();
     await page.getByRole('button', { name: 'Practicar' }).first().click();
     await expect(page.getByRole('region', { name: /^Partitura:/ })).toBeVisible();
-    const partials = page.locator('.score-viewport .at-surface svg');
-    await expect(partials.first()).toBeAttached();
+    await waitForScoreDrawn(page);
     // Con la batería en pantalla, pasar a «Tab + Pentagrama» y volver a «Solo Tab» tampoco falla.
     const notation = page.getByRole('combobox', { name: 'Modo de notación' });
     await notation.selectOption('ScoreTab');
     await notation.selectOption('Tab');
-    await expect(partials.first()).toBeAttached();
+    await waitForScoreDrawn(page);
   });
 
   test('vista de acordes / capo y volver a la biblioteca', async ({ page }) => {

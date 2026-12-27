@@ -12,6 +12,10 @@ import { setAudioBusy } from './activity';
 
 export type AudioChannel = 'tuner' | 'listen' | 'metronome' | 'tabs' | 'tone';
 
+/** Aviso cuando el micrófono (afinador o «Que me escuche») detiene el metrónomo. */
+export const METRONOME_STOPPED_FOR_MIC_MESSAGE =
+  'Se detuvo el metrónomo para que el micrófono no capte sus clics.';
+
 export interface AudioChannelHandle {
   readonly stop: () => void | Promise<void>;
 }

@@ -17,6 +17,8 @@ export const HIT_FRAMES = 2;
 export const WRONG_FRAMES = 5;
 /** Sin oír ninguna nota durante este tiempo se avisa. */
 export const SILENCE_HINT_MS = 8000;
+/** Más que esto entre dos lecturas (llegan cada ≈ 21 ms): el micrófono estuvo apagado y no cuenta. */
+export const MIC_GAP_MS = 1000;
 /** Promedio de desafinación de las notas acertadas desde el que se avisa. */
 export const OUT_OF_TUNE_CENTS = 25;
 /** Notas acertadas necesarias para opinar sobre la afinación. */
@@ -50,7 +52,7 @@ export interface FollowSummary {
   readonly notes: number;
   readonly firstTry: number;
   readonly skipped: number;
-  /** Desde la primera nota que se oyó hasta la última, en ms. */
+  /** Desde la primera nota que se oyó hasta la última, en ms, sin contar el micrófono apagado. */
   readonly ms: number;
   readonly results: readonly FollowedNote[];
 }
@@ -71,6 +73,9 @@ export class NoteFollower {
   private ringing: readonly [number, number] = [NO_NOTE, NO_NOTE];
   private lastWrong = NO_NOTE;
 
+  /** Última lectura y reloj propio, que avanza solo mientras llegan lecturas: mide todo lo de abajo. */
+  private readingMs: number | null = null;
+  private clockMs = 0;
   private firstHeardMs: number | null = null;
   private noteStartMs: number | null = null;
   private lastHeardMs: number | null = null;
@@ -101,12 +106,17 @@ export class NoteFollower {
   /** Lectura del detector (`null` = no se oye una nota). `true` si cambió lo que se muestra. */
   public push(frequency: number | null, nowMs: number): boolean {
     if (this.finished) return false;
-    if (frequency === null || !(frequency > 0)) return this.pushSilence(nowMs);
-
-    this.lastHeardMs = nowMs;
-    this.firstHeardMs ??= nowMs;
-    this.noteStartMs ??= nowMs;
+    const resumed = this.tick(nowMs);
     const wasSilent = this.feedback?.kind === 'silent';
+    if (frequency === null || !(frequency > 0)) {
+      if (!resumed || !wasSilent) return this.pushSilence();
+      this.feedback = null; // el micrófono recién vuelve: los 8 s empiezan de cero
+      return true;
+    }
+
+    this.lastHeardMs = this.clockMs;
+    this.firstHeardMs ??= this.clockMs;
+    this.noteStartMs ??= this.clockMs;
     if (wasSilent) this.feedback = null;
 
     const target = this.targets[this.index]!;
@@ -119,7 +129,7 @@ export class NoteFollower {
       if (++this.hitFrames < HIT_FRAMES) return wasSilent;
       this.centsSum += this.hitCents / HIT_FRAMES;
       this.centsCount++;
-      this.advance(nowMs, false, target);
+      this.advance(this.clockMs, false, target);
       return true;
     }
 
@@ -147,7 +157,7 @@ export class NoteFollower {
   /** «Saltar nota»: pasa a la siguiente y la anota como salteada. */
   public skip(nowMs: number): void {
     if (this.finished) return;
-    this.advance(nowMs, true, this.otherMidi);
+    this.advance(this.clockMs + (this.sinceLastReading(nowMs) ?? 0), true, this.otherMidi);
   }
 
   public restart(): void {
@@ -181,24 +191,44 @@ export class NoteFollower {
     return this.index >= this.targets.length;
   }
 
-  private pushSilence(nowMs: number): boolean {
+  /** Adelanta el reloj hasta esta lectura. `true` si el micrófono recién empieza o vuelve a escuchar. */
+  private tick(nowMs: number): boolean {
+    const sinceLast = this.sinceLastReading(nowMs);
+    this.readingMs = nowMs;
+    if (sinceLast !== null) {
+      this.clockMs += sinceLast;
+      return false;
+    }
+    this.lastHeardMs = null;
     this.clearHit();
     this.clearOther();
-    this.lastHeardMs ??= nowMs;
-    if (this.feedback?.kind === 'silent' || nowMs - this.lastHeardMs < SILENCE_HINT_MS) return false;
+    return true;
+  }
+
+  /** Tiempo desde la última lectura, o `null` si el micrófono estuvo apagado. */
+  private sinceLastReading(nowMs: number): number | null {
+    if (this.readingMs === null || nowMs - this.readingMs > MIC_GAP_MS) return null;
+    return nowMs - this.readingMs;
+  }
+
+  private pushSilence(): boolean {
+    this.clearHit();
+    this.clearOther();
+    this.lastHeardMs ??= this.clockMs;
+    if (this.feedback?.kind === 'silent' || this.clockMs - this.lastHeardMs < SILENCE_HINT_MS) return false;
     this.feedback = { kind: 'silent' };
     return true;
   }
 
-  private advance(nowMs: number, skipped: boolean, sounding: number): void {
+  private advance(atMs: number, skipped: boolean, sounding: number): void {
     this.results.push({
       missed: this.missed,
       skipped,
-      ms: this.noteStartMs === null ? 0 : nowMs - this.noteStartMs,
+      ms: this.noteStartMs === null ? 0 : atMs - this.noteStartMs,
     });
     this.index++;
-    this.endMs = nowMs;
-    this.noteStartMs = nowMs;
+    this.endMs = atMs;
+    this.noteStartMs = atMs;
     this.ringing = [sounding, this.lastWrong];
     this.lastWrong = NO_NOTE;
     this.missed = false;

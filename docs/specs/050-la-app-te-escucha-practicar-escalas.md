@@ -73,7 +73,8 @@ Tocando a propósito `20` notas equivocadas (un traste más arriba), las marcó 
 - **«Saltar nota»** pasa a la siguiente y la anota como salteada.
 - **Si no oye nada** durante `8` s: «No te escucho: acercá el instrumento al micrófono o tocá más fuerte».
 - **Si está desafinada:** cuando las notas acertadas se corren en promedio más de `25` cents, avisa «La guitarra parece desafinada» con un enlace al afinador.
-- **Si no hay permiso** de micrófono, el mismo mensaje del afinador, con **«Volver a escuchar»**. El mismo botón aparece si otro sonido apaga el micrófono: se sigue desde la misma nota.
+- **Si no hay permiso** de micrófono, el mismo mensaje del afinador, con **«Volver a escuchar»**. El mismo botón aparece si otro sonido apaga el micrófono: se sigue desde la misma nota. El rato con el micrófono apagado no cuenta en el tiempo ni para «No te escucho».
+- **Si estaba sonando el metrónomo**, lo detiene y avisa con el mismo texto del afinador, hasta que tocás la primera nota.
 
 ### 2.5 Al terminar
 

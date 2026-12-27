@@ -22,6 +22,8 @@ function player(follower: NoteFollower, a4 = 440) {
   return {
     play: (midi: number, frames = 12, cents = 0) => feed(midiToFrequency(midi, a4) * 2 ** (cents / 1200), frames),
     rest: (ms: number) => feed(null, Math.ceil(ms / FRAME_MS)),
+    /** El micrófono se apaga: pasa el tiempo y no llega ninguna lectura. */
+    micOff: (ms: number) => void (t += ms),
     skip: () => follower.skip(t),
   };
 }
@@ -126,6 +128,36 @@ describe('NoteFollower (Spec 050 §2.3)', () => {
     p.play(60, 47);
     expect(f.getSummary().ms).toBeGreaterThan(900);
     expect(f.getSummary().ms).toBeLessThan(1200);
+  });
+
+  it('con el micrófono apagado el tiempo no corre, tampoco al saltar una nota', () => {
+    const f = new NoteFollower(AM);
+    const p = player(f);
+    p.play(57, 47);
+    p.micOff(30_000);
+    p.play(60, 47);
+    p.micOff(20_000);
+    p.skip();
+    p.micOff(20_000);
+    p.play(64, 47);
+    const { ms, results } = f.getSummary();
+    expect(ms).toBeGreaterThan(1500);
+    expect(ms).toBeLessThan(2500);
+    expect(Math.max(...results.map((r) => r.ms))).toBeLessThan(1200);
+  });
+
+  it('al volver el micrófono, los 8 s para «No te escucho» empiezan de cero', () => {
+    const f = new NoteFollower(AM);
+    const p = player(f);
+    p.play(57);
+    p.rest(6000);
+    p.micOff(30_000);
+    expect(p.rest(SILENCE_HINT_MS - 100)).toBe(0);
+    expect(p.rest(200)).toBe(1);
+    expect(f.getProgress().feedback).toEqual({ kind: 'silent' });
+    p.micOff(30_000);
+    expect(p.rest(100)).toBe(1); // el aviso viejo se va: recién vuelve a escuchar
+    expect(f.getProgress().feedback).toBeNull();
   });
 
   it('usa el A4 elegido y avisa si la guitarra está corrida más de 25 cents en promedio', () => {

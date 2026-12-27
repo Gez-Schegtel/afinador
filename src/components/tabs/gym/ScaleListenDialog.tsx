@@ -64,7 +64,7 @@ export function ScaleListenDialog({
   const dialogRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
   useDialogFocusTrap(dialogRef, onClose);
-  const { mic, error, progress, summary, skip, restart, listenAgain } = useScaleListener(notes);
+  const { mic, error, notice, progress, summary, skip, restart, listenAgain } = useScaleListener(notes);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -88,7 +88,8 @@ export function ScaleListenDialog({
     : null;
   const announcement = summary
     ? summaryText(summary)
-    : (spokenFeedback ?? (target ? `Va ${spokenPitchName(target.pitch)}, ${place.replace(' · ', ', ')}` : ''));
+    : (spokenFeedback ??
+      (target ? `${notice ? `${notice} ` : ''}Va ${spokenPitchName(target.pitch)}, ${place.replace(' · ', ', ')}` : ''));
 
   return (
     <div
@@ -157,6 +158,7 @@ export function ScaleListenDialog({
             ) : (
               <p className="listen-feedback" data-kind={progress.feedback?.kind}>
                 {visibleFeedback ??
+                  notice ??
                   (mic !== 'running'
                     ? 'Prendiendo el micrófono…'
                     : progress.index === 0

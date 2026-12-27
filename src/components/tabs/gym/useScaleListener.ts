@@ -7,7 +7,7 @@ import {
   type FollowProgress,
   type FollowSummary,
 } from '../../../core/practice/note-follower';
-import { audioArbitrator } from '../../../shell/audio-arbitrator';
+import { audioArbitrator, METRONOME_STOPPED_FOR_MIC_MESSAGE } from '../../../shell/audio-arbitrator';
 import { practiceTracker } from '../../../shell/practice-tracker';
 import { loadInitialA4 } from '../../tuner/tuner-storage';
 
@@ -18,6 +18,8 @@ export interface ScaleListener {
   readonly mic: TunerEngineStatus;
   /** Permiso denegado, micrófono perdido, etc.: el mismo mensaje del afinador. */
   readonly error: string | null;
+  /** Aviso de que se detuvo el metrónomo, hasta que cambie algo de lo que se toca. */
+  readonly notice: string | null;
   readonly progress: FollowProgress;
   /** Resumen al terminar; `null` mientras se toca. */
   readonly summary: FollowSummary | null;
@@ -40,11 +42,13 @@ export function useScaleListener(notes: readonly ListenNote[]): ScaleListener {
   }));
   const [mic, setMic] = useState<TunerEngineStatus>('starting');
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const engineRef = useRef<TunerEngine | null>(null);
 
   const refresh = useCallback(() => {
     const progress = follower.getProgress();
     setView({ progress, summary: progress.finished ? follower.getSummary() : null });
+    setNotice(null);
     // Terminado: el micrófono no hace más falta.
     if (progress.finished) void engineRef.current?.stop();
   }, [follower]);
@@ -53,6 +57,8 @@ export function useScaleListener(notes: readonly ListenNote[]): ScaleListener {
     let disposed = false;
     // Para «Mi práctica» cuenta el rato en que se toca, no la pantalla abierta en silencio.
     let playing = false;
+    // Al apagarse, el motor todavía entrega alguna lectura: ya no cuenta.
+    let listening = false;
     const setPlaying = (next: boolean) => {
       if (next === playing) return;
       playing = next;
@@ -63,6 +69,7 @@ export function useScaleListener(notes: readonly ListenNote[]): ScaleListener {
     const engine = new TunerEngine({
       onPitch: () => undefined,
       onRawPitch: (frequency, nowMs) => {
+        if (!listening) return;
         const changed = follower.push(frequency, nowMs);
         if (frequency !== null) setPlaying(true);
         if (!changed) return;
@@ -70,8 +77,13 @@ export function useScaleListener(notes: readonly ListenNote[]): ScaleListener {
         refresh();
       },
       onStatusChange: (status) => {
+        listening = status === 'running';
         if (disposed) return;
         if (status !== 'running') setPlaying(false);
+        if (status === 'starting') {
+          const stopped = audioArbitrator.stopConflictsSync('listen');
+          if (stopped.includes('metronome')) setNotice(METRONOME_STOPPED_FOR_MIC_MESSAGE);
+        }
         audioArbitrator.setActive('listen', status !== 'idle');
         setMic(status);
       },
@@ -80,7 +92,6 @@ export function useScaleListener(notes: readonly ListenNote[]): ScaleListener {
     });
     engineRef.current = engine;
     const unregister = audioArbitrator.register('listen', { stop: () => engine.stop() });
-    audioArbitrator.stopConflictsSync('listen');
     void engine.start();
 
     return () => {
@@ -96,7 +107,6 @@ export function useScaleListener(notes: readonly ListenNote[]): ScaleListener {
     const engine = engineRef.current;
     if (!engine || engine.isRunning()) return;
     setError(null);
-    audioArbitrator.stopConflictsSync('listen');
     void engine.start();
   }, []);
 
@@ -111,5 +121,5 @@ export function useScaleListener(notes: readonly ListenNote[]): ScaleListener {
     listenAgain();
   }, [follower, refresh, listenAgain]);
 
-  return { mic, error, ...view, skip, restart, listenAgain };
+  return { mic, error, notice, ...view, skip, restart, listenAgain };
 }
