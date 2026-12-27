@@ -1,6 +1,6 @@
 # Tareas y Verificaciones Manuales Pendientes
 
-Este documento centraliza **todo lo que requiere intervención humana** (pruebas con instrumento real, teléfono Android, lectores de pantalla, navegadores, claves criptográficas, Secrets, publicación y mantenimiento periódico), tanto de lo implementado y planificado hasta ahora (`Specs 001–050`) como de lo que se incorpore en el futuro.
+Este documento centraliza **todo lo que requiere intervención humana** (pruebas con instrumento real, teléfono Android, lectores de pantalla, navegadores, claves criptográficas, Secrets, publicación y mantenimiento periódico), tanto de lo implementado y planificado hasta ahora (`Specs 001–051`) como de lo que se incorpore en el futuro.
 
 > **Regla de mantenimiento continuo ([`GEMINI.md`](../GEMINI.md) §1.3):** toda nueva funcionalidad, spec o cambio futuro que agregue, modifique o cierre pruebas manuales, pasos de despliegue/publicación o decisiones del mantenedor debe actualizar este documento antes de darse por terminado.
 
@@ -154,6 +154,7 @@ Referencia: [`README.md`](../README.md) §6 y [Spec 025](./specs/025-android-y-p
 - [ ] **Escalas para improvisar ([Spec 040](./specs/040-escalas-para-improvisar.md)), en el teléfono:** en Acordes → Tonalidad, con `Am Dm E7 Am`, tocar «▶ Escuchar la escala» en A menor armónica y en E frigio dominante. Tienen que subir y bajar una octava con volumen parejo, y con el afinador escuchando no deben sonar, sino avisar.
 - [x] **Decidir (Spec 040 §6):** disminuidas sin doble sostenido y empate `D♯`/`E♭` menor según cómo se escribieron los acordes; resuelto el 09/12/2026 con la [Spec 041](./specs/041-ortografia-disminuidas-y-empate-de-tonalidades.md).
 - [x] **Decidir (Spec 041 §6):** blues menor de E♭ con `B𝄫` y la alterada sobre `Bb7`; decidido el 12/12/2026 («B𝄫 con aviso» en toda escala con dobles alteraciones y «B♭ alterada»), implementado en la [Spec 043](./specs/043-dobles-alteraciones-con-aviso.md).
+- [ ] **Decidir (Spec 051):** si se completan las cajas de escalas en afinaciones alteradas como propone la [Spec 051](./specs/051-cajas-completas-en-afinaciones-alteradas.md).
 - [ ] **Después de cada `push`:** controlar GitHub Actions (`gh run list --limit 3`) hasta ver los tres flujos en verde ([`GEMINI.md`](../GEMINI.md) §5).
 
 > **Nota histórica (pruebas manuales previas ya completadas):** las comprobaciones manuales de [`Spec 004`](./specs/004-metrónomo.md) §5 (activar el micrófono detiene el metrónomo) y [`Spec 017`](./specs/017-metronomo-configurable.md) §5 (doble toque rápido en «Iniciar» crea un solo contexto de audio) ya figuran tildadas y verificadas.

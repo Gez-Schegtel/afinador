@@ -272,6 +272,14 @@ En código ya están listos los *flavors* `full`/`offline` sin permiso `INTERNET
   - **Medido con las grabaciones del usuario** (`81` notas): acústica `81` de `81` a 2 y a 4 notas por segundo; eléctrica desenchufada `78`–`79` y `74`–`75`. Marcó las `20` notas equivocadas a propósito.
   - **Pruebas:** `882` unitarias y `285` recorridos. Resta la prueba con guitarra y bajo reales.
 - [x] **La página del Editor saltaba sola al terminar de dibujar (24/12/2026):** el seguimiento de alphaTab la movía aunque no sonara nada, uno o dos segundos después de abrir, y un toque dado en ese momento se perdía. Lo destapó un recorrido de Firefox en la CI, que falló dos veces seguidas. Ahora la página sigue la partitura solo mientras suena (`followWhilePlaying` en `useEditorPreview.ts`) y respeta el movimiento reducido. Con prueba unitaria y un recorrido nuevo que falla sin el arreglo. `883` unitarias y `288` recorridos.
+- [x] **Revisión de errores (27/12/2026, pedido del usuario):** cinco hallazgos; cuatro arreglados con su prueba:
+  - **«Mi práctica» seguía contando** después de cerrar «Que me escuche» si todavía sonaba una nota: el motor entrega alguna lectura más mientras se apaga, y ahora se ignora.
+  - **El reloj de «Que me escuche» corría con el micrófono apagado:** `note-follower.ts` cuenta solo mientras llegan lecturas (`MIC_GAP_MS`), y al volver los `8` s de «No te escucho» empiezan de cero.
+  - **«Que me escuche» detenía el metrónomo sin decirlo:** ahora avisa, como el afinador.
+  - **El recorrido de la batería en Firefox** esperaba `8` s a que se dibujara la partitura; usa `waitForScoreDrawn()`, como los demás.
+  - **Pruebas:** `887` unitarias y `288` recorridos.
+- [ ] **Cajas que se saltean notas en afinaciones alteradas, [Spec 051](./docs/specs/051-cajas-completas-en-afinaciones-alteradas.md) (`Borrador`, espera la decisión del usuario):** quinto hallazgo de la misma revisión; `57 270` de `67 837` cajas en las 17 afinaciones Drop, abiertas y DADGAD.
+- **CI lenta por la descarga de navegadores (27/12/2026):** en el commit de Capacitor, el trabajo `e2e` superó sus `15` minutos porque instalar Chromium y Firefox tardó `8` (lo normal es menos de `1`). No había fallado ninguna prueba y al relanzarlo pasó. Si se repite, conviene guardar los navegadores en la caché de Actions.
 
 ### Dependencias de Compilación (`X5`, [`GEMINI.md`](./GEMINI.md) §4.4)
 
