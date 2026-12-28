@@ -32,6 +32,8 @@ test.describe('Accesibilidad básica (Spec 024)', () => {
   });
 
   test('cada sección se recorre con Tab y todo control enfocado tiene nombre', async ({ page }) => {
+    // 160 pulsaciones de Tab: con la máquina cargada, Firefox pasó de los 45 s (27/12/2026).
+    test.slow();
     for (const hash of SECTIONS) {
       await openRoute(page, hash);
       const unnamed: string[] = [];

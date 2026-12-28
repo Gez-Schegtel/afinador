@@ -99,6 +99,45 @@ export function buildBoxAt(
   return result;
 }
 
+/**
+ * Agrega las notas de la escala que la ventana de 5 trastes deja sin tocar entre dos cuerdas a más de
+ * 5 semitonos, como en Drop D (Spec 051). Cada una va donde la mano se estira menos: más arriba en la
+ * cuerda grave o antes en la siguiente. En la posición abierta, siempre en la grave.
+ */
+function fillSkippedNotes(
+  notes: readonly FrettedScaleNote[],
+  tuning: readonly SpelledNote[],
+  windowStart: number,
+  neckFrets: number,
+  lookup: Map<number, ScaleDegreeInfo>
+): FrettedScaleNote[] {
+  const windowEnd = windowStart + 4;
+  const result: FrettedScaleNote[] = [];
+  notes.forEach((note, i) => {
+    result.push(note);
+    const next = notes[i + 1];
+    if (!next || next.stringIndex === note.stringIndex) return;
+    const lowOpen = spelledToMidi(tuning[note.stringIndex]!);
+    const highOpen = spelledToMidi(tuning[next.stringIndex]!);
+    for (let midi = note.midi + 1; midi < next.midi; midi++) {
+      const info = lookup.get(mod12(midi));
+      if (!info) continue;
+      const lowFret = midi - lowOpen;
+      const highFret = midi - highOpen;
+      const onHighString =
+        windowStart > 0 &&
+        highFret >= 0 &&
+        (lowFret > neckFrets || windowStart - highFret < lowFret - windowEnd);
+      result.push(
+        onHighString
+          ? makeNote(next.stringIndex, highFret, midi, info)
+          : makeNote(note.stringIndex, lowFret, midi, info)
+      );
+    }
+  });
+  return result;
+}
+
 export function listBoxPositions(
   tuning: readonly SpelledNote[],
   root: PitchName,
@@ -131,7 +170,8 @@ export function listBoxPositions(
     }
 
     for (const start of starts) {
-      const notes = buildBoxAt(tuning, start, start + 5, lookup);
+      const box = buildBoxAt(tuning, start, start + 5, lookup);
+      const notes = fillSkippedNotes(box, tuning, start, maxFret, lookup);
       if (notes.length === 0) continue;
       const bounds = positionBounds(notes);
       if (bounds.maxFret > maxFret) continue;

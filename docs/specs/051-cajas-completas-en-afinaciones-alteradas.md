@@ -1,11 +1,11 @@
 # Spec 051 — Cajas sin Notas Salteadas en Afinaciones Alteradas
 
 - **ID:** `051`
-- **Estado:** `Borrador` <!-- Borrador | Aprobado | En progreso | Implementado -->
+- **Estado:** `Implementado` (aprobado por el usuario e implementado el 27/12/2026; resta la prueba con la guitarra) <!-- Borrador | Aprobado | En progreso | Implementado -->
 - **Fecha:** `2026-12-27`
 - **Áreas afectadas:** Gimnasio de Escalas (`src/core/tabs/fingering/caged.ts`); la interfaz no cambia
 - **Depende de:** [Spec 010](./010-generador-escalas-modos-arpegios.md) y [Spec 015](./015-diapason-completo-y-posiciones.md) (cajas y posiciones)
-- **Origen:** revisión de errores del 27/12/2026. Pedido del usuario: *«Buscá bugs y avisame si hay cosas por reparar.»* Como cambia digitaciones, lleva spec.
+- **Origen:** revisión de errores del 27/12/2026. Pedido del usuario: *«Buscá bugs y avisame si hay cosas por reparar.»* Como cambia digitaciones, lleva spec. Aprobación: *«No pueden haber notas faltantes, así que arreglalo.»*
 
 ---
 
@@ -66,11 +66,12 @@ Los controles, el diagrama y lo que se guarda no cambian.
 
 ## 3. Impacto Técnico
 
-- **`src/core/tabs/fingering/caged.ts`:** después de armar la caja, un paso recorre cada par de cuerdas y agrega las notas de la escala que quedaron en el medio. En la posición abierta van siempre a la cuerda grave. Si no entran en el mástil de un lado, van del otro.
+- **`src/core/tabs/fingering/caged.ts`:** después de armar la caja, `fillSkippedNotes()` recorre cada par de cuerdas y agrega las notas de la escala que quedaron en el medio. En la posición abierta van siempre a la cuerda grave. Si no entran en el mástil de un lado, van del otro.
 - **Alternativas descartadas:**
   - *Agregar siempre en la cuerda grave:* más simple, pero `11 194` cajas tendrían una cuerda de `7` trastes, y se perderían `5 045` posiciones que ya no entran en el mástil.
   - *Copiar la caja estándar y correr dos trastes la cuerda bajada:* es lo que se suele hacer en Drop D, pero en las afinaciones abiertas corre tres cuerdas o más y la caja se desarma, y no sirve para las propias.
   - *No ofrecer cajas en esas afinaciones:* quita algo que casi funciona.
+- **Posiciones guardadas:** los números no se corren, salvo donde desapareció una caja repetida. Una posición guardada con la numeración anterior a la [Spec 015](./015-diapason-completo-y-posiciones.md) puede abrir la caja vecina en `2 478` de `85 680` combinaciones medidas, todas en afinaciones alteradas.
 - **Red, permisos y dependencias:** ninguno.
 
 ## 4. Fuera de Alcance
@@ -80,11 +81,12 @@ Los controles, el diagrama y lo que se guarda no cambian.
 
 ## 5. Criterios de Aceptación y Tests
 
-- [ ] **Regresión:** C mayor en Drop D, posición 1, incluye el `G` (falla con el código actual).
-- [ ] **Barrido:** ninguna caja saltea notas de la escala en las 34 afinaciones, todas las escalas y las 12 tónicas; tampoco en afinaciones propias al azar de 4 a 8 cuerdas.
-- [ ] **Sin cambios en las estándar:** las 17 dan exactamente las mismas cajas que antes.
-- [ ] **Las dos tablas de §2.1**, nota por nota.
-- [ ] **Ejemplos de fábrica** sin cambios.
-- [ ] **Verificación visual** en `412×915` y `1440×900`.
+- [x] **Regresión:** C mayor en Drop D, posición 1, incluye el `G` (fallaba con el código anterior). Está en `scale-box-completeness.test.ts`, como los tres siguientes.
+- [x] **Barrido:** ninguna caja saltea notas de la escala en las 34 afinaciones, todas las escalas y las 12 tónicas; tampoco en afinaciones propias al azar de 4 a 8 cuerdas.
+- [x] **Sin cambios en las estándar:** las 17 dan exactamente las mismas cajas que antes (huella de `68 969` cajas, con los trastes que la app le da a cada instrumento).
+- [x] **Las dos tablas de §2.1**, nota por nota.
+- [x] **Ejemplos de fábrica** sin cambios (los `26`, idénticos).
+- [x] **Ejercicios completos:** `11 424` generados en las 17 afinaciones alteradas (una posición, encadenadas y relativas), todos válidos y dentro del mástil.
+- [x] **Verificación visual** en `412×915` y `1440×900`.
 - [ ] **Manual (usuario):** probar una caja en Drop D con la guitarra; se anota en [`pendientes-manuales.md`](../pendientes-manuales.md).
-- [ ] `README.md`, `ROADMAP.md`, índice de specs y este estado al día.
+- [x] `README.md`, `ROADMAP.md`, índice de specs y este estado al día.

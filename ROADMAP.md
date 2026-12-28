@@ -278,7 +278,12 @@ En código ya están listos los *flavors* `full`/`offline` sin permiso `INTERNET
   - **«Que me escuche» detenía el metrónomo sin decirlo:** ahora avisa, como el afinador.
   - **El recorrido de la batería en Firefox** esperaba `8` s a que se dibujara la partitura; usa `waitForScoreDrawn()`, como los demás.
   - **Pruebas:** `887` unitarias y `288` recorridos.
-- [ ] **Cajas que se saltean notas en afinaciones alteradas, [Spec 051](./docs/specs/051-cajas-completas-en-afinaciones-alteradas.md) (`Borrador`, espera la decisión del usuario):** quinto hallazgo de la misma revisión; `57 270` de `67 837` cajas en las 17 afinaciones Drop, abiertas y DADGAD.
+- [x] **Cajas sin notas salteadas en afinaciones alteradas, [Spec 051](./docs/specs/051-cajas-completas-en-afinaciones-alteradas.md) (`Implementado` el 27/12/2026, aprobada por el usuario):** quinto hallazgo de la misma revisión. En las 17 afinaciones Drop, abiertas y DADGAD, `57 270` de `67 837` cajas se salteaban notas de la escala; ahora ninguna.
+  - **Regla:** la nota que falta va en la cuerda donde la mano se estira menos (`fillSkippedNotes()` en `caged.ts`). Vale también para las afinaciones propias.
+  - **Sin cambios** en las 17 afinaciones estándar ni en los `26` ejemplos de fábrica.
+  - **Pruebas:** `893` unitarias y `288` recorridos. Resta probar una caja en Drop D con la guitarra.
+- **Recorridos estabilizados (27/12/2026):** el de Tab en Firefox tiene más tiempo (`test.slow()`: son `160` pulsaciones y pasó de `45` s con la máquina cargada) y el del PDF compara con el comienzo del compás 4, no con una lectura que podía salir vieja.
+- [ ] **Saltar compases muy rápido en Práctica puede perder un toque (medido el 27/12/2026, sin arreglar):** alphaTab avisa cada salto con retraso, y un aviso viejo pisa la posición nueva en `usePracticeAlphaTab.ts` (`playerPositionChanged`). Con toques cada `12` ms y el procesador frenado 6 veces, `1` de `16` corridas terminó un compás antes. Afectaría sobre todo a dejar apretada la flecha. Idea: después de un salto, ignorar los avisos hasta que llegue el de la posición pedida.
 - **CI lenta por la descarga de navegadores (27/12/2026):** en el commit de Capacitor, el trabajo `e2e` superó sus `15` minutos porque instalar Chromium y Firefox tardó `8` (lo normal es menos de `1`). No había fallado ninguna prueba y al relanzarlo pasó. Si se repite, conviene guardar los navegadores en la caché de Actions.
 
 ### Dependencias de Compilación (`X5`, [`GEMINI.md`](./GEMINI.md) §4.4)

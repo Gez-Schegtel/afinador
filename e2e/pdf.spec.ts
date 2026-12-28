@@ -184,14 +184,16 @@ test.describe('Exportación de partituras a PDF (Spec 030)', () => {
     // Esperar que alphaTab quede listo y avanzar 3 compases para verificar preservación de posición.
     await expect(page.getByRole('button', { name: '▶ Reproducir' })).toBeEnabled({ timeout: 20_000 });
     const nextBarBtn = page.getByRole('button', { name: '▶|' });
-    await nextBarBtn.click();
-    await nextBarBtn.click();
-    await nextBarBtn.click();
-    await expect(page.locator('.practice-time-counter')).toContainText('Compás 4/14');
-    const scrubBefore = await page
-      .getByRole('slider', { name: 'Posición de reproducción' })
-      .inputValue();
-    expect(Number(scrubBefore)).toBeGreaterThan(0);
+    for (const bar of [2, 3, 4]) {
+      await nextBarBtn.click();
+      await expect(page.locator('.practice-time-counter')).toContainText(`Compás ${bar}/14`);
+    }
+    // El motor avisa cada salto con retraso, y un aviso viejo puede mover la barra un instante: se
+    // compara con el comienzo del compás 4 (3 compases de 4/4 a 960 por negra) y no con una lectura.
+    const bar4Tick = 3 * 4 * 960;
+    const scrub = page.getByRole('slider', { name: 'Posición de reproducción' });
+    const distanceToBar4 = async () => Math.abs(Number(await scrub.inputValue()) - bar4Tick);
+    await expect.poll(distanceToBar4).toBeLessThanOrEqual(1);
 
     await page.getByRole('button', { name: 'Imprimir / PDF' }).click();
     const dialog = page.getByRole('dialog', { name: 'Exportar a PDF' });
@@ -251,10 +253,7 @@ test.describe('Exportación de partituras a PDF (Spec 030)', () => {
     await expect(page.locator('.practice-time-counter')).not.toContainText('00:00 /');
     // alphaTab redondea la posición al volver de la vista de impresión: ±1 tick (~0,5 ms) es la
     // misma posición para quien toca y antes hacía fallar la CI al azar (11520 vs 11521).
-    const scrub = page.getByRole('slider', { name: 'Posición de reproducción' });
-    await expect
-      .poll(async () => Math.abs(Number(await scrub.inputValue()) - Number(scrubBefore)))
-      .toBeLessThanOrEqual(1);
+    await expect.poll(distanceToBar4).toBeLessThanOrEqual(1);
   });
 
   test('Estudio: Exportar → PDF abre el diálogo y se cierra limpiamente con Esc', async ({ page }) => {
