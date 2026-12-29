@@ -18,7 +18,7 @@ Complementa [`GEMINI.md`](../GEMINI.md) §1 y la [plantilla](./specs/000-plantil
    - nombres visibles en la interfaz (botones, secciones, opciones), citados entre «»;
    - archivos que habría que tocar;
    - helpers que ya existen y se pueden reutilizar.
-4. **Mirá el margen de líneas.** Si un archivo a tocar figura en `LEGACY_FILE_LINE_CAPS` ([`src/file-size.test.ts`](../src/file-size.test.ts)), compará su techo con `wc -l`. Si no tiene margen, la spec tiene que prever llevar la lógica a archivos nuevos; no se sube el techo.
+4. **Mirá el margen de líneas.** Ningún archivo de `src/` puede pasar las `600` líneas ([`src/file-size.test.ts`](../src/file-size.test.ts)). Compará con `wc -l` los que haya que tocar: si alguno no tiene margen, la spec tiene que prever llevar la lógica a archivos nuevos; no se agregan excepciones.
 5. **Distinguí lo verificado de lo supuesto.** Lo que no se puede comprobar en esta máquina (teléfono Android, lector de pantalla, hardware) se escribe como «se espera…» y se deja como prueba manual en §5.
 
 ## 2. Contenido (sobre la plantilla `000`)
@@ -63,7 +63,7 @@ Complementa [`GEMINI.md`](../GEMINI.md) §1 y la [plantilla](./specs/000-plantil
 
 Cuando el usuario aprueba una spec (o pide los prompts antes, en cuyo caso el prompt frena si la spec sigue en `Borrador`), se agrega su prompt en [`prompts-implementacion.md`](./prompts-implementacion.md). Los prompts ya completados se borran del archivo (quedan en git):
 
-1. **Fila nueva en la tabla** con `☐`, que se cambia por `✓` cuando la etapa queda commiteada.
+1. **Tabla de prompts pendientes** (`#`, etapa, estado `☐`), si no está: una fila por prompt, que se borra junto con él cuando la etapa queda commiteada. La numeración sigue; el último usado es el `37`.
 2. **Sección `## N · Spec NNN: título`.** Antes del bloque de código, una línea en cursiva que diga cuándo pegarlo:
    - **Paralelismo:** qué prompts no pueden correr al mismo tiempo porque tocan los mismos archivos (`e2e/`, `playwright.config.ts`, `index.css`, `ROADMAP.md`…);
    - si al final queda una prueba manual a cargo del usuario.
@@ -74,7 +74,7 @@ Cuando el usuario aprueba una spec (o pide los prompts antes, en cuyo caso el pr
    - cuidados concretos: techos de líneas, qué medir y anotar, qué no tocar;
    - pendientes manuales a registrar;
    - cierre: estado de la spec, `README.md`, `ROADMAP.md` e índice.
-4. **Al final, el bloque `— Flujo común —`**, copiado de la última sección del archivo.
+4. **Al final, el bloque `— Flujo común —`**. Si el archivo no tiene prompts de donde copiarlo, está en git: `git show b4b002c^:docs/prompts-implementacion.md`.
 
 Si la spec no entra en una sesión, dividila en etapas («etapa 1 de 2»), cada una con su commit.
 

@@ -105,7 +105,7 @@ describe('Variante sin internet y configuración Android F-Droid (Spec 025)', ()
     expect(offlineManifest).toContain('android.permission.INTERNET');
 
     const mainActivity = fs.readFileSync(
-      path.join(ROOT_DIR, 'android/app/src/main/java/org/gezschegtel/afinador/MainActivity.java'),
+      path.join(ROOT_DIR, 'android/app/src/main/java/org/gezschegtel/endurend/MainActivity.java'),
       'utf8'
     );
     expect(mainActivity).not.toContain('addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)');
@@ -114,7 +114,7 @@ describe('Variante sin internet y configuración Android F-Droid (Spec 025)', ()
 
     const pluginPath = path.join(
       ROOT_DIR,
-      'android/app/src/main/java/org/gezschegtel/afinador/KeepScreenOnPlugin.java'
+      'android/app/src/main/java/org/gezschegtel/endurend/KeepScreenOnPlugin.java'
     );
     expect(fs.existsSync(pluginPath)).toBe(true);
     const pluginJava = fs.readFileSync(pluginPath, 'utf8');
@@ -123,7 +123,7 @@ describe('Variante sin internet y configuración Android F-Droid (Spec 025)', ()
 
     const printPluginPath = path.join(
       ROOT_DIR,
-      'android/app/src/main/java/org/gezschegtel/afinador/PrintPlugin.java'
+      'android/app/src/main/java/org/gezschegtel/endurend/PrintPlugin.java'
     );
     expect(fs.existsSync(printPluginPath)).toBe(true);
     const printPluginJava = fs.readFileSync(printPluginPath, 'utf8');

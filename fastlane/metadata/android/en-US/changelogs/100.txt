@@ -1,6 +1,8 @@
-Initial release v0.1.0 (versionCode 100):
-- Strobe tuner (< 0.05 cents), Manual/Intonation modes, 34 tunings + custom editor.
-- Chord dictionary & fretboard identifier (45 types, inversions, slash chords).
-- Configurable metronome (groupings, subdivisions, tap tempo, speed trainer, mute bars) with LED and mini-bar visible across sections.
-- Offline tab library (BYOT), player, editor, scale gym, 26 studies and PDF export.
-- Internet-free F-Droid flavor and safe local storage.
+Initial release v0.1.0:
+- Tuner that recognizes the string (< 0.05 cents), chromatic, manual and intonation modes; 34 tunings + custom.
+- Chords: dictionary, identifier, ear training, key finder and progressions.
+- Configurable metronome, visible across the app.
+- Offline tabs: player, editor, PDF and 26 studies.
+- Full-neck scales and listen mode.
+- Local practice log and backup.
+- Internet-free F-Droid flavor.

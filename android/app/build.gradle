@@ -14,11 +14,11 @@ def keyAliasPassword = System.getenv("ANDROID_KEY_PASSWORD")
 def hasReleaseKeystore = keystorePath && file(keystorePath).exists() && keystorePassword && keyAliasName && keyAliasPassword
 
 android {
-    namespace = "org.gezschegtel.afinador"
+    namespace = "org.gezschegtel.endurend"
     compileSdk = rootProject.ext.compileSdkVersion
 
     defaultConfig {
-        applicationId "org.gezschegtel.afinador"
+        applicationId "org.gezschegtel.endurend"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 100

@@ -22,7 +22,7 @@ El proyecto tenía una buena base de tests unitarios y de componentes (Vitest + 
 
 1. **Errores visuales y de estilo:** `happy-dom` no calcula CSS. Ejemplo real: el diapasón en vivo de Tablaturas se dibujaba sobre el chasis dorado y casi no se veía.
 2. **Fallas al combinar secciones:** por ejemplo, metrónomo sonando + abrir el micrófono + volver a Tablaturas.
-3. **Rutas rotas en `/afinador/`** (GitHub Pages) o en `/` (Capacitor): activos de `public/` sin `BASE_URL`.
+3. **Rutas rotas en `/endurend-guitar-toolkit/`** (GitHub Pages) o en `/` (Capacitor): activos de `public/` sin `BASE_URL`.
 4. **Pedidos de red no permitidos** (`GEMINI.md` §4.1) introducidos por una dependencia.
 5. **Errores de JavaScript en la consola** que no rompen ningún test unitario.
 
@@ -48,7 +48,7 @@ No cambia nada visible para el usuario de la app. Es una herramienta para quien 
 | `movil` | `412 × 915` | `http://localhost:4173/` | Chromium, `isMobile`, `hasTouch` |
 | `escritorio` | `1440 × 900` | `http://localhost:4173/` | Chromium, mouse y teclado |
 | `firefox-escritorio` | `1440 × 900` | `http://localhost:4173/` | Firefox, sin micrófono simulado ni `subdirectorio` |
-| `github-pages` | `412 × 915` | `http://localhost:4174/afinador/` | Chromium, solo `subdirectorio.spec.ts` |
+| `github-pages` | `412 × 915` | `http://localhost:4174/endurend-guitar-toolkit/` | Chromium, solo `subdirectorio.spec.ts` |
 
 ### 2.3 Micrófono simulado con sonidos conocidos
 
@@ -84,7 +84,7 @@ Comprueban el estado visible (textos, roles ARIA, atributos), no el sonido. Los 
 | `tablaturas.spec.ts` | Biblioteca (subtítulo = cantidad de ejemplos, búsqueda, filtros, favoritos); Práctica (reproducir, pausar, velocidad, **diapasón en vivo sobre panel oscuro**, acordes/capo); gimnasio (escala, tonalidad, posición, practicar, etiquetas); editor (escribir un traste, deshacer, rehacer) |
 | `persistencia.spec.ts` | Tras recargar se conservan tempo y compás, A4, preferencias del gimnasio y favoritos (IndexedDB) |
 | `accesibilidad.spec.ts` | Trampa de foco y retorno con `Esc` en «Atajos de teclado»; todo control enfocado con `Tab` tiene nombre; áreas táctiles ≥ 44 px en celular; con `reducedMotion: 'reduce'` no hay animaciones infinitas y el LED del metrónomo queda fijo |
-| `subdirectorio.spec.ts` | Build `/afinador/`: secciones, alphaTab, Bravura y SoundFont sin errores `4xx/5xx` ni pedidos fuera de `/afinador/` |
+| `subdirectorio.spec.ts` | Build `/endurend-guitar-toolkit/`: secciones, alphaTab, Bravura y SoundFont sin errores `4xx/5xx` ni pedidos fuera de `/endurend-guitar-toolkit/` |
 | `offline.spec.ts` | Con el Service Worker activo: cortar la red, recargar y usar afinador, metrónomo y acordes |
 | `tablaturas-motor.spec.ts` | Motor de partituras (auditoría `X4`, Chromium): el núcleo de alphaTab va en dos archivos del build (Tablaturas y el compartido por *worker* y *worklet*); la partitura se dibuja y suena por su `AudioWorkletNode` con menos de `3,6 MB` de JavaScript; el metrónomo no descarga el motor; después de abrir Tablaturas, sin conexión las partituras se dibujan y suenan |
 | `mono.spec.ts` | **Prueba «del mono»** (*monkey testing*): 60 acciones al azar desde cada una de 6 rutas, con semilla fija (`MONO_SEED`, `MONO_ACTIONS`); omite imprimir y los selectores de archivos |
@@ -100,7 +100,7 @@ Comprueban el estado visible (textos, roles ARIA, atributos), no el sonido. Los 
 | Comando | Uso |
 |---|---|
 | `npx playwright install chromium firefox` | Una sola vez: descarga Chromium y Firefox |
-| `npm run e2e` | Compila `dist-e2e/root` (base `/`) y `dist-e2e/pages` (base `/afinador/`) y corre todo sin ventana |
+| `npm run e2e` | Compila `dist-e2e/root` (base `/`) y `dist-e2e/pages` (base `/endurend-guitar-toolkit/`) y corre todo sin ventana |
 | `npm run e2e:ui` | Lo mismo, con la interfaz de Playwright para ver cada paso |
 | `npm run e2e -- --project=movil` | Solo el tamaño móvil |
 | `npm run e2e -- --project=firefox-escritorio` | Solo Firefox en escritorio |
@@ -163,7 +163,7 @@ Problemas que las pruebas encontraron y que se corrigieron junto con este spec:
 6. **`ScaleNeckMap.tsx` (`nested-interactive`, serio en `axe`):** los `<svg>` con franjas enfocables `g[role="button"][tabindex="0"]` declaraban `role="img"`, lo que prohíbe descendientes interactivos. Pasaron a `role="group"` conservando el `aria-label` completo de Spec 024 y la referencia de autodesplazamiento (regresión en `ScaleNeckMap.test.tsx`).
 7. **`PracticePlayer.tsx` (`scrollable-region-focusable`, serio en `axe`):** `.practice-scroll-frame` tenía `overflow: auto` sin elemento enfocable para desplazarse con teclado. Ahora tiene `tabIndex={0}`, `role="group"` y `aria-label` con el título de la partitura (regresión en `PracticePlayer.a11y.test.tsx`).
 8. **`offline.spec.ts` en Firefox (`NS_ERROR_OFFLINE`) y carrera inicial en `tablaturas.spec.ts`:** `page.route` activa en Firefox bloquea la recarga desde caché del Service Worker con `setOffline(true)`, por lo que `offline.spec.ts` suspende la interceptación activa manteniendo el escucha `request` (`watchRequestsWithoutRoute()`); y `tablaturas.spec.ts` espera `Fábrica (N >= 1)` antes de leer la cantidad.
-9. **Timeouts intermitentes en CI (2 *workers* y `firefox-escritorio`):** en `mono.spec.ts`, `target.evaluate(...)` no tenía un `timeout` explícito, de modo que cuando un control desaparecía entre `candidates()` y `evaluate()`, Playwright esperaba los `120 s` completos de la prueba (se fijó `{ timeout: 1500 }` en `evaluate`, `selectOption`, `fill` y `click`, rango válido por `min`/`max`/`step` y stub de `window.print` para Firefox headless); en `playwright.config.ts`, `testIgnore` usa `/(?:^|[/\\])afinador[^/\\]*\.spec\.ts$/` para que la ruta del repositorio en GitHub Actions (`/home/runner/work/afinador/afinador/...`) no excluya `firefox-escritorio`; y `.brand-subtitle` fija `min-height: 1.4em` junto con `body { align-items: flex-start }` bajo `@media (min-width: 900px)` para evitar saltos verticales de la barra de navegación durante la carga diferida (`Suspense`).
+9. **Timeouts intermitentes en CI (2 *workers* y `firefox-escritorio`):** en `mono.spec.ts`, `target.evaluate(...)` no tenía un `timeout` explícito, de modo que cuando un control desaparecía entre `candidates()` y `evaluate()`, Playwright esperaba los `120 s` completos de la prueba (se fijó `{ timeout: 1500 }` en `evaluate`, `selectOption`, `fill` y `click`, rango válido por `min`/`max`/`step` y stub de `window.print` para Firefox headless); en `playwright.config.ts`, `testIgnore` usa `/(?:^|[/\\])afinador[^/\\]*\.spec\.ts$/` para que la ruta del repositorio en GitHub Actions (`/home/runner/work/<repositorio>/<repositorio>/...`) no excluya `firefox-escritorio`; y `.brand-subtitle` fija `min-height: 1.4em` junto con `body { align-items: flex-start }` bajo `@media (min-width: 900px)` para evitar saltos verticales de la barra de navegación durante la carga diferida (`Suspense`).
 10. **Web Audio de Firefox sin dispositivo de salida en CI (`Closed before resume completed` y bloqueo de `AudioContext.resume()`):** en máquinas `ubuntu-latest` sin PulseAudio/PipeWire, `cubeb` de Firefox *headless* deja colgado `AudioContext.resume()` en el metrónomo (bloques en `accesibilidad.spec.ts`, `capturas.spec.ts`, `offline.spec.ts` y `pdf.spec.ts`); además, si `ReferenceToneEngine.dispose()` o `SyncAudioPlayer.dispose()` cierran el contexto mientras `resume()` está pendiente, Firefox rechaza `Closed before resume completed` (detectado por `mono.spec.ts`). Se capturó el cierre durante `resume()` con guarda `disposed` y test de regresión en `reference-tone.test.ts`, se añadió un sumidero virtual PulseAudio (`module-null-sink`) en `.github/workflows/tests.yml` junto a `'media.autoplay.default': 0` en `playwright.config.ts`, y se evitó la carrera del reloj de tiempo en `e2e/pdf.spec.ts` verificando compás, avance `> 0` y valor exacto del deslizador tras `afterprint`.
 11. **Clic sobre la partitura todavía en maquetación (Firefox con varias pruebas en paralelo, 12/12/2026):** el worker de alphaTab cambia la altura de la partitura mientras dibuja y empuja los botones de abajo; el clic en «Diapasón en vivo» caía sobre la partitura (2 fallas en 20 corridas). `waitForScoreDrawn()` (`e2e/fixtures/test.ts`) espera la partitura dibujada y de altura estable: `0` fallas en `40` corridas con `6` *workers*.
 12. **`registro-practica.spec.ts` dependía de que el sintetizador sonara (12/12/2026):** bajo carga alphaTab pasaba solo a «En pausa» y la prueba fallaba sin que el registro tuviera la culpa. La parte de partitura pasó a `usePracticeTracking.test.tsx` (eventos de alphaTab simulados); la prueba de punta a punta usa `70 s` de metrónomo y la recarga.

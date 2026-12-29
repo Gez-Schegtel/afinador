@@ -118,8 +118,8 @@ La CI genera ambos APK. **F-Droid publica la `offline`** (o las dos, según lo q
 
 - [ ] `docs/verificacion-android.md` con las 8 pruebas hechas y sus resultados (fecha, modelo y Android). *(Protocolo y tabla vacía creados; restan las 8 mediciones en teléfono real.)*
 - [ ] La pantalla se apaga sola con la app abierta y sin audio activo (prueba manual), y sigue encendida con el afinador. *(`KeepScreenOnPlugin` y `wake-lock.ts` implementados; resta prueba manual.)*
-- [ ] El APK `offline` no declara el permiso `INTERNET` (`aapt dump permissions`), y su bundle no contiene el código de `fetch` de catálogos. *(Bundle sin `fetch` remoto verificado en `src/offline-bundle.test.ts` y chequeo `aapt` agregado a `build-apk.yml`; resta corrida en CI/APK real.)*
-- [ ] La CI genera los APK `full` y `offline`. *(`.github/workflows/build-apk.yml` actualizado; resta corrida en GitHub Actions.)*
+- [x] El APK `offline` no declara el permiso `INTERNET` (`aapt dump permissions`), y su bundle no contiene el código de `fetch` de catálogos. *(Bundle verificado en `src/offline-bundle.test.ts`; `build-apk.yml` revisa los permisos del APK en cada `push`, en verde en la corrida `52418608755` del 29/12/2026.)*
+- [x] La CI genera los APK `full` y `offline`. *(En cada `push` a `main`; misma corrida.)*
 - [x] Metadatos de Fastlane completos en es-AR y en-US *(título, descripciones, `changelogs/100.txt`, ícono y 4 capturas `412×915` generadas con `scripts/capturas.mjs`)*.
 - [ ] Release `v0.1.0` firmado y publicado en GitHub.
 - [ ] Solicitud a F-Droid abierta con compilación reproducible verificada.

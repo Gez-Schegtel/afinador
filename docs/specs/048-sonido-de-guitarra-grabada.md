@@ -71,7 +71,7 @@ Una misma guitarra eléctrica limpia, grabada nota por nota, en los dos lugares.
 - [x] Tests de «Escuchar»: usa la muestra más cercana, respeta `A4 = 432`, vuelve a los osciladores si falla la carga; bajo y afinador siguen con osciladores.
 - [x] Los ejercicios de guitarra salen con `27` y los de bajo con `34`; las notas de los ejercicios de fábrica no cambian.
 - [x] Con SoundFont propio cargado, no se agrega la guitarra grabada; al quitarlo, vuelve.
-- [x] E2E: «Escuchar» suena sin conexión tras la primera visita; sin pedidos externos ni activos rotos en `/afinador/`.
+- [x] E2E: «Escuchar» suena sin conexión tras la primera visita; sin pedidos externos ni activos rotos en `/endurend-guitar-toolkit/`.
 - [x] Prueba manual en el teléfono, anotada (la hace el usuario) en [`docs/pendientes-manuales.md`](../pendientes-manuales.md).
 - [x] `README.md`, `ROADMAP.md`, notas en las Specs 010 y 012 e índice de specs.
 

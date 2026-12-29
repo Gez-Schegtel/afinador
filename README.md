@@ -1,16 +1,16 @@
 # Endurend Musical Gadgets — Afinador, Acordes, Metrónomo y Tablaturas
 
-[![Tests](https://github.com/Gez-Schegtel/afinador/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/Gez-Schegtel/afinador/actions/workflows/tests.yml)
-[![Deploy PWA to GitHub Pages](https://github.com/Gez-Schegtel/afinador/actions/workflows/deploy-pages.yml/badge.svg?branch=main)](https://github.com/Gez-Schegtel/afinador/actions/workflows/deploy-pages.yml)
-[![Build Android APK](https://github.com/Gez-Schegtel/afinador/actions/workflows/build-apk.yml/badge.svg?branch=main)](https://github.com/Gez-Schegtel/afinador/actions/workflows/build-apk.yml)
+[![Tests](https://github.com/Gez-Schegtel/endurend-guitar-toolkit/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/Gez-Schegtel/endurend-guitar-toolkit/actions/workflows/tests.yml)
+[![Deploy PWA to GitHub Pages](https://github.com/Gez-Schegtel/endurend-guitar-toolkit/actions/workflows/deploy-pages.yml/badge.svg?branch=main)](https://github.com/Gez-Schegtel/endurend-guitar-toolkit/actions/workflows/deploy-pages.yml)
+[![Build Android APK](https://github.com/Gez-Schegtel/endurend-guitar-toolkit/actions/workflows/build-apk.yml/badge.svg?branch=main)](https://github.com/Gez-Schegtel/endurend-guitar-toolkit/actions/workflows/build-apk.yml)
 
-👉 **[Abrir e instalar la aplicación web (PWA): https://gez-schegtel.github.io/afinador/](https://gez-schegtel.github.io/afinador/)**
+👉 **[Abrir e instalar la aplicación web (PWA): https://gez-schegtel.github.io/endurend-guitar-toolkit/](https://gez-schegtel.github.io/endurend-guitar-toolkit/)**
 
-Caja de herramientas para **guitarra** y **bajo** con estética de pedal de fuzz y tapa de disco psicodélico: **afinador cromático** con **precisión estroboscópica (`< 0.05 cents`)** y catálogo de afinaciones, **diccionario e identificador de acordes**, **metrónomo** y **motor de tablaturas** ([Specs 008–024, 026–028, 030 y 031](./docs/specs/README.md)). Desarrollado como **Software Libre (`GNU GPL v3`)**.
+Caja de herramientas para **guitarra** y **bajo** con estética de pedal de fuzz y tapa de disco psicodélico: **afinador cromático** con **precisión estroboscópica (`< 0.05 cents`)** y catálogo de afinaciones, **diccionario e identificador de acordes**, **metrónomo** y **motor de tablaturas** ([especificaciones](./docs/specs/README.md)). Desarrollado como **Software Libre (`GNU GPL v3`)**.
 
-La identidad visual (logo *Endurend*, gabinete ocre con sol psicodélico, visor violeta y *footswitch* metálico) está descripta en el [Spec 007](./docs/specs/007-identidad-visual-endurend.md). El paquete Android conserva su identificador `org.gezschegtel.afinador` y la PWA su dirección `/afinador/`, así las instalaciones existentes se siguen actualizando.
+La identidad visual (logo *Endurend*, gabinete ocre con sol psicodélico, visor violeta y *footswitch* metálico) está descripta en el [Spec 007](./docs/specs/007-identidad-visual-endurend.md). El paquete Android se identifica como `org.gezschegtel.endurend` y la PWA vive en `/endurend-guitar-toolkit/`: no hay que cambiarlos después de publicar, porque las instalaciones existentes dejarían de actualizarse.
 
-Funciona como aplicación web progresiva (**PWA**) instalable **100% sin internet** en Android y escritorio, procesando todo el audio localmente en el dispositivo (cero servidores externos, cero telemetría). Se despliega automáticamente en **[GitHub Pages](https://gez-schegtel.github.io/afinador/)** y cuenta con estructura preparada para distribuirse como paquete libre `.apk` en **GitHub Releases** y **F-Droid** mediante **Capacitor**.
+Funciona como aplicación web progresiva (**PWA**) instalable **100% sin internet** en Android y escritorio, procesando todo el audio localmente en el dispositivo (cero servidores externos, cero telemetría). Se despliega automáticamente en **[GitHub Pages](https://gez-schegtel.github.io/endurend-guitar-toolkit/)** y cuenta con estructura preparada para distribuirse como paquete libre `.apk` en **GitHub Releases** y **F-Droid** mediante **Capacitor**.
 
 ---
 
@@ -146,7 +146,7 @@ npm run lint
 npm audit --omit=dev --audit-level=moderate
 
 # Pruebas de extremo a extremo (Playwright): recorridos en Chromium (412×915, 1440×900 y
-# /afinador/) con micrófono simulado, Firefox (1440×900) en lo que depende del navegador
+# /endurend-guitar-toolkit/) con micrófono simulado, Firefox (1440×900) en lo que depende del navegador
 # (sonido, partituras, PDF, almacenamiento y service worker), guardas de red/consola,
 # «prueba del mono» y auditoría automática axe WCAG 2.2 AA (Spec 028).
 # La primera vez: npx playwright install chromium firefox
@@ -173,7 +173,7 @@ npm run android:usb
 npm run build
 ```
 
-Para instalarla **sin conexión** en Android: abrí la app en Chrome (`localhost:5173` por USB o tu URL HTTPS), tocá el menú `⋮` → **«Instalar aplicación» / «Agregar a la pantalla principal»**. El *Service Worker* guarda el afinador, los acordes y el metrónomo en la primera visita (`1234 KiB`, `30` archivos; `402 KiB` son la guitarra grabada). La sección Tablaturas (motor `alphaTab`, SoundFont y fuente de partituras, unos `5,5 MB`) se guarda la primera vez que la abrís con conexión; desde ahí también funciona sin red.
+Para instalarla **sin conexión** en Android: abrí la app en Chrome (`localhost:5173` por USB o tu URL HTTPS), tocá el menú `⋮` → **«Instalar aplicación» / «Agregar a la pantalla principal»**. El *Service Worker* guarda el afinador, los acordes y el metrónomo en la primera visita (`1240 KiB`, `30` archivos; `402 KiB` son la guitarra grabada). La sección Tablaturas (motor `alphaTab`, SoundFont y fuente de partituras, unos `5,5 MB`) se guarda la primera vez que la abrís con conexión; desde ahí también funciona sin red.
 
 **Privacidad:** el registro de práctica ([Spec 037](./docs/specs/037-registro-de-practica-local.md)), como la biblioteca y los ajustes, queda solo en el dispositivo: no se envía a ningún lado y solo sale si vos exportás un backup.
 
@@ -186,16 +186,16 @@ Para instalarla **sin conexión** en Android: abrí la app en Chrome (`localhost
 ### A. Publicación Web PWA en GitHub Pages (automática)
 El repositorio incluye el flujo [`.github/workflows/deploy-pages.yml`](./.github/workflows/deploy-pages.yml):
 1. En GitHub, abrí **Settings → Pages** y en **Build and deployment → Source** seleccioná **GitHub Actions**.
-2. Cada `push` a `main` ejecuta la suite completa de tests de precisión, compila la PWA ajustando automáticamente `VITE_BASE_PATH=/afinador/` y la publica con **HTTPS** en **[https://gez-schegtel.github.io/afinador/](https://gez-schegtel.github.io/afinador/)**.
+2. Cada `push` a `main` ejecuta la suite completa de tests de precisión, compila la PWA ajustando automáticamente `VITE_BASE_PATH=/endurend-guitar-toolkit/` y la publica con **HTTPS** en **[https://gez-schegtel.github.io/endurend-guitar-toolkit/](https://gez-schegtel.github.io/endurend-guitar-toolkit/)**.
 3. Desde Android, abrí esa URL en Chrome/Firefox/Brave y seleccioná **«Instalar aplicación»** para tenerla con ícono propio y uso **100% sin conexión** (Tablaturas, después de abrirla una vez con conexión).
 
 ### B. Compilación Automática del `.apk` Libre en CI/CD (GitHub Actions + F-Droid)
 El proyecto incluye la capa nativa `android/` (libre del plugin propietario `google-services`, sin bloques cifrados `dependenciesInfo`, con respaldo nativo `KeepScreenOnPlugin` solo cuando hay audio activo y dos *flavors* `full` / `offline` en `android/app/build.gradle`) junto con el pipeline [`.github/workflows/build-apk.yml`](./.github/workflows/build-apk.yml):
 
 * **Dos variantes de APK:**
-  * **`full` (`afinador-<ver>-full.apk`):** incluye permiso `INTERNET` para conectar **Catálogos Externos** por `https://` bajo demanda del usuario.
-  * **`offline` (`afinador-<ver>-offline.apk`, F-Droid):** compilada con `VITE_OFFLINE_ONLY=1` y sin permiso `INTERNET` en el manifiesto (verificado en cada corrida con `aapt dump permissions` y en la suite con [`src/offline-bundle.test.ts`](./src/offline-bundle.test.ts)). Solo importa catálogos por `.zip` local o catálogo de ejemplo en memoria.
-* **En cada `push` a `main` (o manualmente desde Actions):** GitHub Actions ejecuta la suite completa, sincroniza Capacitor y compila ambos `.apk` (disponibles en el artefacto `afinador-apks` junto con sus `.sha256`).
+  * **`full` (`endurend-guitar-toolkit-<ver>-full.apk`):** incluye permiso `INTERNET` para conectar **Catálogos Externos** por `https://` bajo demanda del usuario.
+  * **`offline` (`endurend-guitar-toolkit-<ver>-offline.apk`, F-Droid):** compilada con `VITE_OFFLINE_ONLY=1` y sin permiso `INTERNET` en el manifiesto (verificado en cada corrida con `aapt dump permissions` y en la suite con [`src/offline-bundle.test.ts`](./src/offline-bundle.test.ts)). Solo importa catálogos por `.zip` local o catálogo de ejemplo en memoria.
+* **En cada `push` a `main` (o manualmente desde Actions):** GitHub Actions ejecuta la suite completa, sincroniza Capacitor y compila ambos `.apk` (disponibles en el artefacto `endurend-guitar-toolkit-apks` junto con sus `.sha256`).
 * **Metadatos Fastlane y capturas reproducibles:** [`fastlane/metadata/android/`](./fastlane/metadata/android/) contiene título, descripciones, *changelog* `100.txt`, ícono y capturas móviles (`412×915`) en `es-AR` y `en-US`, regenerables sin dependencias externas mediante `npm run build && node scripts/capturas.mjs`.
 * **Verificación en teléfono Android real:** seguí el protocolo de 8 pruebas y completá la tabla de resultados en [`docs/verificacion-android.md`](./docs/verificacion-android.md).
 * **Publicación automática en GitHub Releases:** al crear y subir una etiqueta de versión:
@@ -212,7 +212,7 @@ El proyecto incluye la capa nativa `android/` (libre del plugin propietario `goo
   Si configurás los *Secrets* del repositorio (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`), el CI firmará automáticamente el `.apk` con tu llave privada. Sin ellos, los builds de `main` usan una firma de respaldo para probar el `.apk` de inmediato (cada build tiene una firma distinta, así que no se actualizan entre sí); los tags de versión, en cambio, se detienen con un error.
   Para generar tu propio keystore una sola vez en Linux:
   ```bash
-  keytool -genkeypair -v -keystore release.jks -keyalg RSA -keysize 4096 -validity 10000 -alias afinador
+  keytool -genkeypair -v -keystore release.jks -keyalg RSA -keysize 4096 -validity 10000 -alias endurend
   base64 -w 0 release.jks   # Copiar salida en Secret ANDROID_KEYSTORE_BASE64
   ```
 
@@ -220,7 +220,8 @@ El proyecto incluye la capa nativa `android/` (libre del plugin propietario `goo
 
 ## 7. Hoja de Ruta y Desarrollo Basado en Especificaciones (Specs)
 
-- **Hoja de ruta y avance del proyecto:** revisá [`ROADMAP.md`](./ROADMAP.md) para ver todo lo completado hasta el momento y los próximos hitos planificados.
+- **Estado actual y por dónde seguir:** [`docs/estado-actual.md`](./docs/estado-actual.md) resume en una página cómo quedó el proyecto, qué falta y cómo retomarlo.
+- **Hoja de ruta y avance del proyecto:** revisá [`ROADMAP.md`](./ROADMAP.md) para ver todo lo completado hasta el momento.
 - **Especificaciones de nuevas funcionalidades (`Specs`):** cada nueva idea o mejora se diseña primero en [`docs/specs/`](./docs/specs/README.md) usando la plantilla [`docs/specs/000-plantilla.md`](./docs/specs/000-plantilla.md).
 - **Reglas de arquitectura y calidad para asistentes IA:** las invariantes de DSP, UI, pruebas y publicación libre están asentadas en [`GEMINI.md`](./GEMINI.md) y enlazadas en [`CLAUDE.md`](./CLAUDE.md).
 - **Pendientes manuales y verificaciones en dispositivo:** todas las pruebas con hardware real, lectores de pantalla, claves de firma y pasos de publicación a cargo del mantenedor se centralizan en [`docs/pendientes-manuales.md`](./docs/pendientes-manuales.md).

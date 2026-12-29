@@ -109,8 +109,8 @@ jobs:
           else
             VERSION="dev-${GITHUB_SHA::7}"
           fi
-          FULL_APK="afinador-${VERSION}-full.apk"
-          OFFLINE_APK="afinador-${VERSION}-offline.apk"
+          FULL_APK="endurend-guitar-toolkit-${VERSION}-full.apk"
+          OFFLINE_APK="endurend-guitar-toolkit-${VERSION}-offline.apk"
           cp android/app/build/outputs/apk/full/release/app-full-release.apk "${FULL_APK}"
           cp android/app/build/outputs/apk/offline/release/app-offline-release.apk "${OFFLINE_APK}"
           sha256sum "${FULL_APK}" > "${FULL_APK}.sha256"
@@ -123,7 +123,7 @@ jobs:
       - name: Upload APKs as GitHub Actions Artifact
         uses: actions/upload-artifact@v7
         with:
-          name: afinador-apks
+          name: endurend-guitar-toolkit-apks
           path: |
             ${{ steps.package.outputs.full_apk }}
             ${{ steps.package.outputs.full_sha }}
@@ -141,7 +141,7 @@ jobs:
       - name: Download APK artifacts
         uses: actions/download-artifact@v8
         with:
-          name: afinador-apks
+          name: endurend-guitar-toolkit-apks
 
       - name: Publish APKs to GitHub Releases
         # Acción de terceros fijada por SHA (v3.0.4); Dependabot propone las actualizaciones.

@@ -22,7 +22,7 @@
 ### 2.1 Biblioteca Local del Usuario (`#/tablaturas`)
 
 1. ***Instant Drop* global (arrastrar y soltar o selector de archivos):**
-   - Formatos admitidos: `.gp3`, `.gp4`, `.gp5`, `.gpx`, `.gp`, `.tg`, `.musicxml`, `.xml`, `.mxl`, `.mid`, `.midi`, `.alphatex`, `.cho` y `.zip`.
+   - Formatos admitidos: `.gp3`, `.gp4`, `.gp5`, `.gpx`, `.gp`, `.musicxml`, `.xml`, `.mxl`, `.mid`, `.midi`, `.alphatex`, `.cho` y `.zip`. Los `.tg` de TuxGuitar se pueden elegir, pero no se abren: la app explica cómo exportarlos desde TuxGuitar en otro formato.
    - **Un archivo:** ofrece **«Abrir y tocar ahora»** (apertura inmediata sin ocupar almacenamiento persistente, con botón para conservar) o **«Importar a Mi Biblioteca»** con vista previa de metadatos extraídos automáticamente (título, artista, pistas, afinaciones, BPM y compás).
    - **Múltiples archivos o `.zip`:** importación por lotes con barra de progreso, **detección de duplicados** (hash SHA-256 del binario/modelo o `artista + título`), extracción de metadatos y reporte claro de archivos con error sin detener el lote.
 2. **Almacenamiento estructurado (`IndexedDB`):** separa índices livianos de metadatos (para búsqueda difusa instantánea sobre miles de piezas) de los modelos/binarios completos cargados bajo demanda. Permite editar título, artista, álbum, dificultad y etiquetas en archivos mal nombrados.

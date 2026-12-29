@@ -2,7 +2,7 @@
 /**
  * Configuración en tiempo de ejecución de alphaTab (Spec 008).
  * Resuelve trabajadores, AudioWorklet y activos locales (Bravura y los bancos de sonido) relativos
- * a `BASE_URL` para funcionar en `/` y `/afinador/`, sin CDNs ni SharedArrayBuffer.
+ * a `BASE_URL` para funcionar en `/` y `/endurend-guitar-toolkit/`, sin CDNs ni SharedArrayBuffer.
  */
 
 import * as alphaTab from '@coderline/alphatab/core';

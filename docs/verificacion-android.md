@@ -2,14 +2,14 @@
 
 Este documento define el protocolo reproducible para validar los compilados `.apk` (`full` y `offline`) en un teléfono de gama media con **Android 10 o superior** antes de dar por cerrada la [Spec 025](./specs/025-android-y-publicacion.md) y publicar en F-Droid.
 
-> **Referencia de escritorio (`npm run bench`):** en PC, una pasada completa de `MPMDetector` + QIFFT cuesta ~2,4 ms por cuadro (mediana de `npm run bench` del 07/12/2026) (~21,3 ms disponibles por salto de `1024` muestras a `48 kHz`).
+> **Referencia de escritorio (`npm run bench`):** en PC, una pasada completa de `MPMDetector` + QIFFT cuesta `1,589 ms` por cuadro (mediana de `npm run bench` del 24/12/2026; con la computadora ocupada puede dar más del doble) (~21,3 ms disponibles por salto de `1024` muestras a `48 kHz`).
 
 ---
 
 ## Preparación previa
 
-1. Compilá e instalá el APK a probar (`afinador-v0.1.0-full.apk` o `afinador-v0.1.0-offline.apk`) mediante `adb install -r <archivo.apk>` o desde los artefactos de CI.
-2. Verificá primero con `aapt dump permissions` (dentro de `$ANDROID_HOME/build-tools/<versión>/aapt`) que la variante `offline` **no** declare `android.permission.INTERNET`:
+1. Compilá e instalá el APK a probar (`endurend-guitar-toolkit-v0.1.0-full.apk` o `endurend-guitar-toolkit-v0.1.0-offline.apk`) mediante `adb install -r <archivo.apk>` o desde los artefactos de CI.
+2. La CI ya comprueba en cada `push` que la variante `offline` no pida internet. Para repetirlo en tu máquina, verificá con `aapt dump permissions` (dentro de `$ANDROID_HOME/build-tools/<versión>/aapt`) que la variante `offline` **no** declare `android.permission.INTERNET`:
    ```bash
    aapt dump permissions app-offline-release.apk
    ```

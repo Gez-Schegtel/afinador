@@ -1,14 +1,14 @@
 {
-  "name": "afinador",
+  "name": "endurend-guitar-toolkit",
   "private": true,
   "version": "0.1.0",
   "license": "GPL-3.0-or-later",
   "type": "module",
   "description": "Endurend Musical Gadgets: afinador cromático estilo pedal (< 0.05 cents), afinaciones, diccionario e identificador de acordes y metrónomo para guitarra y bajo. Libre y offline.",
-  "homepage": "https://gez-schegtel.github.io/afinador/",
+  "homepage": "https://gez-schegtel.github.io/endurend-guitar-toolkit/",
   "repository": {
     "type": "git",
-    "url": "https://github.com/Gez-Schegtel/afinador.git"
+    "url": "https://github.com/Gez-Schegtel/endurend-guitar-toolkit.git"
   },
   "engines": {
     "node": ">=24"
@@ -22,7 +22,7 @@
     "lint": "oxlint",
     "cap:sync": "npm run build && npx cap sync android",
     "android:usb": "adb reverse tcp:5173 tcp:5173 && echo 'Puerto 5173 reenviado por USB. Abrí http://localhost:5173 en el navegador de tu Android.'",
-    "e2e:build": "vite build --outDir dist-e2e/root --emptyOutDir && VITE_BASE_PATH=/afinador/ vite build --outDir dist-e2e/pages --emptyOutDir",
+    "e2e:build": "vite build --outDir dist-e2e/root --emptyOutDir && VITE_BASE_PATH=/endurend-guitar-toolkit/ vite build --outDir dist-e2e/pages --emptyOutDir",
     "e2e": "npm run e2e:build && playwright test",
     "e2e:ui": "npm run e2e:build && playwright test --ui",
     "bench": "VITE_BENCH=1 vitest run src/core/dsp/mpm.perf.test.ts --reporter=verbose --silent=false",

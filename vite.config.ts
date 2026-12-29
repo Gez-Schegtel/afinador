@@ -169,8 +169,8 @@ export default defineConfig(({ mode }) => {
         registerType: 'prompt',
         includeAssets: ['icons/*.png'],
         manifest: {
-          // `id`, `start_url` y `scope` no cambian con el nuevo nombre: cambiarlos rompería las
-          // instalaciones existentes de la PWA.
+          // `id`, `start_url` y `scope` salen de la ruta base: cambiarla rompería las instalaciones
+          // existentes de la PWA.
           id: base,
           name: 'Endurend Musical Gadgets',
           short_name: 'Endurend',

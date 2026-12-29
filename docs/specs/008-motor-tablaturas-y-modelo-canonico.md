@@ -14,7 +14,7 @@
 1. El repositorio hoy integra Afinador, Diccionario/Identificador de Acordes y Metrónomo, pero carece de una estructura común para cargar, validar, representar y reproducir partituras y tablaturas multipista.
 2. Agregar un módulo estilo *Songsterr + Guitar Pro Web* sin romper el afinador exige resolver antes los cimientos:
    - un **modelo canónico propio** (`ScoreDocument`) desacoplado de la librería de renderizado, con aritmética rítmica exacta (`PPQ = 960`) sin errores de punto flotante;
-   - empaquetado **100% libre y local** de motor de notación, fuentes SMuFL y SoundFont, compatible con **GitHub Pages (`/afinador/`)**, **Capacitor Android (`/`)** y navegador estándar **sin depender de `SharedArrayBuffer` ni CDNs externos**;
+   - empaquetado **100% libre y local** de motor de notación, fuentes SMuFL y SoundFont, compatible con **GitHub Pages (`/endurend-guitar-toolkit/`)**, **Capacitor Android (`/`)** y navegador estándar **sin depender de `SharedArrayBuffer` ni CDNs externos**;
    - expansión limpia de la navegación superior y **arbitraje centralizado de audio** para que micrófono crudo, metrónomo y reproductor de tablaturas jamás interfieran entre sí.
 
 ---
@@ -68,7 +68,7 @@ Hoy existen dos fuentes de audio en la app (*Afinador* y *Metrónomo*) con exclu
   - `fflate` (`MIT`) — descompresión/compresión `.zip` síncrona/asíncrona en navegador para BYOT, `.gp`, `.mxl`, paquetes de ensayo y catálogos.
 - **Puente bidireccional (`src/core/tabs/alphatab-bridge.ts`):** convierte `ScoreDocument ↔ AlphaTab Score` preservando metadatos, afinaciones con ortografía de `spelling.ts`, `Voz 1/2`, técnicas y `PPQ = 960`. Incluye diagnóstico explícito si un archivo `.tg` heredado usa una versión binaria no admitida.
 - **PWA y Capacitor (`vite.config.ts`, `GEMINI.md` §3.3 & §5):**
-  - Todos los trabajadores (*Web Workers*), fuente SMuFL y SoundFont se sirven desde rutas relativas a `base` (`/` o `/afinador/`).
+  - Todos los trabajadores (*Web Workers*), fuente SMuFL y SoundFont se sirven desde rutas relativas a `base` (`/` o `/endurend-guitar-toolkit/`).
   - El *chunk* diferido de Tablaturas, el *worker* y el *worklet* de `alphaTab`, el SoundFont (`1,35 MB`) y los glifos SMuFL quedan **fuera del precache** (`globIgnores`): suman unos `5,5 MB` y no tiene sentido descargarlos en la primera visita al afinador. Una regla `CacheFirst` (`endurend-tabs`) los guarda la primera vez que se piden, y al abrir la sección `warmTabsOfflineCache()` (`src/audio/alphatab-runtime.ts`) los pide todos para que Tablaturas quede disponible sin conexión aunque todavía no se haya abierto ninguna partitura. El precache baja de `6145 KiB` a `540 KiB`.
   - **12/12/2026 (auditoría `X4`):** el *worker* y el *worklet* ya no son entradas de Vite que copiaban el núcleo de alphaTab entero cada una (`1252 kB` × 2): se sirven los módulos publicados por alphaTab (`alphaTab.worker.min.mjs` y `alphaTab.worklet.min.mjs`, de una línea) y el núcleo `alphaTab.core.min.mjs` (`1206 kB`) que ambos importan, en `alphatab/js-<hash>/` (el hash del contenido evita mezclar versiones en la caché `CacheFirst`). La regla `endurend-tabs` usa `ignoreVary`: con `Vary: Origin` el `import()` de Tablaturas no encontraba sin conexión lo guardado por `warmTabsOfflineCache()`. Además, el registro de práctica ([Spec 037](./037-registro-de-practica-local.md)) abre la base con `default-backend.ts` en lugar de `tabs-db.ts`, que arrastraba alphaTab (`1433 kB`) al metrónomo y al precache: el precache pasa de `2186 KiB` a `793 KiB`.
 - **DSP del afinador (`src/core/dsp/`):** intacto, cero cambios ni asignaciones nuevas.
@@ -91,7 +91,7 @@ Hoy existen dos fuentes de audio en la app (*Afinador* y *Metrónomo*) con exclu
 - [x] `alphatab-bridge.test.ts`: conversión ida y vuelta (`ScoreDocument → AlphaTab → ScoreDocument`) sin pérdida de notas, compases, tempo ni afinación; importación básica de `.alphatex`, `.musicxml` y `.mid`.
 - [x] `routes.test.ts`: parseo, serialización y fallback para las rutas `#/tablaturas` y sub-rutas `#/tablaturas/{practica,estudio,escalas,catalogos}` preservando todas las rutas de `Specs 001–007`.
 - [x] `audio-arbitrator.test.ts`: exclusión mutua entre micrófono (`TunerEngine`), `MetronomeEngine` y `TabAudioEngine`; actualización correcta de `isAudioBusy()`.
-- [x] Verificación de build y *code-splitting*: `VITE_BASE_PATH=/afinador/ npm run build && npm run cap:sync` mantiene el chunk de `TunerSection` aislado del chunk de `alphaTab` y sirve fuentes/SoundFont tanto con base `/` como `/afinador/`.
+- [x] Verificación de build y *code-splitting*: `VITE_BASE_PATH=/endurend-guitar-toolkit/ npm run build && npm run cap:sync` mantiene el chunk de `TunerSection` aislado del chunk de `alphaTab` y sirve fuentes/SoundFont tanto con base `/` como `/endurend-guitar-toolkit/`.
 - [x] Verificación visual móvil (`412×915`) y escritorio (`1440×900`) de la barra de 4 secciones.
 - [x] Actualización de `README.md`, `ROADMAP.md` y cambio de estado de este spec a `Implementado`.
 

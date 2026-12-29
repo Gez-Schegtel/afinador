@@ -37,7 +37,7 @@ jobs:
         run: npm run coverage
 
   # Recorridos de usuario en Chromium y Firefox (Spec 028): móvil 412×915, escritorio 1440×900,
-  # Firefox 1440×900 y build /afinador/, más auditoría axe WCAG 2.2 AA.
+  # Firefox 1440×900 y build /endurend-guitar-toolkit/, más auditoría axe WCAG 2.2 AA.
   e2e:
     needs: test
     runs-on: ubuntu-latest

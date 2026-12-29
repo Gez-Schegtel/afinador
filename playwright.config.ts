@@ -2,13 +2,13 @@
 /**
  * Pruebas de extremo a extremo (Spec 028). Corren contra el build de producción servido con
  * `vite preview`: `npm run e2e` compila `dist-e2e/root` (base `/`, Capacitor y local) y
- * `dist-e2e/pages` (base `/afinador/`, GitHub Pages) antes de lanzar Playwright.
+ * `dist-e2e/pages` (base `/endurend-guitar-toolkit/`, GitHub Pages) antes de lanzar Playwright.
  */
 import { defineConfig, devices } from '@playwright/test';
 import { fakeMicArgs, TEST_TONES } from './e2e/fixtures/audio';
 
 const ROOT_URL = 'http://localhost:4173/';
-const PAGES_URL = 'http://localhost:4174/afinador/';
+const PAGES_URL = 'http://localhost:4174/endurend-guitar-toolkit/';
 const isCI = !!process.env.CI;
 
 const chromiumBase = {
@@ -95,7 +95,7 @@ export default defineConfig({
       use: { ...MOVIL, baseURL: PAGES_URL },
     },
   ],
-  // Dos `vite preview` del mismo proyecto a la vez (raíz y `/afinador/`): desde Vite 8.4 hace falta
+  // Dos `vite preview` del mismo proyecto a la vez (raíz y `/endurend-guitar-toolkit/`): desde Vite 8.4 hace falta
   // `--bypass-lock`, o el segundo se niega a arrancar («Found another Vite preview process»).
   webServer: [
     {
@@ -107,7 +107,7 @@ export default defineConfig({
       command: 'npx vite preview --outDir dist-e2e/pages --port 4174 --strictPort --bypass-lock',
       url: PAGES_URL,
       reuseExistingServer: !isCI,
-      env: { VITE_BASE_PATH: '/afinador/' },
+      env: { VITE_BASE_PATH: '/endurend-guitar-toolkit/' },
     },
   ],
 });

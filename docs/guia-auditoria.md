@@ -9,7 +9,7 @@ Cuando el usuario pide «hacé una auditoría», se sigue esta guía. Si el pedi
 ## 1. Preparación
 
 1. **Leé el contexto:**
-   - [`GEMINI.md`](../GEMINI.md), [`ROADMAP.md`](../ROADMAP.md) y el [índice de specs](./specs/README.md);
+   - [`estado-actual.md`](./estado-actual.md), [`GEMINI.md`](../GEMINI.md), [`ROADMAP.md`](../ROADMAP.md) y el [índice de specs](./specs/README.md);
    - la `AUDITORIA.md` actual;
    - [`pendientes-manuales.md`](./pendientes-manuales.md).
 2. **Mirá `git status` y `git log`:** puede haber otro agente trabajando. No toques sus archivos.
@@ -28,7 +28,7 @@ Corré y anotá los valores exactos:
 | CI | `gh run list --limit 15`. Si hay fallas: `gh run view <id> --json jobs` y `gh run download <id> -n playwright-report` (puede tardar minutos: en segundo plano) |
 | Vulnerabilidades | `npm audit --omit=dev` (producción, bloqueante) y `npm audit` (compilación). Compará con las GHSA anotadas en el ROADMAP. Con `npm view <paquete> time` calculá desde qué fecha se puede instalar la corrección (2 semanas, §4.4) |
 | Versiones | `npm outdated`: los saltos mayores de Capacitor y Gradle se hacen a mano |
-| Techos de líneas | `LEGACY_FILE_LINE_CAPS` de `src/file-size.test.ts` frente a `wc -l`; señalá los archivos sin margen que alguna spec pendiente necesite tocar |
+| Techos de líneas | `wc -l` frente al límite de `600` de `src/file-size.test.ts` (`LEGACY_FILE_LINE_CAPS` está vacío: no hay excepciones); señalá los archivos casi sin margen |
 | Red | `grep` de `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource` e imports `https://` en `src/`: solo se permiten los Catálogos Externos (§4.1) |
 | Sueltos | archivos sin trackear en la raíz y capturas o binarios fuera de lugar |
 
@@ -95,7 +95,7 @@ Barridos automáticos, más una revisión manual elemento por elemento:
 
 ### 3.4 Documentación y proceso
 
-Que `README.md` (valores medidos), `ROADMAP.md` (backlog sin ítems ya hechos), las specs (estados), `prompts-implementacion.md` (tabla de `☐`/`✓`), `pendientes-manuales.md` (las pruebas manuales del §5 de cada spec) y los metadatos de Fastlane (*changelog* y descripciones) coincidan con el código.
+Que `README.md` (valores medidos), `ROADMAP.md` (backlog sin ítems ya hechos), las specs (estados), `estado-actual.md` (qué falta y qué espera), `prompts-implementacion.md` (sin prompts ya hechos), `pendientes-manuales.md` (las pruebas manuales del §5 de cada spec) y los metadatos de Fastlane (*changelog* y descripciones) coincidan con el código.
 
 ## 4. Reglas de evidencia
 
@@ -121,7 +121,7 @@ Que `README.md` (valores medidos), `ROADMAP.md` (backlog sin ítems ya hechos), 
      - `I`: identificador;
      - `U`: UI/UX;
      - `D`: documentación y proceso.
-   - Al final del archivo va la tabla **«Último ID usado por prefijo»**, para que la próxima revisión siga numerando aunque esta se reemplace. Si falta, reconstruila con `git log -p -- AUDITORIA.md`. En la revisión del 28/11/2026 los últimos fueron `T7`, `P3`, `M2`, `X4`, `Q6`, `F6` e `I1`.
+   - Al final del archivo va la tabla **«Último ID usado por prefijo»**, para que la próxima revisión siga numerando aunque esta se reemplace. Si falta, reconstruila con `git log -p -- AUDITORIA.md`. En la revisión del 24/12/2026 los últimos fueron `T14`, `P4`, `M2`, `X10`, `Q13`, `F14`, `I1`, `U7` y `D8`.
 4. **Estructura:**
    - estado general medido (la tabla del §2);
    - «Cómo se verificó»;
@@ -133,7 +133,7 @@ Que `README.md` (valores medidos), `ROADMAP.md` (backlog sin ítems ya hechos), 
 
 ## 6. Cierre
 
-1. Registrá en [`pendientes-manuales.md`](./pendientes-manuales.md) las tareas manuales nuevas que encuentres.
+1. Registrá en [`pendientes-manuales.md`](./pendientes-manuales.md) las tareas manuales nuevas que encuentres y poné al día [`estado-actual.md`](./estado-actual.md).
 2. Corré el checklist de `GEMINI.md` §5.
 3. Hacé un solo commit de documentación, con push a `main`.
 4. Resumile al usuario los hallazgos de prioridad Alta y Media, y el orden sugerido.

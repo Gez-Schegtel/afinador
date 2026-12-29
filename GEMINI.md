@@ -6,7 +6,7 @@ Estas reglas rigen todo trabajo de desarrollo, refactoring, documentación y aut
 
 ## 1. Flujo Basado en Specs y Documentación Viva
 
-1. **Leer contexto antes de modificar:** antes de implementar un cambio no trivial, revisá [`ROADMAP.md`](./ROADMAP.md) y [`docs/specs/`](./docs/specs/README.md) para entender qué ya existe y qué está en progreso.
+1. **Leer contexto antes de modificar:** antes de implementar un cambio no trivial, leé [`docs/estado-actual.md`](./docs/estado-actual.md) (resumen de lo pendiente) y revisá [`ROADMAP.md`](./ROADMAP.md) y [`docs/specs/`](./docs/specs/README.md) para entender qué ya existe y qué está en progreso.
 2. **Spec primero para nuevas funcionalidades:** toda nueva funcionalidad o cambio importante de UX/DSP debe quedar registrada primero como especificación en `docs/specs/NNN-nombre-corto.md` (partiendo de `docs/specs/000-plantilla.md`) y contar con aprobación del usuario antes de modificar código. Cómo escribirla, medir el problema y redactar su prompt de implementación: [`docs/guia-specs.md`](./docs/guia-specs.md).
    - **Sin spec (arreglo directo):** errores que contradicen lo ya especificado, textos, ajustes visuales chicos y cambios internos sin efecto visible (tests, refactor, dependencias). Se arreglan con su test de regresión cuando corresponda y la documentación al día (§1.3).
    - **Con spec:** funciones nuevas, cambios de comportamiento o de flujo para el usuario, cambios en el DSP o en la teoría musical (escalas, acordes, afinaciones, ejercicios), nuevos formatos de archivo, dependencias o permisos nuevos y cualquier cosa que toque las reglas de §2–§4.
@@ -14,6 +14,7 @@ Estas reglas rigen todo trabajo de desarrollo, refactoring, documentación y aut
 3. **Documentación siempre sincronizada:** nunca des por terminada una tarea sin actualizar:
    - El estado del spec correspondiente (`Estado: Implementado`).
    - [`ROADMAP.md`](./ROADMAP.md) (moviendo o registrando el hito completado y ajustando el backlog).
+   - [`docs/estado-actual.md`](./docs/estado-actual.md) si cambia algo de lo que falta, espera fecha o queda por decidir.
    - [`README.md`](./README.md) si cambiaron especificaciones técnicas, parámetros del DSP, controles visibles para el usuario, comandos o requisitos de operación.
    - Los datos en [`README.md`](./README.md) deben reflejar valores **exactos** medidos y verificados en el código/tests (prohibido inventar o exagerar métricas).
    - [`docs/pendientes-manuales.md`](./docs/pendientes-manuales.md) siempre que una tarea agregue, modifique o cierre pruebas manuales (hardware real, teléfono Android, lectores de pantalla, navegadores), credenciales/Secrets, pasos de despliegue/publicación o decisiones que deba ejecutar el usuario.
@@ -38,7 +39,7 @@ Estas reglas rigen todo trabajo de desarrollo, refactoring, documentación y aut
 
 1. **Renderizado 60 FPS desacoplado de React:** la aguja, los LEDs y el estroboscopio (`src/components/TunerGauge.tsx`) se dibujan en `<canvas>` leyendo `ref`s en `requestAnimationFrame`. Evitá disparar re-renders de React en cada paquete de audio (~47 Hz); mantené *throttling* para la telemetría numérica.
 2. **Proteger la vista móvil (`< 900px`):** el diseño móvil es prioritario. Las adaptaciones de escritorio deben vivir dentro de `@media (min-width: 900px)` en `src/index.css` sin romper las áreas táctiles ni el flujo vertical en teléfonos.
-3. **Rutas compatibles con subdirectorio (GitHub Pages):** cualquier referencia a activos en `public/` desde JSX debe usar `${import.meta.env.BASE_URL}...` (y en `vite.config.ts` usar `base`) para funcionar tanto en `/` (Capacitor/local) como en `/afinador/` (GitHub Pages).
+3. **Rutas compatibles con subdirectorio (GitHub Pages):** cualquier referencia a activos en `public/` desde JSX debe usar `${import.meta.env.BASE_URL}...` (y en `vite.config.ts` usar `base`) para funcionar tanto en `/` (Capacitor/local) como en `/endurend-guitar-toolkit/` (GitHub Pages).
 4. **Accesibilidad WCAG 2.2 AA ([Spec 024](./docs/specs/024-accesibilidad.md)):**
    - Conservá el contraste verificado (`>= 4,5:1` en texto normal y `>= 3,0:1` en bordes, LEDs y gráficos; controlado por [`src/a11y-contrast.test.ts`](./src/a11y-contrast.test.ts)).
    - Respetá `@media (prefers-reduced-motion: reduce)` en `src/index.css`, `TunerGauge.tsx` (aguja sin amortiguación e indicador estático en el estroboscopio) y el reproductor de Práctica (`usePracticeAlphaTab.ts`, `ScrollMode.OffScreen`).
@@ -69,14 +70,14 @@ npm run lint
 npm test -- --run
 npm run coverage
 npm run e2e
-VITE_BASE_PATH=/afinador/ npm run build
+VITE_BASE_PATH=/endurend-guitar-toolkit/ npm run build
 npm run cap:sync
 git status
 ```
 
-`npm run e2e` corre los recorridos de usuario de Playwright ([Spec 028](./docs/specs/028-pruebas-de-extremo-a-extremo.md)) en `412×915` y `1440×900`: falla ante errores en la consola, pedidos a otros servidores o activos rotos en `/afinador/`. La primera vez instalá el navegador con `npx playwright install chromium`. Sus capturas quedan en `test-results/` (ignorado por git) y sirven para la revisión visual de abajo.
+`npm run e2e` corre los recorridos de usuario de Playwright ([Spec 028](./docs/specs/028-pruebas-de-extremo-a-extremo.md)) en `412×915` y `1440×900`: falla ante errores en la consola, pedidos a otros servidores o activos rotos en `/endurend-guitar-toolkit/`. La primera vez instalá el navegador con `npx playwright install chromium`. Sus capturas quedan en `test-results/` (ignorado por git) y sirven para la revisión visual de abajo.
 
-El build de GitHub Pages va **antes** de `cap:sync`: así `dist/` termina compilado con la base `/` que usa Capacitor, y un `npx cap copy` / `cap run` posterior no empaqueta rutas `/afinador/…` (que dejarían el APK en blanco).
+El build de GitHub Pages va **antes** de `cap:sync`: así `dist/` termina compilado con la base `/` que usa Capacitor, y un `npx cap copy` / `cap run` posterior no empaqueta rutas `/endurend-guitar-toolkit/…` (que dejarían el APK en blanco).
 
 **Después de cada `push` a `main`, controlá GitHub Actions** con `gh run list --limit 3` y `gh run watch <id> --exit-status` hasta que terminen los tres flujos del commit (`Tests`, `Deploy PWA to GitHub Pages` y `Build Android APK`). La tarea no está terminada con un flujo en rojo: si falla, mirá el motivo con `gh run view <id> --log-failed` (o `gh api repos/<dueño>/<repo>/actions/jobs/<job>/logs` cuando ese comando no muestra nada) y arreglalo, o anotá el diagnóstico en [`ROADMAP.md`](./ROADMAP.md) si es una falla ajena al cambio (por ejemplo, un test inestable de la CI). Las corridas de las ramas de Dependabot también cuentan: un PR en rojo no se fusiona.
 

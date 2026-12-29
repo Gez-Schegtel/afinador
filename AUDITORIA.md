@@ -4,6 +4,7 @@ Revisión anterior: 05/12/2026, ver `git show 841ed02:AUDITORIA.md`.
 
 - **Commit analizado:** `a8d9274` (`main`), el mismo de la etiqueta `checkpoint-afinador-2026-12-24`.
 - **Después de la auditoría:** los ítems con **✓** se arreglaron el mismo día, cada uno con su prueba de regresión. Las mediciones de abajo son las de antes de esos arreglos.
+- **Lo que vino después** (Specs 050 y 051, revisión de errores del 27/12, Capacitor `9.2.0`, saltos de compás) no está acá: ver [`docs/estado-actual.md`](./docs/estado-actual.md).
 - **Alcance:** diagnóstico de teoría musical, calidad técnica, datos, UI/UX, pruebas y documentación, sin cambios en la app ([`docs/guia-auditoria.md`](./docs/guia-auditoria.md)). Por pedido del usuario, el foco está en errores de teoría o de funcionamiento y en qué pruebas faltan o sobran.
 - **Cambios desde la revisión anterior:** `38` commits (Specs 033–049): escala alterada, oído, tonalidad, progresiones, registro de práctica, nombres en inglés, improvisación, afinador rápido con reconocimiento por armónicos, cifrados jazz, Modo Partitura, Lead Sheet, guitarra grabada y posiciones enlazadas.
 
@@ -233,7 +234,7 @@ Revisión anterior: 05/12/2026, ver `git show 841ed02:AUDITORIA.md`.
 | `M` | Metrónomo y ritmo | `M2` | *(ninguno)* |
 | `X` | Exportación, importación, seguridad y bundle | `X10` | *(ninguno)* |
 | `Q` | Calidad de código, pruebas, datos y publicación | `Q13` | `Q5`, `Q12` |
-| `F` | Funcionalidades, catálogo y biblioteca | `F14` | `F12`, `F13`, `F14` |
+| `F` | Funcionalidades, catálogo y biblioteca | `F14` | `F13`, `F14` |
 | `I` | Identificador (revisión 1) | `I1` | *(ninguno)* |
 | `U` | Interfaz, UX y accesibilidad | `U7` | *(ninguno)* |
 | `D` | Documentación, Fastlane e higiene | `D8` | *(ninguno)* |

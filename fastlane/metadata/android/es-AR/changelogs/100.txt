@@ -1,6 +1,8 @@
-Primera versión v0.1.0 (código 100):
-- Afinador estroboscópico (< 0,05 cents), Manual/Octavación y 34 afinaciones + propias.
-- Diccionario e identificador de acordes (45 tipos, inversiones y bajos).
-- Metrónomo configurable (tap tempo, subdivisiones, subida progresiva, compases mudos), visible con LED y barra en otras secciones.
-- Tablaturas offline, reproductor, editor, gimnasio de escalas, 26 ejercicios y exportación a PDF.
-- Variante sin internet para F-Droid y guardado local.
+Primera versión v0.1.0:
+- Afinador que reconoce la cuerda (< 0,05 cents), cromático, manual y octavación; 34 afinaciones + propias.
+- Acordes: diccionario, identificador, oído, tonalidad y progresiones.
+- Metrónomo configurable, visible en toda la app.
+- Tablaturas sin conexión: reproductor, editor, PDF y 26 ejercicios.
+- Escalas por todo el mástil y «Que me escuche».
+- Registro de práctica y backup locales.
+- Variante sin internet para F-Droid.

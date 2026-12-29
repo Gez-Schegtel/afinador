@@ -21,7 +21,7 @@
 - **Nombre:**
   - visible: **Endurend Musical Gadgets**;
   - corto (pantalla de inicio y lanzador de Android): **Endurend**.
-  - **No cambian** el `applicationId` de Android (`org.gezschegtel.afinador`), la URL `/afinador/` ni el `id` del manifest: cambiarlos rompería las instalaciones y actualizaciones existentes.
+  - En esta spec **no cambiaron** el `applicationId` de Android, la URL ni el `id` del manifest, para no romper instalaciones. **Enmienda del 29/12/2026 (pedido del usuario):** como la web no se había difundido ni había ninguna versión publicada, pasaron a `org.gezschegtel.endurend` y `/endurend-guitar-toolkit/`, con el nombre nuevo del repositorio.
 - **Logos** (archivos del autor, recoloreables):
   - **Horizontal (`ENDUR∃ND`)** en el encabezado, sobre el chasis;
   - **Vertical (`END·UR·END`)** para el ícono de la app, el splash de Android y los íconos de la PWA.
@@ -76,12 +76,12 @@
 - [x] Verificación visual de las tres secciones en móvil (`412×915`) y escritorio (`1440×900`).
 - [x] Manifest con íconos PNG 192/512 y `maskable`; `index.html` con `apple-touch-icon` PNG.
 - [x] Recursos Android regenerados (íconos y splash) y nombre visible `Endurend`.
-- [x] Toda la suite, `npm run cap:sync` y `VITE_BASE_PATH=/afinador/ npm run build` en verde.
+- [x] Toda la suite, `npm run cap:sync` y `VITE_BASE_PATH=/endurend-guitar-toolkit/ npm run build` en verde.
 - [x] Actualización de `README.md` y `ROADMAP.md` y cambio de estado de este spec a `Implementado`.
 
 ## 6. Decisiones Tomadas
 
 1. Logo horizontal en el encabezado y vertical en ícono y splash.
 2. Gabinete ocre con sol psicodélico y visor oscuro (el crema propuesto al principio se descartó por genérico).
-3. Se mantienen los identificadores técnicos.
+3. Se mantienen los identificadores técnicos (cambiados el 29/12/2026, ver §2).
 4. Sin fuentes externas.

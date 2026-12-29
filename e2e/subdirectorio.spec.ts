@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
- * Build de GitHub Pages (`VITE_BASE_PATH=/afinador/`, `GEMINI.md` §3.3): todo activo debe pedirse
- * dentro de `/afinador/` y ninguno puede devolver un error.
+ * Build de GitHub Pages (`VITE_BASE_PATH=/endurend-guitar-toolkit/`, `GEMINI.md` §3.3): todo activo debe pedirse
+ * dentro de `/endurend-guitar-toolkit/` y ninguno puede devolver un error.
  */
 import { expect, openRoute, SECTION_HEADINGS, test } from './fixtures/test';
 
-test('las cuatro secciones cargan en /afinador/ sin activos rotos', async ({ page }) => {
+test('las cuatro secciones cargan en /endurend-guitar-toolkit/ sin activos rotos', async ({ page }) => {
   const broken: string[] = [];
   const outside: string[] = [];
   page.on('response', (res) => {
@@ -13,7 +13,7 @@ test('las cuatro secciones cargan en /afinador/ sin activos rotos', async ({ pag
   });
   page.on('request', (req) => {
     const url = new URL(req.url());
-    if (url.hostname === 'localhost' && !url.pathname.startsWith('/afinador/')) {
+    if (url.hostname === 'localhost' && !url.pathname.startsWith('/endurend-guitar-toolkit/')) {
       outside.push(url.pathname);
     }
   });
@@ -38,5 +38,5 @@ test('las cuatro secciones cargan en /afinador/ sin activos rotos', async ({ pag
   await page.waitForTimeout(1500);
 
   expect(broken, 'activos con error').toEqual([]);
-  expect(outside, 'pedidos fuera de /afinador/').toEqual([]);
+  expect(outside, 'pedidos fuera de /endurend-guitar-toolkit/').toEqual([]);
 });

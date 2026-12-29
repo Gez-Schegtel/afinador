@@ -23,7 +23,7 @@
 - **Barra de navegación:** tres botones iguales debajo del encabezado. **No** va al pie de la pantalla: abajo está el *footswitch* y se presionarían por error.
   - **Celular (`< 900px`):** fila de ancho completo, con altura táctil ≥ 40 px.
   - **Escritorio (`>= 900px`):** misma fila dentro del chasis, alineada bajo el encabezado.
-- **Rutas con *hash*:** `#/afinador`, `#/acordes/diccionario`, `#/acordes/identificar` y `#/metronomo`. Funcionan igual en `/` (Capacitor y local) y en `/afinador/` (GitHub Pages) sin reglas de servidor (`GEMINI.md` §3.3). El botón «Atrás» de Android y del navegador vuelve a la sección anterior. Sin *hash*, o con uno desconocido, se abre el Afinador.
+- **Rutas con *hash*:** `#/afinador`, `#/acordes/diccionario`, `#/acordes/identificar` y `#/metronomo`. Funcionan igual en `/` (Capacitor y local) y en `/endurend-guitar-toolkit/` (GitHub Pages) sin reglas de servidor (`GEMINI.md` §3.3). El botón «Atrás» de Android y del navegador vuelve a la sección anterior. Sin *hash*, o con uno desconocido, se abre el Afinador.
 - **Ciclo de vida del audio:**
   - Salir del Afinador **detiene el micrófono**, aunque el arranque todavía esté en curso.
   - El metrónomo vive a nivel de la app: sigue sonando al pasar a Acordes (para practicar acordes con pulso), pero **se detiene al activar el micrófono** del afinador, que de otro modo escucharía los clics (ver Spec 004).
@@ -61,7 +61,7 @@
 - [x] `tuner-engine.test.ts` (con dobles de `getUserMedia` / `AudioContext`): doble `start()` crea **un** solo motor; `stop()` durante el arranque deja todo cerrado; una falla de `addModule` detiene las pistas y cierra el contexto.
 - [x] `wake-lock.test.ts`: `disable()` durante `acquire()` libera el *sentinel*.
 - [x] Verificación visual en móvil (`412×915`) y escritorio (`1440×900`) de las tres secciones; el Afinador conserva su disposición.
-- [x] `VITE_BASE_PATH=/afinador/ npm run build` genera *chunks* separados para Acordes y Metrónomo.
+- [x] `VITE_BASE_PATH=/endurend-guitar-toolkit/ npm run build` genera *chunks* separados para Acordes y Metrónomo.
 - [x] Actualización de `README.md` y `ROADMAP.md` y cambio de estado de este spec a `Implementado`.
 
 ## 6. Decisiones Tomadas

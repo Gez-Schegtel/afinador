@@ -1,4 +1,4 @@
-package org.gezschegtel.afinador;
+package org.gezschegtel.endurend;
 
 import android.os.Bundle;
 import com.getcapacitor.BridgeActivity;
