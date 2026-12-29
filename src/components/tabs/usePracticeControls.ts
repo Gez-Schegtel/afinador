@@ -12,6 +12,7 @@ import { createGuidedTuningSession, setActiveGuidedSession } from '../../core/mu
 import { applyTrackPan } from '../../core/tabs/alphatab-bridge';
 import type { ScoreDocument, ScoreTrack } from '../../core/tabs/model';
 import { clampTranspositionSemitones } from '../../core/tabs/practice-state';
+import type { SeekGuard } from '../../core/tabs/seek-guard';
 import {
   createSpeedTrainerState,
   type SpeedTrainerConfig,
@@ -36,6 +37,7 @@ export interface usePracticeControlsParams {
   readonly apiRef: RefObject<alphaTab.AlphaTabApi | null>;
   readonly soundFontsRef: RefObject<SoundFontSession | null>;
   readonly livePosRef: RefObject<{ currentTime: number; endTime: number; currentTick: number; endTick: number; barIndex: number }>;
+  readonly seekGuardRef: RefObject<SeekGuard>;
   readonly setPrefs: Dispatch<SetStateAction<PracticePreferences>>;
   readonly ready: boolean;
   readonly isPlaying: boolean;
@@ -72,6 +74,7 @@ export function usePracticeControls({
   apiRef,
   soundFontsRef,
   livePosRef,
+  seekGuardRef,
   setPrefs,
   ready,
   isPlaying,
@@ -117,6 +120,7 @@ export function usePracticeControls({
       if (!api) return;
       const clamped = Math.max(0, Math.min(totalBars - 1, barIdx));
       const tick = barStarts[clamped] ?? 0;
+      seekGuardRef.current.request(tick, performance.now());
       api.tickPosition = tick;
       const nextPos = { ...livePosRef.current, currentTick: tick, barIndex: clamped };
       livePosRef.current = nextPos;
@@ -129,7 +133,7 @@ export function usePracticeControls({
         )
       );
     },
-    [barStarts, totalBars, setPracticeAnnouncement, livePosRef, apiRef]
+    [barStarts, totalBars, setPracticeAnnouncement, livePosRef, seekGuardRef, apiRef]
   );
 
   const applyTrackMix = useCallback(

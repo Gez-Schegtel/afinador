@@ -19,6 +19,7 @@ import {
 import { formatPracticeAnnouncement } from '../../core/music/a11y-descriptions';
 import { documentToAlphaTabScore } from '../../core/tabs/alphatab-bridge';
 import type { ScoreDocument } from '../../core/tabs/model';
+import type { SeekGuard } from '../../core/tabs/seek-guard';
 import {
   advanceSpeedTrainerOnLoop,
   type SpeedTrainerConfig,
@@ -45,6 +46,8 @@ export interface usePracticeAlphaTabParams {
   readonly counterElRef: RefObject<HTMLSpanElement | null>;
   readonly scrubElRef: RefObject<HTMLInputElement | null>;
   readonly livePosRef: RefObject<{ currentTime: number; endTime: number; currentTick: number; endTick: number; barIndex: number }>;
+  /** Descarta los avisos de posición anteriores al último salto de compás. */
+  readonly seekGuardRef: RefObject<SeekGuard>;
   readonly prevTickRef: RefObject<number>;
   readonly draggingScrubRef: RefObject<boolean>;
   readonly trackIdxRef: RefObject<number>;
@@ -92,6 +95,7 @@ export function usePracticeAlphaTab({
   counterElRef,
   scrubElRef,
   livePosRef,
+  seekGuardRef,
   prevTickRef,
   draggingScrubRef,
   trackIdxRef,
@@ -151,6 +155,8 @@ export function usePracticeAlphaTab({
 
     const api = new alphaTab.AlphaTabApi(container, settings);
     apiRef.current = api;
+    const seekGuard = seekGuardRef.current;
+    seekGuard.reset();
 
     const unsubLoaded = api.scoreLoaded.on(() => {
       api.playbackSpeed = prefsRef.current.speedPct / 100;
@@ -212,6 +218,7 @@ export function usePracticeAlphaTab({
     };
 
     const unsubPosition = api.playerPositionChanged.on((args) => {
+      if (!seekGuard.accepts(args, performance.now())) return;
       const barIdx = findBarIndexAtTick(barStartsRef.current, args.currentTick);
       livePosRef.current = {
         currentTime: args.currentTime,

@@ -26,6 +26,7 @@ import {
   formatEffectiveTuningLabel,
   resolveSetlistAdjacent,
 } from '../../core/tabs/practice-state';
+import { SeekGuard } from '../../core/tabs/seek-guard';
 import {
   createSpeedTrainerState,
   normalizeSpeedTrainerConfig,
@@ -137,6 +138,7 @@ export function PracticePlayer({
     endTick: 1,
     barIndex: 0,
   });
+  const seekGuardRef = useRef(new SeekGuard());
   const prevTickRef = useRef(0);
   const draggingScrubRef = useRef(false);
   const trackIdxRef = useLatestRef(activeTrackIndex);
@@ -284,6 +286,7 @@ export function PracticePlayer({
     counterElRef,
     scrubElRef,
     livePosRef,
+    seekGuardRef,
     prevTickRef,
     draggingScrubRef,
     trackIdxRef,
@@ -331,6 +334,7 @@ export function PracticePlayer({
     apiRef,
     soundFontsRef,
     livePosRef,
+    seekGuardRef,
     setPrefs,
     ready,
     isPlaying,

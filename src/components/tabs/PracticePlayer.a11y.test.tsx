@@ -11,7 +11,7 @@ const apiState = vi.hoisted(() => ({
   instances: [] as Array<{
     settings: { player: { scrollMode: number; scrollElement?: unknown; enableUserInteraction: boolean }; display: { scale: number; staveProfile: number; layoutMode: number } };
     stateListeners: Array<(args: { state: number }) => void>;
-    posListeners: Array<(args: { currentTime: number; endTime: number; currentTick: number; endTick: number }) => void>;
+    posListeners: Array<(args: { currentTime: number; endTime: number; currentTick: number; endTick: number; isSeek?: boolean }) => void>;
     score: unknown;
     tickPosition: number;
     playbackSpeed: number;
@@ -46,7 +46,7 @@ vi.mock('@coderline/alphatab/core', async (importOriginal) => {
     playbackRange: unknown = null;
     masterVolume = 1;
     stateListeners: Array<(args: { state: number }) => void> = [];
-    posListeners: Array<(args: { currentTime: number; endTime: number; currentTick: number; endTick: number }) => void> = [];
+    posListeners: Array<(args: { currentTime: number; endTime: number; currentTick: number; endTick: number; isSeek?: boolean }) => void> = [];
     loadedListeners: Array<(s: unknown) => void> = [];
     errorListeners: Array<(e: unknown) => void> = [];
     rangeListeners: Array<(e: unknown) => void> = [];
@@ -195,6 +195,36 @@ describe('PracticePlayer accesibilidad, atajo F y movimiento reducido (Spec 024)
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
     });
     expect(live?.textContent).toContain('Compás');
+  });
+
+  it('saltar compases muy rápido no pierde ningún salto aunque los avisos del motor lleguen tarde', () => {
+    renderPractice();
+    const api = apiState.instances.at(-1)!;
+    const next = () =>
+      act(() => {
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+      });
+    const echo = (tick: number) =>
+      act(() => {
+        api.posListeners.forEach((fn) =>
+          fn({ currentTime: tick, endTime: 99_999, currentTick: tick, endTick: 99_999, isSeek: true })
+        );
+      });
+
+    next();
+    const bar2 = api.tickPosition;
+    next();
+    const bar3 = api.tickPosition;
+    echo(bar2 + 1); // El aviso del primer salto llega después del segundo.
+    next();
+    expect(api.tickPosition).toBe(bar3 + (bar3 - bar2));
+
+    // Con los avisos al día, un movimiento propio del motor (tocar una nota) vuelve a mandar.
+    echo(bar3 + 1);
+    echo(api.tickPosition + 1);
+    echo(0);
+    next();
+    expect(api.tickPosition).toBe(bar2);
   });
 
   it('con prefers-reduced-motion: reduce usa salto por sistema (ScrollMode.OffScreen)', () => {
