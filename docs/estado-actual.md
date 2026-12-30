@@ -1,6 +1,6 @@
 # Estado Actual: Por Dónde Retomar
 
-**Última actualización:** 29/12/2026. El desarrollo quedó **en pausa** a pedido del usuario. La app está publicada y funciona; no hay errores conocidos sin arreglar.
+**Última actualización:** 30/12/2026. El desarrollo está **en pausa** desde el 29/12/2026, a pedido del usuario. **Al retomar, lo primero es la versión `0.1.0` para Android y F-Droid** (§2 B): el usuario considera que la app está lista. La app está publicada y funciona; no hay errores conocidos sin arreglar.
 
 Este es el único archivo que hace falta leer para retomar. Resume lo que está repartido en los demás y enlaza el detalle. Si algo no coincide con otro documento, vale el código y después este archivo.
 
@@ -10,11 +10,11 @@ Este es el único archivo que hace falta leer para retomar. Resume lo que está 
 
 | Qué | Estado |
 | :--- | :--- |
-| Versión en pausa | Etiqueta de git `pausa-2026-12-29` en `main` |
+| Punto de retorno | Etiqueta de git `checkpoint-2026-12-30` en `main`: la app que el usuario dio por lista para la primera versión. El código es el mismo de `pausa-2026-12-29` |
 | Web | [gez-schegtel.github.io/endurend-guitar-toolkit](https://gez-schegtel.github.io/endurend-guitar-toolkit/), se publica sola con cada `push` a `main` |
 | App de Android | GitHub Actions arma los dos `.apk` en cada `push`, pero **ninguno está publicado** como versión |
-| Especificaciones | `51`: `46` implementadas, `4` en progreso (les falta una prueba tuya o la publicación) y `1` descartada |
-| Pruebas automáticas | `900` unitarias y `288` recorridos de usuario, todas bien (29/12/2026) |
+| Especificaciones | `54`: `46` implementadas, `4` en progreso (les falta una prueba tuya o la publicación), `3` en borrador (§4) y `1` descartada |
+| Pruebas automáticas | `900` unitarias y `288` recorridos de usuario, todas bien (30/12/2026) |
 | Cobertura de líneas | `86.39 %` |
 | Vulnerabilidades | `0` (`npm audit`, 29/12/2026) |
 | Afinador | Confirmado con guitarra real el 24/12/2026. Punto de retorno: etiqueta `checkpoint-afinador-2026-12-24` |
@@ -31,22 +31,21 @@ Los pasos exactos están en [`pendientes-manuales.md`](./pendientes-manuales.md)
 
 | Orden | Prueba | Dónde están los pasos |
 | :---: | :--- | :--- |
-| 1 | **«Que me escuche»** con acústica, eléctrica y, sobre todo, **bajo**: con bajo no se midió nunca | §4, prueba 17 |
-| 2 | **Cajas en Drop D:** que suenen completas y la mano no se estire de más | §4, prueba 18 |
-| 3 | **Margen del afinador** (±4 cents) otra vez junto al pedal | §1, paso 8 |
-| 4 | **App instalada en Android** (el `.apk`): abre, pide el micrófono, escucha y nada queda tapado. Incluye las 8 pruebas del protocolo | §4 y [`verificacion-android.md`](./verificacion-android.md) |
-| 5 | Oído, Progresiones, PDF, guitarra grabada, varias posiciones y Modo Partitura en el teléfono | §4 y §6 |
-| 6 | Octavación con guitarra real | §1 |
-| 7 | Lector de pantalla (TalkBack, NVDA u Orca) | §2 |
-| 8 | Mensajes de almacenamiento en Chrome, instalada y en el `.apk` | §3 |
+| 1 | **«Que me escuche» con el bajo.** Ya lo probaste el 30/12/2026 y funcionó bien, pero con bajo no se midió nunca | §4, prueba 17 |
+| 2 | **Margen del afinador** (±4 cents) otra vez junto al pedal | §1, paso 8 |
+| 3 | **App instalada en Android** (el `.apk`): abre, pide el micrófono, escucha y nada queda tapado. Incluye las 8 pruebas del protocolo | §4 y [`verificacion-android.md`](./verificacion-android.md) |
+| 4 | Oído, Progresiones, PDF, guitarra grabada, varias posiciones y Modo Partitura en el teléfono | §4 y §6 |
+| 5 | Octavación con guitarra real | §1 |
+| 6 | Lector de pantalla (TalkBack, NVDA u Orca) | §2 |
+| 7 | Mensajes de almacenamiento en Chrome, instalada y en el `.apk` | §3 |
 
-### B. Publicar la versión `0.1.0` (postergada por el usuario el 24/12/2026, sin fecha)
+### B. Publicar la versión `0.1.0`: **lo primero al retomar** (decidido por el usuario el 30/12/2026)
 
-En orden: las pruebas de Android de arriba, crear la clave de firma, cargar los 4 *Secrets*, subir la etiqueta `v0.1.0` y pedir el alta en F-Droid. Pasos en [`pendientes-manuales.md`](./pendientes-manuales.md) §5 y [Spec 025](./specs/025-android-y-publicacion.md). Hoy no hay ningún *Secret* ni versión publicada.
+En orden: probar el `.apk` instalado en el teléfono (prueba 3 de arriba; no hay constancia de que se haya hecho), crear la clave de firma, cargar los 4 *Secrets*, subir la etiqueta `v0.1.0` y pedir el alta en F-Droid. Pasos en [`pendientes-manuales.md`](./pendientes-manuales.md) §5 y [Spec 025](./specs/025-android-y-publicacion.md). Hoy no hay ningún *Secret* ni versión publicada.
 
 ### C. Trabajo técnico pendiente
 
-- **`Q12`: más pruebas unitarias** de `CatalogsManager.tsx`, `TabsSection.tsx` y los controles del Editor. Hoy los cubren sobre todo los recorridos de Playwright.
+- **`Q12`: más pruebas unitarias** de `CatalogsManager.tsx`, `TabsSection.tsx` y los controles del Editor. Hoy los cubren sobre todo los recorridos de Playwright. Plan en la [Spec 052](./specs/052-pruebas-del-editor-y-los-catalogos.md) (`Borrador`).
 - **Archivos al límite:** `PracticePlayer.tsx` tiene `599` de `600` líneas. Si hay que tocarlo, primero hay que sacar algo a otro archivo.
 
 ---
@@ -75,10 +74,10 @@ Solo se instalan versiones con al menos 2 semanas de publicadas ([`GEMINI.md`](.
 
 Ninguna está prometida. Cada una necesita su especificación aprobada antes de programar ([`guia-specs.md`](./guia-specs.md)).
 
-**Las que más aprovechan lo que ya hay:**
+**Con la especificación ya escrita (30/12/2026), en `Borrador`.** Falta que el usuario la apruebe y conteste las preguntas de su §6. Orden sugerido: 053 y después 054.
 
-- **`F13` · Notas en el mástil:** ejercicio para aprender dónde está cada nota. Puede usar el mismo oído que «Que me escuche» (`note-follower.ts`).
-- **`F14` · Responder el oído con la guitarra:** en «Oído», tocar la respuesta en vez de elegir un botón.
+- **`F13` · Notas del mástil ([Spec 053](./specs/053-notas-del-mastil.md)):** ejercicio para aprender dónde está cada nota, con el instrumento o en la pantalla.
+- **`F14` · Responder el oído tocando ([Spec 054](./specs/054-responder-el-oido-tocando.md)):** en «Oído», tocar el intervalo en vez de elegir un botón.
 
 **Anotadas en especificaciones, como «fuera de alcance»:**
 

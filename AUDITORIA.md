@@ -213,14 +213,14 @@ Revisión anterior: 05/12/2026, ver `git show 841ed02:AUDITORIA.md`.
 ## Ideas de funcionalidades (cada una necesita spec aprobada)
 
 - **F12 · Que la app escuche mientras practicás escalas:** usar el detector del afinador para marcar en el mástil la nota que suena y si va bien. Es la que más aprovecha lo que ya funciona. **Hecha el 24/12/2026:** [Spec 050](./docs/specs/050-la-app-te-escucha-practicar-escalas.md).
-- **F13 · Notas en el mástil:** ejercicio para aprender dónde está cada nota.
-- **F14 · Responder el oído con la guitarra:** en vez de tocar un botón, tocar la nota.
+- **F13 · Notas en el mástil:** ejercicio para aprender dónde está cada nota. Spec 053 en borrador desde el 30/12/2026.
+- **F14 · Responder el oído con la guitarra:** en vez de tocar un botón, tocar la nota. Spec 054 en borrador desde el 30/12/2026.
 
 ---
 
 ## Qué queda abierto
 
-1. **`Q12`:** más pruebas unitarias del Editor y de los catálogos.
+1. **`Q12`:** más pruebas unitarias del Editor y de los catálogos (Spec 052 en borrador desde el 30/12/2026).
 2. **`Q5`:** la publicación queda para más adelante (decisión del usuario del 24/12/2026).
 
 ---

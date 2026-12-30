@@ -1,7 +1,7 @@
 # Spec 050 — La App te Escucha Practicar Escalas
 
 - **ID:** `050`
-- **Estado:** `Implementado` (aprobado por el usuario e implementado el 24/12/2026; resta la prueba con instrumento real)
+- **Estado:** `Implementado` (aprobado por el usuario e implementado el 24/12/2026; probada por el usuario el 30/12/2026, resta el bajo)
 - **Fecha:** `2026-12-24`
 - **Áreas afectadas:** Gimnasio de Escalas (`src/components/tabs/ScaleGym.tsx`, `src/components/tabs/gym/`), núcleo de práctica (`src/core/practice/`), micrófono (`src/audio/tuner-engine.ts`, solo un aviso más; el detector no cambia), arbitraje de audio (`src/shell/audio-arbitrator.ts`)
 - **Depende de:** [Spec 044](./044-afinador-respuesta-rapida-y-modo-cuerdas.md) (detector), [Spec 015](./015-diapason-completo-y-posiciones.md) y [Spec 049](./049-escalas-por-varias-posiciones.md) (posiciones y recorridos), [Spec 024](./024-accesibilidad.md)
@@ -128,5 +128,5 @@ Tocando a propósito `20` notas equivocadas (un traste más arriba), las marcó 
 - [x] **`npm run afinador:comparar`:** idéntico (`64` pasadas, `42 527` cuadros).
 - [x] **E2E** con micrófono simulado: abrir, oír la escala, llegar al final, cerrar y comprobar que el micrófono se apagó. Más `axe` y áreas táctiles de `44×44 px`.
 - [x] **Verificación visual** en `412×915`, `360×640` y `1440×900`.
-- [ ] **Manual (usuario):** acústica, eléctrica enchufada y desenchufada, y bajo, con el celular apoyado; anotada en [`pendientes-manuales.md`](../pendientes-manuales.md).
+- [ ] **Manual (usuario):** acústica, eléctrica enchufada y desenchufada, y bajo, con el celular apoyado; anotada en [`pendientes-manuales.md`](../pendientes-manuales.md). **30/12/2026:** *«“Que me escuche” funcionó genial.»* No quedó anotado con qué instrumento; falta el bajo.
 - [x] `README.md`, `ROADMAP.md`, índice de specs y este estado al día.

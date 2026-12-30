@@ -1,7 +1,7 @@
 # Spec 051 — Cajas sin Notas Salteadas en Afinaciones Alteradas
 
 - **ID:** `051`
-- **Estado:** `Implementado` (aprobado por el usuario e implementado el 27/12/2026; resta la prueba con la guitarra) <!-- Borrador | Aprobado | En progreso | Implementado -->
+- **Estado:** `Implementado` (aprobado por el usuario e implementado el 27/12/2026; probada por el usuario el 30/12/2026) <!-- Borrador | Aprobado | En progreso | Implementado -->
 - **Fecha:** `2026-12-27`
 - **Áreas afectadas:** Gimnasio de Escalas (`src/core/tabs/fingering/caged.ts`); la interfaz no cambia
 - **Depende de:** [Spec 010](./010-generador-escalas-modos-arpegios.md) y [Spec 015](./015-diapason-completo-y-posiciones.md) (cajas y posiciones)
@@ -88,5 +88,5 @@ Los controles, el diagrama y lo que se guarda no cambian.
 - [x] **Ejemplos de fábrica** sin cambios (los `26`, idénticos).
 - [x] **Ejercicios completos:** `11 424` generados en las 17 afinaciones alteradas (una posición, encadenadas y relativas), todos válidos y dentro del mástil.
 - [x] **Verificación visual** en `412×915` y `1440×900`.
-- [ ] **Manual (usuario):** probar una caja en Drop D con la guitarra; se anota en [`pendientes-manuales.md`](../pendientes-manuales.md).
+- [x] **Manual (usuario):** probar una caja en Drop D con la guitarra. **30/12/2026:** *«Probé un poco lo de las cajas y me parece que está bien.»*
 - [x] `README.md`, `ROADMAP.md`, índice de specs y este estado al día.

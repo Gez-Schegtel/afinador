@@ -182,9 +182,12 @@ Registro cronológico de lo construido hasta el momento y próximos hitos planif
 
 ## 📋 Próximos Hitos y Backlog
 
+- [ ] **Specs `052`, `053` y `054` (`Borrador`, escritas el 30/12/2026 a pedido del usuario, para más adelante):** [más pruebas del Editor y los catálogos](./docs/specs/052-pruebas-del-editor-y-los-catalogos.md) (`Q12`), [notas del mástil](./docs/specs/053-notas-del-mastil.md) (`F13`) y [responder el oído tocando](./docs/specs/054-responder-el-oido-tocando.md) (`F14`). No se programan hasta que el usuario las apruebe.
 - [x] **Specs `001`–`051`:** `46` implementadas y la `038` descartada. Siguen `En progreso` la `025` (publicación, `Q5`) y las `034`, `036` y `039`, a las que solo les falta una prueba manual ([`docs/pendientes-manuales.md`](./docs/pendientes-manuales.md)).
 
 ### Android y Release `v0.1.0` (`Q5`, [Spec 025](./docs/specs/025-android-y-publicacion.md) `En progreso`)
+
+**Es lo primero al retomar (decidido por el usuario el 30/12/2026).** La app dada por lista quedó en la etiqueta `checkpoint-2026-12-30`.
 
 En código ya están listos los *flavors* `full`/`offline` sin permiso `INTERNET`, `KeepScreenOnPlugin` + `wake-lock.ts` (sin `FLAG_KEEP_SCREEN_ON` global), `PrintPlugin.java`, el CI dual-APK con verificación `aapt` y los metadatos Fastlane en `es-AR` y `en-US` (detalle en [`docs/pendientes-manuales.md`](./docs/pendientes-manuales.md) §§4–5):
 
@@ -269,12 +272,12 @@ Todo lo de esta lista está hecho. Los prompts citados se borraron de [`docs/pro
   - **Los ajustes viajan en el backup** (`19` claves) y al restaurar se elige si usarlos (`Q11`). Una prueba obliga a decidir qué hacer con cada ajuste nuevo.
   - **Acordes:** se leen `Cm(b6)` y `Cmaj11`, y el °7 cuenta como vii°7 desde cualquiera de sus cuatro notas (`T14`). `C2`, `C4` y `C7+` siguen sin leerse, por ambiguos.
   - **Dos octavas en bajo de 4 cuerdas:** queda como está (`P4`).
-  - **Versión `0.1.0`:** se posterga, sin fecha.
+  - **Versión `0.1.0`:** se posterga, sin fecha (retomada el 30/12/2026: es el próximo paso).
   - **Pruebas:** `853` unitarias y `279` recorridos.
 - [x] **La app te escucha practicar escalas, [Spec 050](./docs/specs/050-la-app-te-escucha-practicar-escalas.md) (`Implementado` el 24/12/2026, aprobada por el usuario):** «Que me escuche» en el Gimnasio muestra la nota que va, avanza sola cuando la tocás, dice qué sonó si es otra y al final cuenta cuántas salieron a la primera y cuáles costaron más. A tu ritmo, sin tempo; el audio no se graba.
   - **Núcleo puro** en `note-follower.ts` y `listen-notes.ts`, con el detector del afinador sin cambios (`npm run afinador:comparar`: idéntico) y sin su suavizado, que llega tarde para seguir una escala.
   - **Medido con las grabaciones del usuario** (`81` notas): acústica `81` de `81` a 2 y a 4 notas por segundo; eléctrica desenchufada `78`–`79` y `74`–`75`. Marcó las `20` notas equivocadas a propósito.
-  - **Pruebas:** `882` unitarias y `285` recorridos. Resta la prueba con guitarra y bajo reales.
+  - **Pruebas:** `882` unitarias y `285` recorridos. Probada por el usuario el 30/12/2026; resta el bajo.
 - [x] **La página del Editor saltaba sola al terminar de dibujar (24/12/2026):** el seguimiento de alphaTab la movía aunque no sonara nada, uno o dos segundos después de abrir, y un toque dado en ese momento se perdía. Lo destapó un recorrido de Firefox en la CI, que falló dos veces seguidas. Ahora la página sigue la partitura solo mientras suena (`followWhilePlaying` en `useEditorPreview.ts`) y respeta el movimiento reducido. Con prueba unitaria y un recorrido nuevo que falla sin el arreglo. `883` unitarias y `288` recorridos.
 - [x] **Revisión de errores (27/12/2026, pedido del usuario):** cinco hallazgos; cuatro arreglados con su prueba:
   - **«Mi práctica» seguía contando** después de cerrar «Que me escuche» si todavía sonaba una nota: el motor entrega alguna lectura más mientras se apaga, y ahora se ignora.
@@ -285,7 +288,7 @@ Todo lo de esta lista está hecho. Los prompts citados se borraron de [`docs/pro
 - [x] **Cajas sin notas salteadas en afinaciones alteradas, [Spec 051](./docs/specs/051-cajas-completas-en-afinaciones-alteradas.md) (`Implementado` el 27/12/2026, aprobada por el usuario):** quinto hallazgo de la misma revisión. En las 17 afinaciones Drop, abiertas y DADGAD, `57 270` de `67 837` cajas se salteaban notas de la escala; ahora ninguna.
   - **Regla:** la nota que falta va en la cuerda donde la mano se estira menos (`fillSkippedNotes()` en `caged.ts`). Vale también para las afinaciones propias.
   - **Sin cambios** en las 17 afinaciones estándar ni en los `26` ejemplos de fábrica.
-  - **Pruebas:** `893` unitarias y `288` recorridos. Resta probar una caja en Drop D con la guitarra.
+  - **Pruebas:** `893` unitarias y `288` recorridos. Probada por el usuario con la guitarra el 30/12/2026.
 - **Recorridos estabilizados (27/12/2026):** el de Tab en Firefox tiene más tiempo (`test.slow()`: son `160` pulsaciones y pasó de `45` s con la máquina cargada) y el del PDF compara con el comienzo del compás 4, no con una lectura que podía salir vieja.
 - [x] **Saltar compases muy rápido en Práctica perdía un toque (28/12/2026):** alphaTab avisa cada salto con retraso, y un aviso viejo pisaba la posición nueva. `SeekGuard` (`src/core/tabs/seek-guard.ts`) recuerda los saltos pedidos y descarta los avisos anteriores al último. Medido con el motor real y sus avisos retrasados `40` ms a propósito, en Chromium y Firefox: antes se perdía un salto en `20` de `48` tandas de tres; ahora en ninguna. `900` unitarias y `288` recorridos.
 - **CI lenta por la descarga de navegadores (27/12/2026):** en el commit de Capacitor, el trabajo `e2e` superó sus `15` minutos porque instalar Chromium y Firefox tardó `8` (lo normal es menos de `1`). No había fallado ninguna prueba y al relanzarlo pasó. Si se repite, conviene guardar los navegadores en la caché de Actions.
